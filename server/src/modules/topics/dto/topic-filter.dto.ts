@@ -1,16 +1,24 @@
-import { IsOptional, IsEnum, IsString } from 'class-validator';
+import { IsOptional, IsEnum, IsString, IsUUID } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TopicType, TopicStatus } from '@prisma/client';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
 
 export class TopicFilterDto extends PaginationDto {
   @ApiPropertyOptional({
-    description: 'Filter by semester',
+    description: 'Filter by semester code',
     example: 'HK251',
   })
   @IsOptional()
   @IsString()
   semester?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by semester ID',
+    example: 'uuid-of-semester',
+  })
+  @IsOptional()
+  @IsUUID()
+  semesterId?: string;
 
   @ApiPropertyOptional({
     description: 'Filter by topic type',

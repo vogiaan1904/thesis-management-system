@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterContext';
 import { applicationService, topicService } from '../../services/api';
 import { ThesisApplication, ThesisTopic } from '../../types';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
+import SemesterSelector from '../../components/common/SemesterSelector';
 import ApplicationReviewModal from '../../components/instructor/ApplicationReviewModal';
 import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
@@ -20,11 +22,14 @@ import {
   Trash2,
   MoreVertical,
   RefreshCw,
+  Calendar,
+  AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function InstructorDashboard() {
   useAuth();
+  const { currentSemester, canReview } = useSemester();
 
   const [applications, setApplications] = useState<ThesisApplication[]>([]);
   const [topics, setTopics] = useState<ThesisTopic[]>([]);
@@ -43,7 +48,7 @@ export default function InstructorDashboard() {
     try {
       const [appsData, topicsData] = await Promise.all([
         applicationService.getPendingReviews(),
-        topicService.getByInstructor(),
+        topicService.getByInstructor(currentSemester?.id),
       ]);
       setApplications(appsData);
       setTopics(topicsData);
@@ -56,7 +61,7 @@ export default function InstructorDashboard() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [currentSemester?.id]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -131,12 +136,18 @@ export default function InstructorDashboard() {
     setOpenDropdownId(openDropdownId === topicId ? null : topicId);
   };
 
+  // Check if we can create/edit topics (only in PLANNING phase)
+  const canManageTopics = currentSemester?.status === 'PLANNING';
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-gray-900">
-          Instructor Dashboard
-        </h1>
+        <div className="flex items-center space-x-4">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Instructor Dashboard
+          </h1>
+          <SemesterSelector />
+        </div>
         <div className="flex items-center space-x-3">
           <Button
             variant="outline"
@@ -148,6 +159,58 @@ export default function InstructorDashboard() {
           </Button>
         </div>
       </div>
+
+      {/* Semester Status Banner */}
+      {currentSemester && (
+        <div className={`rounded-lg px-4 py-3 flex items-center justify-between ${
+          currentSemester.status === 'PLANNING' ? 'bg-blue-50 border border-blue-200' :
+          currentSemester.status === 'REGISTRATION' ? 'bg-green-50 border border-green-200' :
+          currentSemester.status === 'REVIEW' ? 'bg-yellow-50 border border-yellow-200' :
+          'bg-gray-50 border border-gray-200'
+        }`}>
+          <div className="flex items-center space-x-3">
+            <Calendar className={`h-5 w-5 ${
+              currentSemester.status === 'PLANNING' ? 'text-blue-500' :
+              currentSemester.status === 'REGISTRATION' ? 'text-green-500' :
+              currentSemester.status === 'REVIEW' ? 'text-yellow-600' :
+              'text-gray-500'
+            }`} />
+            <div>
+              <span className="font-medium text-gray-900">
+                {currentSemester.code} - {currentSemester.name}
+              </span>
+              <span className={`ml-3 px-2 py-0.5 text-xs rounded-full font-medium ${
+                currentSemester.status === 'PLANNING' ? 'bg-blue-100 text-blue-800' :
+                currentSemester.status === 'REGISTRATION' ? 'bg-green-100 text-green-800' :
+                currentSemester.status === 'REVIEW' ? 'bg-yellow-100 text-yellow-800' :
+                currentSemester.status === 'VERIFICATION' ? 'bg-purple-100 text-purple-800' :
+                'bg-gray-100 text-gray-800'
+              }`}>
+                {getSemesterStatusLabel(currentSemester.status)}
+              </span>
+            </div>
+          </div>
+          <div className="text-sm text-gray-600">
+            {currentSemester.status === 'PLANNING' && (
+              <span className="flex items-center text-blue-700">
+                <AlertCircle className="h-4 w-4 mr-1" />
+                You can create and edit topics
+              </span>
+            )}
+            {currentSemester.status === 'REGISTRATION' && (
+              <span className="flex items-center text-green-700">
+                Students can apply • You can review applications
+              </span>
+            )}
+            {currentSemester.status === 'REVIEW' && (
+              <span className="flex items-center text-yellow-700">
+                <AlertCircle className="h-4 w-4 mr-1" />
+                Final review period - Complete pending reviews
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card>
@@ -213,8 +276,18 @@ export default function InstructorDashboard() {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold text-gray-900">
               My Thesis Topics
+              {currentSemester && (
+                <span className="ml-2 text-sm font-normal text-gray-500">
+                  ({currentSemester.code})
+                </span>
+              )}
             </h2>
-            <Button onClick={handleCreateTopic} className="flex items-center space-x-2">
+            <Button 
+              onClick={handleCreateTopic} 
+              className="flex items-center space-x-2"
+              disabled={!canManageTopics}
+              title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
+            >
               <Plus className="h-4 w-4" />
               <span>Add Topic</span>
             </Button>

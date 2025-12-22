@@ -46,10 +46,14 @@ export class TopicsService {
 
   async findAll(filterDto: TopicFilterDto) {
     const { page, limit, semester, topicType, status, department, search, programType } = filterDto;
+    const semesterId = (filterDto as any).semesterId;
 
     const where: Prisma.TopicWhereInput = {};
 
-    if (semester) {
+    // Support both semester code and semesterId
+    if (semesterId) {
+      where.semesterId = semesterId;
+    } else if (semester) {
       where.semester = semester;
     }
 
@@ -94,6 +98,22 @@ export class TopicsService {
               department: true,
             },
           },
+          semesterRef: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              status: true,
+              registrationStartDate: true,
+              registrationEndDate: true,
+            },
+          },
+          template: {
+            select: {
+              id: true,
+              titleVn: true,
+            },
+          },
           _count: {
             select: {
               registrations: true,
@@ -131,6 +151,22 @@ export class TopicsService {
             department: true,
           },
         },
+        semesterRef: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            status: true,
+            registrationStartDate: true,
+            registrationEndDate: true,
+          },
+        },
+        template: {
+          select: {
+            id: true,
+            titleVn: true,
+          },
+        },
         registrations: {
           include: {
             student: {
@@ -154,19 +190,34 @@ export class TopicsService {
     return topic;
   }
 
-  async findByInstructor(instructorId: string) {
+  async findByInstructor(instructorId: string, semesterId?: string) {
+    const where: Prisma.TopicWhereInput = { instructorId };
+    
+    if (semesterId) {
+      where.semesterId = semesterId;
+    }
+
     return this.prisma.topic.findMany({
-      where: { instructorId },
+      where,
       include: {
+        semesterRef: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            status: true,
+          },
+        },
         _count: {
           select: {
             registrations: true,
           },
         },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: [
+        { semester: 'desc' },
+        { createdAt: 'desc' },
+      ],
     });
   }
 

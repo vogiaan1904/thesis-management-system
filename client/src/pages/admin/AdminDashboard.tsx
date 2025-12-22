@@ -3,8 +3,10 @@ import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
+import SemesterSelector from '../../components/common/SemesterSelector';
 import ExcelUploadModal from '../../components/admin/ExcelUploadModal';
 import RevokeModal from '../../components/admin/RevokeModal';
+import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterContext';
 import {
   Upload,
   Search,
@@ -20,6 +22,7 @@ import {
   ChevronRight,
   FileText,
   Download,
+  Calendar,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -33,6 +36,7 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
 ];
 
 export default function AdminDashboard() {
+  const { currentSemester, canVerify } = useSemester();
   const [applications, setApplications] = useState<ThesisApplication[]>([]);
   const [filteredApplications, setFilteredApplications] = useState<ThesisApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -200,11 +204,14 @@ export default function AdminDashboard() {
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Registration Management</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Manage and verify thesis registrations
-            </p>
+          <div className="flex items-center space-x-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Registration Management</h1>
+              <p className="text-sm text-gray-500 mt-1">
+                Manage and verify thesis registrations
+              </p>
+            </div>
+            <SemesterSelector showAll className="ml-4" />
           </div>
           <div className="flex items-center space-x-3">
             <Button
@@ -217,6 +224,8 @@ export default function AdminDashboard() {
             <Button
               variant="secondary"
               onClick={() => setIsUploadModalOpen(true)}
+              disabled={!canVerify}
+              title={!canVerify ? `Verification only available in VERIFICATION phase. Current: ${currentSemester?.status || 'No semester'}` : ''}
             >
               <Upload className="h-4 w-4 mr-2" />
               Upload EDUSoft
@@ -228,6 +237,22 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Semester Info Banner */}
+      {currentSemester && (
+        <div className="bg-blue-50 border-b border-blue-100 px-6 py-2">
+          <div className="flex items-center text-sm">
+            <Calendar className="h-4 w-4 text-blue-500 mr-2" />
+            <span className="text-blue-700">
+              Current Semester: <span className="font-semibold">{currentSemester.code}</span> - {currentSemester.name}
+            </span>
+            <span className="mx-2 text-blue-300">|</span>
+            <span className="text-blue-600">
+              Status: <span className="font-medium">{getSemesterStatusLabel(currentSemester.status)}</span>
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Stats Bar */}
       <div className="bg-white border-b border-gray-200 px-6 py-3">

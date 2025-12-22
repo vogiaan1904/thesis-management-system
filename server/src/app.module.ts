@@ -14,6 +14,8 @@ import { RegistrationsModule } from './modules/registrations/registrations.modul
 import { VerificationModule } from './modules/verification/verification.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { SemestersModule } from './modules/semesters/semesters.module';
+import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { join } from 'path';
@@ -71,6 +73,8 @@ import { SharedModule } from './shared.module';
 
     // Feature modules
     AuthModule,
+    SemestersModule,
+    TopicTemplatesModule,
     TopicsModule,
     RegistrationsModule,
     VerificationModule,
