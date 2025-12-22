@@ -11,7 +11,7 @@ import { ApplyTopicDto } from './dto/apply-topic.dto';
 import { ReviewApplicationDto, ReviewDecision } from './dto/review-application.dto';
 import { RegistrationFilterDto } from './dto/registration-filter.dto';
 import { UpdateRegistrationDto } from './dto/update-registration.dto';
-import { RegistrationStatus, TopicStatus } from '@prisma/client';
+import { RegistrationStatus, TopicStatus, SemesterStatus } from '@prisma/client';
 import { RegistrationsGateway } from './registrations.gateway';
 
 @Injectable()
@@ -22,31 +22,62 @@ export class RegistrationsService {
     private registrationsGateway: RegistrationsGateway,
   ) {}
 
-  private isRegistrationOpen(): boolean {
+  /**
+   * Check if registration is open based on semester or global config
+   * Priority: Semester-based > Global config
+   */
+  private isRegistrationOpenForSemester(semester: {
+    status: SemesterStatus;
+    registrationStartDate: Date | null;
+    registrationEndDate: Date | null;
+  } | null): { open: boolean; reason?: string } {
+    // If semester exists, use semester-based validation
+    if (semester) {
+      if (semester.status !== 'REGISTRATION') {
+        return { open: false, reason: `Semester is in ${semester.status} phase, not REGISTRATION` };
+      }
+
+      const now = new Date();
+      if (semester.registrationStartDate && now < semester.registrationStartDate) {
+        return { open: false, reason: 'Registration period has not started yet' };
+      }
+      if (semester.registrationEndDate && now > semester.registrationEndDate) {
+        return { open: false, reason: 'Registration period has ended' };
+      }
+
+      return { open: true };
+    }
+
+    // Fallback to global config
     const now = new Date();
-    const startDate = new Date(
-      this.configService.appConfig.registrationStartDate,
-    );
+    const startDate = new Date(this.configService.appConfig.registrationStartDate);
     const endDate = new Date(this.configService.appConfig.registrationEndDate);
-    return now >= startDate && now <= endDate;
+    
+    if (now < startDate || now > endDate) {
+      return { open: false, reason: 'Registration period is closed' };
+    }
+
+    return { open: true };
   }
 
   async applyForTopic(studentId: string, applyDto: ApplyTopicDto) {
-    // Step 1: Check if registration period is open
-    if (!this.isRegistrationOpen()) {
-      throw new BadRequestException('Registration period is closed');
-    }
-
-    // Step 2: Check if topic exists and is active
+    // Step 1: Check if topic exists and is active
     const topic = await this.prisma.topic.findUnique({
       where: { id: applyDto.topicId },
       include: {
         instructor: true,
+        semesterRef: true,
       },
     });
 
     if (!topic) {
       throw new NotFoundException('Topic not found');
+    }
+
+    // Step 2: Check if registration period is open (semester-based or global)
+    const registrationCheck = this.isRegistrationOpenForSemester(topic.semesterRef);
+    if (!registrationCheck.open) {
+      throw new BadRequestException(registrationCheck.reason || 'Registration period is closed');
     }
 
     if (topic.status !== TopicStatus.ACTIVE) {
@@ -71,23 +102,32 @@ export class RegistrationsService {
       throw new ConflictException('Already applied to this topic');
     }
 
-    // Step 4: Check maximum applications limit
-    const maxApplications = this.configService.appConfig.maxApplicationsPerStudent;
-    const applicationCount = await this.prisma.registration.count({
-      where: {
-        studentId: studentId,
-        status: {
-          notIn: [
-            RegistrationStatus.INSTRUCTOR_DENIED,
-            RegistrationStatus.DEPARTMENT_REVOKED,
-          ],
-        },
+    // Step 4: Check maximum applications limit (per semester if available)
+    const maxApplications = topic.semesterRef?.maxApplicationsPerStudent 
+      ?? this.configService.appConfig.maxApplicationsPerStudent;
+    
+    // Count applications for same semester (or global if no semester)
+    const applicationCountWhere: any = {
+      studentId: studentId,
+      status: {
+        notIn: [
+          RegistrationStatus.INSTRUCTOR_DENIED,
+          RegistrationStatus.DEPARTMENT_REVOKED,
+        ],
       },
+    };
+
+    if (topic.semesterId) {
+      applicationCountWhere.topic = { semesterId: topic.semesterId };
+    }
+
+    const applicationCount = await this.prisma.registration.count({
+      where: applicationCountWhere,
     });
 
     if (applicationCount >= maxApplications) {
       throw new BadRequestException(
-        `Maximum application limit (${maxApplications}) reached`,
+        `Maximum application limit (${maxApplications}) reached for this semester`,
       );
     }
 

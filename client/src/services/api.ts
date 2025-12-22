@@ -8,6 +8,10 @@ import {
   TopicFormData,
   DashboardStats,
   PaginatedResponse,
+  Semester,
+  SemesterFormData,
+  TopicTemplate,
+  TopicTemplateFormData,
 } from '../types';
 
 // API Configuration
@@ -158,10 +162,128 @@ export const authService = {
   },
 };
 
+// Semester APIs
+export const semesterService = {
+  async getAll(status?: string): Promise<Semester[]> {
+    const params = status ? `?status=${status}` : '';
+    const response = await apiClient.get<Semester[]>(`/semesters${params}`);
+    return response.data;
+  },
+
+  async getActive(): Promise<Semester | null> {
+    try {
+      const response = await apiClient.get<Semester>('/semesters/active');
+      return response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getById(id: string): Promise<Semester> {
+    const response = await apiClient.get<Semester>(`/semesters/${id}`);
+    return response.data;
+  },
+
+  async getByCode(code: string): Promise<Semester> {
+    const response = await apiClient.get<Semester>(`/semesters/code/${code}`);
+    return response.data;
+  },
+
+  async getStats(id: string): Promise<any> {
+    const response = await apiClient.get(`/semesters/${id}/stats`);
+    return response.data;
+  },
+
+  async create(data: SemesterFormData): Promise<Semester> {
+    const response = await apiClient.post<Semester>('/semesters', data);
+    toast.success('Semester created successfully!');
+    return response.data;
+  },
+
+  async update(id: string, data: Partial<SemesterFormData>): Promise<Semester> {
+    const response = await apiClient.patch<Semester>(`/semesters/${id}`, data);
+    toast.success('Semester updated successfully!');
+    return response.data;
+  },
+
+  async transition(id: string, targetStatus: string): Promise<Semester> {
+    const response = await apiClient.patch<Semester>(`/semesters/${id}/transition`, {
+      targetStatus,
+    });
+    toast.success(`Semester transitioned to ${targetStatus}`);
+    return response.data;
+  },
+
+  async activate(id: string): Promise<Semester> {
+    const response = await apiClient.post<Semester>(`/semesters/${id}/activate`);
+    toast.success('Semester activated!');
+    return response.data;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiClient.delete(`/semesters/${id}`);
+    toast.success('Semester deleted!');
+  },
+};
+
+// Topic Template APIs
+export const templateService = {
+  async getAll(includeInactive = false): Promise<TopicTemplate[]> {
+    const params = includeInactive ? '?includeInactive=true' : '';
+    const response = await apiClient.get<TopicTemplate[]>(`/topic-templates${params}`);
+    return response.data;
+  },
+
+  async getById(id: string): Promise<TopicTemplate> {
+    const response = await apiClient.get<TopicTemplate>(`/topic-templates/${id}`);
+    return response.data;
+  },
+
+  async create(data: TopicTemplateFormData): Promise<TopicTemplate> {
+    const response = await apiClient.post<TopicTemplate>('/topic-templates', data);
+    toast.success('Template created successfully!');
+    return response.data;
+  },
+
+  async update(id: string, data: Partial<TopicTemplateFormData>): Promise<TopicTemplate> {
+    const response = await apiClient.patch<TopicTemplate>(`/topic-templates/${id}`, data);
+    toast.success('Template updated successfully!');
+    return response.data;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiClient.delete(`/topic-templates/${id}`);
+    toast.success('Template deleted!');
+  },
+
+  async cloneToSemester(
+    templateId: string,
+    semesterId: string,
+    maxStudents?: number
+  ): Promise<ThesisTopic> {
+    const response = await apiClient.post<ThesisTopic>(`/topic-templates/${templateId}/clone`, {
+      semesterId,
+      maxStudents,
+    });
+    toast.success('Topic created from template!');
+    return response.data;
+  },
+
+  async cloneBulk(sourceTopicIds: string[], targetSemesterId: string): Promise<any> {
+    const response = await apiClient.post('/topic-templates/clone-bulk', {
+      sourceTopicIds,
+      targetSemesterId,
+    });
+    toast.success(`${response.data.cloned} topic(s) cloned successfully!`);
+    return response.data;
+  },
+};
+
 // Topic APIs
 export const topicService = {
   async getAll(filters?: {
     semester?: string;
+    semesterId?: string;
     topicType?: string;
     programType?: string;
     department?: string;
@@ -193,8 +315,9 @@ export const topicService = {
     return response.data;
   },
 
-  async getByInstructor(): Promise<ThesisTopic[]> {
-    const response = await apiClient.get<ThesisTopic[]>('/topics/my-topics');
+  async getByInstructor(semesterId?: string): Promise<ThesisTopic[]> {
+    const params = semesterId ? `?semesterId=${semesterId}` : '';
+    const response = await apiClient.get<ThesisTopic[]>(`/topics/my-topics${params}`);
     return response.data;
   },
 

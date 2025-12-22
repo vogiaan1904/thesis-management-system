@@ -46,6 +46,88 @@ export type TopicType = 'DCLV' | 'DACN' | 'DAMHKTMT' | 'LVTN' | 'DATN';
 export type TopicStatus = 'ACTIVE' | 'INACTIVE' | 'FULL';
 export type ProgramType = 'CQ' | 'CN' | 'B2' | 'SN' | 'VLVH' | 'TX';
 
+// Semester Types
+export type SemesterStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'COMPLETED';
+
+export interface Semester {
+  id: string;
+  code: string;
+  name: string;
+  academicYear: string;
+  status: SemesterStatus;
+  planningStartDate?: string | Date | null;
+  planningEndDate?: string | Date | null;
+  registrationStartDate?: string | Date | null;
+  registrationEndDate?: string | Date | null;
+  reviewDeadline?: string | Date | null;
+  verificationDate?: string | Date | null;
+  maxApplicationsPerStudent: number;
+  isActive: boolean;
+  _count?: {
+    topics: number;
+    verificationBatches: number;
+  };
+  createdAt: string | Date;
+  updatedAt: string | Date;
+}
+
+export interface SemesterFormData {
+  code: string;
+  name: string;
+  academicYear: string;
+  planningStartDate?: string;
+  planningEndDate?: string;
+  registrationStartDate?: string;
+  registrationEndDate?: string;
+  reviewDeadline?: string;
+  verificationDate?: string;
+  maxApplicationsPerStudent?: number;
+}
+
+// Topic Template Types
+export interface TopicTemplate {
+  id: string;
+  titleVn: string;
+  titleEn?: string | null;
+  description: string;
+  topicType: TopicType;
+  phase1Requirements?: string | null;
+  phase2Requirements?: string | null;
+  prerequisites?: string | null;
+  references?: TopicReference[] | null;
+  programTypes: string[];
+  department: string;
+  defaultMaxStudents: number;
+  isActive: boolean;
+  instructorId: string;
+  instructor?: {
+    id: string;
+    userId: string;
+    fullName: string;
+    email: string;
+    department?: string | null;
+  };
+  _count?: {
+    derivedTopics: number;
+  };
+  createdAt: string | Date;
+  updatedAt: string | Date;
+}
+
+export interface TopicTemplateFormData {
+  titleVn: string;
+  titleEn?: string;
+  description: string;
+  topicType: TopicType;
+  phase1Requirements?: string;
+  phase2Requirements?: string;
+  prerequisites?: string;
+  references?: TopicReference[];
+  programTypes: string[];
+  department: string;
+  defaultMaxStudents: number;
+}
+
 // Instructor info from Topic response
 export interface TopicInstructor {
   id: string;
@@ -81,6 +163,22 @@ export interface ThesisTopic {
   department: string;
   instructorId: string;
   instructor: TopicInstructor;
+  // Semester relation (new)
+  semesterId?: string | null;
+  semesterRef?: {
+    id: string;
+    code: string;
+    name: string;
+    status: SemesterStatus;
+    registrationStartDate?: string | Date | null;
+    registrationEndDate?: string | Date | null;
+  } | null;
+  // Template relation (new)
+  templateId?: string | null;
+  template?: {
+    id: string;
+    titleVn: string;
+  } | null;
   _count?: {
     registrations: number;
   };

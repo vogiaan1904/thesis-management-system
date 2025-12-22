@@ -1,29 +1,29 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  UseGuards,
+  Get,
+  Param,
+  Patch,
+  Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
-import { TopicsService } from './topics.service';
-import { CreateTopicDto } from './dto/create-topic.dto';
-import { UpdateTopicDto } from './dto/update-topic.dto';
-import { TopicFilterDto } from './dto/topic-filter.dto';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { UserRole } from '@prisma/client';
 import {
-  ApiTags,
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
+  ApiTags,
 } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { CreateTopicDto } from './dto/create-topic.dto';
+import { TopicFilterDto } from './dto/topic-filter.dto';
+import { UpdateTopicDto } from './dto/update-topic.dto';
+import { TopicsService } from './topics.service';
 
 @ApiTags('topics')
 @Controller('topics')
@@ -64,13 +64,16 @@ export class TopicsController {
   @Roles(UserRole.INSTRUCTOR)
   @Get('my-topics')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get instructor\'s topics' })
+  @ApiOperation({ summary: "Get instructor's topics" })
   @ApiResponse({
     status: 200,
     description: 'Instructor topics retrieved successfully',
   })
-  findByInstructor(@CurrentUser('id') instructorId: string) {
-    return this.topicsService.findByInstructor(instructorId);
+  findByInstructor(
+    @CurrentUser('id') instructorId: string,
+    @Query('semesterId') semesterId?: string,
+  ) {
+    return this.topicsService.findByInstructor(instructorId, semesterId);
   }
 
   @Get(':id')

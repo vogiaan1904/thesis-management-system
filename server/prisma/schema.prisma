@@ -9,7 +9,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Enums
+// ============ ENUMS ============
+
 enum UserRole {
   STUDENT
   INSTRUCTOR
@@ -41,7 +42,17 @@ enum RegistrationStatus {
   DEPARTMENT_REVOKED
 }
 
-// Models
+// NEW: Semester lifecycle status
+enum SemesterStatus {
+  PLANNING
+  REGISTRATION
+  REVIEW
+  VERIFICATION
+  COMPLETED
+}
+
+// ============ MODELS ============
+
 model User {
   id         String   @id @default(uuid())
   userId     String   @unique // Student ID or Employee ID
@@ -55,8 +66,9 @@ model User {
   isActive   Boolean  @default(true)
 
   // Relations
-  registrations Registration[]
-  topics        Topic[]        @relation("InstructorTopics")
+  registrations  Registration[]
+  topics         Topic[]         @relation("InstructorTopics")
+  topicTemplates TopicTemplate[] @relation("InstructorTemplates")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -64,10 +76,67 @@ model User {
   @@map("users")
 }
 
+// NEW: Semester model for multi-semester support
+model Semester {
+  id           String         @id @default(uuid())
+  code         String         @unique // "HK251", "HK252"
+  name         String // "Học kỳ 1 năm 2025"
+  academicYear String // "2024-2025"
+  status       SemesterStatus @default(PLANNING)
+
+  // Period Configuration
+  planningStartDate     DateTime?
+  planningEndDate       DateTime?
+  registrationStartDate DateTime?
+  registrationEndDate   DateTime?
+  reviewDeadline        DateTime?
+  verificationDate      DateTime?
+
+  // Settings
+  maxApplicationsPerStudent Int     @default(3)
+  isActive                  Boolean @default(false)
+
+  // Relations
+  topics              Topic[]
+  verificationBatches VerificationBatch[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("semesters")
+}
+
+// NEW: Topic template for reusable topics
+model TopicTemplate {
+  id                 String    @id @default(uuid())
+  titleVn            String    @db.Text
+  titleEn            String?   @db.Text
+  description        String    @db.Text
+  topicType          TopicType
+  phase1Requirements String?   @db.Text
+  phase2Requirements String?   @db.Text
+  prerequisites      String?   @db.Text
+  references         Json? // Array of { text: string; url?: string }
+  programTypes       String[]
+  department         String
+  defaultMaxStudents Int       @default(1)
+  isActive           Boolean   @default(true)
+
+  // Relations
+  instructorId  String
+  instructor    User    @relation("InstructorTemplates", fields: [instructorId], references: [id])
+  derivedTopics Topic[] @relation("TemplateToTopic")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("topic_templates")
+}
+
 model Topic {
   id                 String      @id @default(uuid())
   topicCode          String      @unique // Format: HK251-DCLV-010
-  semester           String // HK251
+  semester           String // Legacy field - kept for backward compatibility
   topicType          TopicType
   titleVn            String      @db.Text
   titleEn            String?     @db.Text
@@ -82,7 +151,15 @@ model Topic {
   status             TopicStatus @default(ACTIVE)
   department         String
 
-  // Relations
+  // NEW: Semester relation
+  semesterId  String?
+  semesterRef Semester? @relation(fields: [semesterId], references: [id])
+
+  // NEW: Template reference (optional)
+  templateId String?
+  template   TopicTemplate? @relation("TemplateToTopic", fields: [templateId], references: [id])
+
+  // Existing relations
   instructorId  String
   instructor    User           @relation("InstructorTopics", fields: [instructorId], references: [id])
   registrations Registration[]
@@ -90,6 +167,8 @@ model Topic {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([semesterId])
+  @@index([instructorId])
   @@map("topics")
 }
 
@@ -117,19 +196,26 @@ model Registration {
   updatedAt DateTime @updatedAt
 
   @@unique([studentId, topicId])
+  @@index([status])
+  @@index([studentId])
   @@map("registrations")
 }
 
 model VerificationBatch {
   id         String  @id @default(uuid())
-  semester   String
+  semester   String // Legacy field - kept for backward compatibility
   fileName   String
-  filePath   String  // Full path for reprocessing
+  filePath   String // Full path for reprocessing
   uploadedBy String
   results    Json // { total: number; verified: number; invalid: number; notEnrolled: number }
   errors     String? @db.Text
 
+  // NEW: Semester relation
+  semesterId  String?
+  semesterRef Semester? @relation(fields: [semesterId], references: [id])
+
   createdAt DateTime @default(now())
 
+  @@index([semesterId])
   @@map("verification_batches")
 }

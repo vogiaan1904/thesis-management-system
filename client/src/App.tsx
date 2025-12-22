@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { SemesterProvider } from './contexts/SemesterContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Layout from './components/common/Layout';
 import Login from './pages/Login';
@@ -138,8 +139,9 @@ function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
-          <AppRoutes />
-          <Toaster
+          <SemesterProvider>
+            <AppRoutes />
+            <Toaster
             position="top-right"
             toastOptions={{
               duration: 4000,
@@ -163,6 +165,7 @@ function App() {
               },
             }}
           />
+          </SemesterProvider>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
