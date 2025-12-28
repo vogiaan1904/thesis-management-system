@@ -3,18 +3,37 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTopicDto } from './dto/create-topic.dto';
 import { UpdateTopicDto } from './dto/update-topic.dto';
 import { TopicFilterDto } from './dto/topic-filter.dto';
-import { Prisma } from '@prisma/client';
+import { Prisma, SemesterStatus } from '@prisma/client';
 
 @Injectable()
 export class TopicsService {
   constructor(private prisma: PrismaService) {}
 
   async create(instructorId: string, createTopicDto: CreateTopicDto) {
+    const { semesterId, semester: providedSemester, ...restDto } = createTopicDto;
+
+    // Validate that the semester exists
+    const semesterRecord = await this.prisma.semester.findUnique({
+      where: { id: semesterId },
+    });
+
+    if (!semesterRecord) {
+      throw new NotFoundException(`Semester with ID ${semesterId} not found`);
+    }
+
+    // Validate semester is in PLANNING status (topics can only be created during planning)
+    if (semesterRecord.status !== SemesterStatus.PLANNING) {
+      throw new ForbiddenException(
+        `Cannot create topics for semester "${semesterRecord.code}" - it is in ${semesterRecord.status} status. Topics can only be created during PLANNING phase.`
+      );
+    }
+
     // Check if topic code already exists
     const existingTopic = await this.prisma.topic.findUnique({
       where: { topicCode: createTopicDto.topicCode },
@@ -24,9 +43,14 @@ export class TopicsService {
       throw new ConflictException('Topic code already exists');
     }
 
+    // Auto-populate the legacy semester field from Semester.code if not provided
+    const semesterCode = providedSemester || semesterRecord.code;
+
     return this.prisma.topic.create({
       data: {
-        ...createTopicDto,
+        ...restDto,
+        semester: semesterCode,
+        semesterId: semesterId,
         instructorId,
         currentStudents: 0,
       },
@@ -38,6 +62,14 @@ export class TopicsService {
             fullName: true,
             email: true,
             department: true,
+          },
+        },
+        semesterRef: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            status: true,
           },
         },
       },

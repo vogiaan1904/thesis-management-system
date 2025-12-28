@@ -287,7 +287,8 @@ export interface ApplicationFormData {
 
 export interface TopicFormData {
   topicCode: string;
-  semester: string;
+  semesterId: string;           // Required: UUID of the Semester entity
+  semester?: string;            // Optional: for backward compatibility (auto-populated from Semester.code)
   topicType: TopicType;
   titleVn: string;
   titleEn?: string;

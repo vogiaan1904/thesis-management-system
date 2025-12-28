@@ -4,13 +4,23 @@ import { useSemester, getSemesterStatusColor, getSemesterStatusLabel } from '../
 import { Semester } from '../../types';
 
 interface SemesterSelectorProps {
+  /**
+   * If true, shows ALL semesters including COMPLETED ones.
+   * If false, only shows non-completed semesters.
+   * Default: true (show all for viewing historical data)
+   */
   showAll?: boolean;
+  /**
+   * If true, only shows semesters with REGISTRATION status (for students applying)
+   */
+  registrationOnly?: boolean;
   onChange?: (semester: Semester) => void;
   className?: string;
 }
 
 export default function SemesterSelector({
-  showAll = false,
+  showAll = true, // Changed default to true - users should see all semesters to view history
+  registrationOnly = false,
   onChange,
   className = '',
 }: SemesterSelectorProps) {
@@ -26,7 +36,33 @@ export default function SemesterSelector({
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const semesters = showAll ? availableSemesters : activeSemesters;
+  // Determine which semesters to show based on props
+  let semesters = showAll ? availableSemesters : activeSemesters;
+  
+  // Further filter if only registration semesters are requested
+  if (registrationOnly) {
+    semesters = semesters.filter(s => s.status === 'REGISTRATION');
+  }
+
+  // Sort semesters: active first, then by status priority, then by code (newest first)
+  const statusPriority: Record<string, number> = {
+    'PLANNING': 1,
+    'REGISTRATION': 2,
+    'REVIEW': 3,
+    'VERIFICATION': 4,
+    'COMPLETED': 5,
+  };
+  
+  semesters = [...semesters].sort((a, b) => {
+    // Active semester always first
+    if (a.isActive && !b.isActive) return -1;
+    if (!a.isActive && b.isActive) return 1;
+    // Then by status priority
+    const statusDiff = (statusPriority[a.status] || 99) - (statusPriority[b.status] || 99);
+    if (statusDiff !== 0) return statusDiff;
+    // Then by code descending (newer semesters have higher codes like HK252 > HK251)
+    return b.code.localeCompare(a.code);
+  });
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -63,10 +99,13 @@ export default function SemesterSelector({
   }
 
   if (semesters.length === 0) {
+    const message = registrationOnly 
+      ? 'No semesters open for registration' 
+      : 'No semesters available';
     return (
       <div className={`flex items-center space-x-2 px-4 py-2 bg-yellow-50 text-yellow-700 rounded-lg ${className}`}>
         <Calendar className="h-4 w-4" />
-        <span className="text-sm">No semesters available</span>
+        <span className="text-sm">{message}</span>
       </div>
     );
   }

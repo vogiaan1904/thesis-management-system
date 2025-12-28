@@ -1,8 +1,8 @@
-import { createContext, useContext, useState, useEffect, useMemo, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, ReactNode, useCallback, useRef } from 'react';
 import { Semester, SemesterStatus } from '../types';
 
-// API base URL
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+// API base URL - use VITE_API_BASE_URL to match api.ts
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
 interface SemesterContextType {
   currentSemester: Semester | null;
@@ -39,6 +39,9 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
   const [availableSemesters, setAvailableSemesters] = useState<Semester[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Track if user has manually selected a semester
+  const userSelectedSemesterRef = useRef<string | null>(null);
 
   const fetchSemesters = useCallback(async () => {
     setLoading(true);
@@ -57,17 +60,36 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
         fetchWithAuth(`${API_BASE}/semesters/active`).catch(() => null),
       ]);
 
-      setAvailableSemesters(Array.isArray(allSemesters) ? allSemesters : []);
+      const semestersList = Array.isArray(allSemesters) ? allSemesters : [];
+      setAvailableSemesters(semestersList);
 
-      // Set current semester to active one, or first available
-      if (!currentSemester) {
-        if (activeSemester) {
-          setCurrentSemesterState(activeSemester);
-        } else if (allSemesters.length > 0) {
-          // Find most recent non-completed semester
-          const nonCompleted = allSemesters.find((s: Semester) => s.status !== 'COMPLETED');
-          setCurrentSemesterState(nonCompleted || allSemesters[0]);
-        }
+      // Determine which semester to show:
+      // 1. If user manually selected a semester, keep that selection (if it still exists)
+      // 2. Otherwise, use the active semester from server
+      // 3. Fallback: use the most recent non-completed semester
+      
+      const userSelectedId = userSelectedSemesterRef.current;
+      const userSelectedStillExists = userSelectedId 
+        ? semestersList.find((s: Semester) => s.id === userSelectedId)
+        : null;
+
+      if (userSelectedStillExists) {
+        // Keep user's manual selection
+        setCurrentSemesterState(userSelectedStillExists);
+      } else if (activeSemester) {
+        // Use the server's active semester
+        setCurrentSemesterState(activeSemester);
+        userSelectedSemesterRef.current = null; // Reset manual selection
+      } else if (semestersList.length > 0) {
+        // Fallback: find most recent non-completed semester
+        const nonCompleted = semestersList.find((s: Semester) => s.status !== 'COMPLETED');
+        const fallbackSemester = nonCompleted || semestersList[0];
+        setCurrentSemesterState(fallbackSemester);
+        userSelectedSemesterRef.current = null;
+      } else {
+        // No semesters at all
+        setCurrentSemesterState(null);
+        userSelectedSemesterRef.current = null;
       }
     } catch (err) {
       console.error('Failed to fetch semesters:', err);
@@ -75,7 +97,7 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [currentSemester]);
+  }, []); // No dependencies - this function is stable
 
   useEffect(() => {
     fetchSemesters();
@@ -83,6 +105,8 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
 
   const setCurrentSemester = useCallback((semester: Semester | null) => {
     setCurrentSemesterState(semester);
+    // Track that user manually selected this semester
+    userSelectedSemesterRef.current = semester?.id || null;
   }, []);
 
   const activeSemesters = useMemo(

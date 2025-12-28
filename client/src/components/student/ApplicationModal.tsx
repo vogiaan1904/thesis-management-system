@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { applicationService } from '../../services/api';
+import { useSemester } from '../../contexts/SemesterContext';
 import { ThesisTopic } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Calendar, Clock } from 'lucide-react';
 
 interface ApplicationModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export default function ApplicationModal({
   onClose,
   topic,
 }: ApplicationModalProps) {
+  const { currentSemester, isRegistrationOpen } = useSemester();
   const [credits, setCredits] = useState('');
   const [motivation, setMotivation] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,6 +27,13 @@ export default function ApplicationModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    // Client-side validation
+    if (!isRegistrationOpen) {
+      setError('Registration period is not open. Cannot submit application.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -90,10 +99,36 @@ export default function ApplicationModal({
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Registration Status Warning */}
+        {!isRegistrationOpen && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 flex items-start space-x-3">
+            <Clock className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-yellow-800 text-sm font-medium">Registration is not open</p>
+              <p className="text-yellow-700 text-xs mt-1">
+                You cannot submit an application at this time. Please check the registration period.
+              </p>
+            </div>
+          </div>
+        )}
+
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-md p-4 flex items-start space-x-3">
             <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
             <p className="text-red-800 text-sm">{error}</p>
+          </div>
+        )}
+
+        {/* Semester Info */}
+        {currentSemester && (
+          <div className="bg-gray-50 border border-gray-200 rounded-md p-3 flex items-center space-x-3">
+            <Calendar className="h-4 w-4 text-gray-500 flex-shrink-0" />
+            <div className="text-sm">
+              <span className="text-gray-600">Applying for semester:</span>{' '}
+              <span className="font-medium text-gray-900">{currentSemester.code}</span>
+              <span className="text-gray-400 mx-2">•</span>
+              <span className="text-gray-600">{currentSemester.name}</span>
+            </div>
           </div>
         )}
 
@@ -157,7 +192,11 @@ export default function ApplicationModal({
           >
             Cancel
           </Button>
-          <Button type="submit" isLoading={loading}>
+          <Button 
+            type="submit" 
+            isLoading={loading}
+            disabled={!isRegistrationOpen}
+          >
             Submit Application
           </Button>
         </div>
