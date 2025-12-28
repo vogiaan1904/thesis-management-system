@@ -7,6 +7,7 @@ import {
   Min,
   IsArray,
   ArrayMinSize,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TopicType } from '@prisma/client';
@@ -21,12 +22,20 @@ export class CreateTopicDto {
   topicCode: string;
 
   @ApiProperty({
-    description: 'Semester',
+    description: 'Semester ID (UUID) - links topic to a Semester entity',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  @IsUUID()
+  @IsNotEmpty()
+  semesterId: string;
+
+  @ApiPropertyOptional({
+    description: 'Semester code (auto-populated from Semester record if not provided)',
     example: 'HK251',
   })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  semester: string;
+  semester?: string;
 
   @ApiProperty({
     description: 'Topic type',

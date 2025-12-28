@@ -1,14 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSemester } from '../../contexts/SemesterContext';
 import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
-import { FileText, Search, Clock, CheckCircle } from 'lucide-react';
+import SemesterSelector from '../../components/common/SemesterSelector';
+import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
+import { FileText, Search, Clock, CheckCircle, Calendar } from 'lucide-react';
 
 export default function StudentDashboard() {
   useAuth();
+  const { currentSemester, isRegistrationOpen } = useSemester();
   const [applications, setApplications] = useState<ThesisApplication[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -36,18 +40,59 @@ export default function StudentDashboard() {
       a.status === 'VERIFIED'
   ).length;
 
+  // Get max applications allowed
+  const maxApplications = currentSemester?.maxApplicationsPerStudent ?? 3;
+  const activeApplicationsCount = applications.filter(
+    (a) => a.status !== 'INSTRUCTOR_DENIED' && a.status !== 'DEPARTMENT_REVOKED'
+  ).length;
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-gray-900">Student Dashboard</h1>
+        <div className="flex items-center space-x-4">
+          <h1 className="text-3xl font-bold text-gray-900">Student Dashboard</h1>
+          <SemesterSelector />
+        </div>
         <Link
           to="/student/topics"
-          className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center space-x-2"
+          className={`px-4 py-2 rounded-md transition-colors flex items-center space-x-2 ${
+            isRegistrationOpen
+              ? 'bg-[#7C2946] text-white hover:bg-[#5a1f33]'
+              : 'bg-gray-300 text-gray-600 cursor-not-allowed'
+          }`}
+          onClick={(e) => !isRegistrationOpen && e.preventDefault()}
         >
           <Search className="h-5 w-5" />
           <span>Browse Topics</span>
         </Link>
       </div>
+
+      {/* Registration Period Banner */}
+      <RegistrationPeriodBanner />
+
+      {/* Application Limit Info */}
+      {currentSemester && (
+        <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Calendar className="h-4 w-4 text-gray-500" />
+              <span className="text-sm text-gray-700">
+                Applications for <span className="font-semibold">{currentSemester.code}</span>:
+              </span>
+              <span className={`text-sm font-medium ${
+                activeApplicationsCount >= maxApplications ? 'text-red-600' : 'text-green-600'
+              }`}>
+                {activeApplicationsCount} / {maxApplications}
+              </span>
+            </div>
+            {activeApplicationsCount >= maxApplications && (
+              <span className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded">
+                Maximum applications reached
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card>

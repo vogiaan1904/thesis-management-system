@@ -76,7 +76,6 @@ model User {
   @@map("users")
 }
 
-// NEW: Semester model for multi-semester support
 model Semester {
   id           String         @id @default(uuid())
   code         String         @unique // "HK251", "HK252"
@@ -106,7 +105,6 @@ model Semester {
   @@map("semesters")
 }
 
-// NEW: Topic template for reusable topics
 model TopicTemplate {
   id                 String    @id @default(uuid())
   titleVn            String    @db.Text
@@ -151,11 +149,11 @@ model Topic {
   status             TopicStatus @default(ACTIVE)
   department         String
 
-  // NEW: Semester relation
+  // Semester relation
   semesterId  String?
   semesterRef Semester? @relation(fields: [semesterId], references: [id])
 
-  // NEW: Template reference (optional)
+  // Template reference (optional)
   templateId String?
   template   TopicTemplate? @relation("TemplateToTopic", fields: [templateId], references: [id])
 
@@ -210,7 +208,7 @@ model VerificationBatch {
   results    Json // { total: number; verified: number; invalid: number; notEnrolled: number }
   errors     String? @db.Text
 
-  // NEW: Semester relation
+  // Semester relation
   semesterId  String?
   semesterRef Semester? @relation(fields: [semesterId], references: [id])
 

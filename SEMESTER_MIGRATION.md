@@ -48,6 +48,26 @@ Implement a multi-semester feature that allows:
 | Period-based Access | Actions restricted based on semester status |
 | Historical Data | All past semesters archived and accessible for reference |
 
+### 1.4 Important Concepts: `isActive` vs `status`
+
+**⚠️ These are two different things:**
+
+| Concept | Type | Description |
+|---------|------|-------------|
+| **`isActive`** | Boolean | Marks which semester is the "default" semester the system should show users when they log in. **Only ONE semester can be active at a time.** |
+| **`status`** | Enum | The lifecycle phase of the semester: `PLANNING` → `REGISTRATION` → `REVIEW` → `VERIFICATION` → `COMPLETED` |
+
+**Example:**
+- HK252 has `isActive: true` and `status: PLANNING`
+- This means HK252 is the default semester shown to users, and it's currently in the Planning phase
+
+**Workflow:**
+1. Admin creates semester HK252 with status `PLANNING`
+2. Admin clicks "Set as Active" → `isActive` becomes `true`
+3. Now when instructors/students log in, they see HK252 by default
+4. Admin transitions status: `PLANNING` → `REGISTRATION` → ... → `COMPLETED`
+5. Users can always switch to view any semester (including completed ones) using the semester dropdown
+
 ---
 
 ## 2. Current System Analysis
@@ -1595,8 +1615,8 @@ ALTER TABLE "verification_batches" DROP COLUMN "semester";
 
 ## 9. Implementation Checklist
 
-> **Last Updated**: December 22, 2024  
-> **Implementation Status**: ✅ Phase 1-7 Complete
+> **Last Updated**: December 23, 2024  
+> **Implementation Status**: ✅ All Core Features Complete (including Admin Semester Management UI)
 
 ### 9.1 Backend Tasks
 
@@ -1610,7 +1630,7 @@ ALTER TABLE "verification_batches" DROP COLUMN "semester";
     [x] Update VerificationBatch model with semesterId
     [x] Update User model with topicTemplates relation
     [ ] Run migrations (pending: npx prisma migrate dev)
-    [x] Data migration script created (prisma/migrations/data/migrate_semesters.ts)
+    [x] Data migration script created (prisma/data/migrate_semesters.ts)
 
 [x] Semester Module
     [x] Create semesters.module.ts
@@ -1675,14 +1695,15 @@ ALTER TABLE "verification_batches" DROP COLUMN "semester";
 
 [x] Common Components
     [x] Create SemesterSelector (client/src/components/common/SemesterSelector.tsx)
+    [x] Create RegistrationPeriodBanner (client/src/components/common/RegistrationPeriodBanner.tsx)
     [x] Semester status helpers (getSemesterStatusColor, getSemesterStatusLabel)
 
 [x] Admin Components/Pages
     [x] Update AdminDashboard with semester selector
     [x] Add semester info banner
-    [ ] Create SemesterManagement page (optional)
-    [ ] Create SemesterForm modal (optional)
-    [ ] Create SemesterTransitionModal (optional)
+    [x] Create SemesterManagement page (client/src/pages/admin/SemesterManagement.tsx)
+    [x] Create SemesterForm modal (integrated in SemesterManagement)
+    [x] Create SemesterTransitionModal (integrated in SemesterManagement)
 
 [x] Instructor Components/Pages
     [x] Update InstructorDashboard with semester filter
@@ -1690,11 +1711,13 @@ ALTER TABLE "verification_batches" DROP COLUMN "semester";
     [ ] Create TopicTemplates page (optional)
     [ ] Create CloneTopicsModal (optional)
 
-[ ] Student Components/Pages (Optional Enhancement)
-    [ ] Update TopicBrowser with semester info
-    [ ] Update StudentDashboard with semester filter
-    [ ] Add registration period banner
-    [ ] Update application form with semester validation
+[x] Student Components/Pages
+    [x] Update TopicBrowser with semester info and filter
+    [x] Update StudentDashboard with semester selector
+    [x] Add RegistrationPeriodBanner to student pages
+    [x] Add application limit info per semester
+    [x] Update ApplicationModal with semester validation
+    [x] Disable apply button when registration is closed
 
 [ ] Testing
     [ ] Test SemesterContext
@@ -1718,7 +1741,7 @@ ALTER TABLE "verification_batches" DROP COLUMN "semester";
     [ ] Verify new columns added (topics.semesterId, etc.)
 
 [ ] Phase 2: Data Migration
-    [ ] Run: npx ts-node prisma/migrations/data/migrate_semesters.ts
+    [ ] Run: npx ts-node prisma/data/migrate_semesters.ts
     [ ] Verify all topics linked to semesters
     [ ] Verify all verification batches linked
 
@@ -1736,6 +1759,7 @@ ALTER TABLE "verification_batches" DROP COLUMN "semester";
     [ ] Verify semester selector shows
     [ ] Test instructor dashboard
     [ ] Test admin dashboard
+    [ ] Test student topic browser
 
 [ ] Phase 5: Initial Setup
     [ ] Create first active semester via API or seed

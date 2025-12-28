@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { X, Plus, Trash2 } from 'lucide-react';
+import { X, Plus, Trash2, Calendar, AlertCircle } from 'lucide-react';
 import { ThesisTopic, TopicFormData, TopicType } from '../../types';
 import { topicService } from '../../services/api';
+import { useSemester, getSemesterStatusLabel, getSemesterStatusColor } from '../../contexts/SemesterContext';
 import Button from '../common/Button';
 
 interface TopicFormModalProps {
@@ -43,11 +44,15 @@ export default function TopicFormModal({
   topic,
   onSuccess,
 }: TopicFormModalProps) {
+  const { currentSemester } = useSemester();
   const isEditing = !!topic;
+
+  // Check if the current semester allows topic creation/editing
+  const canCreateTopic = currentSemester?.status === 'PLANNING';
 
   const [formData, setFormData] = useState<TopicFormData>({
     topicCode: '',
-    semester: '',
+    semesterId: '',
     topicType: 'DCLV',
     titleVn: '',
     titleEn: '',
@@ -66,8 +71,10 @@ export default function TopicFormModal({
 
   useEffect(() => {
     if (topic) {
+      // Editing existing topic
       setFormData({
         topicCode: topic.topicCode,
+        semesterId: topic.semesterId || '',
         semester: topic.semester,
         topicType: topic.topicType,
         titleVn: topic.titleVn,
@@ -82,10 +89,10 @@ export default function TopicFormModal({
         maxStudents: topic.maxStudents,
       });
     } else {
-      // Reset form for new topic
+      // Reset form for new topic - use currentSemester
       setFormData({
         topicCode: '',
-        semester: getCurrentSemester(),
+        semesterId: currentSemester?.id || '',
         topicType: 'DCLV',
         titleVn: '',
         titleEn: '',
@@ -100,21 +107,7 @@ export default function TopicFormModal({
       });
     }
     setErrors({});
-  }, [topic, isOpen]);
-
-  const getCurrentSemester = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
-    // HK1: Sep-Jan, HK2: Feb-Jun, HK3: Jun-Aug
-    if (month >= 9 || month <= 1) {
-      return `HK${year}1`;
-    } else if (month >= 2 && month <= 6) {
-      return `HK${year}2`;
-    } else {
-      return `HK${year}3`;
-    }
-  };
+  }, [topic, isOpen, currentSemester]);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -122,8 +115,8 @@ export default function TopicFormModal({
     if (!formData.topicCode.trim()) {
       newErrors.topicCode = 'Topic code is required';
     }
-    if (!formData.semester.trim()) {
-      newErrors.semester = 'Semester is required';
+    if (!formData.semesterId) {
+      newErrors.semester = 'No semester selected. Please select a semester from the dropdown.';
     }
     if (!formData.titleVn.trim()) {
       newErrors.titleVn = 'Vietnamese title is required';
@@ -212,10 +205,68 @@ export default function TopicFormModal({
           </button>
         </div>
 
+        {/* Semester Status Banner */}
+        {!canCreateTopic && !isEditing && (
+          <div className="mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="flex items-start space-x-3">
+              <AlertCircle className="h-5 w-5 text-red-500 mt-0.5" />
+              <div>
+                <h4 className="text-sm font-medium text-red-800">Cannot Create Topics</h4>
+                <p className="text-sm text-red-700 mt-1">
+                  {currentSemester ? (
+                    <>
+                      The current semester <strong>{currentSemester.code}</strong> is in{' '}
+                      <strong>{getSemesterStatusLabel(currentSemester.status)}</strong> phase.
+                      Topics can only be created during the <strong>Planning</strong> phase.
+                    </>
+                  ) : (
+                    'No semester is selected. Please select a semester from the dashboard.'
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="overflow-y-auto max-h-[calc(90vh-140px)]">
           <div className="p-6 space-y-6">
-            {/* Topic Code and Semester */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Semester Info (Read-only) */}
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+              <div className="flex items-center space-x-3">
+                <Calendar className="h-5 w-5 text-gray-500" />
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Semester
+                  </label>
+                  {currentSemester ? (
+                    <div className="flex items-center space-x-2 mt-1">
+                      <span className="text-lg font-semibold text-gray-900">
+                        {currentSemester.code}
+                      </span>
+                      <span className="text-gray-500">-</span>
+                      <span className="text-gray-700">{currentSemester.name}</span>
+                      <span
+                        className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSemesterStatusColor(
+                          currentSemester.status
+                        )}`}
+                      >
+                        {getSemesterStatusLabel(currentSemester.status)}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-red-600 mt-1">
+                      No semester selected. Please select a semester from the dashboard.
+                    </p>
+                  )}
+                </div>
+              </div>
+              {errors.semester && (
+                <p className="mt-2 text-sm text-red-500">{errors.semester}</p>
+              )}
+            </div>
+
+            {/* Topic Code and Topic Type */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Topic Code <span className="text-red-500">*</span>
@@ -226,33 +277,13 @@ export default function TopicFormModal({
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, topicCode: e.target.value }))
                   }
-                  placeholder="e.g., HK251-DCLV-010"
+                  placeholder={`e.g., ${currentSemester?.code || 'HK251'}-DCLV-010`}
                   className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
                     errors.topicCode ? 'border-red-500' : 'border-gray-300'
                   }`}
                 />
                 {errors.topicCode && (
                   <p className="mt-1 text-sm text-red-500">{errors.topicCode}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Semester <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.semester}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, semester: e.target.value }))
-                  }
-                  placeholder="e.g., HK20251"
-                  className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
-                    errors.semester ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.semester && (
-                  <p className="mt-1 text-sm text-red-500">{errors.semester}</p>
                 )}
               </div>
 
@@ -517,7 +548,15 @@ export default function TopicFormModal({
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button
+              type="submit"
+              disabled={loading || (!canCreateTopic && !isEditing)}
+              title={
+                !canCreateTopic && !isEditing
+                  ? 'Topics can only be created during PLANNING phase'
+                  : ''
+              }
+            >
               {loading
                 ? 'Saving...'
                 : isEditing

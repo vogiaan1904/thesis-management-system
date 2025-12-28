@@ -10,6 +10,7 @@ import StudentDashboard from './pages/student/StudentDashboard';
 import TopicBrowser from './pages/student/TopicBrowser';
 import InstructorDashboard from './pages/instructor/InstructorDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import SemesterManagement from './pages/admin/SemesterManagement';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -91,6 +92,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={['admin', 'department']}>
             <Layout>
               <AdminDashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/semesters"
+        element={
+          <ProtectedRoute allowedRoles={['admin', 'department']}>
+            <Layout>
+              <SemesterManagement />
             </Layout>
           </ProtectedRoute>
         }

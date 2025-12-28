@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { topicService } from '../../services/api';
+import { useSemester } from '../../contexts/SemesterContext';
 import { ThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
 import Button from '../../components/common/Button';
+import SemesterSelector from '../../components/common/SemesterSelector';
+import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
 import TopicDetailModal from '../../components/student/TopicDetailModal';
 import {
@@ -15,9 +18,11 @@ import {
   Eye,
   AlertCircle,
   Users,
+  Calendar,
 } from 'lucide-react';
 
 export default function TopicBrowser() {
+  const { currentSemester, isRegistrationOpen } = useSemester();
   const [topics, setTopics] = useState<ThesisTopic[]>([]);
   const [filteredTopics, setFilteredTopics] = useState<ThesisTopic[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,15 +34,16 @@ export default function TopicBrowser() {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [detailTopic, setDetailTopic] = useState<ThesisTopic | null>(null);
 
-  useEffect(() => {
-    fetchTopics();
-  }, []);
-
   const fetchTopics = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await topicService.getAll();
+      // Fetch topics filtered by current semester if available
+      const filters: { semesterId?: string } = {};
+      if (currentSemester?.id) {
+        filters.semesterId = currentSemester.id;
+      }
+      const response = await topicService.getAll(filters);
       setTopics(response.data);
       setFilteredTopics(response.data);
     } catch (err) {
@@ -49,6 +55,11 @@ export default function TopicBrowser() {
       setLoading(false);
     }
   };
+
+  // Fetch topics when semester changes
+  useEffect(() => {
+    fetchTopics();
+  }, [currentSemester?.id]);
 
   useEffect(() => {
     let filtered = topics;
@@ -85,7 +96,12 @@ export default function TopicBrowser() {
   };
 
   const canApply = (topic: ThesisTopic) => {
-    return topic.status === 'ACTIVE' && topic.currentStudents < topic.maxStudents;
+    // Must be active, have slots available, and registration must be open
+    return (
+      topic.status === 'ACTIVE' && 
+      topic.currentStudents < topic.maxStudents &&
+      isRegistrationOpen
+    );
   };
 
   if (error && !loading) {
@@ -108,8 +124,14 @@ export default function TopicBrowser() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
+        <div className="flex items-center space-x-4">
         <h1 className="text-3xl font-bold text-gray-900">Thesis Topics</h1>
+          <SemesterSelector />
+        </div>
       </div>
+
+      {/* Registration Period Banner */}
+      <RegistrationPeriodBanner />
 
       {/* Search and Filters */}
       <Card>
@@ -198,8 +220,11 @@ export default function TopicBrowser() {
 
                     {/* Type & Semester */}
                     <div className="flex-shrink-0 w-32 text-center text-xs text-gray-600">
-                      <div>{topic.topicType}</div>
-                      <div className="text-gray-400">{topic.semester}</div>
+                      <div className="font-medium">{topic.topicType}</div>
+                      <div className="text-gray-400 flex items-center justify-center space-x-1">
+                        <Calendar className="h-3 w-3" />
+                        <span>{topic.semesterRef?.code || topic.semester}</span>
+                      </div>
                     </div>
 
                     {/* Title */}
@@ -263,6 +288,15 @@ export default function TopicBrowser() {
                         onClick={() => handleApply(topic)}
                         size="sm"
                         disabled={!canApply(topic)}
+                        title={
+                          !isRegistrationOpen 
+                            ? 'Registration is not open' 
+                            : topic.currentStudents >= topic.maxStudents 
+                            ? 'Topic is full'
+                            : topic.status !== 'ACTIVE'
+                            ? 'Topic is not active'
+                            : 'Apply for this topic'
+                        }
                       >
                         Apply
                       </Button>
