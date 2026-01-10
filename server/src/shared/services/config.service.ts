@@ -96,6 +96,37 @@ export class AppConfigService {
     };
   }
 
+  // Session Configuration (for OAuth state management)
+  get sessionConfig() {
+    return {
+      secret: this.get('SESSION_SECRET') || this.jwtConfig.secret, // Fallback to JWT secret
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        secure: this.isProd, // Use secure cookies in production
+        httpOnly: true,
+        maxAge: 10 * 60 * 1000, // 10 minutes - just for OAuth state
+        sameSite: 'lax' as const,
+      },
+    };
+  }
+
+  // Microsoft OAuth Configuration
+  get microsoftOAuthConfig() {
+    return {
+      enabled: this.get('MICROSOFT_OAUTH_ENABLED') === 'true',
+      clientId: this.get('MICROSOFT_CLIENT_ID'),
+      clientSecret: this.get('MICROSOFT_CLIENT_SECRET'),
+      tenantId: this.get('MICROSOFT_TENANT_ID') || 'common',
+      redirectUri:
+        this.get('MICROSOFT_REDIRECT_URI') ||
+        'http://localhost:3000/api/auth/microsoft/callback',
+      allowedDomain: this.get('MICROSOFT_ALLOWED_DOMAIN') || 'student.hcmiu.edu.vn',
+      frontendCallbackUrl:
+        this.get('FRONTEND_CALLBACK_URL') || 'http://localhost:5173/auth/callback',
+    };
+  }
+
   // winston Config
   get winstonConfig() {
     return {

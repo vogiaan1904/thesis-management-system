@@ -20,12 +20,9 @@ import {
   Play,
   Archive,
   Clock,
-  Users,
-  FileText,
   ChevronRight,
   RefreshCw,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 // Valid status transitions
 const STATUS_TRANSITIONS: Record<SemesterStatus, SemesterStatus[]> = {
@@ -68,6 +65,11 @@ export default function SemesterManagement() {
   };
 
   const [formData, setFormData] = useState<SemesterFormData>(initialFormData);
+
+  // Fetch semesters on mount
+  useEffect(() => {
+    refreshSemesters();
+  }, []);
 
   // Fetch stats for each semester
   useEffect(() => {
@@ -212,9 +214,9 @@ export default function SemesterManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-4">
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Semester Management</h1>
@@ -235,38 +237,47 @@ export default function SemesterManagement() {
         </div>
       </div>
 
-      {/* Content */}
-      <div className="p-6">
-        {/* Active Semester Banner */}
-        {currentSemester && (
-          <div className="mb-6 bg-gradient-to-r from-[#7C2946] to-[#a13a5c] rounded-lg p-6 text-white">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white/80 text-sm mb-1">Current Active Semester</p>
-                <h2 className="text-2xl font-bold">
-                  {currentSemester.code} - {currentSemester.name}
-                </h2>
-                <p className="text-white/90 mt-1">
-                  Academic Year: {currentSemester.academicYear}
+      {/* Active Semester Banner */}
+      {currentSemester && (
+        <div className="bg-gradient-to-r from-[#7C2946] to-[#a13a5c] rounded-lg p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-white/80 text-sm mb-1">Current Active Semester</p>
+              <h2 className="text-2xl font-bold">
+                {currentSemester.code} - {currentSemester.name}
+              </h2>
+              <p className="text-white/90 mt-1">
+                Academic Year: {currentSemester.academicYear}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-white/20">
+                {getSemesterStatusLabel(currentSemester.status)}
+              </span>
+              {currentSemester.status === 'REGISTRATION' &&
+                currentSemester.registrationStartDate && currentSemester.registrationEndDate && (
+                <p className="text-white/80 text-sm mt-2">
+                  Registration: {formatDate(currentSemester.registrationStartDate)} -{' '}
+                  {formatDate(currentSemester.registrationEndDate)}
                 </p>
-              </div>
-              <div className="text-right">
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-white/20">
-                  {getSemesterStatusLabel(currentSemester.status)}
-                </span>
-                {currentSemester.registrationStartDate && currentSemester.registrationEndDate && (
-                  <p className="text-white/80 text-sm mt-2">
-                    Registration: {formatDate(currentSemester.registrationStartDate)} -{' '}
-                    {formatDate(currentSemester.registrationEndDate)}
-                  </p>
-                )}
-              </div>
+              )}
+              {currentSemester.status === 'REVIEW' && currentSemester.reviewDeadline && (
+                <p className="text-white/80 text-sm mt-2">
+                  Review Deadline: {formatDate(currentSemester.reviewDeadline)}
+                </p>
+              )}
+              {currentSemester.status === 'VERIFICATION' && currentSemester.verificationDate && (
+                <p className="text-white/80 text-sm mt-2">
+                  Verification Date: {formatDate(currentSemester.verificationDate)}
+                </p>
+              )}
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Semester Cards */}
-        <div className="space-y-4">
+      {/* Semester Cards */}
+      <div className="space-y-4">
           {availableSemesters.length === 0 ? (
             <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
               <Calendar className="h-16 w-16 text-gray-300 mx-auto mb-4" />
@@ -326,63 +337,57 @@ export default function SemesterManagement() {
                   </div>
 
                   {/* Card Body */}
-                  <div className="px-6 py-4">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">
-                          Academic Year
-                        </p>
-                        <p className="text-sm font-medium text-gray-900">
-                          {semester.academicYear}
-                        </p>
+                  <div className="px-6 py-4 space-y-3">
+                    {/* Row 1: Settings & Statistics */}
+                    <div className="flex items-center justify-between text-sm">
+                      {/* Left: Settings */}
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-gray-500">Year:</span>
+                          <span className="font-medium text-gray-900">{semester.academicYear}</span>
+                        </div>
+                        <span className="text-gray-300">|</span>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-gray-500">Max Apps:</span>
+                          <span className="font-medium text-gray-900">{semester.maxApplicationsPerStudent}/student</span>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">
-                          Max Applications
-                        </p>
-                        <p className="text-sm font-medium text-gray-900">
-                          {semester.maxApplicationsPerStudent} per student
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Topics</p>
-                        <p className="text-sm font-medium text-gray-900">
-                          {semester._count?.topics || stats?.totalTopics || 0}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">
-                          Registrations
-                        </p>
-                        <p className="text-sm font-medium text-gray-900">
-                          {stats?.totalRegistrations || 0}
-                        </p>
+                      {/* Right: Statistics */}
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-gray-500">Topics:</span>
+                          <span className="font-semibold text-[#7C2946] tabular-nums">{semester._count?.topics || stats?.totalTopics || 0}</span>
+                        </div>
+                        <span className="text-gray-300">|</span>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="text-gray-500">Registrations:</span>
+                          <span className="font-semibold text-[#7C2946] tabular-nums">{stats?.totalRegistrations || 0}</span>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Dates */}
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
-                      <div>
-                        <p className="text-xs text-gray-500">Registration Period</p>
-                        <p className="text-sm text-gray-700">
+                    {/* Row 2: Timeline Dates */}
+                    <div className="flex items-center bg-gray-50 rounded-lg px-4 py-2.5 text-sm">
+                      <div className="flex items-center space-x-2 flex-1 min-w-0">
+                        <Calendar className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                        <span className="text-gray-500 flex-shrink-0">Registration:</span>
+                        <span className="text-gray-900 truncate">
                           {semester.registrationStartDate
-                            ? formatDate(semester.registrationStartDate)
+                            ? `${formatDate(semester.registrationStartDate)}${semester.registrationEndDate ? ` → ${formatDate(semester.registrationEndDate)}` : ''}`
                             : 'Not set'}
-                          {semester.registrationEndDate &&
-                            ` - ${formatDate(semester.registrationEndDate)}`}
-                        </p>
+                        </span>
                       </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Review Deadline</p>
-                        <p className="text-sm text-gray-700">
-                          {formatDate(semester.reviewDeadline)}
-                        </p>
+                      <div className="h-4 w-px bg-gray-300 mx-3 flex-shrink-0"></div>
+                      <div className="flex items-center space-x-2 flex-shrink-0">
+                        <Clock className="h-4 w-4 text-gray-400" />
+                        <span className="text-gray-500">Review:</span>
+                        <span className="text-gray-900">{formatDate(semester.reviewDeadline)}</span>
                       </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Verification Date</p>
-                        <p className="text-sm text-gray-700">
-                          {formatDate(semester.verificationDate)}
-                        </p>
+                      <div className="h-4 w-px bg-gray-300 mx-3 flex-shrink-0"></div>
+                      <div className="flex items-center space-x-2 flex-shrink-0">
+                        <CheckCircle className="h-4 w-4 text-gray-400" />
+                        <span className="text-gray-500">Verify:</span>
+                        <span className="text-gray-900">{formatDate(semester.verificationDate)}</span>
                       </div>
                     </div>
                   </div>
@@ -443,7 +448,6 @@ export default function SemesterManagement() {
             })
           )}
         </div>
-      </div>
 
       {/* Create/Edit Modal */}
       <Modal
@@ -461,7 +465,7 @@ export default function SemesterManagement() {
                 type="text"
                 required
                 placeholder="e.g., HK252"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 value={formData.code}
                 onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                 disabled={!!selectedSemester}
@@ -478,7 +482,7 @@ export default function SemesterManagement() {
                 type="text"
                 required
                 placeholder="e.g., 2024-2025"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 value={formData.academicYear}
                 onChange={(e) => setFormData({ ...formData, academicYear: e.target.value })}
               />
@@ -493,7 +497,7 @@ export default function SemesterManagement() {
               type="text"
               required
               placeholder="e.g., Học kỳ 2 năm 2025"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             />
@@ -508,7 +512,7 @@ export default function SemesterManagement() {
                 </label>
                 <input
                   type="datetime-local"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   value={formData.registrationStartDate || ''}
                   onChange={(e) =>
                     setFormData({ ...formData, registrationStartDate: e.target.value })
@@ -521,7 +525,7 @@ export default function SemesterManagement() {
                 </label>
                 <input
                   type="datetime-local"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   value={formData.registrationEndDate || ''}
                   onChange={(e) =>
                     setFormData({ ...formData, registrationEndDate: e.target.value })
@@ -534,7 +538,7 @@ export default function SemesterManagement() {
                 </label>
                 <input
                   type="datetime-local"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   value={formData.reviewDeadline || ''}
                   onChange={(e) =>
                     setFormData({ ...formData, reviewDeadline: e.target.value })
@@ -547,7 +551,7 @@ export default function SemesterManagement() {
                 </label>
                 <input
                   type="datetime-local"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   value={formData.verificationDate || ''}
                   onChange={(e) =>
                     setFormData({ ...formData, verificationDate: e.target.value })
@@ -565,7 +569,7 @@ export default function SemesterManagement() {
               type="number"
               min={1}
               max={10}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               value={formData.maxApplicationsPerStudent || 3}
               onChange={(e) =>
                 setFormData({ ...formData, maxApplicationsPerStudent: parseInt(e.target.value) })

@@ -341,7 +341,7 @@ export const topicService = {
 
 // Application/Registration APIs
 export const applicationService = {
-  async getAll(filters?: { status?: string; topicId?: string; page?: number; limit?: number }): Promise<PaginatedResponse<ThesisApplication>> {
+  async getAll(filters?: { status?: string; topicId?: string; semesterId?: string; page?: number; limit?: number }): Promise<PaginatedResponse<ThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -358,8 +358,9 @@ export const applicationService = {
     return response.data;
   },
 
-  async getByStudent(): Promise<ThesisApplication[]> {
-    const response = await apiClient.get<ThesisApplication[]>('/registrations/my-applications');
+  async getByStudent(semesterId?: string): Promise<ThesisApplication[]> {
+    const params = semesterId ? `?semesterId=${semesterId}` : '';
+    const response = await apiClient.get<ThesisApplication[]>(`/registrations/my-applications${params}`);
     return response.data;
   },
 

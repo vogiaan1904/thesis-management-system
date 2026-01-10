@@ -5,13 +5,13 @@ import { useSemester } from '../../contexts/SemesterContext';
 import { ThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
 import Button from '../../components/common/Button';
+import Dropdown from '../../components/common/Dropdown';
 import SemesterSelector from '../../components/common/SemesterSelector';
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
 import TopicDetailModal from '../../components/student/TopicDetailModal';
 import {
   Search,
-  Filter,
   Mail,
   BookOpen,
   GraduationCap,
@@ -144,24 +144,19 @@ export default function TopicBrowser() {
                 placeholder="Search by title, instructor, code..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md"
               />
             </div>
-            <div className="flex items-center space-x-2">
-              <Filter className="h-5 w-5 text-gray-500" />
-              <select
-                value={selectedDepartment}
-                onChange={(e) => setSelectedDepartment(e.target.value)}
-                className="border border-gray-300 rounded-md px-3 py-2 focus:outline-none"
-              >
-                <option value="">All Departments</option>
-                {departments.map((dept) => (
-                  <option key={dept} value={dept}>
-                    {dept}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Dropdown
+              options={[
+                { value: '', label: 'All Departments' },
+                ...departments.map((dept) => ({ value: dept, label: dept })),
+              ]}
+              value={selectedDepartment}
+              onChange={setSelectedDepartment}
+              placeholder="All Departments"
+              minWidth="200px"
+            />
           </div>
         </CardBody>
       </Card>

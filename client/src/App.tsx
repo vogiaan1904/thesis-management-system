@@ -6,9 +6,12 @@ import { SemesterProvider } from './contexts/SemesterContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Layout from './components/common/Layout';
 import Login from './pages/Login';
+import AuthCallback from './pages/AuthCallback';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TopicBrowser from './pages/student/TopicBrowser';
-import InstructorDashboard from './pages/instructor/InstructorDashboard';
+import InstructorApplications from './pages/instructor/InstructorApplications';
+import InstructorTopics from './pages/instructor/InstructorTopics';
+import MyTopics from './pages/instructor/MyTopics';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import SemesterManagement from './pages/admin/SemesterManagement';
 
@@ -50,6 +53,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/auth/callback" element={<AuthCallback />} />
 
       {/* Student Routes */}
       <Route
@@ -76,10 +80,34 @@ function AppRoutes() {
       {/* Instructor Routes */}
       <Route
         path="/instructor"
+        element={<Navigate to="/instructor/applications" replace />}
+      />
+      <Route
+        path="/instructor/applications"
         element={
           <ProtectedRoute allowedRoles={['instructor']}>
             <Layout>
-              <InstructorDashboard />
+              <InstructorApplications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/topics"
+        element={
+          <ProtectedRoute allowedRoles={['instructor']}>
+            <Layout>
+              <InstructorTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/templates"
+        element={
+          <ProtectedRoute allowedRoles={['instructor']}>
+            <Layout>
+              <MyTopics />
             </Layout>
           </ProtectedRoute>
         }

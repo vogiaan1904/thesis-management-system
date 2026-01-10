@@ -1,5 +1,13 @@
 # Always update this CLAUDE.md file to be up-to-date with the context
 
+
+# Problem-Solving Approach
+- **NO TEMPORARY FIXES**: Do not provide temporary or quick fixes just to make something work. Always understand the root cause of the problem first.
+- Before implementing a solution, explain the problem and proposed solution, then ask for confirmation.
+- Provide robust, production-ready solutions that follow best practices.
+- If multiple approaches exist, present them with pros/cons and let the user choose.
+
+
 # Thesis Registration System - Backend Specification
 
 ## Recent Changes (2024)

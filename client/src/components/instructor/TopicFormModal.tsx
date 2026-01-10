@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Calendar, AlertCircle } from 'lucide-react';
-import { ThesisTopic, TopicFormData, TopicType } from '../../types';
-import { topicService } from '../../services/api';
+import { X, Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
+import { ThesisTopic, TopicFormData, TopicType, TopicTemplate } from '../../types';
+import { topicService, templateService } from '../../services/api';
 import { useSemester, getSemesterStatusLabel, getSemesterStatusColor } from '../../contexts/SemesterContext';
 import Button from '../common/Button';
 
@@ -68,6 +68,68 @@ export default function TopicFormModal({
 
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [templates, setTemplates] = useState<TopicTemplate[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+
+  // Load templates when modal opens
+  useEffect(() => {
+    const loadTemplates = async () => {
+      try {
+        const data = await templateService.getAll();
+        setTemplates(data);
+      } catch (error) {
+        console.error('Failed to load templates:', error);
+      }
+    };
+
+    if (isOpen && !isEditing) {
+      loadTemplates();
+    }
+  }, [isOpen, isEditing]);
+
+  // Handle template selection
+  const handleTemplateSelect = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+
+    if (!templateId) {
+      // Reset to default when no template is selected
+      setFormData({
+        topicCode: '',
+        semesterId: currentSemester?.id || '',
+        topicType: 'DCLV',
+        titleVn: '',
+        titleEn: '',
+        description: '',
+        phase1Requirements: '',
+        phase2Requirements: '',
+        references: [],
+        prerequisites: '',
+        programTypes: ['CQ'],
+        department: 'Information Technology',
+        maxStudents: 1,
+      });
+      return;
+    }
+
+    const template = templates.find((t) => t.id === templateId);
+    if (template) {
+      setFormData({
+        topicCode: '', // Keep empty for instructor to fill
+        semesterId: currentSemester?.id || '',
+        topicType: template.topicType,
+        titleVn: template.titleVn,
+        titleEn: template.titleEn || '',
+        description: template.description,
+        phase1Requirements: template.phase1Requirements || '',
+        phase2Requirements: template.phase2Requirements || '',
+        references: template.references || [],
+        prerequisites: template.prerequisites || '',
+        programTypes: template.programTypes,
+        department: template.department,
+        maxStudents: template.defaultMaxStudents,
+      });
+    }
+  };
 
   useEffect(() => {
     if (topic) {
@@ -107,6 +169,7 @@ export default function TopicFormModal({
       });
     }
     setErrors({});
+    setSelectedTemplateId('');
   }, [topic, isOpen, currentSemester]);
 
   const validate = (): boolean => {
@@ -265,6 +328,33 @@ export default function TopicFormModal({
               )}
             </div>
 
+            {/* Template Selector - Only show when creating new topic */}
+            {!isEditing && templates.length > 0 && (
+              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                <div className="flex items-center space-x-3 mb-3">
+                  <BookTemplate className="h-5 w-5 text-blue-500" />
+                  <label className="block text-sm font-medium text-gray-700">
+                    Use Existing Template (Optional)
+                  </label>
+                </div>
+                <select
+                  value={selectedTemplateId}
+                  onChange={(e) => handleTemplateSelect(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white"
+                >
+                  <option value="">Create from scratch</option>
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.titleVn} ({template.topicType})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-blue-700 mt-2">
+                  Select a template to pre-fill the form with its content. You can still customize any field after selecting a template.
+                </p>
+              </div>
+            )}
+
             {/* Topic Code and Topic Type */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -278,7 +368,7 @@ export default function TopicFormModal({
                     setFormData((prev) => ({ ...prev, topicCode: e.target.value }))
                   }
                   placeholder={`e.g., ${currentSemester?.code || 'HK251'}-DCLV-010`}
-                  className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                  className={`w-full px-3 py-2 border rounded-lg ${
                     errors.topicCode ? 'border-red-500' : 'border-gray-300'
                   }`}
                 />
@@ -299,7 +389,7 @@ export default function TopicFormModal({
                       topicType: e.target.value as TopicType,
                     }))
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 >
                   {TOPIC_TYPES.map((type) => (
                     <option key={type.value} value={type.value}>
@@ -323,7 +413,7 @@ export default function TopicFormModal({
                     setFormData((prev) => ({ ...prev, titleVn: e.target.value }))
                   }
                   placeholder="Tiêu đề tiếng Việt"
-                  className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                  className={`w-full px-3 py-2 border rounded-lg ${
                     errors.titleVn ? 'border-red-500' : 'border-gray-300'
                   }`}
                 />
@@ -343,7 +433,7 @@ export default function TopicFormModal({
                     setFormData((prev) => ({ ...prev, titleEn: e.target.value }))
                   }
                   placeholder="English title (optional)"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 />
               </div>
             </div>
@@ -360,7 +450,7 @@ export default function TopicFormModal({
                 }
                 rows={4}
                 placeholder="Detailed description of the thesis topic..."
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                className={`w-full px-3 py-2 border rounded-lg ${
                   errors.description ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -380,7 +470,7 @@ export default function TopicFormModal({
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, department: e.target.value }))
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 >
                   {DEPARTMENTS.map((dept) => (
                     <option key={dept} value={dept}>
@@ -405,7 +495,7 @@ export default function TopicFormModal({
                       maxStudents: parseInt(e.target.value) || 1,
                     }))
                   }
-                  className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                  className={`w-full px-3 py-2 border rounded-lg ${
                     errors.maxStudents ? 'border-red-500' : 'border-gray-300'
                   }`}
                 />
@@ -430,7 +520,7 @@ export default function TopicFormModal({
                       type="checkbox"
                       checked={formData.programTypes.includes(program.value)}
                       onChange={() => handleProgramTypeChange(program.value)}
-                      className="w-4 h-4 text-[#7C2946] border-gray-300 rounded focus:ring-[#7C2946]"
+                      className="w-4 h-4 text-[#7C2946] border-gray-300 rounded"
                     />
                     <span className="text-sm text-gray-700">{program.label}</span>
                   </label>
@@ -453,7 +543,7 @@ export default function TopicFormModal({
                 }
                 rows={2}
                 placeholder="Required skills and knowledge..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               />
             </div>
 
@@ -473,7 +563,7 @@ export default function TopicFormModal({
                   }
                   rows={3}
                   placeholder="Preliminary research requirements..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 />
               </div>
 
@@ -491,7 +581,7 @@ export default function TopicFormModal({
                   }
                   rows={3}
                   placeholder="Implementation requirements..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 />
               </div>
             </div>
@@ -520,14 +610,14 @@ export default function TopicFormModal({
                         value={ref.text}
                         onChange={(e) => updateReference(index, 'text', e.target.value)}
                         placeholder="Reference text"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                       />
                       <input
                         type="url"
                         value={ref.url || ''}
                         onChange={(e) => updateReference(index, 'url', e.target.value)}
                         placeholder="URL (optional)"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                       />
                     </div>
                     <button

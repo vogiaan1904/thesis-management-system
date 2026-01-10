@@ -6,6 +6,23 @@
   body {
     @apply antialiased;
   }
+
+  /* Disable all focus outlines globally */
+  *:focus,
+  *:focus-visible,
+  *:focus-within {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  button:focus,
+  input:focus,
+  select:focus,
+  textarea:focus,
+  a:focus {
+    outline: none !important;
+    box-shadow: none !important;
+  }
 }
 
 @layer components {

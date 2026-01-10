@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester } from '../../contexts/SemesterContext';
+import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterContext';
 import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
 import SemesterSelector from '../../components/common/SemesterSelector';
-import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
-import { FileText, Search, Clock, CheckCircle, Calendar } from 'lucide-react';
+import { FileText, Search, Clock } from 'lucide-react';
 
 export default function StudentDashboard() {
   useAuth();
@@ -19,7 +18,8 @@ export default function StudentDashboard() {
   useEffect(() => {
     const fetchApplications = async () => {
       try {
-        const data = await applicationService.getByStudent();
+        setLoading(true);
+        const data = await applicationService.getByStudent(currentSemester?.id);
         setApplications(data);
       } catch (error) {
         console.error('Failed to fetch applications:', error);
@@ -29,7 +29,7 @@ export default function StudentDashboard() {
     };
 
     fetchApplications();
-  }, []);
+  }, [currentSemester?.id]);
 
   const pendingCount = applications.filter(
     (a) => a.status === 'PENDING_INSTRUCTOR_REVIEW'
@@ -50,7 +50,7 @@ export default function StudentDashboard() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div className="flex items-center space-x-4">
-          <h1 className="text-3xl font-bold text-gray-900">Student Dashboard</h1>
+          <h1 className="text-2xl font-bold text-gray-900">My Applications</h1>
           <SemesterSelector />
         </div>
         <Link
@@ -67,73 +67,52 @@ export default function StudentDashboard() {
         </Link>
       </div>
 
-      {/* Registration Period Banner */}
-      <RegistrationPeriodBanner />
-
-      {/* Application Limit Info */}
-      {currentSemester && (
-        <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Calendar className="h-4 w-4 text-gray-500" />
-              <span className="text-sm text-gray-700">
-                Applications for <span className="font-semibold">{currentSemester.code}</span>:
-              </span>
-              <span className={`text-sm font-medium ${
-                activeApplicationsCount >= maxApplications ? 'text-red-600' : 'text-green-600'
-              }`}>
-                {activeApplicationsCount} / {maxApplications}
-              </span>
-            </div>
-            {activeApplicationsCount >= maxApplications && (
-              <span className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded">
-                Maximum applications reached
-              </span>
+      {/* Combined Semester Info & Stats Bar */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
+        <div className="flex items-center justify-between">
+          {/* Left: Semester status + Application count */}
+          <div className="flex items-center space-x-4 text-sm">
+            {currentSemester && (
+              <>
+                <div className="flex items-center space-x-2">
+                  <Clock className="h-4 w-4 text-gray-400" />
+                  <span className="font-medium text-gray-700">{currentSemester.code}</span>
+                  <span className="text-gray-500">-</span>
+                  <span className="text-gray-600">{getSemesterStatusLabel(currentSemester.status)}</span>
+                </div>
+                <span className="text-gray-300">|</span>
+                <div className="flex items-center space-x-2">
+                  <span className="text-gray-600">Applications:</span>
+                  <span className={`font-semibold tabular-nums ${
+                    activeApplicationsCount >= maxApplications ? 'text-red-600' : 'text-green-600'
+                  }`}>
+                    {activeApplicationsCount}/{maxApplications}
+                  </span>
+                  {activeApplicationsCount >= maxApplications && (
+                    <span className="text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded">
+                      Max reached
+                    </span>
+                  )}
+                </div>
+              </>
             )}
           </div>
+
+          {/* Right: Stats */}
+          <div className="flex items-center space-x-4 text-sm">
+            <span className="text-gray-500">
+              Total: <span className="font-semibold text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{applications.length}</span>
+            </span>
+            <span className="text-gray-300">|</span>
+            <span className="text-gray-500">
+              Pending: <span className="font-semibold text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{pendingCount}</span>
+            </span>
+            <span className="text-gray-300">|</span>
+            <span className="text-gray-500">
+              Accepted: <span className="font-semibold text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{acceptedCount}</span>
+            </span>
+          </div>
         </div>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
-          <CardBody className="flex items-center space-x-4">
-            <div className="p-3 bg-blue-100 rounded-full">
-              <FileText className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Total Applications</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {applications.length}
-              </p>
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardBody className="flex items-center space-x-4">
-            <div className="p-3 bg-yellow-100 rounded-full">
-              <Clock className="h-6 w-6 text-yellow-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Pending Review</p>
-              <p className="text-2xl font-bold text-gray-900">{pendingCount}</p>
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardBody className="flex items-center space-x-4">
-            <div className="p-3 bg-green-100 rounded-full">
-              <CheckCircle className="h-6 w-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Accepted</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {acceptedCount}
-              </p>
-            </div>
-          </CardBody>
-        </Card>
       </div>
 
       <Card>

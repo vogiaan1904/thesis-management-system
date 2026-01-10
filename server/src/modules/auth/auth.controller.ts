@@ -5,13 +5,18 @@ import {
   Body,
   UseGuards,
   Request,
+  Res,
+  Query,
+  ForbiddenException,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { AppConfigService } from '../../shared/services/config.service';
 import {
   ApiTags,
   ApiOperation,
@@ -23,7 +28,10 @@ import { AuthGuard } from '@nestjs/passport';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private configService: AppConfigService,
+  ) {}
 
   @Public()
   @UseGuards(AuthGuard('local'))
@@ -70,5 +78,89 @@ export class AuthController {
   })
   async getProfile(@CurrentUser('id') userId: string) {
     return this.authService.getProfile(userId);
+  }
+
+  // ============ OAuth Endpoints ============
+
+  @Public()
+  @Get('oauth/status')
+  @ApiOperation({ summary: 'Get OAuth providers status' })
+  async getOAuthStatus() {
+    const config = this.configService.microsoftOAuthConfig;
+    return {
+      microsoft: {
+        enabled: config.enabled,
+        allowedDomain: config.allowedDomain,
+      },
+    };
+  }
+
+  @Public()
+  @Get('microsoft')
+  @UseGuards(AuthGuard('microsoft'))
+  @ApiOperation({ summary: 'Initiate Microsoft OAuth login' })
+  async microsoftLogin() {
+    // Guard will redirect to Microsoft
+  }
+
+  @Public()
+  @Get('microsoft/callback')
+  @UseGuards(AuthGuard('microsoft'))
+  @ApiOperation({ summary: 'Microsoft OAuth callback' })
+  async microsoftCallback(@Request() req, @Res() res: Response) {
+    try {
+      const loginResult = await this.authService.login(req.user);
+      const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+
+      // Redirect to frontend with token in URL params
+      const params = new URLSearchParams({
+        token: loginResult.access_token,
+        user: JSON.stringify(loginResult.user),
+      });
+
+      res.redirect(`${frontendUrl}?${params.toString()}`);
+    } catch (error) {
+      const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+      res.redirect(`${frontendUrl}?error=${encodeURIComponent(error.message)}`);
+    }
+  }
+
+  @Public()
+  @Get('mock-oauth')
+  @ApiOperation({ summary: 'Mock OAuth for development testing' })
+  async mockOAuth(@Query('email') email: string, @Res() res: Response) {
+    // Only available in development
+    if (this.configService.isProd) {
+      throw new ForbiddenException('Not available in production');
+    }
+
+    const testEmail = email || 'ITITIU20001@student.hcmiu.edu.vn';
+    const allowedDomain = this.configService.microsoftOAuthConfig.allowedDomain;
+
+    // Validate domain
+    if (!testEmail.endsWith(`@${allowedDomain}`)) {
+      const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+      res.redirect(
+        `${frontendUrl}?error=${encodeURIComponent(`Only @${allowedDomain} emails are allowed`)}`,
+      );
+      return;
+    }
+
+    // Simulate OAuth flow with mock user
+    const mockUser = await this.authService.findOrCreateOAuthUser({
+      email: testEmail,
+      microsoftId: `mock-${Date.now()}`,
+      fullName: 'Test Student',
+    });
+
+    const loginResult = await this.authService.login(mockUser);
+    const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+
+    const params = new URLSearchParams({
+      token: loginResult.access_token,
+      user: JSON.stringify(loginResult.user),
+    });
+
+    res.redirect(`${frontendUrl}?${params.toString()}`);
   }
 }

@@ -297,6 +297,11 @@ export class RegistrationsService {
       where.status = filterDto.status;
     }
 
+    // Filter by semester through topic relation
+    if (filterDto?.semesterId) {
+      where.topic = { semesterId: filterDto.semesterId };
+    }
+
     return this.prisma.registration.findMany({
       where,
       include: {
@@ -448,6 +453,11 @@ export class RegistrationsService {
 
   async getAllRegistrations(filterDto?: RegistrationFilterDto) {
     const where: any = {};
+
+    // Filter by semester through topic relation
+    if (filterDto?.semesterId) {
+      where.topic = { semesterId: filterDto.semesterId };
+    }
 
     if (filterDto?.status) {
       where.status = filterDto.status;
