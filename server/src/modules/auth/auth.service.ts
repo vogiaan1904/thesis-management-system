@@ -30,6 +30,13 @@ export class AuthService {
       return null;
     }
 
+    // Check if user has password (not OAuth-only)
+    if (!user.password) {
+      throw new UnauthorizedException(
+        'This account uses Microsoft login. Please use "Sign in with Microsoft".',
+      );
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       return null;
@@ -134,5 +141,88 @@ export class AuthService {
     }
 
     return user;
+  }
+
+  // OAuth: Find or create user from Microsoft OAuth
+  async findOrCreateOAuthUser(data: {
+    email: string;
+    microsoftId: string;
+    fullName: string;
+  }) {
+    const { email, microsoftId, fullName } = data;
+
+    // Try to find existing user by microsoftId
+    let user = await this.prisma.user.findFirst({
+      where: { microsoftId },
+    });
+
+    if (!user) {
+      // Try to find existing user by email (link accounts)
+      user = await this.prisma.user.findUnique({
+        where: { email },
+      });
+
+      if (user) {
+        // Link Microsoft account to existing user
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: {
+            microsoftId,
+            lastOAuthLogin: new Date(),
+          },
+        });
+      }
+    }
+
+    if (!user) {
+      // Extract userId from email (ITITIU20xxx format)
+      const emailPrefix = email.split('@')[0];
+      const extractedUserId = emailPrefix.toUpperCase();
+
+      // Check if userId already exists
+      const existingByUserId = await this.prisma.user.findUnique({
+        where: { userId: extractedUserId },
+      });
+
+      if (existingByUserId) {
+        // UserId exists but email doesn't match - link by updating
+        user = await this.prisma.user.update({
+          where: { id: existingByUserId.id },
+          data: {
+            microsoftId,
+            email, // Update email to match OAuth
+            lastOAuthLogin: new Date(),
+          },
+        });
+      } else {
+        // Create new user with OAuth data
+        user = await this.prisma.user.create({
+          data: {
+            userId: extractedUserId,
+            email,
+            fullName,
+            microsoftId,
+            authProvider: 'microsoft',
+            role: 'STUDENT', // Default role for new OAuth users
+            isActive: true,
+            lastOAuthLogin: new Date(),
+            // password is null for OAuth-only users
+          },
+        });
+      }
+    } else {
+      // Update lastOAuthLogin for existing user
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { lastOAuthLogin: new Date() },
+      });
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
+
+    const { password: _, ...result } = user;
+    return result;
   }
 }

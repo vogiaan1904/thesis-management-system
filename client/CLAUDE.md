@@ -1,9 +1,16 @@
 # Always update this CLAUDE.md file to be up-to-date with the context
 
 
+# Problem-Solving Approach
+- **NO TEMPORARY FIXES**: Do not provide temporary or quick fixes just to make something work. Always understand the root cause of the problem first.
+- Before implementing a solution, explain the problem and proposed solution, then ask for confirmation.
+- Provide robust, production-ready solutions that follow best practices.
+- If multiple approaches exist, present them with pros/cons and let the user choose.
+
+
 # Theme
 - The theme color should be plum red #7C2946 (all the buttons, ... will be this color, maybe the status of the application can be red, blue, green, yellow,...). and the main background is still white
-- Remove the blue/default focus border for input fields and buttons when clicked - use `focus:outline-none` to remove the default browser focus ring
+- **Focus States**: All focus effects (outlines, rings, shadows) are DISABLED globally via `index.css`. Do not add any focus-related Tailwind classes (`focus:`, `focus-visible:`, etc.) to form elements.
 - Secondary colors should be red-based: use `bg-[#7C2946]/5` or `bg-[#7C2946]/10` for light backgrounds, `text-[#7C2946]` for text, and `border-[#7C2946]/10` for borders. Avoid blue, green, orange, teal for decorative elements - keep them red/plum themed
 
 
@@ -102,4 +109,163 @@ Shows comprehensive registration information:
 - Motivation letter
 - Instructor and department comments
 - Timestamps (created/updated)
+
+## Layout Improvements
+- **Search Bar and Filter**: The admin dashboard search bar now has a max-width constraint (`max-w-2xl`) to prevent it from expanding too much, while the status filter dropdown has a fixed minimum width (`min-w-[240px]`) to ensure consistent sizing regardless of the selected option
+- This prevents layout shifting when switching between different status filters
+
+
+# Instructor Features
+
+## My Topics Page (Topic Templates)
+A new dedicated page for instructors to manage reusable topic templates at `/instructor/my-topics`.
+
+### Features
+- **Template Management**: Create, edit, and delete topic templates that can be reused across multiple semesters
+- **Template Library**: View all topic templates with statistics showing how many times each template has been used
+- **Template Statistics**: Dashboard shows total templates, active templates, and total topics created from templates
+- **Template Details**: Each template includes all topic information except semester-specific data (topicCode, semesterId)
+
+### Template Benefits
+- **Reusability**: Create a template once, reuse it across multiple semesters
+- **Consistency**: Maintain consistent topic information across semesters
+- **Efficiency**: Save time by not re-entering topic details for recurring topics
+- **Version Control**: Templates track how many topics have been derived from them
+
+### Navigation
+- Accessible via navbar "My Topics" link for instructors
+- Separate from semester-specific topic management on the main dashboard
+
+## Topic Creation with Templates
+The topic creation modal (TopicFormModal) now supports selecting from existing templates:
+
+### Template Selection
+- When creating a new topic, instructors can choose from their existing templates
+- A blue-highlighted dropdown appears at the top of the form (after semester selection)
+- Selecting a template pre-fills all form fields except:
+  - Topic Code (semester-specific, must be entered manually)
+  - Max Students (can be adjusted per semester)
+
+### Workflow
+1. Select semester (automatically set from current semester context)
+2. (Optional) Choose a template from dropdown
+3. If template selected, all fields are pre-filled
+4. Customize any fields as needed for the current semester
+5. Add semester-specific topic code
+6. Submit to create the topic
+
+### Fields Populated from Template
+- Topic Type
+- Vietnamese Title
+- English Title
+- Description
+- Phase 1 Requirements
+- Phase 2 Requirements
+- Prerequisites
+- References
+- Program Types
+- Department
+- Default Max Students (can be adjusted)
+
+### Manual Creation
+- Instructors can still create topics from scratch by selecting "Create from scratch" in the template dropdown
+- All fields start empty and must be filled manually
+
+
+# UI Consistency Updates
+
+## Page Titles
+- StudentDashboard: "My Applications" (not "Student Dashboard")
+- InstructorDashboard: "Dashboard" (not "Instructor Dashboard")
+- AdminDashboard: "Registration Management" (unchanged)
+
+## Stats Display Pattern
+All dashboards use compact horizontal stats bars instead of large card grids:
+```tsx
+<div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
+  <div className="flex items-center space-x-6 text-sm">
+    <span className="text-gray-500">
+      Label: <span className="font-semibold text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{value}</span>
+    </span>
+    <span className="text-gray-300">|</span>
+    ...
+  </div>
+</div>
+```
+
+**Number Alignment**: Use `tabular-nums inline-block min-w-[1.5rem] text-right` on numeric values to prevent layout shifting when numbers change.
+
+## Dropdown Component
+All filter dropdowns use the custom `Dropdown` component (`components/common/Dropdown.tsx`) instead of native `<select>` elements. This ensures:
+- Consistent white background styling across all browsers
+- Styled dropdown menu matching the SemesterSelector pattern
+- Check mark indicator for selected option
+- Proper hover states and transitions
+
+Usage:
+```tsx
+import Dropdown from '../../components/common/Dropdown';
+
+<Dropdown
+  options={[
+    { value: '', label: 'All Items' },
+    { value: 'option1', label: 'Option 1' },
+  ]}
+  value={selectedValue}
+  onChange={setSelectedValue}
+  placeholder="Select..."
+  minWidth="200px"
+/>
+```
+
+**Do NOT use native `<select>` elements** - they show browser-styled dropdown menus that look inconsistent (grey background on some systems).
+
+## Semester Card Layout (SemesterManagement)
+Semester cards use a compact two-row layout:
+- **Row 1**: Settings (Year, Max Apps) on left | Statistics (Topics, Registrations) on right
+- **Row 2**: Timeline-style dates with icons (Registration → Review → Verify)
+
+```tsx
+{/* Row 1: Settings & Statistics */}
+<div className="flex items-center justify-between text-sm">
+  <div className="flex items-center space-x-4">
+    <span className="text-gray-500">Year:</span>
+    <span className="font-medium text-gray-900">{value}</span>
+    <span className="text-gray-300">|</span>
+    ...
+  </div>
+  <div className="flex items-center space-x-4">
+    <span className="text-gray-500">Topics:</span>
+    <span className="font-semibold text-[#7C2946]">{count}</span>
+    ...
+  </div>
+</div>
+
+{/* Row 2: Timeline Dates */}
+<div className="flex items-center bg-gray-50 rounded-lg px-4 py-2.5 text-sm">
+  <Icon /> <label> <value>
+  <div className="h-4 w-px bg-gray-300 mx-3" /> {/* vertical separator */}
+  ...
+</div>
+```
+
+
+# Semester-Based Data Filtering
+
+All dashboards now properly filter data by the currently selected semester.
+
+## Student Dashboard
+- Applications are filtered by `currentSemester?.id`
+- When semester changes, data automatically re-fetches via `useEffect` dependency
+- API: `applicationService.getByStudent(semesterId)` sends `?semesterId=...` parameter
+
+## Admin Dashboard (Registrations)
+- Registrations are filtered by `currentSemester?.id`
+- When semester changes, data automatically re-fetches via `useEffect` dependency
+- API: `applicationService.getAll({ semesterId })` sends `semesterId` as query parameter
+
+## Backend Support
+- `RegistrationFilterDto` has `semesterId?: string` field
+- `getMyApplications()` filters by `topic.semesterId` when provided
+- `getAllRegistrations()` filters by `topic.semesterId` when provided
 

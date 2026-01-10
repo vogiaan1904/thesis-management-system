@@ -100,7 +100,7 @@ export default function ExcelUploadModal({
             value={semester}
             onChange={(e) => setSemester(e.target.value)}
             placeholder="e.g., HK251"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md"
           />
         </div>
 

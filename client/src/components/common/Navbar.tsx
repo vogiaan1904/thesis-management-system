@@ -1,30 +1,14 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { LogOut, User, Calendar, FileText, BookOpen } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleLogout = () => {
     logout();
     navigate('/login');
-  };
-
-  const getRoleLabel = () => {
-    if (!user) return '';
-    switch (user.role) {
-      case 'student':
-        return 'Student Portal';
-      case 'instructor':
-        return 'Instructor Portal';
-      case 'admin':
-      case 'department':
-        return 'Admin Portal';
-      default:
-        return '';
-    }
   };
 
   const getHomeLink = () => {
@@ -33,7 +17,7 @@ export default function Navbar() {
       case 'student':
         return '/student';
       case 'instructor':
-        return '/instructor';
+        return '/instructor/applications';
       case 'admin':
       case 'department':
         return '/admin';
@@ -42,96 +26,37 @@ export default function Navbar() {
     }
   };
 
-  const isActiveLink = (path: string) => {
-    return location.pathname === path;
-  };
-
-  const getNavLinks = () => {
-    if (!user) return [];
-    
-    switch (user.role) {
-      case 'student':
-        return [
-          { path: '/student', label: 'My Applications', icon: FileText },
-          { path: '/student/topics', label: 'Browse Topics', icon: BookOpen },
-        ];
-      case 'instructor':
-        return [
-          { path: '/instructor', label: 'Dashboard', icon: FileText },
-        ];
-      case 'admin':
-      case 'department':
-        return [
-          { path: '/admin', label: 'Registrations', icon: FileText },
-          { path: '/admin/semesters', label: 'Semesters', icon: Calendar },
-        ];
-      default:
-        return [];
-    }
-  };
-
-  const navLinks = getNavLinks();
-
   return (
-    <nav className="bg-white shadow-md border-b border-gray-200">
-      <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-8">
-            <Link to={getHomeLink()} className="flex items-center space-x-3">
-              <img
-                src="/logo-vector-IU-01.png"
-                alt="IU Logo"
-                className="h-10 w-auto"
-              />
-              <div className="flex flex-col">
-                <span className="text-lg font-bold text-[#7C2946]">
-                  Thesis Management
-                </span>
-                <span className="text-xs text-gray-500">
-                  International University
-                </span>
-              </div>
-            </Link>
+    <nav className="bg-[#7C2946] shadow-md fixed top-0 left-0 right-0 z-50">
+      <div className="px-6">
+        <div className="flex justify-between items-center h-14">
+          {/* Logo */}
+          <Link to={getHomeLink()} className="flex items-center space-x-3">
+            <img
+              src="/logo-vector-IU-01.png"
+              alt="IU Logo"
+              className="h-9 w-auto bg-white rounded p-0.5"
+            />
+            <div className="flex flex-col">
+              <span className="text-lg font-bold text-white">
+                Thesis Management
+              </span>
+              <span className="text-xs text-white/70">
+                International University
+              </span>
+            </div>
+          </Link>
 
-            {/* Navigation Links */}
-            {user && navLinks.length > 0 && (
-              <div className="hidden md:flex items-center space-x-1">
-                {navLinks.map((link) => {
-                  const Icon = link.icon;
-                  return (
-                    <Link
-                      key={link.path}
-                      to={link.path}
-                      className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        isActiveLink(link.path)
-                          ? 'bg-[#7C2946]/10 text-[#7C2946]'
-                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{link.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
+          {/* User section */}
           {user && (
             <div className="flex items-center space-x-4">
-              <span className="text-sm font-medium text-[#7C2946] bg-[#7C2946]/10 px-3 py-1 rounded-full">
-                {getRoleLabel()}
-              </span>
-              <div className="flex items-center space-x-2">
-                <User className="h-5 w-5 text-gray-500" />
-                <span className="text-gray-700">{user.fullName}</span>
-              </div>
+              <span className="text-sm text-white">{user.fullName}</span>
               <button
                 onClick={handleLogout}
-                className="flex items-center space-x-1 text-gray-600 hover:text-red-600 transition-colors"
+                className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                title="Logout"
               >
                 <LogOut className="h-5 w-5" />
-                <span>Logout</span>
               </button>
             </div>
           )}
@@ -139,7 +64,7 @@ export default function Navbar() {
           {!user && (
             <Link
               to="/login"
-              className="bg-[#7C2946] text-white px-4 py-2 rounded-md hover:bg-[#5a1f33] transition-colors"
+              className="bg-white text-[#7C2946] px-4 py-2 rounded-md hover:bg-gray-100 transition-colors font-medium"
             >
               Login
             </Link>

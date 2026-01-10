@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Card, CardBody } from '../components/common/Card';
@@ -6,14 +6,43 @@ import Button from '../components/common/Button';
 import { BookOpen, Users, AlertCircle } from 'lucide-react';
 import { mockStudents, mockInstructors, mockAdmins } from '../services/mockData';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+
 export default function Login() {
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [oauthStatus, setOauthStatus] = useState<{ enabled: boolean; allowedDomain: string } | null>(null);
 
   const { login, switchUser } = useAuth();
   const navigate = useNavigate();
+
+  // Check OAuth status on mount
+  useEffect(() => {
+    const checkOAuthStatus = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/oauth/status`);
+        if (response.ok) {
+          const data = await response.json();
+          setOauthStatus(data.microsoft);
+        }
+      } catch (e) {
+        console.log('OAuth status check failed, OAuth not available');
+      }
+    };
+    checkOAuthStatus();
+  }, []);
+
+  const handleMicrosoftLogin = () => {
+    // For testing, use mock-oauth endpoint in development
+    const isDev = import.meta.env.DEV;
+    if (isDev && !oauthStatus?.enabled) {
+      window.location.href = `${API_BASE_URL}/auth/mock-oauth`;
+    } else {
+      window.location.href = `${API_BASE_URL}/auth/microsoft`;
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,7 +156,7 @@ export default function Login() {
                     value={userId}
                     onChange={(e) => setUserId(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
                     placeholder="2052001 or 003282"
                   />
                 </div>
@@ -145,7 +174,7 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
                     placeholder="Enter your password"
                   />
                 </div>
@@ -154,6 +183,38 @@ export default function Login() {
                   Sign In
                 </Button>
               </form>
+
+              {/* Microsoft OAuth Login */}
+              {oauthStatus && (
+                <>
+                  <div className="relative my-6">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div className="relative flex justify-center text-sm">
+                      <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleMicrosoftLogin}
+                    className="w-full flex items-center justify-center space-x-2 bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-50 transition-colors"
+                  >
+                    <svg className="w-5 h-5" viewBox="0 0 21 21">
+                      <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+                      <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+                      <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+                      <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+                    </svg>
+                    <span>Sign in with Microsoft</span>
+                  </button>
+
+                  <p className="text-xs text-gray-500 text-center mt-2">
+                    Use your @{oauthStatus.allowedDomain} account
+                  </p>
+                </>
+              )}
             </CardBody>
           </Card>
 

@@ -159,7 +159,7 @@ export default function ApplicationModal({
             onChange={(e) => setCredits(e.target.value)}
             required
             min="0"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md"
           />
           <p className="text-xs text-gray-500 mt-1">
             Enter the total number of credits you have completed
@@ -178,7 +178,7 @@ export default function ApplicationModal({
             value={motivation}
             onChange={(e) => setMotivation(e.target.value)}
             rows={5}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md"
             placeholder="Describe your interest in this topic and relevant experience..."
           />
         </div>

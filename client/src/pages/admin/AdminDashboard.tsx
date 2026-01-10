@@ -10,20 +10,19 @@ import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterCont
 import {
   Upload,
   Search,
-  Filter,
   MoreVertical,
   Eye,
   Mail,
   Trash2,
   XCircle,
   RefreshCw,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
   Download,
   Calendar,
 } from 'lucide-react';
+import Dropdown from '../../components/common/Dropdown';
 import { toast } from 'react-hot-toast';
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
@@ -59,7 +58,9 @@ export default function AdminDashboard() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const appsData = await applicationService.getAll();
+      const appsData = await applicationService.getAll({
+        semesterId: currentSemester?.id,
+      });
       setApplications(appsData.data);
       setFilteredApplications(appsData.data);
     } catch (error) {
@@ -72,7 +73,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [currentSemester?.id]);
 
   // Apply filters
   useEffect(() => {
@@ -200,9 +201,9 @@ export default function AdminDashboard() {
   const stats = getStatusStats();
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-4">
         <div className="flex justify-between items-center">
           <div className="flex items-center space-x-4">
             <div>
@@ -240,7 +241,7 @@ export default function AdminDashboard() {
 
       {/* Semester Info Banner */}
       {currentSemester && (
-        <div className="bg-blue-50 border-b border-blue-100 px-6 py-2">
+        <div className="bg-blue-50 rounded-lg border border-blue-100 px-6 py-2">
           <div className="flex items-center text-sm">
             <Calendar className="h-4 w-4 text-blue-500 mr-2" />
             <span className="text-blue-700">
@@ -255,57 +256,49 @@ export default function AdminDashboard() {
       )}
 
       {/* Stats Bar */}
-      <div className="bg-white border-b border-gray-200 px-6 py-3">
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
         <div className="flex items-center space-x-6 text-sm">
           <span className="text-gray-500">
-            Total: <span className="font-semibold text-gray-900">{stats.total}</span>
+            Total: <span className="font-semibold text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.total}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Accepted: <span className="font-semibold text-yellow-600">{stats.accepted}</span>
+            Accepted: <span className="font-semibold text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.accepted}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Verified: <span className="font-semibold text-green-600">{stats.verified}</span>
+            Verified: <span className="font-semibold text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.verified}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Invalid: <span className="font-semibold text-red-600">{stats.invalid}</span>
+            Invalid: <span className="font-semibold text-red-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.invalid}</span>
           </span>
         </div>
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-4">
         <div className="flex items-center space-x-4">
           {/* Search */}
-          <div className="flex-1 relative">
+          <div className="relative max-w-2xl flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
               type="text"
               placeholder="Search by student name, ID, email, topic, or instructor..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
 
           {/* Status Filter */}
-          <div className="relative">
-            <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <select
-              className="pl-9 pr-8 py-2 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#7C2946] focus:border-transparent cursor-pointer"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-          </div>
+          <Dropdown
+            options={STATUS_OPTIONS}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            placeholder="All Statuses"
+            minWidth="240px"
+          />
 
           {/* Clear Filters */}
           {(searchQuery || statusFilter) && (
@@ -314,7 +307,7 @@ export default function AdminDashboard() {
                 setSearchQuery('');
                 setStatusFilter('');
               }}
-              className="text-sm text-[#7C2946] hover:text-[#5a1f33] font-medium"
+              className="text-sm text-[#7C2946] hover:text-[#5a1f33] font-medium whitespace-nowrap"
             >
               Clear filters
             </button>

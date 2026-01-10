@@ -16,19 +16,19 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2';
+    'inline-flex items-center justify-center font-medium rounded-md transition-colors';
 
   const variantClasses = {
     primary:
-      'bg-[#7C2946] text-white hover:bg-[#631d38] focus:ring-[#7C2946] disabled:bg-[#7C2946]/50',
+      'bg-[#7C2946] text-white hover:bg-[#631d38] disabled:bg-[#7C2946]/50',
     secondary:
-      'bg-gray-200 text-gray-900 hover:bg-gray-300 focus:ring-gray-500 disabled:bg-gray-100',
+      'bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:bg-gray-100',
     danger:
-      'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 disabled:bg-red-300',
+      'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
     success:
-      'bg-green-600 text-white hover:bg-green-700 focus:ring-green-500 disabled:bg-green-300',
+      'bg-green-600 text-white hover:bg-green-700 disabled:bg-green-300',
     outline:
-      'bg-transparent border-2 border-[#7C2946] text-[#7C2946] hover:bg-[#7C2946]/10 focus:ring-[#7C2946] disabled:border-gray-300 disabled:text-gray-400',
+      'bg-transparent border-2 border-[#7C2946] text-[#7C2946] hover:bg-[#7C2946]/10 disabled:border-gray-300 disabled:text-gray-400',
   };
 
   const sizeClasses = {

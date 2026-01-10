@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppConfigService } from '@services/config.service';
 import { AppModule } from './app.module';
 import { LoggerService } from '@services/logger.service';
+import * as session from 'express-session';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -21,6 +22,14 @@ async function bootstrap() {
     origin: configService.appConfig.corsOrigin,
     credentials: true,
   });
+
+  // Session middleware (required for OAuth state management)
+  app.use(
+    session({
+      ...configService.sessionConfig,
+      name: 'oauth.sid', // Specific name for OAuth session cookie
+    }),
+  );
 
   // Global pipes
   app.useGlobalPipes(

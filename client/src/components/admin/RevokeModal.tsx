@@ -148,7 +148,7 @@ export default function RevokeModal({
             onChange={(e) => setReason(e.target.value)}
             rows={4}
             required
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md"
             placeholder="Provide a clear reason for revoking this registration..."
           />
         </div>

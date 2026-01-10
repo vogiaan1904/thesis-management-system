@@ -8,6 +8,7 @@ interface AuthContextType {
   login: (userId: string, password: string) => Promise<boolean>;
   logout: () => void;
   switchUser: (userId: string) => void;
+  setUserFromOAuth: (token: string, userData: any) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -118,8 +119,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const setUserFromOAuth = (token: string, userData: any) => {
+    // Normalize role to lowercase
+    const normalizedUser: User = {
+      ...userData,
+      role: userData.role.toLowerCase() as UserRole,
+    };
+
+    localStorage.setItem('auth_token', token);
+    localStorage.setItem('user', JSON.stringify(normalizedUser));
+    setUser(normalizedUser);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, switchUser }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, switchUser, setUserFromOAuth }}>
       {children}
     </AuthContext.Provider>
   );
