@@ -8,6 +8,7 @@ import { AppConfigService } from '../../shared/services/config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
+import { parseStudentId, getShortMajorName } from '../../shared/utils/student-id-parser';
 
 @Injectable()
 export class AuthService {
@@ -186,16 +187,36 @@ export class AuthService {
 
       if (existingByUserId) {
         // UserId exists but email doesn't match - link by updating
+        // Also extract and update department/major/program if not set
+        const studentInfo = parseStudentId(extractedUserId);
+        const updateData: any = {
+          microsoftId,
+          email, // Update email to match OAuth
+          lastOAuthLogin: new Date(),
+        };
+
+        // Update department/major/program if not already set
+        if (studentInfo) {
+          if (!existingByUserId.department) {
+            updateData.department = studentInfo.department;
+          }
+          if (!existingByUserId.major) {
+            updateData.major = getShortMajorName(studentInfo);
+          }
+          if (!existingByUserId.program) {
+            updateData.program = studentInfo.programCode;
+          }
+        }
+
         user = await this.prisma.user.update({
           where: { id: existingByUserId.id },
-          data: {
-            microsoftId,
-            email, // Update email to match OAuth
-            lastOAuthLogin: new Date(),
-          },
+          data: updateData,
         });
       } else {
         // Create new user with OAuth data
+        // Parse student ID to extract department/major/program
+        const studentInfo = parseStudentId(extractedUserId);
+
         user = await this.prisma.user.create({
           data: {
             userId: extractedUserId,
@@ -206,6 +227,10 @@ export class AuthService {
             role: 'STUDENT', // Default role for new OAuth users
             isActive: true,
             lastOAuthLogin: new Date(),
+            // Extract department/major/program from student ID
+            department: studentInfo?.department || null,
+            major: getShortMajorName(studentInfo) || null,
+            program: studentInfo?.programCode || null,
             // password is null for OAuth-only users
           },
         });

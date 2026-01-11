@@ -7,11 +7,113 @@
 - Provide robust, production-ready solutions that follow best practices.
 - If multiple approaches exist, present them with pros/cons and let the user choose.
 
+## Recent Architectural Improvements (Jan 2026)
+
+### Cross-Context Communication via Custom Events
+**Problem**: SemesterContext wasn't aware when users logged in, causing semesters to not load after authentication.
+
+**Solution**: Implemented event-driven communication between AuthContext and SemesterContext:
+- AuthContext dispatches `auth-login` event when user logs in (both regular and OAuth)
+- AuthContext dispatches `auth-logout` event when user logs out
+- SemesterContext listens to these events and refetches/clears semesters accordingly
+- This decouples the contexts while maintaining reactive behavior
+
+**Files Modified**:
+- `AuthContext.tsx`: Dispatches `auth-login` in `login()` and `setUserFromOAuth()`
+- `SemesterContext.tsx`: Listens for `auth-login` and `auth-logout` events, refetches semesters on login
+
+### UI Optimization: Conditional Table Columns
+**Problem**: Empty "Actions" column in instructor applications table when viewing already-reviewed applications.
+
+**Solution**: Removed Actions column from "All Applications" table since reviewed applications don't require actions. Actions are only shown in the "Pending Review" tab where they're relevant.
+
+
+# Architecture Patterns
+
+## Event-Driven Context Communication
+Contexts communicate through custom DOM events to maintain loose coupling:
+
+```typescript
+// Dispatching events (AuthContext)
+window.dispatchEvent(new CustomEvent('auth-login'));
+window.dispatchEvent(new CustomEvent('auth-logout'));
+
+// Listening to events (SemesterContext, other contexts)
+useEffect(() => {
+  const handleAuthChange = () => {
+    // React to authentication changes
+  };
+  
+  window.addEventListener('auth-login', handleAuthChange);
+  window.addEventListener('auth-logout', handleAuthChange);
+  
+  return () => {
+    window.removeEventListener('auth-login', handleAuthChange);
+    window.removeEventListener('auth-logout', handleAuthChange);
+  };
+}, [dependencies]);
+```
+
+**Benefits**: Decoupled architecture, contexts don't need direct references to each other, easy to add new listeners.
+
 
 # Theme
 - The theme color should be plum red #7C2946 (all the buttons, ... will be this color, maybe the status of the application can be red, blue, green, yellow,...). and the main background is still white
 - **Focus States**: All focus effects (outlines, rings, shadows) are DISABLED globally via `index.css`. Do not add any focus-related Tailwind classes (`focus:`, `focus-visible:`, etc.) to form elements.
 - Secondary colors should be red-based: use `bg-[#7C2946]/5` or `bg-[#7C2946]/10` for light backgrounds, `text-[#7C2946]` for text, and `border-[#7C2946]/10` for borders. Avoid blue, green, orange, teal for decorative elements - keep them red/plum themed
+
+## Icon Styling Guidelines
+All icons use Lucide React with refined, thinner stroke widths for a more professional appearance:
+- **Stroke Width**: Always use `strokeWidth={1.5}` (default is 2, which looks too bold)
+- **Common Sizes**: 
+  - `h-3 w-3`: For very small inline icons (email links, small badges)
+  - `h-3.5 w-3.5`: For status badge icons, small UI elements
+  - `h-4 w-4`: For navigation icons, form icons, general UI (most common)
+  - `h-12 w-12`: For large empty state icons
+- **Pattern**: `<IconName className="h-4 w-4 text-gray-500" strokeWidth={1.5} />`
+- **Consistency**: All icons across the app should have strokeWidth={1.5} for visual harmony
+
+
+# Architecture: Topic Availability System
+
+## Critical Architectural Decision
+
+### Problem
+Topic availability depends on TWO independent statuses:
+1. **Topic Status** (`topic.status`): ACTIVE/INACTIVE/FULL - stored in database
+2. **Semester Status** (`semester.status`): PLANNING/REGISTRATION/REVIEW/VERIFICATION/COMPLETED
+
+A topic can be "ACTIVE" in the database but should NOT be available if:
+- Semester is COMPLETED
+- Semester is not in REGISTRATION phase
+- Registration period dates have passed
+
+### Solution: Centralized Availability Logic
+
+**File**: `src/utils/topicAvailability.ts`
+
+This utility module is the **single source of truth** for determining topic availability across the entire application. It prevents the "active topic in completed semester" bug by combining both statuses.
+
+**Key Functions**:
+- `getTopicAvailability(topic, semester, isRegistrationOpen)` - Returns comprehensive availability status
+- `isSemesterActive(semester)` - Checks if semester is not COMPLETED
+- `isSemesterOpenForRegistration(semester)` - Checks REGISTRATION status + date range
+
+**Effective Status Types**:
+- `AVAILABLE` - Can apply (green badge)
+- `FULL` - No slots left (red badge)
+- `INACTIVE` - Topic disabled (gray badge)
+- `SEMESTER_CLOSED` - Semester completed or not in registration phase (orange badge)
+
+**Usage**:
+```tsx
+import { getTopicAvailability } from '../../utils/topicAvailability';
+
+const availability = getTopicAvailability(topic, currentSemester, isRegistrationOpen);
+// Use availability.canApply, availability.effectiveStatus, availability.unavailabilityReason
+```
+
+**Future Enhancement**: Consider moving this logic to backend to compute `effectiveStatus` field and include it in API responses. This would eliminate frontend calculations and ensure consistency.
 
 
 # Recent Fixes (2024)
@@ -40,6 +142,11 @@
 - **AdminDashboard**: Fixed `applications.filter is not a function` error by updating `applicationService.getAll()` to return paginated response (`PaginatedResponse<ThesisApplication>`) and extracting data array with `appsData.data`
 - **API Service**: Updated `applicationService.getAll()` to match the pattern of `topicService.getAll()` with proper pagination support
 - **Application Review**: Fixed validation error on review endpoint - changed `notes` to `comment` in `applicationService.updateStatus()` to match server DTO field name
+- **Topic Availability Bug** (Jan 2026): Fixed critical bug where topics showed as "ACTIVE" even in COMPLETED semesters
+  - Root Cause: `topic.status` is independent of `semester.status`
+  - Solution: Created centralized `topicAvailability.ts` utility to compute effective availability
+  - Now checks: semester active, topic active, slots available, registration open
+  - Status badges now show: Available (green), Full (red), Closed (orange), Inactive (gray)
 - All builds now complete successfully with no TypeScript errors
 
 
@@ -72,8 +179,26 @@ The ThesisTopic model has been enhanced with comprehensive fields:
 - `requiredSkills`: Prerequisites and skills needed
 
 ## Features Implemented
-- TopicBrowser displays comprehensive topic information with code, type, status badges
-- TopicDetailModal provides full detailed view including requirements and references
+- **TopicBrowser**: Modern card-based layout optimized for readability and scannability
+  - Card layout with left accent border in theme color (#7C2946)
+  - Clear visual hierarchy with topic code, type, and availability status at top
+  - **No description preview** - removed for cleaner list view (details available in modal)
+  - Organized meta information (instructor, department, programs) with icons
+  - **Centered slots display** with theme-consistent colors (#7C2946 for available, gray for unavailable)
+  - Dual action buttons: "Apply Now" (primary) and "View Details" (secondary)
+  - Responsive design: stacks vertically on mobile, horizontal on desktop with centered alignment
+  - Hover effects for better interactivity feedback
+  - **Uses centralized availability logic** from `topicAvailability.ts`
+  - **Navigation**: Access via sidebar "Browse Topics" link (no redundant header button)
+- **TopicDetailModal**: Provides full detailed view with optimized text sizes and minimal visual clutter
+  - All headings use consistent small caps (`text-xs uppercase tracking-wide`)
+  - Body text at readable `text-sm` size
+  - **Compact metadata badges**: Department and slots integrated into header badge row instead of separate large boxes
+  - Status badges show effective availability (considers both topic and semester status)
+  - **Minimal icons**: Only functional icons retained (email link icon), all decorative icons removed for professional appearance
+  - **No description display** - removed from modal for focused view on key information
+  - Requirements and references sections with proper information architecture
+  - Optimized space usage: removed redundant department card (already in instructor info), slots now shown as inline badge
 - InstructorDashboard shows extended topic information for instructors
 - Theme color (#7C2946) applied to buttons, badges, and UI elements
 - Support for Vietnamese and English titles
@@ -174,10 +299,26 @@ The topic creation modal (TopicFormModal) now supports selecting from existing t
 
 # UI Consistency Updates
 
-## Page Titles
-- StudentDashboard: "My Applications" (not "Student Dashboard")
-- InstructorDashboard: "Dashboard" (not "Instructor Dashboard")
-- AdminDashboard: "Registration Management" (unchanged)
+## Navigation & Layout
+- **Sidebar**: Always visible, fixed position on the left side (no toggle functionality)
+  - Width: 56 (224px)
+  - Main content has `ml-56` margin when user is logged in
+  - Clean, simple design without collapse/expand functionality
+- **Sidebar Logout Button**: 
+  - Centered with `justify-center` for better visual balance
+  - Darker default background: `bg-gray-100` with `hover:bg-gray-200` (no more transparent default)
+  - Text color: `text-gray-700` for better contrast
+- **Page Header**: Simplified - removed redundant "Browse Topics" button from StudentDashboard (use sidebar navigation instead)
+- **Empty State**: StudentDashboard shows "Browse available topics" link when no applications exist
+- **Navigation Icons**: Reduced from `h-5 w-5` to `h-4 w-4` with `strokeWidth={1.5}` for refined appearance
+
+## Page Layout
+- **No Page Titles**: All pages have their titles removed since the active sidebar tab already indicates the current page
+- **Clean Header**: Pages now start directly with the SemesterSelector (where applicable) and action buttons
+- **Reduced Redundancy**: 
+  - Users don't need to see "My Applications" when they clicked "My Applications" in the sidebar
+  - Registration/semester status banners no longer show semester code (e.g., "HK261 - Completed") since it's already shown in the SemesterSelector dropdown above
+  - Only the status message is displayed (e.g., "This semester has been completed.")
 
 ## Stats Display Pattern
 All dashboards use compact horizontal stats bars instead of large card grids:

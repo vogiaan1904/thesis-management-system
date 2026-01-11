@@ -205,35 +205,29 @@ export default function AdminDashboard() {
       {/* Header */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-4">
         <div className="flex justify-between items-center">
-          <div className="flex items-center space-x-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Registration Management</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Manage and verify thesis registrations
-              </p>
-            </div>
-            <SemesterSelector showAll className="ml-4" />
-          </div>
+          <SemesterSelector showAll />
           <div className="flex items-center space-x-3">
             <Button
               variant="secondary"
               onClick={handleExportExcel}
+              className="flex items-center space-x-1"
             >
-              <Download className="h-4 w-4 mr-2" />
-              Export
+              <Download className="h-4 w-4" />
+              <span>Export</span>
             </Button>
             <Button
               variant="secondary"
               onClick={() => setIsUploadModalOpen(true)}
               disabled={!canVerify}
               title={!canVerify ? `Verification only available in VERIFICATION phase. Current: ${currentSemester?.status || 'No semester'}` : ''}
+              className="flex items-center space-x-1"
             >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload EDUSoft
+              <Upload className="h-4 w-4" />
+              <span>Upload EDUSoft</span>
             </Button>
-            <Button onClick={fetchData} variant="secondary">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
+            <Button onClick={fetchData} variant="secondary" className="flex items-center space-x-1">
+              <RefreshCw className="h-4 w-4" />
+              <span>Refresh</span>
             </Button>
           </div>
         </div>
@@ -242,8 +236,8 @@ export default function AdminDashboard() {
       {/* Semester Info Banner */}
       {currentSemester && (
         <div className="bg-blue-50 rounded-lg border border-blue-100 px-6 py-2">
-          <div className="flex items-center text-sm">
-            <Calendar className="h-4 w-4 text-blue-500 mr-2" />
+          <div className="flex items-center text-sm space-x-1.5">
+            <Calendar className="h-4 w-4 text-blue-500" />
             <span className="text-blue-700">
               Current Semester: <span className="font-semibold">{currentSemester.code}</span> - {currentSemester.name}
             </span>
@@ -259,19 +253,19 @@ export default function AdminDashboard() {
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
         <div className="flex items-center space-x-6 text-sm">
           <span className="text-gray-500">
-            Total: <span className="font-semibold text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.total}</span>
+            Total: <span className="text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.total}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Accepted: <span className="font-semibold text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.accepted}</span>
+            Accepted: <span className="text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.accepted}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Verified: <span className="font-semibold text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.verified}</span>
+            Verified: <span className="text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.verified}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Invalid: <span className="font-semibold text-red-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.invalid}</span>
+            Invalid: <span className="text-red-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.invalid}</span>
           </span>
         </div>
       </div>
@@ -316,147 +310,147 @@ export default function AdminDashboard() {
       </div>
 
       {/* Table */}
-      <div className="bg-white border-b border-gray-200">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
-            </div>
-          ) : filteredApplications.length === 0 ? (
-            <div className="text-center py-12">
-              <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-500">
-                {applications.length === 0
-                  ? 'No registrations found'
-                  : 'No registrations match your filters'}
-              </p>
-            </div>
-          ) : (
-            <div>
-              <table className="w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Student
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Topic
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Instructor
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Credits
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {paginatedApplications.map((app, index) => (
-                    <tr key={app.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div>
-                          <div className="text-sm font-medium text-gray-900">
-                            {app.student?.fullName}
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            {app.student?.userId}
-                          </div>
-                          <div className="text-xs text-gray-400">
-                            {app.student?.email}
-                          </div>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
+          </div>
+        ) : filteredApplications.length === 0 ? (
+          <div className="text-center py-12">
+            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+            <p className="text-gray-500">
+              {applications.length === 0
+                ? 'No registrations found'
+                : 'No registrations match your filters'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Student
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Topic
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Instructor
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Credits
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {paginatedApplications.map((app, index) => (
+                  <tr key={app.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">
+                          {app.student?.fullName}
                         </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm text-gray-900 max-w-xs truncate">
-                          {app.topic?.titleVn}
+                        <div className="text-sm text-gray-500">
+                          {app.student?.userId}
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
-                          {app.topic?.instructor?.fullName}
+                        <div className="text-xs text-gray-400">
+                          {app.student?.email}
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm">
-                          <span className="text-gray-900">{app.creditsClaimed}</span>
-                          <span className="text-gray-400"> / </span>
-                          <span className={app.creditsVerified ? 'text-green-600' : 'text-gray-400'}>
-                            {app.creditsVerified || '-'}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <StatusBadge status={app.status} size="sm" />
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {new Date(app.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <div className="relative" ref={openMenuId === app.id ? menuRef : null}>
-                          <button
-                            onClick={() => setOpenMenuId(openMenuId === app.id ? null : app.id)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                          >
-                            <MoreVertical className="h-5 w-5 text-gray-500" />
-                          </button>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900 max-w-xs truncate">
+                        {app.topic?.titleVn}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">
+                        {app.topic?.instructor?.fullName}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm">
+                        <span className="text-gray-900">{app.creditsClaimed}</span>
+                        <span className="text-gray-400"> / </span>
+                        <span className={app.creditsVerified ? 'text-green-600' : 'text-gray-400'}>
+                          {app.creditsVerified || '-'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <StatusBadge status={app.status} size="sm" />
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {new Date(app.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <div className="relative" ref={openMenuId === app.id ? menuRef : null}>
+                        <button
+                          onClick={() => setOpenMenuId(openMenuId === app.id ? null : app.id)}
+                          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        >
+                          <MoreVertical className="h-5 w-5 text-gray-500" />
+                        </button>
 
-                          {/* Dropdown Menu - opens upward if near bottom */}
-                          {openMenuId === app.id && (
-                            <div className={`absolute right-0 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 ${
-                              isNearBottom(startIndex + index) ? 'bottom-full mb-2' : 'top-full mt-2'
-                            }`}>
+                        {/* Dropdown Menu - opens upward if near bottom */}
+                        {openMenuId === app.id && (
+                          <div className={`absolute right-0 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 ${
+                            isNearBottom(startIndex + index) ? 'bottom-full mb-2' : 'top-full mt-2'
+                          }`}>
+                            <button
+                              onClick={() => handleViewDetails(app)}
+                              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                            >
+                              <Eye className="h-4 w-4 text-gray-500" />
+                              <span>View Details</span>
+                            </button>
+                            <button
+                              onClick={() => handleSendEmail(app)}
+                              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                            >
+                              <Mail className="h-4 w-4 text-gray-500" />
+                              <span>Send Email</span>
+                            </button>
+                            {(app.status === 'INSTRUCTOR_ACCEPTED' ||
+                              app.status === 'VERIFIED' ||
+                              app.status === 'INVALID_CREDITS' ||
+                              app.status === 'NOT_ENROLLED_EDUSOFT') && (
                               <button
-                                onClick={() => handleViewDetails(app)}
-                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                                onClick={() => handleRevokeClick(app)}
+                                className="w-full px-4 py-2 text-left text-sm text-orange-600 hover:bg-orange-50 flex items-center space-x-2"
                               >
-                                <Eye className="h-4 w-4 mr-3 text-gray-400" />
-                                View Details
+                                <XCircle className="h-4 w-4 text-orange-600" />
+                                <span>Revoke</span>
                               </button>
-                              <button
-                                onClick={() => handleSendEmail(app)}
-                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center"
-                              >
-                                <Mail className="h-4 w-4 mr-3 text-gray-400" />
-                                Send Email
-                              </button>
-                              {(app.status === 'INSTRUCTOR_ACCEPTED' ||
-                                app.status === 'VERIFIED' ||
-                                app.status === 'INVALID_CREDITS' ||
-                                app.status === 'NOT_ENROLLED_EDUSOFT') && (
-                                <button
-                                  onClick={() => handleRevokeClick(app)}
-                                  className="w-full px-4 py-2 text-left text-sm text-orange-600 hover:bg-orange-50 flex items-center"
-                                >
-                                  <XCircle className="h-4 w-4 mr-3" />
-                                  Revoke
-                                </button>
-                              )}
-                              <div className="border-t border-gray-100 my-1"></div>
-                              <button
-                                onClick={() => handleDelete(app)}
-                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center"
-                              >
-                                <Trash2 className="h-4 w-4 mr-3" />
-                                Delete
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                            )}
+                            <div className="border-t border-gray-100 my-1"></div>
+                            <button
+                              onClick={() => handleDelete(app)}
+                              className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center space-x-2"
+                            >
+                              <Trash2 className="h-4 w-4 text-red-600" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* Pagination */}
         {!loading && filteredApplications.length > 0 && (
@@ -610,9 +604,10 @@ export default function AdminDashboard() {
               <Button
                 variant="secondary"
                 onClick={() => handleSendEmail(selectedApplication)}
+                className="flex items-center space-x-1"
               >
-                <Mail className="h-4 w-4 mr-2" />
-                Send Email
+                <Mail className="h-4 w-4" />
+                <span>Send Email</span>
               </Button>
               <Button
                 variant="secondary"

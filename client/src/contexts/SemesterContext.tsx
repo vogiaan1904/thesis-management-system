@@ -99,9 +99,35 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
     }
   }, []); // No dependencies - this function is stable
 
+  // Initial fetch on mount
   useEffect(() => {
     fetchSemesters();
-  }, []);
+  }, [fetchSemesters]);
+
+  // Listen for authentication changes and refetch semesters
+  useEffect(() => {
+    const handleAuthChange = () => {
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        // User just logged in, refetch semesters
+        fetchSemesters();
+      } else {
+        // User logged out, clear semesters
+        setAvailableSemesters([]);
+        setCurrentSemesterState(null);
+        userSelectedSemesterRef.current = null;
+      }
+    };
+
+    // Listen for custom auth events
+    window.addEventListener('auth-login', handleAuthChange);
+    window.addEventListener('auth-logout', handleAuthChange);
+
+    return () => {
+      window.removeEventListener('auth-login', handleAuthChange);
+      window.removeEventListener('auth-logout', handleAuthChange);
+    };
+  }, [fetchSemesters]);
 
   const setCurrentSemester = useCallback((semester: Semester | null) => {
     setCurrentSemesterState(semester);

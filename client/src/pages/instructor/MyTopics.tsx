@@ -112,13 +112,13 @@ export default function MyTopics() {
           </p>
         </div>
         <div className="flex items-center space-x-3">
-          <Button variant="secondary" onClick={fetchTemplates}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+          <Button variant="secondary" onClick={fetchTemplates} className="flex items-center space-x-1">
+            <RefreshCw className="h-4 w-4" />
+            <span>Refresh</span>
           </Button>
-          <Button onClick={handleCreateTemplate}>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Template
+          <Button onClick={handleCreateTemplate} className="flex items-center space-x-1">
+            <Plus className="h-4 w-4" />
+            <span>Create Template</span>
           </Button>
         </div>
       </div>
@@ -171,9 +171,9 @@ export default function MyTopics() {
             <p className="text-gray-500 mb-4">
               Create your first topic template to reuse across multiple semesters.
             </p>
-            <Button onClick={handleCreateTemplate}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create First Template
+            <Button onClick={handleCreateTemplate} className="flex items-center space-x-1">
+              <Plus className="h-4 w-4" />
+              <span>Create First Template</span>
             </Button>
           </div>
         ) : (
@@ -210,9 +210,9 @@ export default function MyTopics() {
                       {template.description}
                     </p>
                     <div className="flex items-center space-x-4 text-sm text-gray-500">
-                      <span className="flex items-center">
-                        <BookTemplate className="h-4 w-4 mr-1" />
-                        {template.department}
+                      <span className="flex items-center space-x-1">
+                        <BookTemplate className="h-4 w-4 text-gray-500" />
+                        <span>{template.department}</span>
                       </span>
                       <span className="flex items-center">
                         Max Students: {template.defaultMaxStudents}
@@ -236,18 +236,18 @@ export default function MyTopics() {
                       <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                         <button
                           onClick={() => handleEditTemplate(template)}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center space-x-1.5"
                         >
-                          <Edit2 className="h-4 w-4 mr-3 text-gray-400" />
-                          Edit Template
+                          <Edit2 className="h-4 w-4 text-gray-500" />
+                          <span>Edit Template</span>
                         </button>
                         <div className="border-t border-gray-100 my-1"></div>
                         <button
                           onClick={() => handleDeleteClick(template)}
-                          className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center"
+                          className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center space-x-1.5"
                         >
-                          <Trash2 className="h-4 w-4 mr-3" />
-                          Delete
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                          <span>Delete</span>
                         </button>
                       </div>
                     )}

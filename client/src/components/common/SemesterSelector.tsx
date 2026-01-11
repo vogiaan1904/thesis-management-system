@@ -92,7 +92,7 @@ export default function SemesterSelector({
   if (error) {
     return (
       <div className={`flex items-center space-x-2 px-4 py-2 bg-red-50 text-red-700 rounded-lg ${className}`}>
-        <AlertCircle className="h-4 w-4" />
+        <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
         <span className="text-sm">Failed to load semesters</span>
       </div>
     );
@@ -104,7 +104,7 @@ export default function SemesterSelector({
       : 'No semesters available';
     return (
       <div className={`flex items-center space-x-2 px-4 py-2 bg-yellow-50 text-yellow-700 rounded-lg ${className}`}>
-        <Calendar className="h-4 w-4" />
+        <Calendar className="h-4 w-4" strokeWidth={1.5} />
         <span className="text-sm">{message}</span>
       </div>
     );
@@ -116,7 +116,7 @@ export default function SemesterSelector({
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
       >
-        <Calendar className="h-4 w-4 text-gray-500" />
+        <Calendar className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
         <span className="font-medium text-gray-900">
           {currentSemester?.code || 'Select Semester'}
         </span>
@@ -133,42 +133,52 @@ export default function SemesterSelector({
           className={`h-4 w-4 text-gray-500 transition-transform ${
             isOpen ? 'rotate-180' : ''
           }`}
+          strokeWidth={1.5}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 max-h-96 overflow-y-auto">
+        <div className="absolute top-full left-0 mt-2 w-96 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 max-h-96 overflow-y-auto">
           {semesters.map((semester) => (
             <button
               key={semester.id}
               onClick={() => handleSelect(semester)}
-              className={`w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center justify-between transition-colors ${
+              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors ${
                 currentSemester?.id === semester.id ? 'bg-gray-50' : ''
               }`}
             >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center space-x-2">
-                  <span className="font-semibold text-gray-900">{semester.code}</span>
-                  {semester.isActive && (
-                    <span className="px-1.5 py-0.5 text-xs bg-[#7C2946] text-white rounded">
-                      Active
-                    </span>
-                  )}
+              <div className="flex items-center">
+                {/* Left: Semester info - fixed width */}
+                <div className="w-44 flex-shrink-0">
+                  <div className="flex items-center space-x-2">
+                    <span className="font-semibold text-gray-900">{semester.code}</span>
+                    {semester.isActive && (
+                      <span className="px-1.5 py-0.5 text-xs bg-[#7C2946] text-white rounded">
+                        Active
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-sm text-gray-500 truncate">{semester.name}</div>
+                  <div className="text-xs text-gray-400">{semester.academicYear}</div>
                 </div>
-                <div className="text-sm text-gray-500 truncate">{semester.name}</div>
-                <div className="text-xs text-gray-400">{semester.academicYear}</div>
-              </div>
-              <div className="flex items-center space-x-2 ml-2">
-                <span
-                  className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSemesterStatusColor(
-                    semester.status
-                  )}`}
-                >
-                  {getSemesterStatusLabel(semester.status)}
-                </span>
-                {currentSemester?.id === semester.id && (
-                  <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                )}
+
+                {/* Right: Status badge - fixed width, right aligned */}
+                <div className="flex-1 flex items-center justify-end space-x-3">
+                  <span
+                    className={`px-2.5 py-1 text-xs rounded-full font-medium w-28 text-center ${getSemesterStatusColor(
+                      semester.status
+                    )}`}
+                  >
+                    {getSemesterStatusLabel(semester.status)}
+                  </span>
+
+                  {/* Checkmark - always reserve space */}
+                  <div className="w-5 flex-shrink-0">
+                    {currentSemester?.id === semester.id && (
+                      <Check className="h-4 w-4 text-green-600" strokeWidth={1.5} />
+                    )}
+                  </div>
+                </div>
               </div>
             </button>
           ))}

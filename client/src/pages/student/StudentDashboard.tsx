@@ -7,7 +7,7 @@ import { ThesisApplication } from '../../types';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
 import SemesterSelector from '../../components/common/SemesterSelector';
-import { FileText, Search, Clock } from 'lucide-react';
+import { FileText, Clock } from 'lucide-react';
 
 export default function StudentDashboard() {
   useAuth();
@@ -49,22 +49,7 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-4">
-          <h1 className="text-2xl font-bold text-gray-900">My Applications</h1>
-          <SemesterSelector />
-        </div>
-        <Link
-          to="/student/topics"
-          className={`px-4 py-2 rounded-md transition-colors flex items-center space-x-2 ${
-            isRegistrationOpen
-              ? 'bg-[#7C2946] text-white hover:bg-[#5a1f33]'
-              : 'bg-gray-300 text-gray-600 cursor-not-allowed'
-          }`}
-          onClick={(e) => !isRegistrationOpen && e.preventDefault()}
-        >
-          <Search className="h-5 w-5" />
-          <span>Browse Topics</span>
-        </Link>
+        <SemesterSelector />
       </div>
 
       {/* Combined Semester Info & Stats Bar */}
@@ -74,16 +59,16 @@ export default function StudentDashboard() {
           <div className="flex items-center space-x-4 text-sm">
             {currentSemester && (
               <>
-                <div className="flex items-center space-x-2">
-                  <Clock className="h-4 w-4 text-gray-400" />
-                  <span className="font-medium text-gray-700">{currentSemester.code}</span>
+                <div className="flex items-center space-x-1.5">
+                  <Clock className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
+                  <span className="text-gray-700">{currentSemester.code}</span>
                   <span className="text-gray-500">-</span>
                   <span className="text-gray-600">{getSemesterStatusLabel(currentSemester.status)}</span>
                 </div>
                 <span className="text-gray-300">|</span>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1.5">
                   <span className="text-gray-600">Applications:</span>
-                  <span className={`font-semibold tabular-nums ${
+                  <span className={`tabular-nums ${
                     activeApplicationsCount >= maxApplications ? 'text-red-600' : 'text-green-600'
                   }`}>
                     {activeApplicationsCount}/{maxApplications}
@@ -101,15 +86,15 @@ export default function StudentDashboard() {
           {/* Right: Stats */}
           <div className="flex items-center space-x-4 text-sm">
             <span className="text-gray-500">
-              Total: <span className="font-semibold text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{applications.length}</span>
+              Total: <span className="text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{applications.length}</span>
             </span>
             <span className="text-gray-300">|</span>
             <span className="text-gray-500">
-              Pending: <span className="font-semibold text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{pendingCount}</span>
+              Pending: <span className="text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{pendingCount}</span>
             </span>
             <span className="text-gray-300">|</span>
             <span className="text-gray-500">
-              Accepted: <span className="font-semibold text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{acceptedCount}</span>
+              Accepted: <span className="text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{acceptedCount}</span>
             </span>
           </div>
         </div>
@@ -124,18 +109,18 @@ export default function StudentDashboard() {
         <CardBody>
           {loading ? (
             <div className="text-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
               <p className="mt-2 text-gray-600">Loading applications...</p>
             </div>
           ) : applications.length === 0 ? (
             <div className="text-center py-8">
-              <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" strokeWidth={1.5} />
               <p className="text-gray-600">
                 You haven't submitted any applications yet.
               </p>
               <Link
                 to="/student/topics"
-                className="text-blue-600 hover:underline mt-2 inline-block"
+                className="text-[#7C2946] hover:underline mt-2 inline-block"
               >
                 Browse available topics
               </Link>

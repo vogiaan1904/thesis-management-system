@@ -148,15 +148,12 @@ export default function InstructorDashboard() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-4">
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <SemesterSelector />
-        </div>
+        <SemesterSelector />
         <div className="flex items-center space-x-3">
           <Button
             variant="outline"
             onClick={fetchData}
-            className="flex items-center space-x-2"
+            className="flex items-center space-x-1"
           >
             <RefreshCw className="h-4 w-4" />
             <span>Refresh</span>
@@ -164,7 +161,7 @@ export default function InstructorDashboard() {
           {mainTab === 'topics' && (
             <Button
               onClick={handleCreateTopic}
-              className="flex items-center space-x-2"
+              className="flex items-center space-x-1"
               disabled={!canManageTopics}
               title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
             >
@@ -183,7 +180,7 @@ export default function InstructorDashboard() {
           currentSemester.status === 'REVIEW' ? 'bg-yellow-50 border border-yellow-200' :
           'bg-gray-50 border border-gray-200'
         }`}>
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
             <Calendar className={`h-5 w-5 ${
               currentSemester.status === 'PLANNING' ? 'text-blue-500' :
               currentSemester.status === 'REGISTRATION' ? 'text-green-500' :
@@ -191,10 +188,10 @@ export default function InstructorDashboard() {
               'text-gray-500'
             }`} />
             <div>
-              <span className="font-medium text-gray-900">
+              <span className="text-gray-900">
                 {currentSemester.code} - {currentSemester.name}
               </span>
-              <span className={`ml-3 px-2 py-0.5 text-xs rounded-full font-medium ${
+              <span className={`ml-3 px-2 py-0.5 text-xs rounded-full ${
                 currentSemester.status === 'PLANNING' ? 'bg-blue-100 text-blue-800' :
                 currentSemester.status === 'REGISTRATION' ? 'bg-green-100 text-green-800' :
                 currentSemester.status === 'REVIEW' ? 'bg-yellow-100 text-yellow-800' :
@@ -207,9 +204,9 @@ export default function InstructorDashboard() {
           </div>
           <div className="text-sm text-gray-600">
             {currentSemester.status === 'PLANNING' && (
-              <span className="flex items-center text-blue-700">
-                <AlertCircle className="h-4 w-4 mr-1" />
-                You can create and edit topics
+              <span className="flex items-center space-x-1 text-blue-700">
+                <AlertCircle className="h-4 w-4" />
+                <span>You can create and edit topics</span>
               </span>
             )}
             {currentSemester.status === 'REGISTRATION' && (
@@ -218,9 +215,9 @@ export default function InstructorDashboard() {
               </span>
             )}
             {currentSemester.status === 'REVIEW' && (
-              <span className="flex items-center text-yellow-700">
-                <AlertCircle className="h-4 w-4 mr-1" />
-                Final review period - Complete pending reviews
+              <span className="flex items-center space-x-1 text-yellow-700">
+                <AlertCircle className="h-4 w-4" />
+                <span>Final review period - Complete pending reviews</span>
               </span>
             )}
           </div>
@@ -231,19 +228,19 @@ export default function InstructorDashboard() {
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
         <div className="flex items-center space-x-6 text-sm">
           <span className="text-gray-500">
-            Topics: <span className="font-semibold text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{topics.length}</span>
+            Topics: <span className="text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{topics.length}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Pending: <span className="font-semibold text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{pendingApplications.length}</span>
+            Pending: <span className="text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{pendingApplications.length}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Accepted: <span className="font-semibold text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{acceptedApplications.length}</span>
+            Accepted: <span className="text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{acceptedApplications.length}</span>
           </span>
           <span className="text-gray-300">|</span>
           <span className="text-gray-500">
-            Denied: <span className="font-semibold text-red-600 tabular-nums inline-block min-w-[1.5rem] text-right">{deniedApplications.length}</span>
+            Denied: <span className="text-red-600 tabular-nums inline-block min-w-[1.5rem] text-right">{deniedApplications.length}</span>
           </span>
         </div>
       </div>
@@ -255,7 +252,7 @@ export default function InstructorDashboard() {
           <nav className="flex -mb-px">
             <button
               onClick={() => setMainTab('applications')}
-              className={`flex items-center space-x-2 px-6 py-3 border-b-2 font-medium text-sm transition-colors ${
+              className={`flex items-center space-x-1.5 px-6 py-3 border-b-2 text-sm transition-colors ${
                 mainTab === 'applications'
                   ? 'border-[#7C2946] text-[#7C2946]'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
@@ -264,14 +261,14 @@ export default function InstructorDashboard() {
               <ClipboardList className="h-4 w-4" />
               <span>Applications</span>
               {pendingApplications.length > 0 && (
-                <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800 font-semibold">
+                <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800">
                   {pendingApplications.length}
                 </span>
               )}
             </button>
             <button
               onClick={() => setMainTab('topics')}
-              className={`flex items-center space-x-2 px-6 py-3 border-b-2 font-medium text-sm transition-colors ${
+              className={`flex items-center space-x-1.5 px-6 py-3 border-b-2 text-sm transition-colors ${
                 mainTab === 'topics'
                   ? 'border-[#7C2946] text-[#7C2946]'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
@@ -279,7 +276,7 @@ export default function InstructorDashboard() {
             >
               <BookOpen className="h-4 w-4" />
               <span>My Topics</span>
-              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600 font-semibold">
+              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
                 {topics.length}
               </span>
             </button>
@@ -478,7 +475,7 @@ export default function InstructorDashboard() {
                   <p className="text-gray-600 mb-4">
                     You haven't created any topics for this semester yet.
                   </p>
-                  <Button onClick={handleCreateTopic} className="flex items-center space-x-2 mx-auto">
+                  <Button onClick={handleCreateTopic} className="flex items-center space-x-1 mx-auto">
                     <Plus className="h-4 w-4" />
                     <span>Create Your First Topic</span>
                   </Button>
@@ -511,9 +508,9 @@ export default function InstructorDashboard() {
                           </span>
                         </div>
                         <div className="flex items-center space-x-4">
-                          <div className="flex items-center space-x-2">
+                          <div className="flex items-center space-x-1.5">
                             <Users className="h-4 w-4 text-gray-500" />
-                            <span className="text-sm font-medium">
+                            <span className="text-sm">
                               {topic.maxStudents - topic.currentStudents}/{topic.maxStudents} slots
                             </span>
                           </div>
@@ -529,17 +526,17 @@ export default function InstructorDashboard() {
                               <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                                 <button
                                   onClick={() => handleEditTopic(topic)}
-                                  className="w-full flex items-center space-x-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                                  className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                                 >
-                                  <Pencil className="h-4 w-4" />
+                                  <Pencil className="h-4 w-4 text-gray-500" />
                                   <span>Edit</span>
                                 </button>
                                 <button
                                   onClick={() => handleDeleteClick(topic)}
-                                  className="w-full flex items-center space-x-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                                  className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                                   disabled={topic.currentStudents > 0}
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Trash2 className="h-4 w-4 text-red-600" />
                                   <span>Delete</span>
                                 </button>
                               </div>
@@ -562,13 +559,13 @@ export default function InstructorDashboard() {
                       </div>
                       <div className="flex flex-wrap items-center gap-3 mt-3">
                         <div className="flex items-center space-x-1">
-                          <Tag className="h-4 w-4 text-gray-400" />
+                          <Tag className="h-4 w-4 text-gray-500" />
                           <span className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded">
                             {topic.department}
                           </span>
                         </div>
                         <div className="flex items-center space-x-1">
-                          <Building2 className="h-4 w-4 text-gray-400" />
+                          <Building2 className="h-4 w-4 text-gray-500" />
                           <span className="text-xs text-gray-600">
                             {topic.instructor?.department || topic.department}
                           </span>
