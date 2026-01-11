@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterContext';
+import { useSemester } from '../../contexts/SemesterContext';
 import { topicService } from '../../services/api';
 import { ThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
@@ -14,12 +14,15 @@ import {
   Plus,
   Pencil,
   Trash2,
-  MoreVertical,
   RefreshCw,
-  Calendar,
-  AlertCircle,
+  CheckCircle,
+  XCircle,
+  Lock,
+  GraduationCap,
+  Mail,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Card, CardBody } from '../../components/common/Card';
 
 export default function InstructorTopics() {
   useAuth();
@@ -30,7 +33,6 @@ export default function InstructorTopics() {
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
   const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
-  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
 
   const fetchData = async () => {
     try {
@@ -48,13 +50,6 @@ export default function InstructorTopics() {
     fetchData();
   }, [currentSemester?.id]);
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = () => setOpenDropdownId(null);
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
-
   const handleCreateTopic = () => {
     setSelectedTopic(null);
     setIsTopicModalOpen(true);
@@ -63,12 +58,10 @@ export default function InstructorTopics() {
   const handleEditTopic = (topic: ThesisTopic) => {
     setSelectedTopic(topic);
     setIsTopicModalOpen(true);
-    setOpenDropdownId(null);
   };
 
   const handleDeleteClick = (topic: ThesisTopic) => {
     setDeleteConfirmTopic(topic);
-    setOpenDropdownId(null);
   };
 
   const handleConfirmDelete = async () => {
@@ -94,11 +87,6 @@ export default function InstructorTopics() {
     fetchData();
   };
 
-  const toggleDropdown = (e: React.MouseEvent, topicId: string) => {
-    e.stopPropagation();
-    setOpenDropdownId(openDropdownId === topicId ? null : topicId);
-  };
-
   const canManageTopics = currentSemester?.status === 'PLANNING';
 
   const activeTopics = topics.filter(t => t.status === 'ACTIVE');
@@ -111,220 +99,233 @@ export default function InstructorTopics() {
         <SemesterSelector />
         <div className="flex items-center space-x-3">
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={fetchData}
-            className="flex items-center space-x-2"
+            className="flex items-center space-x-1"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
             <span>Refresh</span>
           </Button>
           <Button
             onClick={handleCreateTopic}
-            className="flex items-center space-x-2"
+            className="flex items-center space-x-1"
             disabled={!canManageTopics}
             title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
             <span>Add Topic</span>
           </Button>
         </div>
       </div>
 
-      {/* Semester Status Banner */}
-      {currentSemester && (
-        <div className={`rounded-lg px-4 py-3 flex items-center justify-between ${
-          currentSemester.status === 'PLANNING' ? 'bg-blue-50 border border-blue-200' :
-          currentSemester.status === 'REGISTRATION' ? 'bg-green-50 border border-green-200' :
-          currentSemester.status === 'REVIEW' ? 'bg-yellow-50 border border-yellow-200' :
-          'bg-gray-50 border border-gray-200'
-        }`}>
-          <div className="flex items-center space-x-3">
-            <Calendar className={`h-5 w-5 ${
-              currentSemester.status === 'PLANNING' ? 'text-blue-500' :
-              currentSemester.status === 'REGISTRATION' ? 'text-green-500' :
-              currentSemester.status === 'REVIEW' ? 'text-yellow-600' :
-              'text-gray-500'
-            }`} />
-            <div>
-              <span className="font-medium text-gray-900">
-                {currentSemester.code} - {currentSemester.name}
-              </span>
-              <span className={`ml-3 px-2 py-0.5 text-xs rounded-full font-medium ${
-                currentSemester.status === 'PLANNING' ? 'bg-blue-100 text-blue-800' :
-                currentSemester.status === 'REGISTRATION' ? 'bg-green-100 text-green-800' :
-                currentSemester.status === 'REVIEW' ? 'bg-yellow-100 text-yellow-800' :
-                currentSemester.status === 'VERIFICATION' ? 'bg-purple-100 text-purple-800' :
-                'bg-gray-100 text-gray-800'
-              }`}>
-                {getSemesterStatusLabel(currentSemester.status)}
-              </span>
-            </div>
-          </div>
-          <div className="text-sm text-gray-600">
-            {currentSemester.status === 'PLANNING' && (
-              <span className="flex items-center space-x-1 text-blue-700">
-                <AlertCircle className="h-4 w-4" />
-                <span>You can create and edit topics</span>
-              </span>
-            )}
-            {currentSemester.status !== 'PLANNING' && (
-              <span className="text-gray-500">
-                Topics are locked for this semester
-              </span>
-            )}
-          </div>
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{topics.length}</div>
+          <div className="text-sm text-gray-600">Total Topics</div>
         </div>
-      )}
-
-      {/* Stats Bar */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
-        <div className="flex items-center space-x-6 text-sm">
-          <span className="text-gray-500">
-            Total Topics: <span className="font-semibold text-gray-900 tabular-nums">{topics.length}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Active: <span className="font-semibold text-green-600 tabular-nums">{activeTopics.length}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Full: <span className="font-semibold text-red-600 tabular-nums">{fullTopics.length}</span>
-          </span>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{activeTopics.length}</div>
+          <div className="text-sm text-green-600">Active Topics</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{fullTopics.length}</div>
+          <div className="text-sm text-red-600">Full Topics</div>
         </div>
       </div>
 
       {/* Topics List */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="p-4">
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
-            </div>
-          ) : topics.length === 0 ? (
-            <div className="text-center py-12">
-              <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-600 mb-4">
-                You haven't created any topics for this semester yet.
-              </p>
-              {canManageTopics && (
-                <Button onClick={handleCreateTopic} className="flex items-center space-x-2 mx-auto">
-                  <Plus className="h-4 w-4" />
-                  <span>Create Your First Topic</span>
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {topics.map((topic) => (
-                <div
-                  key={topic.id}
-                  className="border border-gray-200 rounded-lg p-4 hover:border-[#7C2946]/30 transition-colors"
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="flex items-center space-x-2">
-                      <span className="px-2 py-1 bg-[#7C2946] text-white text-xs font-mono rounded">
-                        {topic.topicCode}
-                      </span>
-                      <span className="px-2 py-1 bg-gray-200 text-gray-700 text-xs rounded">
-                        {topic.topicType}
-                      </span>
-                      <span
-                        className={`px-2 py-1 text-xs rounded-full ${
-                          topic.status === 'ACTIVE'
-                            ? 'bg-green-100 text-green-800'
-                            : topic.status === 'FULL'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-gray-100 text-gray-800'
-                        }`}
-                      >
-                        {topic.status}
-                      </span>
-                    </div>
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-2">
-                        <Users className="h-4 w-4 text-gray-500" />
-                        <span className="text-sm font-medium">
-                          {topic.maxStudents - topic.currentStudents}/{topic.maxStudents} slots
-                        </span>
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
+        </div>
+      ) : topics.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12">
+          <div className="text-center">
+            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-gray-600 mb-4">
+              You haven't created any topics for this semester yet.
+            </p>
+            {canManageTopics && (
+              <Button onClick={handleCreateTopic} className="flex items-center space-x-2 mx-auto">
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
+                <span>Create Your First Topic</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {topics.map((topic) => {
+            const availableSlots = Math.max(0, topic.maxStudents - topic.currentStudents);
+            
+            // Determine effective status considering semester status
+            const isCompletedSemester = currentSemester?.status === 'COMPLETED';
+            const effectiveStatus = isCompletedSemester ? 'CLOSED' : topic.status;
+
+            return (
+              <Card key={topic.id} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-[#7C2946]">
+                <CardBody className="p-6">
+                  <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+                    {/* Left Section: Main Info */}
+                    <div className="flex-1 min-w-0">
+                      {/* Header with Code, Type, Status */}
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <span className="px-3 py-1.5 bg-[#7C2946] text-white text-sm font-mono rounded-lg shadow-sm">
+                            {topic.topicCode}
+                          </span>
+                          <span className="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs rounded-md border border-gray-200">
+                            {topic.topicType}
+                          </span>
+                          {/* Status badge - considers semester status */}
+                          {effectiveStatus === 'CLOSED' && (
+                            <span className="flex items-center space-x-1 px-2.5 py-1 bg-orange-50 text-orange-700 text-xs rounded-md border border-orange-200">
+                              <Lock className="h-3 w-3" strokeWidth={1.5} />
+                              <span>Closed</span>
+                            </span>
+                          )}
+                          {effectiveStatus === 'ACTIVE' && (
+                            <span className="flex items-center space-x-1 px-2.5 py-1 bg-green-50 text-green-700 text-xs rounded-md border border-green-200">
+                              <CheckCircle className="h-3 w-3" strokeWidth={1.5} />
+                              <span>Active</span>
+                            </span>
+                          )}
+                          {effectiveStatus === 'FULL' && (
+                            <span className="flex items-center space-x-1 px-2.5 py-1 bg-red-50 text-red-700 text-xs rounded-md border border-red-200">
+                              <XCircle className="h-3 w-3" strokeWidth={1.5} />
+                              <span>Full</span>
+                            </span>
+                          )}
+                          {effectiveStatus === 'INACTIVE' && (
+                            <span className="flex items-center space-x-1 px-2.5 py-1 bg-gray-50 text-gray-700 text-xs rounded-md border border-gray-200">
+                              <XCircle className="h-3 w-3" strokeWidth={1.5} />
+                              <span>Inactive</span>
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      {/* Actions Dropdown */}
-                      <div className="relative">
-                        <button
-                          onClick={(e) => toggleDropdown(e, topic.id)}
-                          className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-                        >
-                          <MoreVertical className="h-5 w-5 text-gray-500" />
-                        </button>
-                        {openDropdownId === topic.id && (
-                          <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-                            <button
-                              onClick={() => handleEditTopic(topic)}
-                              className="w-full flex items-center space-x-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            >
-                              <Pencil className="h-4 w-4" />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              onClick={() => handleDeleteClick(topic)}
-                              className="w-full flex items-center space-x-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                              disabled={topic.currentStudents > 0}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              <span>Delete</span>
-                            </button>
+
+                      {/* Title */}
+                      <h3 className="text-lg text-gray-900 mb-2 line-clamp-2 leading-snug">
+                        {topic.titleVn}
+                      </h3>
+                      {topic.titleEn && (
+                        <p className="text-sm text-gray-500 italic mb-4 line-clamp-1">
+                          {topic.titleEn}
+                        </p>
+                      )}
+
+                      {/* Meta Information Grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Instructor */}
+                        {topic.instructor && (
+                          <div className="flex items-start space-x-2">
+                            <GraduationCap className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                            <div className="min-w-0">
+                              <p className="text-xs text-gray-500 mb-0.5">Instructor</p>
+                              <p className="text-sm text-gray-900 truncate">
+                                {topic.instructor.fullName}
+                              </p>
+                              {topic.instructor.email && (
+                                <a
+                                  href={`mailto:${topic.instructor.email}`}
+                                  className="text-xs text-[#7C2946] hover:underline flex items-center space-x-1 mt-0.5"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Mail className="h-3 w-3" strokeWidth={1.5} />
+                                  <span className="truncate">{topic.instructor.email}</span>
+                                </a>
+                              )}
+                            </div>
                           </div>
                         )}
+
+                        {/* Department */}
+                        <div className="flex items-start space-x-2">
+                          <Building2 className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                          <div className="min-w-0">
+                            <p className="text-xs text-gray-500 mb-0.5">Department</p>
+                            <p className="text-sm text-gray-900 truncate">
+                              {topic.department}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Program Types */}
+                      {topic.programTypes && topic.programTypes.length > 0 && (
+                        <div className="flex items-start space-x-2 mt-3">
+                          <Tag className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                          <div className="min-w-0">
+                            <p className="text-xs text-gray-500 mb-1">Eligible Programs</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {topic.programTypes.map((type) => (
+                                <span
+                                  key={type}
+                                  className="px-2 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs rounded-md font-medium border border-[#7C2946]/20"
+                                >
+                                  {type}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right Section: Slots & Actions */}
+                    <div className="flex lg:flex-col items-center lg:items-center justify-between lg:justify-start gap-4 lg:gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 lg:border-l lg:pl-6 border-gray-100">
+                      {/* Slots Display */}
+                      <div className="text-center lg:mb-2">
+                        <div className="flex items-center justify-center space-x-2 mb-1.5">
+                          <Users className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                          <span className="text-xs text-gray-500 uppercase tracking-wide">Slots</span>
+                        </div>
+                        <div className="text-3xl font-bold text-[#7C2946] tabular-nums">
+                          {availableSlots}
+                        </div>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          of {topic.maxStudents} available
+                        </p>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex lg:flex-col gap-2 lg:w-full">
+                        <Button
+                          onClick={() => handleEditTopic(topic)}
+                          disabled={!canManageTopics}
+                          variant="secondary"
+                          className="lg:w-full whitespace-nowrap flex items-center space-x-1.5"
+                          title={!canManageTopics ? 'Can only edit during PLANNING phase' : 'Edit topic'}
+                        >
+                          <Pencil className="h-4 w-4" strokeWidth={1.5} />
+                          <span>Edit</span>
+                        </Button>
+                        <button
+                          onClick={() => handleDeleteClick(topic)}
+                          disabled={!canManageTopics || topic.currentStudents > 0}
+                          className="px-4 py-2 text-sm font-normal text-red-600 hover:bg-red-50 border border-red-300 rounded-md transition-colors lg:w-full whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1.5"
+                          title={
+                            !canManageTopics 
+                              ? 'Can only delete during PLANNING phase' 
+                              : topic.currentStudents > 0 
+                              ? 'Cannot delete topic with students' 
+                              : 'Delete topic'
+                          }
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                          <span>Delete</span>
+                        </button>
                       </div>
                     </div>
                   </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900">
-                      {topic.titleVn}
-                    </h3>
-                    {topic.titleEn && (
-                      <p className="text-sm text-gray-500 italic">
-                        {topic.titleEn}
-                      </p>
-                    )}
-                    <p className="text-sm text-gray-600 mt-2 line-clamp-2">
-                      {topic.description}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 mt-3">
-                    <div className="flex items-center space-x-1">
-                      <Tag className="h-4 w-4 text-gray-400" />
-                      <span className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded">
-                        {topic.department}
-                      </span>
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      <Building2 className="h-4 w-4 text-gray-400" />
-                      <span className="text-xs text-gray-600">
-                        {topic.instructor?.department || topic.department}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-xs font-medium text-gray-500 mb-1">
-                      ELIGIBLE PROGRAMS
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                      {topic.programTypes.map((type) => (
-                        <span
-                          key={type}
-                          className="px-2 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs rounded font-medium"
-                        >
-                          {type}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                </CardBody>
+              </Card>
+            );
+          })}
         </div>
-      </div>
+      )}
 
       {/* Topic Form Modal */}
       <TopicFormModal

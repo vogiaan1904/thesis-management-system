@@ -10,9 +10,6 @@ import ApplicationReviewModal from '../../components/instructor/ApplicationRevie
 import {
   RefreshCw,
   ClipboardList,
-  CheckCircle,
-  XCircle,
-  Clock,
 } from 'lucide-react';
 
 type FilterTab = 'pending' | 'all';
@@ -75,42 +72,32 @@ export default function InstructorApplications() {
       <div className="flex justify-between items-center">
         <SemesterSelector />
         <Button
-          variant="outline"
+          variant="secondary"
           onClick={fetchData}
-          className="flex items-center space-x-2"
+          className="flex items-center space-x-1"
         >
-          <RefreshCw className="h-4 w-4" />
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
           <span>Refresh</span>
         </Button>
       </div>
 
-      {/* Stats Bar */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
-        <div className="flex items-center space-x-6 text-sm">
-          <div className="flex items-center space-x-2">
-            <Clock className="h-4 w-4 text-yellow-500" />
-            <span className="text-gray-500">
-              Pending: <span className="font-semibold text-yellow-600 tabular-nums">{pendingApplications.length}</span>
-            </span>
-          </div>
-          <span className="text-gray-300">|</span>
-          <div className="flex items-center space-x-2">
-            <CheckCircle className="h-4 w-4 text-green-500" />
-            <span className="text-gray-500">
-              Accepted: <span className="font-semibold text-green-600 tabular-nums">{acceptedApplications.length}</span>
-            </span>
-          </div>
-          <span className="text-gray-300">|</span>
-          <div className="flex items-center space-x-2">
-            <XCircle className="h-4 w-4 text-red-500" />
-            <span className="text-gray-500">
-              Denied: <span className="font-semibold text-red-600 tabular-nums">{deniedApplications.length}</span>
-            </span>
-          </div>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Total: <span className="font-semibold text-gray-900 tabular-nums">{allApplications.length}</span>
-          </span>
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{pendingApplications.length}</div>
+          <div className="text-sm text-yellow-600">Pending</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{acceptedApplications.length}</div>
+          <div className="text-sm text-green-600">Accepted</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{deniedApplications.length}</div>
+          <div className="text-sm text-red-600">Denied</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{allApplications.length}</div>
+          <div className="text-sm text-gray-600">Total</div>
         </div>
       </div>
 
@@ -158,7 +145,7 @@ export default function InstructorApplications() {
             </div>
           ) : displayedApplications.length === 0 ? (
             <div className="text-center py-12">
-              <ClipboardList className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+              <ClipboardList className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
               <p className="text-gray-600">
                 {filterTab === 'pending'
                   ? 'No pending applications to review.'

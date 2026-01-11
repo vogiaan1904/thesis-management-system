@@ -224,24 +224,23 @@ export default function InstructorDashboard() {
         </div>
       )}
 
-      {/* Stats Bar */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
-        <div className="flex items-center space-x-6 text-sm">
-          <span className="text-gray-500">
-            Topics: <span className="text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{topics.length}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Pending: <span className="text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{pendingApplications.length}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Accepted: <span className="text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{acceptedApplications.length}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Denied: <span className="text-red-600 tabular-nums inline-block min-w-[1.5rem] text-right">{deniedApplications.length}</span>
-          </span>
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{topics.length}</div>
+          <div className="text-sm text-gray-600">Topics</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{pendingApplications.length}</div>
+          <div className="text-sm text-yellow-600">Pending</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{acceptedApplications.length}</div>
+          <div className="text-sm text-green-600">Accepted</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{deniedApplications.length}</div>
+          <div className="text-sm text-red-600">Denied</div>
         </div>
       </div>
 

@@ -52,51 +52,47 @@ export default function StudentDashboard() {
         <SemesterSelector />
       </div>
 
-      {/* Combined Semester Info & Stats Bar */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
-        <div className="flex items-center justify-between">
-          {/* Left: Semester status + Application count */}
+      {/* Semester Info Bar */}
+      {currentSemester && (
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
           <div className="flex items-center space-x-4 text-sm">
-            {currentSemester && (
-              <>
-                <div className="flex items-center space-x-1.5">
-                  <Clock className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
-                  <span className="text-gray-700">{currentSemester.code}</span>
-                  <span className="text-gray-500">-</span>
-                  <span className="text-gray-600">{getSemesterStatusLabel(currentSemester.status)}</span>
-                </div>
-                <span className="text-gray-300">|</span>
-                <div className="flex items-center space-x-1.5">
-                  <span className="text-gray-600">Applications:</span>
-                  <span className={`tabular-nums ${
-                    activeApplicationsCount >= maxApplications ? 'text-red-600' : 'text-green-600'
-                  }`}>
-                    {activeApplicationsCount}/{maxApplications}
-                  </span>
-                  {activeApplicationsCount >= maxApplications && (
-                    <span className="text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded">
-                      Max reached
-                    </span>
-                  )}
-                </div>
-              </>
-            )}
+            <div className="flex items-center space-x-1.5">
+              <Clock className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
+              <span className="text-gray-700">{currentSemester.code}</span>
+              <span className="text-gray-500">-</span>
+              <span className="text-gray-600">{getSemesterStatusLabel(currentSemester.status)}</span>
+            </div>
+            <span className="text-gray-300">|</span>
+            <div className="flex items-center space-x-1.5">
+              <span className="text-gray-600">Applications:</span>
+              <span className={`tabular-nums ${
+                activeApplicationsCount >= maxApplications ? 'text-red-600' : 'text-green-600'
+              }`}>
+                {activeApplicationsCount}/{maxApplications}
+              </span>
+              {activeApplicationsCount >= maxApplications && (
+                <span className="text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded">
+                  Max reached
+                </span>
+              )}
+            </div>
           </div>
+        </div>
+      )}
 
-          {/* Right: Stats */}
-          <div className="flex items-center space-x-4 text-sm">
-            <span className="text-gray-500">
-              Total: <span className="text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{applications.length}</span>
-            </span>
-            <span className="text-gray-300">|</span>
-            <span className="text-gray-500">
-              Pending: <span className="text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{pendingCount}</span>
-            </span>
-            <span className="text-gray-300">|</span>
-            <span className="text-gray-500">
-              Accepted: <span className="text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{acceptedCount}</span>
-            </span>
-          </div>
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{applications.length}</div>
+          <div className="text-sm text-gray-600">Total</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{pendingCount}</div>
+          <div className="text-sm text-yellow-600">Pending</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{acceptedCount}</div>
+          <div className="text-sm text-green-600">Accepted</div>
         </div>
       </div>
 
