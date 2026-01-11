@@ -226,7 +226,7 @@ export default function AdminDashboard() {
               <span>Upload EDUSoft</span>
             </Button>
             <Button onClick={fetchData} variant="secondary" className="flex items-center space-x-1">
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
               <span>Refresh</span>
             </Button>
           </div>
@@ -249,24 +249,23 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Stats Bar */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
-        <div className="flex items-center space-x-6 text-sm">
-          <span className="text-gray-500">
-            Total: <span className="text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.total}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Accepted: <span className="text-yellow-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.accepted}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Verified: <span className="text-green-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.verified}</span>
-          </span>
-          <span className="text-gray-300">|</span>
-          <span className="text-gray-500">
-            Invalid: <span className="text-red-600 tabular-nums inline-block min-w-[1.5rem] text-right">{stats.invalid}</span>
-          </span>
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.total}</div>
+          <div className="text-sm text-gray-600">Total</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.accepted}</div>
+          <div className="text-sm text-yellow-600">Accepted</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.verified}</div>
+          <div className="text-sm text-green-600">Verified</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.invalid}</div>
+          <div className="text-sm text-red-600">Invalid</div>
         </div>
       </div>
 

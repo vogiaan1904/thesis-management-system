@@ -16,7 +16,7 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-md transition-colors';
+    'inline-flex items-center justify-center font-normal rounded-md transition-colors';
 
   const variantClasses = {
     primary:
@@ -33,8 +33,8 @@ export default function Button({
 
   const sizeClasses = {
     sm: 'text-sm px-3 py-1.5',
-    md: 'text-base px-4 py-2',
-    lg: 'text-lg px-6 py-3',
+    md: 'text-sm px-4 py-2',
+    lg: 'text-sm px-6 py-3',
   };
 
   return (

@@ -3,14 +3,12 @@ import { templateService } from '../../services/api';
 import { TopicTemplate, TopicType } from '../../types';
 import Button from '../../components/common/Button';
 import {
-  FileText,
   Plus,
   Edit2,
   Trash2,
   MoreVertical,
   RefreshCw,
   BookTemplate,
-  Copy,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import TemplateFormModal from '../../components/instructor/TemplateFormModal';
@@ -106,55 +104,40 @@ export default function MyTopics() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">My Topic Templates</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Your Topic Templates</h1>
           <p className="text-sm text-gray-500 mt-1">
             Create and manage reusable topic templates that can be used across multiple semesters
           </p>
         </div>
         <div className="flex items-center space-x-3">
           <Button variant="secondary" onClick={fetchTemplates} className="flex items-center space-x-1">
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
             <span>Refresh</span>
           </Button>
           <Button onClick={handleCreateTemplate} className="flex items-center space-x-1">
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
             <span>Create Template</span>
           </Button>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Total Templates</p>
-              <p className="text-2xl font-bold text-gray-900">{templates.length}</p>
-            </div>
-            <BookTemplate className="h-8 w-8 text-blue-500" />
-          </div>
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{templates.length}</div>
+          <div className="text-sm text-gray-600">Total Templates</div>
         </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Active Templates</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {templates.filter((t) => t.isActive).length}
-              </p>
-            </div>
-            <FileText className="h-8 w-8 text-green-500" />
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">
+            {templates.filter((t) => t.isActive).length}
           </div>
+          <div className="text-sm text-green-600">Active Templates</div>
         </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Topics Created</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {templates.reduce((sum, t) => sum + (t._count?.derivedTopics || 0), 0)}
-              </p>
-            </div>
-            <Copy className="h-8 w-8 text-purple-500" />
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">
+            {templates.reduce((sum, t) => sum + (t._count?.derivedTopics || 0), 0)}
           </div>
+          <div className="text-sm text-[#7C2946]">Topics Created</div>
         </div>
       </div>
 

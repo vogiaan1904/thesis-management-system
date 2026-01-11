@@ -27,6 +27,118 @@
 
 **Solution**: Removed Actions column from "All Applications" table since reviewed applications don't require actions. Actions are only shown in the "Pending Review" tab where they're relevant.
 
+### UI Consistency: Card-Based Topic Design
+**Problem**: Inconsistent design patterns between student and instructor topic lists, with instructor topics using a simpler, less scannable layout.
+
+**Solution**: Applied the same modern card-based design from `TopicBrowser` to `InstructorTopics`:
+- **Card Layout**: Left accent border (`border-l-4 border-l-[#7C2946]`) with hover effects
+- **Visual Hierarchy**: Large topic code badge, type badge, status badges with icons
+- **Information Grid**: Organized meta information (instructor, department, programs) with icons
+- **Compact Slots Display**: Centered box showing available slots with visual emphasis
+- **Explicit Action Buttons**: Replaced dropdown menu with clear "Edit" and "Delete" buttons matching student UI pattern
+- **Semester-Aware Status**: Topics show "Closed" badge when semester is completed, preventing confusion
+- **Consistent Styling**: Same colors, spacing, border radius, and icon sizes (`strokeWidth={1.5}`)
+
+**Key Improvements**:
+- Removed three-dot dropdown in favor of explicit "Edit" and "Delete" buttons
+- Buttons are disabled with helpful tooltips during non-PLANNING phases
+- Status badge logic considers semester status (shows "Closed" for completed semesters)
+- Slots display matches student UI with larger numbers and clearer labels
+- Consistent user experience across student and instructor views
+- Improved scannability and visual hierarchy
+- Better responsive design on mobile devices
+- Professional, modern appearance
+
+### Statistics Card Display Design
+**Problem**: Need a clean, professional way to display key metrics across all dashboard pages.
+
+**Solution**: Simple card-based design inspired by modern analytics dashboards (Dribbble, Behance patterns):
+
+**Design Philosophy**:
+> "Clarity through simplicity" - Clean cards with number-first hierarchy, no unnecessary decorations.
+
+**Design Principles Applied**:
+1. **Number-First Hierarchy**: Large number on top, label below
+2. **Visual Balance**: 
+   - Extra large numbers (`text-3xl font-semibold text-gray-900`) - consistent gray for all numbers
+   - Small colored labels (`text-sm`) below for context and meaning
+   - Centered alignment for clean, professional look
+3. **Color as Meaning** (Applied to Labels, NOT Numbers): 
+   - Gray (`text-gray-600`) for neutral totals
+   - Green (`text-green-600`) for active/accepted/verified states
+   - Yellow (`text-yellow-600`) for pending/waiting states
+   - Red (`text-red-600`) for full/invalid/denied states
+   - Theme color (`text-[#7C2946]`) for brand-specific metrics
+4. **Consistency**: All numbers are gray - color is used ONLY on labels for clarity
+5. **Clean Cards**: White background, subtle border, no shadows (except on hover in some contexts)
+6. **Grid Layout**: Even distribution using CSS Grid
+7. **Tabular Numbers**: Ensures numbers align properly when values change
+8. **No Icons**: Focus on data, not decorations
+
+**Implementation Pattern**:
+```tsx
+<div className="grid grid-cols-3 gap-4">
+  {/* Total - Gray label for neutral */}
+  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
+    <div className="text-sm text-gray-600">Total</div>
+  </div>
+  
+  {/* Active/Accepted - Green label for positive */}
+  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
+    <div className="text-sm text-green-600">Active</div>
+  </div>
+  
+  {/* Pending - Yellow label for waiting */}
+  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
+    <div className="text-sm text-yellow-600">Pending</div>
+  </div>
+  
+  {/* Full/Invalid - Red label for attention */}
+  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
+    <div className="text-sm text-red-600">Full</div>
+  </div>
+  
+  {/* Theme-specific - Brand color for special metrics */}
+  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
+    <div className="text-sm text-[#7C2946]">Topics Created</div>
+  </div>
+</div>
+```
+
+**Key Rule**: Numbers are ALWAYS gray (`text-gray-900`). Color is applied ONLY to labels.
+
+**Pages Using This Pattern**:
+- ✅ `InstructorTopics.tsx`: Total Topics, Active Topics, Full Topics (3 cards)
+- ✅ `MyTopics.tsx`: Total Templates, Active Templates, Topics Created (3 cards)
+- ✅ `InstructorApplications.tsx`: Pending, Accepted, Denied, Total (4 cards)
+- ✅ `AdminDashboard.tsx`: Total, Accepted, Verified, Invalid (4 cards)
+- ✅ `InstructorDashboard.tsx`: Topics, Pending, Accepted, Denied (4 cards)
+- ✅ `StudentDashboard.tsx`: Total, Pending, Accepted (3 cards)
+
+**Grid Configurations**:
+- 3 metrics: `grid-cols-3 gap-4`
+- 4 metrics: `grid-cols-4 gap-4`
+
+**Benefits**:
+- **Consistent**: Same pattern across all dashboard pages
+- **Scannable**: Numbers are large and immediately visible
+- **Professional**: Clean, modern analytics dashboard aesthetic
+- **Flexible**: Easy to add/remove metrics
+- **Responsive**: Grid adapts to screen size
+- **Accessible**: High contrast, clear hierarchy
+- **Familiar**: Matches user expectations from other analytics tools
+
+**Inspired By**:
+- **Dribbble Dashboard Patterns**: Number-first card designs
+- **Google Analytics**: Clean metric cards
+- **Stripe Dashboard**: Simple, effective stat displays
+- **Modern SaaS Dashboards**: Consistent card-based metrics
+
 
 # Architecture Patterns
 
@@ -72,6 +184,48 @@ All icons use Lucide React with refined, thinner stroke widths for a more profes
   - `h-12 w-12`: For large empty state icons
 - **Pattern**: `<IconName className="h-4 w-4 text-gray-500" strokeWidth={1.5} />`
 - **Consistency**: All icons across the app should have strokeWidth={1.5} for visual harmony
+
+## Button Styling Guidelines
+All buttons must follow consistent typography and sizing rules for a clean, professional, unified appearance:
+
+### Universal Button Rules
+**ALL buttons across the entire application must follow these rules:**
+- **Font Weight**: Always use `font-normal` (NOT `font-medium` or `font-bold`)
+- **Font Size**: Always use `text-sm` for ALL buttons (primary, secondary, inline, custom)
+- **Consistency**: ALL buttons in any context must have the same size and weight
+
+### Button Component
+The base `Button` component in `components/common/Button.tsx`:
+- Uses `font-normal` by default
+- All size variants (`sm`, `md`, `lg`) use `text-sm` for consistency
+- No exceptions - all sizes render with small, clean text
+
+### Custom Inline Buttons
+For custom buttons not using the Button component:
+- **Must explicitly include**: `text-sm font-normal`
+- Example: `className="px-4 py-2 text-sm font-normal text-[#7C2946] border rounded-md"`
+
+**Examples**:
+```tsx
+// Using Button component (already has font-normal and text-sm)
+<Button onClick={handleClick}>Apply Now</Button>
+
+// Custom inline button (must specify text-sm font-normal)
+<button className="px-4 py-2 text-sm font-normal text-[#7C2946] border rounded-md">
+  View Details
+</button>
+
+// Another custom button example
+<button className="px-4 py-2 text-sm font-normal text-red-600 border border-red-300 rounded-md">
+  Delete
+</button>
+```
+
+### Critical Consistency Rules
+- **ALL action buttons** (e.g., "Apply Now" and "View Details", "Edit" and "Delete") **MUST have the same font size and weight**
+- **NO mixing** of `text-base`, `text-sm`, or different font weights
+- **NO bold buttons** - all buttons should look clean and lightweight with `font-normal`
+- Dropdown menu items also follow the same `text-sm font-normal` pattern
 
 
 # Architecture: Topic Availability System

@@ -331,7 +331,7 @@ export default function TopicBrowser() {
                           </Button>
                           <button
                             onClick={() => handleViewDetails(topic)}
-                            className="px-4 py-2 text-sm text-[#7C2946] hover:bg-[#7C2946]/5 border border-[#7C2946]/30 rounded-md transition-colors lg:w-full whitespace-nowrap"
+                            className="px-4 py-2 text-sm font-normal text-[#7C2946] hover:bg-[#7C2946]/5 border border-[#7C2946]/30 rounded-md transition-colors lg:w-full whitespace-nowrap"
                           >
                             View Details
                           </button>
