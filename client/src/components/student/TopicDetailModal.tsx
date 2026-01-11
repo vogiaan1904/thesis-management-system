@@ -1,18 +1,9 @@
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { ThesisTopic } from '../../types';
-import {
-  GraduationCap,
-  Mail,
-  Building2,
-  Tag,
-  Users,
-  Calendar,
-  FileText,
-  CheckCircle2,
-  BookMarked,
-  Clock,
-} from 'lucide-react';
+import { useSemester } from '../../contexts/SemesterContext';
+import { getTopicAvailability } from '../../utils/topicAvailability';
+import { Mail } from 'lucide-react';
 
 interface TopicDetailModalProps {
   isOpen: boolean;
@@ -27,32 +18,21 @@ export default function TopicDetailModal({
   topic,
   onApply,
 }: TopicDetailModalProps) {
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'ACTIVE':
-        return 'bg-green-100 text-green-800';
-      case 'FULL':
-        return 'bg-red-100 text-red-800';
-      case 'INACTIVE':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+  const { currentSemester, isRegistrationOpen } = useSemester();
+  const availability = getTopicAvailability(topic, currentSemester, isRegistrationOpen);
 
   const formatDate = (date: string | Date) => {
     return date instanceof Date ? date.toLocaleDateString() : new Date(date).toLocaleDateString();
   };
 
   const availableSlots = topic.maxStudents - topic.currentStudents;
-  const isAvailable = topic.status === 'ACTIVE' && availableSlots > 0;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Topic Details" size="4xl">
       <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-2">
         {/* Header Section */}
         <div className="border-b pb-4">
-          <div className="flex items-center space-x-2 mb-3">
+          <div className="flex items-center flex-wrap gap-2 mb-3">
             <span className="px-3 py-1 bg-[#7C2946] text-white text-sm font-mono rounded">
               {topic.topicCode}
             </span>
@@ -62,81 +42,83 @@ export default function TopicDetailModal({
             <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
               {topic.semester}
             </span>
-            <span className={`px-3 py-1 text-sm rounded-full ${getStatusColor(topic.status)}`}>
-              {topic.status}
+            <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
+              {topic.department}
             </span>
+            {/* Slots badge */}
+            <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded border border-[#7C2946]/20">
+              <span className="font-semibold">{availableSlots}/{topic.maxStudents}</span> slots
+            </span>
+            {/* Status badge based on effective availability */}
+            {availability.effectiveStatus === 'AVAILABLE' && (
+              <span className="px-3 py-1 bg-green-50 text-green-700 text-sm rounded border border-green-200">
+                Available
+              </span>
+            )}
+            {availability.effectiveStatus === 'FULL' && (
+              <span className="px-3 py-1 bg-red-50 text-red-700 text-sm rounded border border-red-200">
+                Full
+              </span>
+            )}
+            {availability.effectiveStatus === 'SEMESTER_CLOSED' && (
+              <span className="px-3 py-1 bg-orange-50 text-orange-700 text-sm rounded border border-orange-200">
+                Closed
+              </span>
+            )}
+            {availability.effectiveStatus === 'INACTIVE' && (
+              <span className="px-3 py-1 bg-gray-50 text-gray-700 text-sm rounded border border-gray-200">
+                Inactive
+              </span>
+            )}
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-1">{topic.titleVn}</h2>
           {topic.titleEn && (
-            <p className="text-base text-gray-600 italic">{topic.titleEn}</p>
+            <p className="text-sm text-gray-600 italic">{topic.titleEn}</p>
           )}
         </div>
 
         {/* Instructor Information */}
         <div className="bg-gray-50 p-4 rounded-lg">
-          <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center">
-            <GraduationCap className="h-4 w-4 mr-2 text-[#7C2946]" />
-            INSTRUCTOR INFORMATION
+          <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-3">
+            Instructor Information
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <p className="text-sm text-gray-500">Name</p>
-              <p className="font-medium">{topic.instructor.fullName}</p>
+              <p className="text-xs text-gray-500 mb-0.5">Name</p>
+              <p className="text-sm text-gray-900">{topic.instructor.fullName}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Employee ID</p>
-              <p className="font-medium">{topic.instructor.userId}</p>
+              <p className="text-xs text-gray-500 mb-0.5">Employee ID</p>
+              <p className="text-sm text-gray-900">{topic.instructor.userId}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Department</p>
-              <p className="font-medium flex items-center">
-                <Building2 className="h-4 w-4 mr-1 text-gray-400" />
+              <p className="text-xs text-gray-500 mb-0.5">Department</p>
+              <p className="text-sm text-gray-900">
                 {topic.instructor.department || topic.department}
               </p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Email</p>
+              <p className="text-xs text-gray-500 mb-0.5">Email</p>
               <a
                 href={`mailto:${topic.instructor.email}`}
-                className="font-medium text-[#7C2946] hover:underline flex items-center"
+                className="text-sm text-[#7C2946] hover:underline flex items-center space-x-1"
               >
-                <Mail className="h-4 w-4 mr-1" />
-                {topic.instructor.email}
+                <Mail className="h-3 w-3 text-[#7C2946]" strokeWidth={1.5} />
+                <span>{topic.instructor.email}</span>
               </a>
             </div>
-          </div>
-        </div>
-
-        {/* Topic Configuration */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-[#7C2946]/5 p-4 rounded-lg">
-            <div className="flex items-center space-x-2 mb-2">
-              <Users className="h-5 w-5 text-[#7C2946]" />
-              <h4 className="font-medium text-[#7C2946]">Slots</h4>
-            </div>
-            <p className="text-2xl font-bold text-[#7C2946]">
-              {availableSlots}/{topic.maxStudents}
-            </p>
-            <p className="text-sm text-[#7C2946]/70">Available</p>
-          </div>
-          <div className="bg-[#7C2946]/5 p-4 rounded-lg">
-            <div className="flex items-center space-x-2 mb-2">
-              <Tag className="h-5 w-5 text-[#7C2946]" />
-              <h4 className="font-medium text-[#7C2946]">Department</h4>
-            </div>
-            <p className="text-lg font-semibold text-[#7C2946]">{topic.department}</p>
           </div>
         </div>
 
         {/* Program Types */}
         {topic.programTypes && topic.programTypes.length > 0 && (
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">ELIGIBLE PROGRAMS</h3>
+            <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">Eligible Programs</h3>
             <div className="flex flex-wrap gap-2">
               {topic.programTypes.map((type) => (
                 <span
                   key={type}
-                  className="px-3 py-1.5 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded font-medium border border-[#7C2946]/20"
+                  className="px-2.5 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded border border-[#7C2946]/20"
                 >
                   {type}
                 </span>
@@ -147,11 +129,10 @@ export default function TopicDetailModal({
 
         {/* Description */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
-            <FileText className="h-4 w-4 mr-2" />
-            DESCRIPTION
+          <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">
+            Description
           </h3>
-          <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+          <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
             {topic.description}
           </p>
         </div>
@@ -161,9 +142,8 @@ export default function TopicDetailModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {topic.phase1Requirements && (
               <div className="bg-[#7C2946]/5 p-4 rounded-lg border border-[#7C2946]/10">
-                <h3 className="text-sm font-semibold text-[#7C2946] mb-2 flex items-center">
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
-                  PHASE 1 REQUIREMENTS
+                <h3 className="text-xs text-[#7C2946] uppercase tracking-wide mb-2">
+                  Phase 1 Requirements
                 </h3>
                 <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
                   {topic.phase1Requirements}
@@ -172,9 +152,8 @@ export default function TopicDetailModal({
             )}
             {topic.phase2Requirements && (
               <div className="bg-[#7C2946]/5 p-4 rounded-lg border border-[#7C2946]/10">
-                <h3 className="text-sm font-semibold text-[#7C2946] mb-2 flex items-center">
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
-                  PHASE 2 REQUIREMENTS
+                <h3 className="text-xs text-[#7C2946] uppercase tracking-wide mb-2">
+                  Phase 2 Requirements
                 </h3>
                 <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
                   {topic.phase2Requirements}
@@ -187,8 +166,8 @@ export default function TopicDetailModal({
         {/* Prerequisites */}
         {topic.prerequisites && (
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">PREREQUISITES</h3>
-            <div className="bg-gray-50 p-4 rounded border border-gray-200">
+            <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">Prerequisites</h3>
+            <div className="bg-gray-50 p-3 rounded border border-gray-200">
               <p className="text-sm text-gray-700 whitespace-pre-line">{topic.prerequisites}</p>
             </div>
           </div>
@@ -197,9 +176,8 @@ export default function TopicDetailModal({
         {/* References */}
         {topic.references && topic.references.length > 0 && (
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
-              <BookMarked className="h-4 w-4 mr-2" />
-              REFERENCES
+            <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">
+              References
             </h3>
             <div className="space-y-2">
               {topic.references.map((ref, index) => (
@@ -227,14 +205,8 @@ export default function TopicDetailModal({
 
         {/* Timestamps */}
         <div className="flex items-center justify-between text-xs text-gray-500 border-t pt-3">
-          <div className="flex items-center space-x-1">
-            <Calendar className="h-3 w-3" />
-            <span>Created: {formatDate(topic.createdAt)}</span>
-          </div>
-          <div className="flex items-center space-x-1">
-            <Clock className="h-3 w-3" />
-            <span>Updated: {formatDate(topic.updatedAt)}</span>
-          </div>
+          <span>Created: {formatDate(topic.createdAt)}</span>
+          <span>Updated: {formatDate(topic.updatedAt)}</span>
         </div>
 
         {/* Action Buttons */}
@@ -242,8 +214,14 @@ export default function TopicDetailModal({
           <Button variant="outline" onClick={onClose} className="flex-1">
             Close
           </Button>
-          <Button onClick={onApply} disabled={!isAvailable} className="flex-1">
-            {isAvailable ? 'Apply for this Topic' : 'Topic Full'}
+          <Button 
+            onClick={onApply} 
+            disabled={!availability.canApply} 
+            className="flex-1"
+            title={availability.unavailabilityReason}
+          >
+            {availability.canApply ? 'Apply for this Topic' : 
+             availability.effectiveStatus === 'FULL' ? 'Topic Full' : 'Not Available'}
           </Button>
         </div>
       </div>

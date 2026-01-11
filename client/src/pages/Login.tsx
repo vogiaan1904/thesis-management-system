@@ -230,9 +230,9 @@ export default function Login() {
 
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
-                    <Users className="h-4 w-4 mr-2 text-blue-600" />
-                    Students
+                  <h3 className="text-sm text-gray-700 mb-2 flex items-center space-x-1">
+                    <Users className="h-4 w-4 text-blue-600" />
+                    <span>Students</span>
                   </h3>
                   <div className="space-y-2">
                     {mockStudents.map((student) => (
@@ -253,9 +253,9 @@ export default function Login() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
-                    <Users className="h-4 w-4 mr-2 text-purple-600" />
-                    Instructors
+                  <h3 className="text-sm text-gray-700 mb-2 flex items-center space-x-1">
+                    <Users className="h-4 w-4 text-purple-600" />
+                    <span>Instructors</span>
                   </h3>
                   <div className="space-y-2">
                     {mockInstructors.map((instructor) => (
@@ -276,9 +276,9 @@ export default function Login() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
-                    <Users className="h-4 w-4 mr-2 text-green-600" />
-                    Administrators
+                  <h3 className="text-sm text-gray-700 mb-2 flex items-center space-x-1">
+                    <Users className="h-4 w-4 text-green-600" />
+                    <span>Administrators</span>
                   </h3>
                   <div className="space-y-2">
                     {mockAdmins.map((admin) => (

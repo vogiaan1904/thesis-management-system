@@ -1,15 +1,8 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { LogOut } from 'lucide-react';
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const { user } = useAuth();
 
   const getHomeLink = () => {
     if (!user) return '/';
@@ -47,20 +40,7 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* User section */}
-          {user && (
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-white">{user.fullName}</span>
-              <button
-                onClick={handleLogout}
-                className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-                title="Logout"
-              >
-                <LogOut className="h-5 w-5" />
-              </button>
-            </div>
-          )}
-
+          {/* Login button - only show when not logged in */}
           {!user && (
             <Link
               to="/login"

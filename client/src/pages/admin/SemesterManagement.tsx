@@ -218,19 +218,14 @@ export default function SemesterManagement() {
       {/* Header */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-4">
         <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Semester Management</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Create and manage academic semesters
-            </p>
-          </div>
+          <div></div>
           <div className="flex items-center space-x-3">
             <Button variant="secondary" onClick={() => refreshSemesters()}>
-              <RefreshCw className="h-4 w-4 mr-2" />
+              <RefreshCw className="h-4 w-4 mr-1" />
               Refresh
             </Button>
             <Button onClick={handleCreate}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 mr-1" />
               Create Semester
             </Button>
           </div>
@@ -286,7 +281,7 @@ export default function SemesterManagement() {
                 Create your first semester to start managing thesis registrations.
               </p>
               <Button onClick={handleCreate}>
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 mr-1" />
                 Create First Semester
               </Button>
             </div>
@@ -344,32 +339,32 @@ export default function SemesterManagement() {
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-1.5">
                           <span className="text-gray-500">Year:</span>
-                          <span className="font-medium text-gray-900">{semester.academicYear}</span>
+                          <span className="text-gray-900">{semester.academicYear}</span>
                         </div>
                         <span className="text-gray-300">|</span>
                         <div className="flex items-center space-x-1.5">
                           <span className="text-gray-500">Max Apps:</span>
-                          <span className="font-medium text-gray-900">{semester.maxApplicationsPerStudent}/student</span>
+                          <span className="text-gray-900">{semester.maxApplicationsPerStudent}/student</span>
                         </div>
                       </div>
                       {/* Right: Statistics */}
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-1.5">
                           <span className="text-gray-500">Topics:</span>
-                          <span className="font-semibold text-[#7C2946] tabular-nums">{semester._count?.topics || stats?.totalTopics || 0}</span>
+                          <span className="text-[#7C2946] tabular-nums">{semester._count?.topics || stats?.totalTopics || 0}</span>
                         </div>
                         <span className="text-gray-300">|</span>
                         <div className="flex items-center space-x-1.5">
                           <span className="text-gray-500">Registrations:</span>
-                          <span className="font-semibold text-[#7C2946] tabular-nums">{stats?.totalRegistrations || 0}</span>
+                          <span className="text-[#7C2946] tabular-nums">{stats?.totalRegistrations || 0}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Row 2: Timeline Dates */}
                     <div className="flex items-center bg-gray-50 rounded-lg px-4 py-2.5 text-sm">
-                      <div className="flex items-center space-x-2 flex-1 min-w-0">
-                        <Calendar className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                      <div className="flex items-center space-x-1.5 flex-1 min-w-0">
+                        <Calendar className="h-4 w-4 text-gray-500 flex-shrink-0" />
                         <span className="text-gray-500 flex-shrink-0">Registration:</span>
                         <span className="text-gray-900 truncate">
                           {semester.registrationStartDate
@@ -378,14 +373,14 @@ export default function SemesterManagement() {
                         </span>
                       </div>
                       <div className="h-4 w-px bg-gray-300 mx-3 flex-shrink-0"></div>
-                      <div className="flex items-center space-x-2 flex-shrink-0">
-                        <Clock className="h-4 w-4 text-gray-400" />
+                      <div className="flex items-center space-x-1.5 flex-shrink-0">
+                        <Clock className="h-4 w-4 text-gray-500" />
                         <span className="text-gray-500">Review:</span>
                         <span className="text-gray-900">{formatDate(semester.reviewDeadline)}</span>
                       </div>
                       <div className="h-4 w-px bg-gray-300 mx-3 flex-shrink-0"></div>
-                      <div className="flex items-center space-x-2 flex-shrink-0">
-                        <CheckCircle className="h-4 w-4 text-gray-400" />
+                      <div className="flex items-center space-x-1.5 flex-shrink-0">
+                        <CheckCircle className="h-4 w-4 text-gray-500" />
                         <span className="text-gray-500">Verify:</span>
                         <span className="text-gray-900">{formatDate(semester.verificationDate)}</span>
                       </div>
@@ -403,9 +398,10 @@ export default function SemesterManagement() {
                           size="sm"
                           onClick={() => handleTransitionClick(semester, status)}
                           disabled={loading}
+                          className="flex items-center space-x-1"
                         >
-                          <ArrowRight className="h-4 w-4 mr-1" />
-                          Move to {getSemesterStatusLabel(status)}
+                          <ArrowRight className="h-4 w-4" />
+                          <span>Move to {getSemesterStatusLabel(status)}</span>
                         </Button>
                       ))}
 
@@ -416,9 +412,10 @@ export default function SemesterManagement() {
                           size="sm"
                           onClick={() => handleActivate(semester)}
                           disabled={loading}
+                          className="flex items-center space-x-1"
                         >
-                          <CheckCircle className="h-4 w-4 mr-1" />
-                          Set as Active
+                          <CheckCircle className="h-4 w-4" />
+                          <span>Set as Active</span>
                         </Button>
                       )}
                     </div>

@@ -58,6 +58,7 @@ export default function Dropdown({
           className={`h-4 w-4 text-gray-400 ml-2 flex-shrink-0 transition-transform ${
             isOpen ? 'rotate-180' : ''
           }`}
+          strokeWidth={1.5}
         />
       </button>
 
@@ -74,7 +75,7 @@ export default function Dropdown({
             >
               <span className="text-gray-900 truncate">{option.label}</span>
               {value === option.value && (
-                <Check className="h-4 w-4 text-green-600 flex-shrink-0 ml-2" />
+                <Check className="h-4 w-4 text-green-600 flex-shrink-0 ml-2" strokeWidth={1.5} />
               )}
             </button>
           ))}

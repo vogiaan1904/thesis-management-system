@@ -89,6 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: data.user.role.toLowerCase() as UserRole,
       };
       setUser(normalizedUser);
+      
+      // Dispatch custom event to notify other contexts (like SemesterContext) that user logged in
+      window.dispatchEvent(new CustomEvent('auth-login'));
+      
       return true;
     } catch (error) {
       console.error('Login failed with error:', error);
@@ -129,6 +133,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('auth_token', token);
     localStorage.setItem('user', JSON.stringify(normalizedUser));
     setUser(normalizedUser);
+    
+    // Dispatch custom event to notify other contexts (like SemesterContext) that user logged in
+    window.dispatchEvent(new CustomEvent('auth-login'));
   };
 
   return (

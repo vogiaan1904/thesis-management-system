@@ -16,7 +16,7 @@ export default function Layout({ children }: LayoutProps) {
       <div className="flex h-full">
         {user && <Sidebar />}
         <main className={`flex-1 overflow-y-auto ${user ? 'ml-56' : ''}`}>
-          <div className="max-w-6xl mx-auto px-4 py-6">
+          <div className="max-w-5xl mx-auto px-4 py-6">
             {user ? (
               children
             ) : (

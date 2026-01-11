@@ -95,7 +95,7 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
     return (
       <div className={`bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 ${className}`}>
         <div className="flex items-center space-x-3">
-          <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0" />
+          <AlertCircle className="h-4 w-4 text-yellow-600 flex-shrink-0" strokeWidth={1.5} />
           <div>
             <p className="text-sm font-medium text-yellow-800">
               No active semester
@@ -124,12 +124,9 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
       <div className={`${colors.bg} border ${colors.border} rounded-lg px-4 py-3 ${className}`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <Clock className={`h-5 w-5 ${colors.icon} flex-shrink-0`} />
+            <Clock className={`h-4 w-4 ${colors.icon} flex-shrink-0`} strokeWidth={1.5} />
             <div>
-              <p className={`text-sm font-medium ${colors.text}`}>
-                {currentSemester.code} - {getSemesterStatusLabel(currentSemester.status)}
-              </p>
-              <p className={`text-xs ${colors.text} opacity-75`}>
+              <p className={`text-sm ${colors.text}`}>
                 {currentSemester.status === 'PLANNING' && 'Topics are being prepared. Registration will open soon.'}
                 {currentSemester.status === 'REVIEW' && 'Registration closed. Applications are being reviewed.'}
                 {currentSemester.status === 'VERIFICATION' && 'Verification in progress.'}
@@ -154,18 +151,18 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center space-x-3">
           {isRegistrationOpen ? (
-            <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+            <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" strokeWidth={1.5} />
           ) : timeInfo?.status === 'upcoming' ? (
-            <Clock className="h-5 w-5 text-blue-600 flex-shrink-0" />
+            <Clock className="h-4 w-4 text-blue-600 flex-shrink-0" strokeWidth={1.5} />
           ) : (
-            <XCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+            <XCircle className="h-4 w-4 text-red-600 flex-shrink-0" strokeWidth={1.5} />
           )}
           <div>
             <p className={`text-sm font-medium ${
               isRegistrationOpen ? 'text-green-800' : 
               timeInfo?.status === 'upcoming' ? 'text-blue-800' : 'text-red-800'
             }`}>
-              {currentSemester.code} - {isRegistrationOpen ? 'Registration Open' : 
+              {isRegistrationOpen ? 'Registration Open' : 
                 timeInfo?.status === 'upcoming' ? 'Registration Upcoming' : 'Registration Closed'}
             </p>
             <p className={`text-xs ${
@@ -179,7 +176,7 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
         
         {timeInfo && (
           <div className="flex items-center space-x-2 text-xs text-gray-600">
-            <Calendar className="h-4 w-4" />
+            <Calendar className="h-4 w-4" strokeWidth={1.5} />
             {timeInfo.status === 'open' && (
               <span>Closes: {timeInfo.endDate}</span>
             )}

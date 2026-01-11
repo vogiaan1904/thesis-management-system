@@ -108,10 +108,7 @@ export default function InstructorTopics() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-4">
-          <h1 className="text-2xl font-bold text-gray-900">Topics</h1>
-          <SemesterSelector />
-        </div>
+        <SemesterSelector />
         <div className="flex items-center space-x-3">
           <Button
             variant="outline"
@@ -165,9 +162,9 @@ export default function InstructorTopics() {
           </div>
           <div className="text-sm text-gray-600">
             {currentSemester.status === 'PLANNING' && (
-              <span className="flex items-center text-blue-700">
-                <AlertCircle className="h-4 w-4 mr-1" />
-                You can create and edit topics
+              <span className="flex items-center space-x-1 text-blue-700">
+                <AlertCircle className="h-4 w-4" />
+                <span>You can create and edit topics</span>
               </span>
             )}
             {currentSemester.status !== 'PLANNING' && (

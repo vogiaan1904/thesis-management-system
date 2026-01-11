@@ -73,10 +73,7 @@ export default function InstructorApplications() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-4">
-          <h1 className="text-2xl font-bold text-gray-900">Applications</h1>
-          <SemesterSelector />
-        </div>
+        <SemesterSelector />
         <Button
           variant="outline"
           onClick={fetchData}
@@ -220,9 +217,6 @@ export default function InstructorApplications() {
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Date
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
@@ -251,16 +245,6 @@ export default function InstructorApplications() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
                         {new Date(app.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {app.status === 'PENDING_INSTRUCTOR_REVIEW' && (
-                          <Button
-                            onClick={() => handleReviewClick(app)}
-                            size="sm"
-                          >
-                            Review
-                          </Button>
-                        )}
                       </td>
                     </tr>
                   ))}

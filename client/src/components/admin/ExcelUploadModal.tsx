@@ -160,9 +160,10 @@ export default function ExcelUploadModal({
             onClick={handleUpload}
             isLoading={loading}
             disabled={!file}
+            className="flex items-center space-x-1"
           >
-            <Upload className="h-4 w-4 mr-2" />
-            Upload & Process
+            <Upload className="h-4 w-4" />
+            <span>Upload & Process</span>
           </Button>
         </div>
       </div>

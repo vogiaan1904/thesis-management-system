@@ -10,6 +10,7 @@ import SemesterSelector from '../../components/common/SemesterSelector';
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
 import TopicDetailModal from '../../components/student/TopicDetailModal';
+import { getTopicAvailability } from '../../utils/topicAvailability';
 import {
   Search,
   Mail,
@@ -19,6 +20,11 @@ import {
   AlertCircle,
   Users,
   Calendar,
+  Building2,
+  Tag,
+  CheckCircle,
+  XCircle,
+  Lock,
 } from 'lucide-react';
 
 export default function TopicBrowser() {
@@ -95,21 +101,12 @@ export default function TopicBrowser() {
     setIsDetailModalOpen(true);
   };
 
-  const canApply = (topic: ThesisTopic) => {
-    // Must be active, have slots available, and registration must be open
-    return (
-      topic.status === 'ACTIVE' && 
-      topic.currentStudents < topic.maxStudents &&
-      isRegistrationOpen
-    );
-  };
-
   if (error && !loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center max-w-md">
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4 bg-red-100 rounded-full">
-            <AlertCircle className="w-8 h-8 text-red-600" />
+            <AlertCircle className="w-8 h-8 text-red-600" strokeWidth={1.5} />
           </div>
           <h2 className="text-2xl font-semibold text-gray-900 mb-2">
             Unable to Load Topics
@@ -124,10 +121,7 @@ export default function TopicBrowser() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-4">
-        <h1 className="text-3xl font-bold text-gray-900">Thesis Topics</h1>
-          <SemesterSelector />
-        </div>
+        <SemesterSelector />
       </div>
 
       {/* Registration Period Banner */}
@@ -138,7 +132,7 @@ export default function TopicBrowser() {
         <CardBody>
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
               <input
                 type="text"
                 placeholder="Search by title, instructor, code..."
@@ -169,7 +163,7 @@ export default function TopicBrowser() {
         </div>
       ) : filteredTopics.length === 0 ? (
         <div className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" strokeWidth={1.5} />
           <p className="text-gray-600">No topics found matching your criteria.</p>
           {(searchTerm || selectedDepartment) && (
             <Button
@@ -186,120 +180,168 @@ export default function TopicBrowser() {
         </div>
       ) : (
         <>
-          <div className="text-sm text-gray-600 mb-2">
-            Showing {filteredTopics.length} of {topics.length} topics
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm text-gray-600">
+              Showing {filteredTopics.length} of {topics.length} topics
+            </p>
           </div>
 
-          {/* Header Row */}
-          <div className="flex items-center gap-4 px-4 py-2 bg-gray-50 rounded-lg text-xs font-medium text-gray-500 uppercase tracking-wide">
-            <div className="flex-shrink-0 w-28 text-center">Code</div>
-            <div className="flex-shrink-0 w-32 text-center">Type</div>
-            <div className="flex-1 min-w-0">Title</div>
-            <div className="flex-shrink-0 w-48">Instructor</div>
-            <div className="flex-shrink-0 w-32 text-center">Department</div>
-            <div className="flex-shrink-0 w-20 text-center">Slots</div>
-            <div className="flex-shrink-0 w-24 text-center"></div>
-          </div>
+          <div className="grid grid-cols-1 gap-4">
+            {filteredTopics.map((topic) => {
+              // Use centralized availability logic
+              const availability = getTopicAvailability(topic, currentSemester, isRegistrationOpen);
+              const availableSlots = Math.max(0, topic.maxStudents - topic.currentStudents);
 
-          <div className="space-y-3">
-            {filteredTopics.map((topic) => (
-              <Card key={topic.id} className="hover:shadow-md transition-shadow">
-                <CardBody className="py-3">
-                  <div className="flex items-center gap-4">
-                    {/* Left: Topic Code */}
-                    <div className="flex-shrink-0 w-28 text-center">
-                      <span className="px-2 py-1 bg-[#7C2946] text-white text-xs font-mono rounded block">
-                        {topic.topicCode}
-                      </span>
-                    </div>
+              return (
+                <Card key={topic.id} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-[#7C2946]">
+                  <CardBody className="p-6">
+                    <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+                      {/* Left Section: Main Info */}
+                      <div className="flex-1 min-w-0">
+                        {/* Header with Code and Status */}
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex items-center gap-3 flex-wrap">
+                            <span className="px-3 py-1.5 bg-[#7C2946] text-white text-sm font-mono rounded-lg shadow-sm">
+                              {topic.topicCode}
+                            </span>
+                            <span className="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs rounded-md border border-gray-200">
+                              {topic.topicType}
+                            </span>
+                            {/* Status badge based on effective availability */}
+                            {availability.effectiveStatus === 'AVAILABLE' && (
+              <span className="flex items-center space-x-1 px-2.5 py-1 bg-green-50 text-green-700 text-xs rounded-md border border-green-200">
+                                <CheckCircle className="h-3 w-3" strokeWidth={1.5} />
+                                <span>Available</span>
+                              </span>
+                            )}
+                            {availability.effectiveStatus === 'FULL' && (
+                              <span className="flex items-center space-x-1 px-2.5 py-1 bg-red-50 text-red-700 text-xs rounded-md border border-red-200">
+                                <XCircle className="h-3 w-3" strokeWidth={1.5} />
+                                <span>Full</span>
+                              </span>
+                            )}
+                            {availability.effectiveStatus === 'SEMESTER_CLOSED' && (
+                              <span className="flex items-center space-x-1 px-2.5 py-1 bg-orange-50 text-orange-700 text-xs rounded-md border border-orange-200">
+                                <Lock className="h-3 w-3" strokeWidth={1.5} />
+                                <span>Closed</span>
+                              </span>
+                            )}
+                            {availability.effectiveStatus === 'INACTIVE' && (
+                              <span className="flex items-center space-x-1 px-2.5 py-1 bg-gray-50 text-gray-700 text-xs rounded-md border border-gray-200">
+                                <XCircle className="h-3 w-3" strokeWidth={1.5} />
+                                <span>Inactive</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
 
-                    {/* Type & Semester */}
-                    <div className="flex-shrink-0 w-32 text-center text-xs text-gray-600">
-                      <div className="font-medium">{topic.topicType}</div>
-                      <div className="text-gray-400 flex items-center justify-center space-x-1">
-                        <Calendar className="h-3 w-3" />
-                        <span>{topic.semesterRef?.code || topic.semester}</span>
+                        {/* Title */}
+                        <h3 className="text-lg text-gray-900 mb-2 line-clamp-2 leading-snug">
+                          {topic.titleVn}
+                        </h3>
+                        {topic.titleEn && (
+                          <p className="text-sm text-gray-500 italic mb-4 line-clamp-1">
+                            {topic.titleEn}
+                          </p>
+                        )}
+
+                        {/* Meta Information Grid */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {/* Instructor */}
+                          <div className="flex items-start space-x-2">
+                            <GraduationCap className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                            <div className="min-w-0">
+                              <p className="text-xs text-gray-500 mb-0.5">Instructor</p>
+                              <p className="text-sm text-gray-900 truncate">
+                                {topic.instructor?.fullName || 'N/A'}
+                              </p>
+                              {topic.instructor?.email && (
+                                <a
+                                  href={`mailto:${topic.instructor.email}`}
+                                  className="text-xs text-[#7C2946] hover:underline flex items-center space-x-1 mt-0.5"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Mail className="h-3 w-3" strokeWidth={1.5} />
+                                  <span className="truncate">{topic.instructor.email}</span>
+                                </a>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Department */}
+                          <div className="flex items-start space-x-2">
+                            <Building2 className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                            <div className="min-w-0">
+                              <p className="text-xs text-gray-500 mb-0.5">Department</p>
+                              <p className="text-sm text-gray-900 truncate">
+                                {topic.department}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Program Types (if available) */}
+                        {topic.programTypes && topic.programTypes.length > 0 && (
+                          <div className="flex items-start space-x-2 mt-3">
+                            <Tag className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                            <div className="min-w-0">
+                              <p className="text-xs text-gray-500 mb-1">Eligible Programs</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {topic.programTypes.map((type) => (
+                                  <span
+                                    key={type}
+                                    className="px-2 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs rounded border border-[#7C2946]/20"
+                                  >
+                                    {type}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right Section: Slots & Actions */}
+                      <div className="flex lg:flex-col items-center lg:items-center justify-between lg:justify-start gap-4 lg:gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 lg:border-l lg:pl-6 border-gray-100">
+                        {/* Slots Display */}
+                        <div className="text-center lg:mb-2">
+                          <div className="flex items-center justify-center space-x-2 mb-1.5">
+                            <Users className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                            <span className="text-xs text-gray-500 uppercase tracking-wide">Slots</span>
+                          </div>
+                          <div className={`text-3xl font-bold ${
+                            availability.showAsAvailable ? 'text-[#7C2946]' : 'text-gray-400'
+                          }`}>
+                            {availableSlots}
+                          </div>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            of {topic.maxStudents} available
+                          </p>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex lg:flex-col gap-2 lg:w-full">
+                          <Button
+                            onClick={() => handleApply(topic)}
+                            disabled={!availability.canApply}
+                            className="lg:w-full whitespace-nowrap"
+                            title={availability.unavailabilityReason || 'Apply for this topic'}
+                          >
+                            Apply Now
+                          </Button>
+                          <button
+                            onClick={() => handleViewDetails(topic)}
+                            className="px-4 py-2 text-sm text-[#7C2946] hover:bg-[#7C2946]/5 border border-[#7C2946]/30 rounded-md transition-colors lg:w-full whitespace-nowrap"
+                          >
+                            View Details
+                          </button>
+                        </div>
                       </div>
                     </div>
-
-                    {/* Title */}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-medium text-gray-900 line-clamp-2">
-                        {topic.titleVn}
-                      </h3>
-                      {topic.titleEn && (
-                        <p className="text-xs text-gray-500 italic line-clamp-1">{topic.titleEn}</p>
-                      )}
-                    </div>
-
-                    {/* Instructor */}
-                    <div className="flex-shrink-0 w-48">
-                      <div className="flex items-center space-x-1">
-                        <GraduationCap className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                        <span className="text-sm font-medium text-gray-900 truncate">
-                          {topic.instructor?.fullName || 'N/A'}
-                        </span>
-                      </div>
-                      {topic.instructor?.email && (
-                        <a
-                          href={`mailto:${topic.instructor.email}`}
-                          className="text-xs text-blue-600 hover:underline flex items-center space-x-1 ml-5"
-                        >
-                          <Mail className="h-3 w-3 flex-shrink-0" />
-                          <span className="truncate">{topic.instructor.email}</span>
-                        </a>
-                      )}
-                    </div>
-
-                    {/* Department */}
-                    <div className="flex-shrink-0 w-32 text-center">
-                      <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded border inline-block truncate max-w-full">
-                        {topic.department}
-                      </span>
-                    </div>
-
-                    {/* Slots */}
-                    <div className="flex-shrink-0 w-20 text-center">
-                      <div className="flex items-center justify-center space-x-1">
-                        <Users className="h-4 w-4 text-gray-400" />
-                        <span className={`text-sm font-medium ${
-                          topic.currentStudents >= topic.maxStudents ? 'text-red-600' : 'text-gray-700'
-                        }`}>
-                          {Math.max(0, topic.maxStudents - topic.currentStudents)}/{topic.maxStudents}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex-shrink-0 w-24 flex items-center justify-center space-x-2">
-                      <button
-                        onClick={() => handleViewDetails(topic)}
-                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-gray-100 rounded-full transition-colors"
-                        title="View Details"
-                      >
-                        <Eye className="h-5 w-5" />
-                      </button>
-                      <Button
-                        onClick={() => handleApply(topic)}
-                        size="sm"
-                        disabled={!canApply(topic)}
-                        title={
-                          !isRegistrationOpen 
-                            ? 'Registration is not open' 
-                            : topic.currentStudents >= topic.maxStudents 
-                            ? 'Topic is full'
-                            : topic.status !== 'ACTIVE'
-                            ? 'Topic is not active'
-                            : 'Apply for this topic'
-                        }
-                      >
-                        Apply
-                      </Button>
-                    </div>
-                  </div>
-                </CardBody>
-              </Card>
-            ))}
+                  </CardBody>
+                </Card>
+              );
+            })}
           </div>
         </>
       )}
