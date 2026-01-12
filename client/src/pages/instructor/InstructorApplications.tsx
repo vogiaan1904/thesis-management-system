@@ -71,14 +71,16 @@ export default function InstructorApplications() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <SemesterSelector />
-        <Button
-          variant="secondary"
-          onClick={fetchData}
-          className="flex items-center space-x-1"
-        >
-          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-          <span>Refresh</span>
-        </Button>
+        <div className="flex items-center space-x-3">
+          <Button
+            variant="secondary"
+            onClick={fetchData}
+            className="flex items-center space-x-1"
+          >
+            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+            <span>Refresh</span>
+          </Button>
+        </div>
       </div>
 
       {/* Statistics Cards */}

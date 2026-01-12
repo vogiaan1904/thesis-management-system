@@ -18,7 +18,11 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { SemestersService } from './semesters.service';
-import { CreateSemesterDto, UpdateSemesterDto, TransitionSemesterDto } from './dto';
+import {
+  CreateSemesterDto,
+  UpdateSemesterDto,
+  TransitionSemesterDto,
+} from './dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -44,11 +48,42 @@ export class SemestersController {
   @Get()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get all semesters' })
-  @ApiQuery({ name: 'status', enum: ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'COMPLETED'], required: false })
-  @ApiResponse({ status: 200, description: 'List of semesters' })
-  findAll(@Query('status') status?: PrismaSemesterStatus) {
-    return this.semestersService.findAll(status);
+  @ApiOperation({ summary: 'Get all semesters with pagination' })
+  @ApiQuery({
+    name: 'status',
+    enum: ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'COMPLETED'],
+    required: false,
+  })
+  @ApiQuery({
+    name: 'includeStats',
+    type: 'boolean',
+    required: false,
+    description: 'Include registration statistics for each semester',
+  })
+  @ApiQuery({
+    name: 'page',
+    type: 'number',
+    required: false,
+    description: 'Page number (1-based), default: 1',
+  })
+  @ApiQuery({
+    name: 'limit',
+    type: 'number',
+    required: false,
+    description:
+      'Items per page, default: 10. Use 0 for all items (no pagination)',
+  })
+  @ApiResponse({ status: 200, description: 'Paginated list of semesters' })
+  findAll(
+    @Query('status') status?: PrismaSemesterStatus,
+    @Query('includeStats') includeStats?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const withStats = includeStats === 'true';
+    const pageNum = page ? parseInt(page, 10) : 1;
+    const limitNum = limit !== undefined ? parseInt(limit, 10) : 10;
+    return this.semestersService.findAll(status, withStats, pageNum, limitNum);
   }
 
   @Get('active')
@@ -109,14 +144,19 @@ export class SemestersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Transition semester to next status (Admin/Department only)' })
+  @ApiOperation({
+    summary: 'Transition semester to next status (Admin/Department only)',
+  })
   @ApiResponse({ status: 200, description: 'Semester transitioned' })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
   transition(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TransitionSemesterDto,
   ) {
-    return this.semestersService.transition(id, dto.targetStatus as PrismaSemesterStatus);
+    return this.semestersService.transition(
+      id,
+      dto.targetStatus as PrismaSemesterStatus,
+    );
   }
 
   @Post(':id/activate')
@@ -125,7 +165,10 @@ export class SemestersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Set semester as active (Admin/Department only)' })
   @ApiResponse({ status: 200, description: 'Semester activated' })
-  @ApiResponse({ status: 400, description: 'Cannot activate completed semester' })
+  @ApiResponse({
+    status: 400,
+    description: 'Cannot activate completed semester',
+  })
   activate(@Param('id', ParseUUIDPipe) id: string) {
     return this.semestersService.activate(id);
   }
@@ -134,11 +177,12 @@ export class SemestersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Delete semester (Admin only, only PLANNING status)' })
+  @ApiOperation({
+    summary: 'Delete semester (Admin only, only PLANNING status)',
+  })
   @ApiResponse({ status: 200, description: 'Semester deleted' })
   @ApiResponse({ status: 400, description: 'Cannot delete semester' })
   delete(@Param('id', ParseUUIDPipe) id: string) {
     return this.semestersService.delete(id);
   }
 }
-

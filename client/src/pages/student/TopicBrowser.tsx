@@ -22,6 +22,7 @@ import {
   CheckCircle,
   XCircle,
   Lock,
+  FileText,
 } from 'lucide-react';
 
 export default function TopicBrowser() {
@@ -92,41 +93,51 @@ export default function TopicBrowser() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4">
+      {/* Header with Semester, Search, and Filters - All in one row */}
+      <div className="flex items-center space-x-3">
         <SemesterSelector />
+
+        {/* Search */}
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
+          <input
+            type="text"
+            placeholder="Search by title, instructor, code..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+          />
+        </div>
+
+        {/* Department Filter */}
+        <Dropdown
+          options={[
+            { value: '', label: 'All Departments' },
+            ...departments.map((dept) => ({ value: dept, label: dept })),
+          ]}
+          value={selectedDepartment}
+          onChange={setSelectedDepartment}
+          placeholder="All Departments"
+          minWidth="200px"
+        />
+
+        {/* Clear Filters */}
+        {(searchTerm || selectedDepartment) && (
+          <button
+            onClick={() => {
+              setSearchTerm('');
+              setSelectedDepartment('');
+            }}
+            className="text-sm text-[#7C2946] hover:text-[#5a1f33] font-medium whitespace-nowrap"
+          >
+            Clear filters
+          </button>
+        )}
       </div>
 
       {/* Registration Period Banner */}
       <RegistrationPeriodBanner />
-
-      {/* Search and Filters */}
-      <Card>
-        <CardBody>
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
-              <input
-                type="text"
-                placeholder="Search by title, instructor, code..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md"
-              />
-            </div>
-            <Dropdown
-              options={[
-                { value: '', label: 'All Departments' },
-                ...departments.map((dept) => ({ value: dept, label: dept })),
-              ]}
-              value={selectedDepartment}
-              onChange={setSelectedDepartment}
-              placeholder="All Departments"
-              minWidth="200px"
-            />
-          </div>
-        </CardBody>
-      </Card>
 
       {/* Loading State */}
       {loading ? (
@@ -138,25 +149,12 @@ export default function TopicBrowser() {
         <div className="text-center py-12">
           <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" strokeWidth={1.5} />
           <p className="text-gray-600">No topics found matching your criteria.</p>
-          {(searchTerm || selectedDepartment) && (
-            <Button
-              onClick={() => {
-                setSearchTerm('');
-                setSelectedDepartment('');
-              }}
-              variant="secondary"
-              className="mt-4"
-            >
-              Clear Filters
-            </Button>
-          )}
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm text-gray-600">
-              Showing {filteredTopics.length} of {topics.length} topics
-            </p>
+          {/* Results Count */}
+          <div className="text-sm text-gray-600">
+            Showing <span className="font-medium text-gray-900">{filteredTopics.length}</span> of <span className="font-medium text-gray-900">{topics.length}</span> topics
           </div>
 
           <div className="grid grid-cols-1 gap-4">
@@ -209,14 +207,25 @@ export default function TopicBrowser() {
                         </div>
 
                         {/* Title */}
-                        <h3 className="text-lg text-gray-900 mb-2 line-clamp-2 leading-snug">
+                        <h3 className="text-lg text-gray-900 mb-1 line-clamp-2 leading-snug">
                           {topic.titleVn}
                         </h3>
                         {topic.titleEn && (
-                          <p className="text-sm text-gray-500 italic mb-4 line-clamp-1">
+                          <p className="text-sm text-gray-500 italic mb-2 line-clamp-1">
                             {topic.titleEn}
                           </p>
                         )}
+
+                        {/* Description */}
+                        {topic.description && (
+                          <div className="flex items-start space-x-2 mb-4 bg-gray-50 rounded-lg p-3">
+                            <FileText className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                            <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
+                              {topic.description}
+                            </p>
+                          </div>
+                        )}
+                        {!topic.description && <div className="mb-4" />}
 
                         {/* Meta Information Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

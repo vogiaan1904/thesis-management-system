@@ -74,16 +74,30 @@ export class SemestersService {
     });
   }
 
-  async findAll(status?: PrismaSemesterStatus) {
+  async findAll(
+    status?: PrismaSemesterStatus,
+    includeStats = false,
+    page = 1,
+    limit = 10,
+  ) {
     const where: Prisma.SemesterWhereInput = {};
 
     if (status) {
       where.status = status;
     }
 
-    return this.prisma.semester.findMany({
+    // Get total count for pagination
+    const total = await this.prisma.semester.count({ where });
+
+    // If limit is 0, return all items (no pagination)
+    const skip = limit > 0 ? (page - 1) * limit : undefined;
+    const take = limit > 0 ? limit : undefined;
+
+    const semesters = await this.prisma.semester.findMany({
       where,
       orderBy: [{ isActive: 'desc' }, { code: 'desc' }],
+      skip,
+      take,
       include: {
         _count: {
           select: {
@@ -93,6 +107,79 @@ export class SemestersService {
         },
       },
     });
+
+    // Calculate pagination metadata
+    const totalPages = limit > 0 ? Math.ceil(total / limit) : 1;
+    const hasMore = limit > 0 ? page < totalPages : false;
+
+    // If stats not requested, return paginated result
+    if (!includeStats) {
+      return {
+        data: semesters,
+        pagination: {
+          page,
+          limit: limit > 0 ? limit : total,
+          total,
+          totalPages,
+          hasMore,
+        },
+      };
+    }
+
+    // Fetch registration stats for all semesters in a single query
+    const semesterIds = semesters.map((s) => s.id);
+
+    // Get registration counts per semester (only if we have semesters)
+    let semesterRegCounts: Record<string, number> = {};
+
+    if (semesterIds.length > 0) {
+      // Get registration counts per semester
+      const registrationCountsBySemester =
+        await this.prisma.registration.groupBy({
+          by: ['topicId'],
+          where: {
+            topic: {
+              semesterId: { in: semesterIds },
+            },
+          },
+          _count: true,
+        });
+
+      // Get topic to semester mapping
+      const topicSemesterMap = await this.prisma.topic.findMany({
+        where: { semesterId: { in: semesterIds } },
+        select: { id: true, semesterId: true },
+      });
+
+      // Build a map of semester -> registration count
+      for (const topic of topicSemesterMap) {
+        const regCount =
+          registrationCountsBySemester.find((r) => r.topicId === topic.id)
+            ?._count || 0;
+        semesterRegCounts[topic.semesterId] =
+          (semesterRegCounts[topic.semesterId] || 0) + regCount;
+      }
+    }
+
+    // Attach stats to each semester
+    const semestersWithStats = semesters.map((semester) => ({
+      ...semester,
+      stats: {
+        totalTopics: semester._count?.topics || 0,
+        totalRegistrations: semesterRegCounts[semester.id] || 0,
+      },
+    }));
+
+    return {
+      data: semestersWithStats,
+      pagination: {
+        page,
+        limit: limit > 0 ? limit : total,
+        total,
+        totalPages,
+        hasMore,
+      },
+    };
   }
 
   async findActive() {

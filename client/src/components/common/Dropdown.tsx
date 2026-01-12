@@ -49,7 +49,7 @@ export default function Dropdown({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+        className="w-full flex items-center justify-between px-4 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
       >
         <span className={`truncate ${selectedOption ? 'text-gray-900' : 'text-gray-500'}`}>
           {displayLabel}
@@ -69,7 +69,7 @@ export default function Dropdown({
               key={option.value}
               type="button"
               onClick={() => handleSelect(option.value)}
-              className={`w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center justify-between transition-colors ${
+              className={`w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center justify-between transition-colors ${
                 value === option.value ? 'bg-gray-50' : ''
               }`}
             >
