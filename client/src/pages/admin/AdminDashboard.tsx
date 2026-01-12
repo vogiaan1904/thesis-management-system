@@ -6,6 +6,7 @@ import Button from '../../components/common/Button';
 import SemesterSelector from '../../components/common/SemesterSelector';
 import ExcelUploadModal from '../../components/admin/ExcelUploadModal';
 import RevokeModal from '../../components/admin/RevokeModal';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import { useSemester } from '../../contexts/SemesterContext';
 import {
   Upload,
@@ -39,6 +40,8 @@ export default function AdminDashboard() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState<ThesisApplication | null>(null);
   const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
@@ -140,20 +143,28 @@ export default function AdminDashboard() {
     setOpenMenuId(null);
   };
 
-  const handleDelete = async (app: ThesisApplication) => {
-    if (!confirm(`Are you sure you want to delete the registration for ${app.student?.fullName}?`)) {
-      return;
-    }
+  const handleDeleteClick = (app: ThesisApplication) => {
+    setSelectedApplication(app);
+    setIsDeleteModalOpen(true);
+    setOpenMenuId(null);
+  };
 
+  const handleDeleteConfirm = async () => {
+    if (!selectedApplication) return;
+
+    setDeleteLoading(true);
     try {
-      await applicationService.delete(app.id);
+      await applicationService.delete(selectedApplication.id);
       toast.success('Registration deleted successfully');
+      setIsDeleteModalOpen(false);
+      setSelectedApplication(null);
       fetchData();
     } catch (error) {
       console.error('Failed to delete:', error);
       toast.error('Failed to delete registration');
+    } finally {
+      setDeleteLoading(false);
     }
-    setOpenMenuId(null);
   };
 
   const handleExportExcel = async () => {
@@ -198,69 +209,19 @@ export default function AdminDashboard() {
   const stats = getStatusStats();
 
   return (
-    <div className="space-y-6">
-      {/* Header with Actions */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Registrations</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage student thesis registrations</p>
-        </div>
-        <div className="flex items-center space-x-3">
-          <SemesterSelector showAll />
-          <Button
-            variant="secondary"
-            onClick={handleExportExcel}
-            className="flex items-center space-x-1"
-          >
-            <Download className="h-4 w-4" strokeWidth={1.5} />
-            <span>Export</span>
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setIsUploadModalOpen(true)}
-            disabled={!canVerify}
-            title={!canVerify ? `Verification only available in VERIFICATION phase. Current: ${currentSemester?.status || 'No semester'}` : ''}
-            className="flex items-center space-x-1"
-          >
-            <Upload className="h-4 w-4" strokeWidth={1.5} />
-            <span>Upload EDUSoft</span>
-          </Button>
-          <Button onClick={fetchData} variant="secondary" className="flex items-center space-x-1">
-            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-            <span>Refresh</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.total}</div>
-          <div className="text-sm text-gray-600">Total</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.accepted}</div>
-          <div className="text-sm text-yellow-600">Accepted</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.verified}</div>
-          <div className="text-sm text-green-600">Verified</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.invalid}</div>
-          <div className="text-sm text-red-600">Invalid</div>
-        </div>
-      </div>
-
-      {/* Search and Filters */}
-      <div className="flex items-center space-x-4">
+    <div className="flex flex-col h-[calc(100vh-7rem)]">
+      {/* Header with Search, Filters, and Actions - STICKY */}
+      <div className="flex-shrink-0 flex items-center space-x-3 mb-4">
+        {/* Semester Selector */}
+        <SemesterSelector showAll />
+        
         {/* Search */}
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
           <input
             type="text"
             placeholder="Search by student name, ID, email, topic, or instructor..."
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -287,84 +248,178 @@ export default function AdminDashboard() {
             Clear filters
           </button>
         )}
+
+        {/* Action Buttons */}
+        <Button
+          variant="secondary"
+          onClick={handleExportExcel}
+          className="flex items-center space-x-1"
+        >
+          <Download className="h-4 w-4" strokeWidth={1.5} />
+          <span>Export</span>
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => setIsUploadModalOpen(true)}
+          disabled={!canVerify}
+          title={!canVerify ? `Verification only available in VERIFICATION phase. Current: ${currentSemester?.status || 'No semester'}` : ''}
+          className="flex items-center space-x-1"
+        >
+          <Upload className="h-4 w-4" strokeWidth={1.5} />
+          <span>Upload EDUSoft</span>
+        </Button>
+        <Button onClick={fetchData} variant="secondary" className="flex items-center space-x-1">
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          <span>Refresh</span>
+        </Button>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      {/* Statistics Cards - STICKY */}
+      <div className="flex-shrink-0 grid grid-cols-4 gap-4 mb-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.total}</div>
+          <div className="text-xs text-gray-600 mt-1">Total</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.accepted}</div>
+          <div className="text-xs text-yellow-600 mt-1">Accepted</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.verified}</div>
+          <div className="text-xs text-green-600 mt-1">Verified</div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.invalid}</div>
+          <div className="text-xs text-red-600 mt-1">Invalid</div>
+        </div>
+      </div>
+
+      {/* Results Count and Pagination - Above Table */}
+      {!loading && filteredApplications.length > 0 && (
+        <div className="flex-shrink-0 flex items-center justify-between mb-2">
+          <div className="text-sm text-gray-600">
+            Results: <span className="font-medium text-gray-900">{startIndex + 1}</span> - <span className="font-medium text-gray-900">{Math.min(endIndex, filteredApplications.length)}</span> of <span className="font-medium text-gray-900">{filteredApplications.length}</span>
+          </div>
+          {totalPages > 1 && (
+            <div className="flex items-center space-x-1">
+              <button
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700"
+              >
+                Previous
+              </button>
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((page) => page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1)
+                  .map((page, idx, arr) => {
+                    const prevPage = arr[idx - 1];
+                    const showEllipsis = prevPage && page - prevPage > 1;
+                    return (
+                      <span key={page} className="flex items-center">
+                        {showEllipsis && <span className="px-2 text-gray-400 text-sm">...</span>}
+                        <button
+                          onClick={() => setCurrentPage(page)}
+                          className={`min-w-[36px] px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                            currentPage === page
+                              ? 'bg-[#7C2946] text-white'
+                              : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      </span>
+                    );
+                  })}
+              </div>
+              <span className="text-sm text-gray-600 mx-2">of {totalPages}</span>
+              <button
+                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Table Container - SCROLLABLE */}
+      <div className="flex-1 bg-white rounded-lg border border-gray-200 overflow-hidden flex flex-col min-h-0">
         {loading ? (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex-1 flex items-center justify-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
           </div>
         ) : filteredApplications.length === 0 ? (
-          <div className="text-center py-12">
-            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" strokeWidth={1.5} />
-            <p className="text-gray-500">
-              {applications.length === 0
-                ? 'No registrations found'
-                : 'No registrations match your filters'}
-            </p>
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center">
+              <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" strokeWidth={1.5} />
+              <p className="text-gray-500">
+                {applications.length === 0
+                  ? 'No registrations found'
+                  : 'No registrations match your filters'}
+              </p>
+            </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="flex-1 overflow-auto">
             <table className="w-full">
-              <thead>
+              <thead className="bg-gray-50/80 sticky top-0 z-10">
                 <tr className="border-b border-gray-200">
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     No
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Student
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Topic
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Instructor
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Credits
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Status
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Date
                   </th>
-                  <th className="px-6 py-4 text-right text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-gray-100">
                 {paginatedApplications.map((app, index) => (
-                  <tr key={app.id} className="border-b border-gray-100 hover:bg-gray-50/50 transition-colors">
-                    <td className="px-6 py-5 text-sm text-gray-500">
+                  <tr key={app.id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                       {startIndex + index + 1}
                     </td>
-                    <td className="px-6 py-5">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="text-sm font-medium text-gray-900">
                           {app.student?.fullName}
                         </span>
-                        <span className="text-sm text-gray-600 mt-0.5">
+                        <span className="text-sm text-gray-500">
                           {app.student?.userId}
-                        </span>
-                        <span className="text-xs text-gray-400 mt-0.5">
-                          {app.student?.email}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-5">
-                      <div className="text-sm text-gray-900 max-w-sm line-clamp-2">
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900 max-w-xs line-clamp-2">
                         {app.topic?.titleVn}
                       </div>
                     </td>
-                    <td className="px-6 py-5">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-sm text-gray-900">
                         {app.topic?.instructor?.fullName}
                       </span>
                     </td>
-                    <td className="px-6 py-5">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm">
                         <span className="text-gray-900 font-medium">{app.creditsClaimed}</span>
                         <span className="text-gray-400 mx-1">/</span>
@@ -373,10 +428,10 @@ export default function AdminDashboard() {
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-5">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <StatusBadge status={app.status} size="sm" />
                     </td>
-                    <td className="px-6 py-5">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-sm text-gray-600">
                         {new Date(app.createdAt).toLocaleDateString('en-GB', {
                           day: '2-digit',
@@ -385,8 +440,8 @@ export default function AdminDashboard() {
                         })}
                       </span>
                     </td>
-                    <td className="px-6 py-5 text-right relative">
-                      <div className="inline-block" ref={openMenuId === app.id ? menuRef : null}>
+                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <div className="relative inline-block" ref={openMenuId === app.id ? menuRef : null}>
                         <button
                           onClick={() => setOpenMenuId(openMenuId === app.id ? null : app.id)}
                           className="p-2 hover:bg-gray-100 rounded-lg transition-colors inline-flex items-center justify-center"
@@ -396,15 +451,11 @@ export default function AdminDashboard() {
 
                         {/* Dropdown Menu */}
                         {openMenuId === app.id && (
-                          <div className={`fixed bg-white rounded-lg shadow-xl border border-gray-200 py-1.5 min-w-[180px] z-[100] ${
-                            isNearBottom(startIndex + index) ? 'transform -translate-y-full -mt-2' : 'mt-2'
-                          }`}
-                          style={{
-                            position: 'absolute',
-                            right: 0,
-                            top: isNearBottom(startIndex + index) ? 'auto' : '100%',
-                            bottom: isNearBottom(startIndex + index) ? '100%' : 'auto',
-                          }}>
+                          <div 
+                            className={`absolute right-0 bg-white rounded-lg shadow-xl border border-gray-200 py-1.5 min-w-[180px] z-[9999] ${
+                              isNearBottom(startIndex + index) ? 'bottom-full mb-2' : 'top-full mt-2'
+                            }`}
+                          >
                             <button
                               onClick={() => handleViewDetails(app)}
                               className="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center space-x-2.5 transition-colors"
@@ -433,7 +484,7 @@ export default function AdminDashboard() {
                             )}
                             <div className="border-t border-gray-100 my-1.5"></div>
                             <button
-                              onClick={() => handleDelete(app)}
+                              onClick={() => handleDeleteClick(app)}
                               className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 flex items-center space-x-2.5 transition-colors"
                             >
                               <Trash2 className="h-4 w-4 text-red-600" strokeWidth={1.5} />
@@ -447,62 +498,6 @@ export default function AdminDashboard() {
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-
-        {/* Pagination */}
-        {!loading && filteredApplications.length > 0 && (
-          <div className="px-6 py-4 flex items-center justify-between border-t border-gray-100 bg-gray-50">
-            <div className="text-sm text-gray-600">
-              Showing <span className="font-medium text-gray-900">{startIndex + 1}</span> to <span className="font-medium text-gray-900">{Math.min(endIndex, filteredApplications.length)}</span> of <span className="font-medium text-gray-900">{filteredApplications.length}</span> entries
-            </div>
-            {totalPages > 1 && (
-              <div className="flex items-center space-x-1">
-                <span className="text-sm text-gray-600 mr-2">Page</span>
-                <button
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700"
-                >
-                  Previous
-                </button>
-                <div className="flex items-center space-x-1">
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter((page) => {
-                      // Show first, last, current, and pages around current
-                      return page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1;
-                    })
-                    .map((page, idx, arr) => {
-                      // Add ellipsis if there's a gap
-                      const prevPage = arr[idx - 1];
-                      const showEllipsis = prevPage && page - prevPage > 1;
-                      return (
-                        <span key={page} className="flex items-center">
-                          {showEllipsis && <span className="px-2 text-gray-400 text-sm">...</span>}
-                          <button
-                            onClick={() => setCurrentPage(page)}
-                            className={`min-w-[36px] px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                              currentPage === page
-                                ? 'bg-[#7C2946] text-white'
-                                : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
-                            }`}
-                          >
-                            {page}
-                          </button>
-                        </span>
-                      );
-                    })}
-                </div>
-                <span className="text-sm text-gray-600 mx-2">of {totalPages}</span>
-                <button
-                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700"
-                >
-                  Next
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -642,6 +637,33 @@ export default function AdminDashboard() {
           application={selectedApplication}
         />
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedApplication(null);
+        }}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Registration"
+        message={
+          <div>
+            <p className="font-medium text-gray-900 mb-1">
+              Are you sure you want to delete this registration?
+            </p>
+            <p>
+              This will permanently remove the registration for{' '}
+              <span className="font-medium">{selectedApplication?.student?.fullName}</span>.
+              This action cannot be undone.
+            </p>
+          </div>
+        }
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={deleteLoading}
+      />
     </div>
   );
 }

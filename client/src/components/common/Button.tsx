@@ -22,13 +22,13 @@ export default function Button({
     primary:
       'bg-[#7C2946] text-white hover:bg-[#631d38] disabled:bg-[#7C2946]/50',
     secondary:
-      'bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:bg-gray-100',
+      'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 disabled:bg-gray-50 disabled:text-gray-400',
     danger:
       'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
     success:
       'bg-green-600 text-white hover:bg-green-700 disabled:bg-green-300',
     outline:
-      'bg-transparent border-2 border-[#7C2946] text-[#7C2946] hover:bg-[#7C2946]/10 disabled:border-gray-300 disabled:text-gray-400',
+      'bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 disabled:border-gray-200 disabled:text-gray-400',
   };
 
   const sizeClasses = {

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterContext';
+import { useSemester } from '../../contexts/SemesterContext';
 import { applicationService, topicService } from '../../services/api';
 import { ThesisApplication, ThesisTopic } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
 import SemesterSelector from '../../components/common/SemesterSelector';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import ApplicationReviewModal from '../../components/instructor/ApplicationReviewModal';
 import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
@@ -18,8 +19,6 @@ import {
   Trash2,
   MoreVertical,
   RefreshCw,
-  Calendar,
-  AlertCircle,
   ClipboardList,
   BookOpen,
 } from 'lucide-react';
@@ -151,11 +150,11 @@ export default function InstructorDashboard() {
         <SemesterSelector />
         <div className="flex items-center space-x-3">
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={fetchData}
             className="flex items-center space-x-1"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
             <span>Refresh</span>
           </Button>
           {mainTab === 'topics' && (
@@ -165,64 +164,12 @@ export default function InstructorDashboard() {
               disabled={!canManageTopics}
               title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
               <span>Add Topic</span>
             </Button>
           )}
         </div>
       </div>
-
-      {/* Semester Status Banner */}
-      {currentSemester && (
-        <div className={`rounded-lg px-4 py-3 flex items-center justify-between ${
-          currentSemester.status === 'PLANNING' ? 'bg-blue-50 border border-blue-200' :
-          currentSemester.status === 'REGISTRATION' ? 'bg-green-50 border border-green-200' :
-          currentSemester.status === 'REVIEW' ? 'bg-yellow-50 border border-yellow-200' :
-          'bg-gray-50 border border-gray-200'
-        }`}>
-          <div className="flex items-center space-x-2">
-            <Calendar className={`h-5 w-5 ${
-              currentSemester.status === 'PLANNING' ? 'text-blue-500' :
-              currentSemester.status === 'REGISTRATION' ? 'text-green-500' :
-              currentSemester.status === 'REVIEW' ? 'text-yellow-600' :
-              'text-gray-500'
-            }`} />
-            <div>
-              <span className="text-gray-900">
-                {currentSemester.code} - {currentSemester.name}
-              </span>
-              <span className={`ml-3 px-2 py-0.5 text-xs rounded-full ${
-                currentSemester.status === 'PLANNING' ? 'bg-blue-100 text-blue-800' :
-                currentSemester.status === 'REGISTRATION' ? 'bg-green-100 text-green-800' :
-                currentSemester.status === 'REVIEW' ? 'bg-yellow-100 text-yellow-800' :
-                currentSemester.status === 'VERIFICATION' ? 'bg-purple-100 text-purple-800' :
-                'bg-gray-100 text-gray-800'
-              }`}>
-                {getSemesterStatusLabel(currentSemester.status)}
-              </span>
-            </div>
-          </div>
-          <div className="text-sm text-gray-600">
-            {currentSemester.status === 'PLANNING' && (
-              <span className="flex items-center space-x-1 text-blue-700">
-                <AlertCircle className="h-4 w-4" />
-                <span>You can create and edit topics</span>
-              </span>
-            )}
-            {currentSemester.status === 'REGISTRATION' && (
-              <span className="flex items-center text-green-700">
-                Students can apply • You can review applications
-              </span>
-            )}
-            {currentSemester.status === 'REVIEW' && (
-              <span className="flex items-center space-x-1 text-yellow-700">
-                <AlertCircle className="h-4 w-4" />
-                <span>Final review period - Complete pending reviews</span>
-              </span>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-4 gap-4">
@@ -612,42 +559,27 @@ export default function InstructorDashboard() {
       />
 
       {/* Delete Confirmation Modal */}
-      {deleteConfirmTopic && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Delete Topic
-            </h3>
-            <p className="text-gray-600 mb-4">
+      <ConfirmModal
+        isOpen={!!deleteConfirmTopic}
+        onClose={() => setDeleteConfirmTopic(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Topic"
+        message={
+          deleteConfirmTopic ? (
+            <>
               Are you sure you want to delete the topic "{deleteConfirmTopic.titleVn}"?
               This action cannot be undone.
-            </p>
-            {deleteConfirmTopic.currentStudents > 0 && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
-                <p className="text-sm text-yellow-800">
-                  This topic has {deleteConfirmTopic.currentStudents} student(s) registered.
-                  You cannot delete it while students are enrolled.
-                </p>
-              </div>
-            )}
-            <div className="flex justify-end space-x-3">
-              <Button
-                variant="outline"
-                onClick={() => setDeleteConfirmTopic(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleConfirmDelete}
-                className="bg-red-600 hover:bg-red-700"
-                disabled={deleteConfirmTopic.currentStudents > 0}
-              >
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+              {deleteConfirmTopic.currentStudents > 0 && (
+                <span className="block mt-2 text-yellow-700 font-medium">
+                  Warning: This topic has {deleteConfirmTopic.currentStudents} student(s) registered.
+                </span>
+              )}
+            </>
+          ) : ''
+        }
+        confirmText="Delete"
+        variant="danger"
+      />
     </div>
   );
 }

@@ -114,7 +114,7 @@ export default function SemesterSelector({
     <div ref={ref} className={`relative ${className}`}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+        className="flex items-center space-x-2 px-4 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
       >
         <Calendar className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
         <span className="font-medium text-gray-900">

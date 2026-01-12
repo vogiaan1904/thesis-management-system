@@ -56,9 +56,11 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
 
       // Optimized: Only fetch all semesters once, derive active from the response
       // This reduces API calls from 2 to 1
-      const allSemesters = await fetchWithAuth(`${API_BASE}/semesters`).catch(() => []);
+      // Use limit=0 to get ALL semesters (no pagination) for context/dropdowns
+      const response = await fetchWithAuth(`${API_BASE}/semesters?limit=0`).catch(() => ({ data: [] }));
 
-      const semestersList = Array.isArray(allSemesters) ? allSemesters : [];
+      // Handle both paginated response { data: [...] } and legacy array response
+      const semestersList = Array.isArray(response) ? response : (response.data || []);
       setAvailableSemesters(semestersList);
 
       // Find active semester from the list (where isActive = true)
