@@ -13,7 +13,7 @@
  * an "effectiveStatus" field that combines both statuses.
  */
 
-import { ThesisTopic, Semester, SemesterStatus } from '../types';
+import { ThesisTopic, Semester } from '../types';
 
 export type EffectiveTopicStatus = 'AVAILABLE' | 'FULL' | 'INACTIVE' | 'SEMESTER_CLOSED';
 

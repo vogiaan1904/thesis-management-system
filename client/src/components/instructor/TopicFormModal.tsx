@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
-import { ThesisTopic, TopicFormData, TopicType, TopicTemplate } from '../../types';
-import { topicService, templateService } from '../../services/api';
+import { ThesisTopic, TopicFormData, TopicType } from '../../types';
+import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
 import { useSemester, getSemesterStatusLabel, getSemesterStatusColor } from '../../contexts/SemesterContext';
 import Button from '../common/Button';
 
@@ -50,6 +50,11 @@ export default function TopicFormModal({
   // Check if the current semester allows topic creation/editing
   const canCreateTopic = currentSemester?.status === 'PLANNING';
 
+  // Use React Query hooks for templates and mutations
+  const { data: templates = [] } = useTemplates();
+  const createTopic = useCreateTopic();
+  const updateTopic = useUpdateTopic();
+
   const [formData, setFormData] = useState<TopicFormData>({
     topicCode: '',
     semesterId: '',
@@ -66,26 +71,8 @@ export default function TopicFormModal({
     maxStudents: 1,
   });
 
-  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [templates, setTemplates] = useState<TopicTemplate[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
-
-  // Load templates when modal opens
-  useEffect(() => {
-    const loadTemplates = async () => {
-      try {
-        const data = await templateService.getAll();
-        setTemplates(data);
-      } catch (error) {
-        console.error('Failed to load templates:', error);
-      }
-    };
-
-    if (isOpen && !isEditing) {
-      loadTemplates();
-    }
-  }, [isOpen, isEditing]);
 
   // Handle template selection
   const handleTemplateSelect = (templateId: string) => {
@@ -203,19 +190,17 @@ export default function TopicFormModal({
 
     if (!validate()) return;
 
-    setLoading(true);
     try {
       if (isEditing && topic) {
-        await topicService.update(topic.id, formData);
+        await updateTopic.mutateAsync({ id: topic.id, data: formData });
       } else {
-        await topicService.create(formData);
+        await createTopic.mutateAsync(formData);
       }
       onSuccess();
       onClose();
     } catch (error) {
       console.error('Failed to save topic:', error);
-    } finally {
-      setLoading(false);
+      // Error toast is already shown by the API service
     }
   };
 
@@ -640,14 +625,14 @@ export default function TopicFormModal({
             </Button>
             <Button
               type="submit"
-              disabled={loading || (!canCreateTopic && !isEditing)}
+              disabled={createTopic.isPending || updateTopic.isPending || (!canCreateTopic && !isEditing)}
               title={
                 !canCreateTopic && !isEditing
                   ? 'Topics can only be created during PLANNING phase'
                   : ''
               }
             >
-              {loading
+              {createTopic.isPending || updateTopic.isPending
                 ? 'Saving...'
                 : isEditing
                 ? 'Update Topic'
