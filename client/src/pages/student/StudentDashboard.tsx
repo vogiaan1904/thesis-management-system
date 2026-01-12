@@ -1,9 +1,7 @@
-import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterContext';
-import { applicationService } from '../../services/api';
-import { ThesisApplication } from '../../types';
+import { useMyApplications } from '../../hooks';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
 import SemesterSelector from '../../components/common/SemesterSelector';
@@ -11,25 +9,10 @@ import { FileText, Clock } from 'lucide-react';
 
 export default function StudentDashboard() {
   useAuth();
-  const { currentSemester, isRegistrationOpen } = useSemester();
-  const [applications, setApplications] = useState<ThesisApplication[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchApplications = async () => {
-      try {
-        setLoading(true);
-        const data = await applicationService.getByStudent(currentSemester?.id);
-        setApplications(data);
-      } catch (error) {
-        console.error('Failed to fetch applications:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchApplications();
-  }, [currentSemester?.id]);
+  const { currentSemester } = useSemester();
+  
+  // Use React Query hook for applications - automatically caches and deduplicates
+  const { data: applications = [], isLoading: loading } = useMyApplications(currentSemester?.id);
 
   const pendingCount = applications.filter(
     (a) => a.status === 'PENDING_INSTRUCTOR_REVIEW'

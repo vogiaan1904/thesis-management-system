@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Calendar, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
-import { useSemester, getSemesterStatusLabel } from '../../contexts/SemesterContext';
+import { useSemester } from '../../contexts/SemesterContext';
 
 interface RegistrationPeriodBannerProps {
   className?: string;

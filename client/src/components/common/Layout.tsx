@@ -9,6 +9,10 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const { user } = useAuth();
+  
+  // Wider container for admin/department users
+  const isAdminUser = user?.role === 'admin' || user?.role === 'department';
+  const maxWidth = isAdminUser ? 'max-w-7xl' : 'max-w-5xl';
 
   return (
     <div className="h-screen overflow-hidden bg-gray-50 pt-14">
@@ -16,7 +20,7 @@ export default function Layout({ children }: LayoutProps) {
       <div className="flex h-full">
         {user && <Sidebar />}
         <main className={`flex-1 overflow-y-auto ${user ? 'ml-56' : ''}`}>
-          <div className="max-w-5xl mx-auto px-4 py-6">
+          <div className={`${maxWidth} mx-auto px-4 py-6`}>
             {user ? (
               children
             ) : (

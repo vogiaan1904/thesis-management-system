@@ -54,14 +54,15 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Fetch all semesters and active semester in parallel
-      const [allSemesters, activeSemester] = await Promise.all([
-        fetchWithAuth(`${API_BASE}/semesters`).catch(() => []),
-        fetchWithAuth(`${API_BASE}/semesters/active`).catch(() => null),
-      ]);
+      // Optimized: Only fetch all semesters once, derive active from the response
+      // This reduces API calls from 2 to 1
+      const allSemesters = await fetchWithAuth(`${API_BASE}/semesters`).catch(() => []);
 
       const semestersList = Array.isArray(allSemesters) ? allSemesters : [];
       setAvailableSemesters(semestersList);
+
+      // Find active semester from the list (where isActive = true)
+      const activeSemester = semestersList.find((s: Semester) => s.isActive) || null;
 
       // Determine which semester to show:
       // 1. If user manually selected a semester, keep that selection (if it still exists)
@@ -77,7 +78,7 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
         // Keep user's manual selection
         setCurrentSemesterState(userSelectedStillExists);
       } else if (activeSemester) {
-        // Use the server's active semester
+        // Use the active semester derived from list
         setCurrentSemesterState(activeSemester);
         userSelectedSemesterRef.current = null; // Reset manual selection
       } else if (semestersList.length > 0) {

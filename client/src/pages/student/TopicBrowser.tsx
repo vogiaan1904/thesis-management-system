@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import toast from 'react-hot-toast';
-import { topicService } from '../../services/api';
 import { useSemester } from '../../contexts/SemesterContext';
+import { useTopics } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -16,10 +15,8 @@ import {
   Mail,
   BookOpen,
   GraduationCap,
-  Eye,
   AlertCircle,
   Users,
-  Calendar,
   Building2,
   Tag,
   CheckCircle,
@@ -29,10 +26,7 @@ import {
 
 export default function TopicBrowser() {
   const { currentSemester, isRegistrationOpen } = useSemester();
-  const [topics, setTopics] = useState<ThesisTopic[]>([]);
   const [filteredTopics, setFilteredTopics] = useState<ThesisTopic[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
@@ -40,33 +34,12 @@ export default function TopicBrowser() {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [detailTopic, setDetailTopic] = useState<ThesisTopic | null>(null);
 
-  const fetchTopics = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      // Fetch topics filtered by current semester if available
-      const filters: { semesterId?: string } = {};
-      if (currentSemester?.id) {
-        filters.semesterId = currentSemester.id;
-      }
-      const response = await topicService.getAll(filters);
-      setTopics(response.data);
-      setFilteredTopics(response.data);
-    } catch (err) {
-      const errorMessage = 'Failed to load topics. Please try again later.';
-      setError(errorMessage);
-      toast.error(errorMessage);
-      console.error('Failed to fetch topics:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Use React Query hook for topics - automatically caches and deduplicates
+  const { data: topics = [], isLoading: loading, error, refetch: fetchTopics } = useTopics({
+    semesterId: currentSemester?.id,
+  });
 
-  // Fetch topics when semester changes
-  useEffect(() => {
-    fetchTopics();
-  }, [currentSemester?.id]);
-
+  // Filter topics locally based on search and department
   useEffect(() => {
     let filtered = topics;
 
@@ -111,8 +84,8 @@ export default function TopicBrowser() {
           <h2 className="text-2xl font-semibold text-gray-900 mb-2">
             Unable to Load Topics
           </h2>
-          <p className="text-gray-600 mb-6">{error}</p>
-          <Button onClick={fetchTopics}>Try Again</Button>
+          <p className="text-gray-600 mb-6">Failed to load topics. Please try again later.</p>
+          <Button onClick={() => fetchTopics()}>Try Again</Button>
         </div>
       </div>
     );

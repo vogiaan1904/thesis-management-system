@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSemester } from '../../contexts/SemesterContext';
-import { topicService } from '../../services/api';
+import { useInstructorTopics, useDeleteTopic } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
 import SemesterSelector from '../../components/common/SemesterSelector';
@@ -21,34 +21,19 @@ import {
   GraduationCap,
   Mail,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { Card, CardBody } from '../../components/common/Card';
 
 export default function InstructorTopics() {
   useAuth();
   const { currentSemester } = useSemester();
 
-  const [topics, setTopics] = useState<ThesisTopic[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Use React Query hook for instructor topics - automatically caches and deduplicates
+  const { data: topics = [], isLoading: loading, refetch: fetchData } = useInstructorTopics(currentSemester?.id);
+  const deleteTopic = useDeleteTopic();
+
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
   const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
-
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const data = await topicService.getByInstructor(currentSemester?.id);
-      setTopics(data);
-    } catch (error) {
-      console.error('Failed to fetch topics:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, [currentSemester?.id]);
 
   const handleCreateTopic = () => {
     setSelectedTopic(null);
@@ -68,13 +53,12 @@ export default function InstructorTopics() {
     if (!deleteConfirmTopic) return;
 
     try {
-      await topicService.delete(deleteConfirmTopic.id);
+      await deleteTopic.mutateAsync(deleteConfirmTopic.id);
       setDeleteConfirmTopic(null);
-      fetchData();
-      toast.success('Topic deleted successfully');
+      // React Query will automatically refetch after successful delete
     } catch (error) {
       console.error('Failed to delete topic:', error);
-      toast.error('Failed to delete topic');
+      // Error toast is already shown by the API service
     }
   };
 
@@ -84,6 +68,8 @@ export default function InstructorTopics() {
   };
 
   const handleTopicSuccess = () => {
+    // React Query will automatically refetch after mutations
+    // But we can also manually trigger if needed
     fetchData();
   };
 
@@ -100,7 +86,7 @@ export default function InstructorTopics() {
         <div className="flex items-center space-x-3">
           <Button
             variant="secondary"
-            onClick={fetchData}
+            onClick={() => fetchData()}
             className="flex items-center space-x-1"
           >
             <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
