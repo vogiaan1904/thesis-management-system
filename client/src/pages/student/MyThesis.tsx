@@ -1,0 +1,312 @@
+import { Link } from 'react-router-dom';
+import { FileText, User, BookOpen, ArrowLeft, Calendar } from 'lucide-react';
+import { useMyThesis } from '../../hooks/useThesis';
+import { useSemester } from '../../contexts/SemesterContext';
+import ThesisProgressCard from '../../components/thesis/ThesisProgressCard';
+import ThesisDeadlineBanner from '../../components/thesis/ThesisDeadlineBanner';
+import SubmissionForm from '../../components/thesis/SubmissionForm';
+import SubmissionList from '../../components/thesis/SubmissionList';
+import { Card, CardHeader, CardBody } from '../../components/common/Card';
+
+export default function MyThesis() {
+  const { currentSemester } = useSemester();
+  const { data: thesis, isLoading, refetch } = useMyThesis(currentSemester?.id);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946] mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading thesis...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!thesis) {
+    return (
+      <div className="max-w-2xl mx-auto py-20 text-center">
+        <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+        <h2 className="text-xl font-semibold text-gray-900 mb-2">No Active Thesis</h2>
+        <p className="text-gray-600 mb-6">
+          You don't have a verified thesis registration yet. Once your registration is
+          verified, you'll be able to track your progress and submit deliverables here.
+        </p>
+        <Link
+          to="/student"
+          className="inline-flex items-center px-4 py-2 bg-[#7C2946] text-white rounded-lg hover:bg-[#6a2039] transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          View Applications
+        </Link>
+      </div>
+    );
+  }
+
+  const deadlines = {
+    phase1Deadline: thesis.registration?.topic?.semesterRef?.phase1Deadline,
+    phase2Deadline: thesis.registration?.topic?.semesterRef?.phase2Deadline,
+  };
+
+  const phase1Submissions = thesis.submissions?.filter((s) => s.phase === 1) || [];
+  const phase2Submissions = thesis.submissions?.filter((s) => s.phase === 2) || [];
+
+  // Determine which phase is active
+  const isPhase1Active = thesis.status === 'IN_PROGRESS';
+  const isPhase2Active = thesis.status === 'PHASE1_SUBMITTED';
+  const isCompleted = thesis.status === 'COMPLETED' || thesis.status === 'PHASE2_SUBMITTED';
+
+  // Check if submissions are allowed based on deadlines
+  const now = new Date();
+  const phase1DeadlinePassed = deadlines.phase1Deadline
+    ? now > new Date(deadlines.phase1Deadline)
+    : false;
+  const phase2DeadlinePassed = deadlines.phase2Deadline
+    ? now > new Date(deadlines.phase2Deadline)
+    : false;
+
+  return (
+    <div className="space-y-6">
+      {/* Back link */}
+      <Link
+        to="/student"
+        className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
+      >
+        <ArrowLeft className="w-4 h-4 mr-1" />
+        Back to Dashboard
+      </Link>
+
+      {/* Deadline Banner */}
+      <ThesisDeadlineBanner deadlines={deadlines} currentStatus={thesis.status} />
+
+      {/* Progress Card */}
+      <ThesisProgressCard thesis={thesis} />
+
+      {/* Topic Info */}
+      <Card>
+        <CardHeader>
+          <h2 className="text-lg font-semibold text-gray-900">Topic Information</h2>
+        </CardHeader>
+        <CardBody>
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-lg font-medium text-gray-900">
+                {thesis.customTitle || thesis.registration?.topic?.titleVn}
+              </h3>
+              {thesis.registration?.topic?.titleEn && (
+                <p className="text-gray-600 italic">
+                  {thesis.registration.topic.titleEn}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="flex items-center space-x-2">
+                <BookOpen className="w-4 h-4 text-gray-400" />
+                <span className="text-gray-600">
+                  Code: {thesis.registration?.topic?.topicCode}
+                </span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Calendar className="w-4 h-4 text-gray-400" />
+                <span className="text-gray-600">
+                  Semester: {thesis.registration?.topic?.semesterRef?.code}
+                </span>
+              </div>
+            </div>
+
+            {/* Instructor */}
+            {thesis.registration?.topic?.instructor && (
+              <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                <div className="h-10 w-10 rounded-full bg-[#7C2946]/10 flex items-center justify-center">
+                  <User className="h-5 w-5 text-[#7C2946]" />
+                </div>
+                <div>
+                  <p className="font-medium text-gray-900">
+                    {thesis.registration.topic.instructor.fullName}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {thesis.registration.topic.instructor.email}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Requirements */}
+            {(thesis.registration?.topic?.phase1Requirements ||
+              thesis.registration?.topic?.phase2Requirements) && (
+              <div className="border-t pt-4 space-y-3">
+                {thesis.registration?.topic?.phase1Requirements && (
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-700">
+                      Phase 1 Requirements
+                    </h4>
+                    <p className="text-sm text-gray-600 whitespace-pre-line">
+                      {thesis.registration.topic.phase1Requirements}
+                    </p>
+                  </div>
+                )}
+                {thesis.registration?.topic?.phase2Requirements && (
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-700">
+                      Phase 2 Requirements
+                    </h4>
+                    <p className="text-sm text-gray-600 whitespace-pre-line">
+                      {thesis.registration.topic.phase2Requirements}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </CardBody>
+      </Card>
+
+      {/* Phase Sections */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Phase 1 */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">
+                Phase 1: Preliminary Report
+              </h2>
+              {deadlines.phase1Deadline && (
+                <span className="text-sm text-gray-500">
+                  Due: {new Date(deadlines.phase1Deadline).toLocaleDateString()}
+                </span>
+              )}
+            </div>
+          </CardHeader>
+          <CardBody>
+            {/* Submissions */}
+            <div className="mb-4">
+              <h3 className="text-sm font-medium text-gray-700 mb-2">Submissions</h3>
+              <SubmissionList
+                submissions={phase1Submissions}
+                thesisId={thesis.id}
+                canDelete={isPhase1Active && !phase1DeadlinePassed}
+              />
+            </div>
+
+            {/* Submission Form */}
+            {isPhase1Active && (
+              <div className="pt-4 border-t">
+                <h3 className="text-sm font-medium text-gray-700 mb-3">
+                  Add New Submission
+                </h3>
+                <SubmissionForm
+                  thesisId={thesis.id}
+                  phase={1}
+                  onSuccess={() => refetch()}
+                  disabled={phase1DeadlinePassed}
+                />
+                {phase1DeadlinePassed && (
+                  <p className="text-sm text-red-600 mt-2">
+                    Deadline has passed. Submissions are no longer accepted.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {!isPhase1Active && thesis.status !== 'IN_PROGRESS' && (
+              <div className="pt-4 border-t">
+                <p className="text-sm text-green-600 flex items-center">
+                  <FileText className="w-4 h-4 mr-2" />
+                  Phase 1 completed
+                </p>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+
+        {/* Phase 2 */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">
+                Phase 2: Final Report
+              </h2>
+              {deadlines.phase2Deadline && (
+                <span className="text-sm text-gray-500">
+                  Due: {new Date(deadlines.phase2Deadline).toLocaleDateString()}
+                </span>
+              )}
+            </div>
+          </CardHeader>
+          <CardBody>
+            {/* Submissions */}
+            <div className="mb-4">
+              <h3 className="text-sm font-medium text-gray-700 mb-2">Submissions</h3>
+              <SubmissionList
+                submissions={phase2Submissions}
+                thesisId={thesis.id}
+                canDelete={isPhase2Active && !phase2DeadlinePassed}
+              />
+            </div>
+
+            {/* Submission Form */}
+            {isPhase2Active && (
+              <div className="pt-4 border-t">
+                <h3 className="text-sm font-medium text-gray-700 mb-3">
+                  Add New Submission
+                </h3>
+                <SubmissionForm
+                  thesisId={thesis.id}
+                  phase={2}
+                  onSuccess={() => refetch()}
+                  disabled={phase2DeadlinePassed}
+                />
+                {phase2DeadlinePassed && (
+                  <p className="text-sm text-red-600 mt-2">
+                    Deadline has passed. Submissions are no longer accepted.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {thesis.status === 'IN_PROGRESS' && (
+              <div className="pt-4 border-t">
+                <p className="text-sm text-gray-500">
+                  Complete Phase 1 to unlock Phase 2 submissions.
+                </p>
+              </div>
+            )}
+
+            {isCompleted && (
+              <div className="pt-4 border-t">
+                <p className="text-sm text-green-600 flex items-center">
+                  <FileText className="w-4 h-4 mr-2" />
+                  Phase 2 completed
+                </p>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      </div>
+
+      {/* Notes Section */}
+      <Card>
+        <CardHeader>
+          <h2 className="text-lg font-semibold text-gray-900">Personal Notes</h2>
+        </CardHeader>
+        <CardBody>
+          <p className="text-sm text-gray-500 mb-2">
+            Keep track of your progress with personal notes (only visible to you).
+          </p>
+          <textarea
+            value={thesis.notes || ''}
+            placeholder="Add your personal notes here..."
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+            rows={4}
+            readOnly
+          />
+          <p className="text-xs text-gray-400 mt-1">
+            Note editing feature coming soon.
+          </p>
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+

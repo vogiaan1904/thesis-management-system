@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import AuthCallback from './pages/AuthCallback';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TopicBrowser from './pages/student/TopicBrowser';
+import MyThesis from './pages/student/MyThesis';
 import InstructorApplications from './pages/instructor/InstructorApplications';
 import InstructorTopics from './pages/instructor/InstructorTopics';
 import MyTopics from './pages/instructor/MyTopics';
@@ -85,6 +86,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={['student']}>
             <Layout>
               <TopicBrowser />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/my-thesis"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <Layout>
+              <MyThesis />
             </Layout>
           </ProtectedRoute>
         }

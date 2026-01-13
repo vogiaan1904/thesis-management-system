@@ -12,6 +12,10 @@ import {
   SemesterFormData,
   TopicTemplate,
   TopicTemplateFormData,
+  Thesis,
+  ThesisSubmission,
+  ThesisStatus,
+  ThesisStats,
 } from '../types';
 
 // API Configuration
@@ -477,6 +481,167 @@ export const reportService = {
         Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
       },
     });
+    return response.data;
+  },
+};
+
+// Thesis APIs
+export const thesisService = {
+  // Student endpoints
+  async getMyThesis(semesterId?: string): Promise<Thesis | null> {
+    try {
+      const params = semesterId ? `?semesterId=${semesterId}` : '';
+      const response = await apiClient.get<Thesis>(`/thesis/my-thesis${params}`);
+      return response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getById(id: string): Promise<Thesis> {
+    const response = await apiClient.get<Thesis>(`/thesis/${id}`);
+    return response.data;
+  },
+
+  async uploadReport(
+    thesisId: string,
+    data: { file: File; phase: 1 | 2; description?: string }
+  ): Promise<ThesisSubmission> {
+    const formData = new FormData();
+    formData.append('file', data.file);
+    formData.append('type', 'REPORT');
+    formData.append('phase', String(data.phase));
+    if (data.description) {
+      formData.append('description', data.description);
+    }
+
+    const response = await apiClient.post<ThesisSubmission>(
+      `/thesis/${thesisId}/submit`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    toast.success('Report submitted successfully!');
+    return response.data;
+  },
+
+  async addRepository(
+    thesisId: string,
+    data: {
+      phase: 1 | 2;
+      repositoryUrl: string;
+      repositoryName?: string;
+      description?: string;
+    }
+  ): Promise<ThesisSubmission> {
+    const response = await apiClient.post<ThesisSubmission>(
+      `/thesis/${thesisId}/submit`,
+      {
+        type: 'REPOSITORY',
+        phase: data.phase,
+        repositoryUrl: data.repositoryUrl,
+        repositoryName: data.repositoryName,
+        description: data.description,
+      }
+    );
+    toast.success('Repository added successfully!');
+    return response.data;
+  },
+
+  async getSubmissions(thesisId: string, phase?: number): Promise<ThesisSubmission[]> {
+    const params = phase ? `?phase=${phase}` : '';
+    const response = await apiClient.get<ThesisSubmission[]>(
+      `/thesis/${thesisId}/submissions${params}`
+    );
+    return response.data;
+  },
+
+  async deleteSubmission(thesisId: string, submissionId: string): Promise<void> {
+    await apiClient.delete(`/thesis/${thesisId}/submissions/${submissionId}`);
+    toast.success('Submission deleted!');
+  },
+
+  async updateThesis(
+    thesisId: string,
+    data: { notes?: string; customTitle?: string }
+  ): Promise<Thesis> {
+    const response = await apiClient.patch<Thesis>(`/thesis/${thesisId}`, data);
+    return response.data;
+  },
+
+  // Download file
+  async downloadFile(submissionId: string): Promise<Blob> {
+    const response = await axios.get(
+      `${API_BASE_URL}/thesis/files/${submissionId}`,
+      {
+        responseType: 'blob',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+        },
+      }
+    );
+    return response.data;
+  },
+
+  // Instructor endpoints
+  async getInstructorStudents(
+    semesterId?: string,
+    status?: ThesisStatus
+  ): Promise<Thesis[]> {
+    const params = new URLSearchParams();
+    if (semesterId) params.append('semesterId', semesterId);
+    if (status) params.append('status', status);
+    const queryString = params.toString();
+    const response = await apiClient.get<Thesis[]>(
+      `/thesis/instructor/students${queryString ? `?${queryString}` : ''}`
+    );
+    return response.data;
+  },
+
+  async getStudentThesis(thesisId: string): Promise<Thesis> {
+    const response = await apiClient.get<Thesis>(
+      `/thesis/instructor/students/${thesisId}`
+    );
+    return response.data;
+  },
+
+  // Admin endpoints
+  async getAllTheses(filters?: {
+    semesterId?: string;
+    status?: ThesisStatus;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<Thesis>> {
+    const params = new URLSearchParams();
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          params.append(key, String(value));
+        }
+      });
+    }
+    const response = await apiClient.get<PaginatedResponse<Thesis>>(
+      `/thesis/admin/all?${params.toString()}`
+    );
+    return response.data;
+  },
+
+  async markCompleted(thesisId: string): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>(
+      `/thesis/admin/${thesisId}/complete`
+    );
+    toast.success('Thesis marked as completed!');
+    return response.data;
+  },
+
+  async getStats(semesterId: string): Promise<ThesisStats> {
+    const response = await apiClient.get<ThesisStats>(
+      `/thesis/admin/stats?semesterId=${semesterId}`
+    );
     return response.data;
   },
 };

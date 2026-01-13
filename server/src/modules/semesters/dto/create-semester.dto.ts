@@ -86,6 +86,22 @@ export class CreateSemesterDto {
   verificationDate?: string;
 
   @ApiPropertyOptional({
+    description: 'Phase 1 (Preliminary Report) deadline',
+    example: '2025-04-15T23:59:59.000Z',
+  })
+  @IsOptional()
+  @IsDateString()
+  phase1Deadline?: string;
+
+  @ApiPropertyOptional({
+    description: 'Phase 2 (Final Report) deadline',
+    example: '2025-06-15T23:59:59.000Z',
+  })
+  @IsOptional()
+  @IsDateString()
+  phase2Deadline?: string;
+
+  @ApiPropertyOptional({
     description: 'Maximum applications per student for this semester',
     example: 3,
     default: 3,
