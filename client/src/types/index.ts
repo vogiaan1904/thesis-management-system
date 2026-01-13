@@ -61,6 +61,9 @@ export interface Semester {
   registrationEndDate?: string | Date | null;
   reviewDeadline?: string | Date | null;
   verificationDate?: string | Date | null;
+  // Thesis execution deadlines
+  phase1Deadline?: string | Date | null;
+  phase2Deadline?: string | Date | null;
   maxApplicationsPerStudent: number;
   isActive: boolean;
   _count?: {
@@ -81,6 +84,8 @@ export interface SemesterFormData {
   registrationEndDate?: string;
   reviewDeadline?: string;
   verificationDate?: string;
+  phase1Deadline?: string;
+  phase2Deadline?: string;
   maxApplicationsPerStudent?: number;
 }
 
@@ -300,4 +305,105 @@ export interface TopicFormData {
   programTypes: string[];
   department: string;
   maxStudents: number;
+}
+
+// ============ THESIS EXECUTION TYPES ============
+
+// Thesis Status
+export type ThesisStatus = 'IN_PROGRESS' | 'PHASE1_SUBMITTED' | 'PHASE2_SUBMITTED' | 'COMPLETED';
+export type SubmissionType = 'REPORT' | 'REPOSITORY';
+
+// Thesis entity
+export interface Thesis {
+  id: string;
+  status: ThesisStatus;
+  customTitle?: string | null;
+  notes?: string | null;
+
+  registrationId: string;
+  registration?: ThesisRegistration;
+  submissions?: ThesisSubmission[];
+
+  phase1SubmittedAt?: string | Date | null;
+  phase2SubmittedAt?: string | Date | null;
+  completedAt?: string | Date | null;
+
+  createdAt: string | Date;
+  updatedAt: string | Date;
+}
+
+// Simplified registration for thesis context
+export interface ThesisRegistration {
+  id: string;
+  status: RegistrationStatus;
+  student?: {
+    id: string;
+    userId: string;
+    fullName: string;
+    email: string;
+    major?: string | null;
+    program?: string | null;
+  };
+  topic?: {
+    id: string;
+    topicCode: string;
+    titleVn: string;
+    titleEn?: string | null;
+    phase1Requirements?: string | null;
+    phase2Requirements?: string | null;
+    instructor?: {
+      id: string;
+      userId: string;
+      fullName: string;
+      email: string;
+      department?: string | null;
+    };
+    semesterRef?: {
+      id: string;
+      code: string;
+      name: string;
+      status: SemesterStatus;
+      phase1Deadline?: string | Date | null;
+      phase2Deadline?: string | Date | null;
+    };
+  };
+}
+
+// Thesis submission
+export interface ThesisSubmission {
+  id: string;
+  type: SubmissionType;
+  phase: 1 | 2;
+
+  // For REPORT type
+  fileName?: string | null;
+  filePath?: string | null;
+  fileSize?: number | null;
+  mimeType?: string | null;
+
+  // For REPOSITORY type
+  repositoryUrl?: string | null;
+  repositoryName?: string | null;
+
+  description?: string | null;
+  submittedAt: string | Date;
+}
+
+// Submission form data
+export interface SubmissionFormData {
+  type: SubmissionType;
+  phase: 1 | 2;
+  file?: File;
+  repositoryUrl?: string;
+  repositoryName?: string;
+  description?: string;
+}
+
+// Thesis statistics
+export interface ThesisStats {
+  total: number;
+  inProgress: number;
+  phase1Submitted: number;
+  phase2Submitted: number;
+  completed: number;
 }

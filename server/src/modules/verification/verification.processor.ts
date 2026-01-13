@@ -1,10 +1,11 @@
 import { Processor, Process } from '@nestjs/bull';
-import { Logger } from '@nestjs/common';
+import { Logger, Inject, forwardRef } from '@nestjs/common';
 import { Job } from 'bull';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationStatus } from '@prisma/client';
 import { RegistrationsGateway } from '../registrations/registrations.gateway';
+import { ThesisService } from '../thesis/thesis.service';
 
 interface VerificationJobData {
   batchId: string;
@@ -26,6 +27,8 @@ export class VerificationProcessor {
   constructor(
     private prisma: PrismaService,
     private registrationsGateway: RegistrationsGateway,
+    @Inject(forwardRef(() => ThesisService))
+    private thesisService: ThesisService,
   ) {}
 
   @Process('verify-excel')
@@ -200,6 +203,19 @@ export class VerificationProcessor {
             topic: true,
           },
         });
+
+        // Create thesis for verified registrations
+        if (newStatus === RegistrationStatus.VERIFIED) {
+          try {
+            await this.thesisService.createThesisForRegistration(registration.id);
+            this.logger.log(`Created thesis for registration ${registration.id}`);
+          } catch (error) {
+            this.logger.error(
+              `Failed to create thesis for registration ${registration.id}`,
+              error,
+            );
+          }
+        }
 
         // Send notification
         this.registrationsGateway.notifyVerificationComplete(updated);

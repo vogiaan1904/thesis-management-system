@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Calendar, FileText, BookOpen, BookTemplate, ClipboardList, User, Building2, GraduationCap, Briefcase, LogOut } from 'lucide-react';
+import { Calendar, FileText, BookOpen, BookTemplate, ClipboardList, User, Building2, GraduationCap, Briefcase, LogOut, PenTool } from 'lucide-react';
 import { parseStudentId, extractStudentIdFromEmail, getShortMajorName } from '../../utils/studentIdParser';
 import { useMemo } from 'react';
 
@@ -40,6 +40,7 @@ export default function Sidebar() {
         return [
           { path: '/student', label: 'My Applications', icon: FileText },
           { path: '/student/topics', label: 'Browse Topics', icon: BookOpen },
+          { path: '/student/my-thesis', label: 'My Thesis', icon: PenTool },
         ];
       case 'instructor':
         return [
