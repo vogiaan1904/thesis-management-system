@@ -51,7 +51,7 @@ export class SemestersController {
   @ApiOperation({ summary: 'Get all semesters with pagination' })
   @ApiQuery({
     name: 'status',
-    enum: ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'COMPLETED'],
+    enum: ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
     required: false,
   })
   @ApiQuery({

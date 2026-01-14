@@ -92,7 +92,7 @@ async function migrateData() {
           code: semesterInfo.code,
           name: semesterInfo.name,
           academicYear: semesterInfo.academicYear,
-          status: 'COMPLETED', // Mark existing data as completed
+          status: 'EXECUTION', // Mark existing data as in execution phase
           isActive: false,
         },
       });
@@ -174,7 +174,7 @@ async function migrateData() {
             code: semesterInfo.code,
             name: semesterInfo.name,
             academicYear: semesterInfo.academicYear,
-            status: 'COMPLETED',
+            status: 'EXECUTION',
             isActive: false,
           },
         });

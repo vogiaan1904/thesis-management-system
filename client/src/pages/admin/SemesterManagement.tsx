@@ -4,6 +4,7 @@ import {
   useSemester,
   getSemesterStatusLabel,
   getSemesterStatusColor,
+  getSemesterStatusDescription,
 } from '../../contexts/SemesterContext';
 import { useSemestersWithStats } from '../../hooks';
 import { Semester, SemesterFormData, SemesterStatus } from '../../types';
@@ -121,7 +122,8 @@ export default function SemesterManagement() {
         await semesterService.create(formData);
       }
       setIsFormModalOpen(false);
-      refreshSemesters();
+      // Refresh both context and paginated list
+      await Promise.all([refreshSemesters(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -142,7 +144,8 @@ export default function SemesterManagement() {
     try {
       await semesterService.transition(selectedSemester.id, targetStatus);
       setIsTransitionModalOpen(false);
-      refreshSemesters();
+      // Refresh both context and paginated list
+      await Promise.all([refreshSemesters(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -154,7 +157,8 @@ export default function SemesterManagement() {
     setLoading(true);
     try {
       await semesterService.activate(semester.id);
-      refreshSemesters();
+      // Refresh both context and paginated list
+      await Promise.all([refreshSemesters(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -174,7 +178,8 @@ export default function SemesterManagement() {
     try {
       await semesterService.delete(selectedSemester.id);
       setIsDeleteModalOpen(false);
-      refreshSemesters();
+      // Refresh both context and paginated list
+      await Promise.all([refreshSemesters(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -225,6 +230,9 @@ export default function SemesterManagement() {
               <span className="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium bg-white/20 backdrop-blur-sm">
                 {getSemesterStatusLabel(currentSemester.status)}
               </span>
+              <p className="text-white/70 text-xs mt-2 max-w-xs">
+                {getSemesterStatusDescription(currentSemester.status)}
+              </p>
             </div>
           </div>
         </div>

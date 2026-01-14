@@ -115,10 +115,10 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
       PLANNING: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-800', icon: 'text-blue-600' },
       REVIEW: { bg: 'bg-yellow-50', border: 'border-yellow-200', text: 'text-yellow-800', icon: 'text-yellow-600' },
       VERIFICATION: { bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-800', icon: 'text-purple-600' },
-      COMPLETED: { bg: 'bg-gray-50', border: 'border-gray-200', text: 'text-gray-800', icon: 'text-gray-600' },
+      EXECUTION: { bg: 'bg-indigo-50', border: 'border-indigo-200', text: 'text-indigo-800', icon: 'text-indigo-600' },
     };
 
-    const colors = statusColors[currentSemester.status] || statusColors.COMPLETED;
+    const colors = statusColors[currentSemester.status] || statusColors.EXECUTION;
 
     return (
       <div className={`${colors.bg} border ${colors.border} rounded-lg px-4 py-3 ${className}`}>
@@ -130,7 +130,7 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
                 {currentSemester.status === 'PLANNING' && 'Topics are being prepared. Registration will open soon.'}
                 {currentSemester.status === 'REVIEW' && 'Registration closed. Applications are being reviewed.'}
                 {currentSemester.status === 'VERIFICATION' && 'Verification in progress.'}
-                {currentSemester.status === 'COMPLETED' && 'This semester has been completed.'}
+                {currentSemester.status === 'EXECUTION' && 'Thesis execution in progress. Submit your reports before deadlines.'}
               </p>
             </div>
           </div>

@@ -44,7 +44,7 @@ Implement a multi-semester feature that allows:
 |---------|-------------|
 | Semester Entity | Dedicated model for semester management with lifecycle states |
 | Topic Templates | Reusable topic definitions that can be cloned into semesters |
-| Semester Lifecycle | PLANNING → REGISTRATION → REVIEW → VERIFICATION → COMPLETED |
+| Semester Lifecycle | PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION |
 | Period-based Access | Actions restricted based on semester status |
 | Historical Data | All past semesters archived and accessible for reference |
 
@@ -55,7 +55,7 @@ Implement a multi-semester feature that allows:
 | Concept | Type | Description |
 |---------|------|-------------|
 | **`isActive`** | Boolean | Marks which semester is the "default" semester the system should show users when they log in. **Only ONE semester can be active at a time.** |
-| **`status`** | Enum | The lifecycle phase of the semester: `PLANNING` → `REGISTRATION` → `REVIEW` → `VERIFICATION` → `COMPLETED` |
+| **`status`** | Enum | The lifecycle phase of the semester: `PLANNING` → `REGISTRATION` → `REVIEW` → `VERIFICATION` → `EXECUTION` |
 
 **Example:**
 - HK252 has `isActive: true` and `status: PLANNING`
@@ -65,8 +65,8 @@ Implement a multi-semester feature that allows:
 1. Admin creates semester HK252 with status `PLANNING`
 2. Admin clicks "Set as Active" → `isActive` becomes `true`
 3. Now when instructors/students log in, they see HK252 by default
-4. Admin transitions status: `PLANNING` → `REGISTRATION` → ... → `COMPLETED`
-5. Users can always switch to view any semester (including completed ones) using the semester dropdown
+4. Admin transitions status: `PLANNING` → `REGISTRATION` → ... → `EXECUTION`
+5. Users can always switch to view any semester (including those in execution phase) using the semester dropdown
 
 ---
 
@@ -148,7 +148,7 @@ enum SemesterStatus {
   REGISTRATION      // Students can apply
   REVIEW            // Instructors review applications  
   VERIFICATION      // Admin verifies with EDUSoft
-  COMPLETED         // Archived, read-only
+  EXECUTION         // Thesis execution in progress
 }
 ```
 
@@ -358,7 +358,7 @@ enum SemesterStatus {
   REGISTRATION
   REVIEW
   VERIFICATION
-  COMPLETED
+  EXECUTION
 }
 
 // ============ MODELS ============
@@ -540,7 +540,7 @@ model VerificationBatch {
                                                                    │
                                                                    ▼
                                                            ┌──────────────┐
-                                                           │  COMPLETED   │
+                                                           │  EXECUTION   │
                                                            │              │
                                                            │ State:       │
                                                            │ • Archived   │
@@ -556,11 +556,11 @@ model VerificationBatch {
 | PLANNING | REGISTRATION | All topics configured, dates set | Notify students |
 | REGISTRATION | REVIEW | Registration end date passed | Close applications |
 | REVIEW | VERIFICATION | Review deadline passed | Flag pending reviews |
-| VERIFICATION | COMPLETED | Verification complete | Archive semester |
+| VERIFICATION | EXECUTION | Verification complete | Begin thesis execution phase |
 
 ### 4.3 Permissions by Semester Status
 
-| Action | PLANNING | REGISTRATION | REVIEW | VERIFICATION | COMPLETED |
+| Action | PLANNING | REGISTRATION | REVIEW | VERIFICATION | EXECUTION |
 |--------|----------|--------------|--------|--------------|-----------|
 | **Instructor** |
 | Create topic | ✅ | ❌ | ❌ | ❌ | ❌ |
@@ -898,7 +898,7 @@ interface Semester {
   code: string;
   name: string;
   academicYear: string;
-  status: 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'COMPLETED';
+  status: 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'EXECUTION';
   registrationStartDate?: Date;
   registrationEndDate?: Date;
   isActive: boolean;
@@ -949,7 +949,7 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const activeSemesters = useMemo(() => 
-    availableSemesters.filter(s => s.status !== 'COMPLETED'),
+    availableSemesters, // All semesters except archived
     [availableSemesters]
   );
 
@@ -1043,7 +1043,7 @@ export default function SemesterSelector({ showAll = false, onChange }: Semester
       case 'REGISTRATION': return 'bg-green-100 text-green-800';
       case 'REVIEW': return 'bg-yellow-100 text-yellow-800';
       case 'VERIFICATION': return 'bg-purple-100 text-purple-800';
-      case 'COMPLETED': return 'bg-gray-100 text-gray-800';
+      case 'EXECUTION': return 'bg-indigo-100 text-indigo-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -1107,7 +1107,7 @@ export default function SemesterSelector({ showAll = false, onChange }: Semester
 // client/src/types/index.ts (additions)
 
 // Semester Types
-export type SemesterStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'COMPLETED';
+export type SemesterStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'EXECUTION';
 
 export interface Semester {
   id: string;
@@ -1401,7 +1401,7 @@ export interface CloneTopicsDto {
 -- prisma/migrations/YYYYMMDD_add_semester_table/migration.sql
 
 -- CreateEnum
-CREATE TYPE "SemesterStatus" AS ENUM ('PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'COMPLETED');
+CREATE TYPE "SemesterStatus" AS ENUM ('PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION');
 
 -- CreateTable
 CREATE TABLE "semesters" (
@@ -1523,7 +1523,7 @@ async function migrateSemesters() {
           code,
           name,
           academicYear,
-          status: 'COMPLETED', // Mark existing as completed
+          status: 'EXECUTION', // Mark existing as in execution phase
           isActive: false,
         },
       });
@@ -1919,7 +1919,7 @@ JWT_SECRET=...
       "code": "HK251",
       "name": "Học kỳ 1 năm 2025",
       "academicYear": "2024-2025",
-      "status": "COMPLETED",
+      "status": "EXECUTION",
       "isActive": false,
       "_count": {
         "topics": 42,

@@ -20,8 +20,8 @@ export class SemestersService {
     PLANNING: ['REGISTRATION'],
     REGISTRATION: ['REVIEW'],
     REVIEW: ['VERIFICATION'],
-    VERIFICATION: ['COMPLETED'],
-    COMPLETED: [],
+    VERIFICATION: ['EXECUTION'],
+    EXECUTION: [],
   };
 
   async create(dto: CreateSemesterDto) {
@@ -239,9 +239,9 @@ export class SemestersService {
   async update(id: string, dto: UpdateSemesterDto) {
     const semester = await this.findOne(id);
 
-    // Cannot update completed semesters
-    if (semester.status === 'COMPLETED') {
-      throw new BadRequestException('Cannot update a completed semester');
+    // Cannot update semesters in execution phase
+    if (semester.status === 'EXECUTION') {
+      throw new BadRequestException('Cannot update a semester in execution phase');
     }
 
     const data: Prisma.SemesterUpdateInput = {};
@@ -405,9 +405,9 @@ export class SemestersService {
   async activate(id: string) {
     const semester = await this.findOne(id);
 
-    // Cannot activate completed semesters
-    if (semester.status === 'COMPLETED') {
-      throw new BadRequestException('Cannot activate a completed semester');
+    // Cannot activate semesters in execution phase
+    if (semester.status === 'EXECUTION') {
+      throw new BadRequestException('Cannot activate a semester in execution phase');
     }
 
     // Deactivate all other semesters and activate this one

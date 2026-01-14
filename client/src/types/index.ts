@@ -47,7 +47,7 @@ export type TopicStatus = 'ACTIVE' | 'INACTIVE' | 'FULL';
 export type ProgramType = 'CQ' | 'CN' | 'B2' | 'SN' | 'VLVH' | 'TX';
 
 // Semester Types
-export type SemesterStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'COMPLETED';
+export type SemesterStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'EXECUTION';
 
 export interface Semester {
   id: string;

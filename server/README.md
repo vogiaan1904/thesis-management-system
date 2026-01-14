@@ -74,19 +74,58 @@ npm run start:debug
 
 ## Available Scripts
 
+### Application
 - `npm run build` - Build the application
 - `npm run start` - Start the application
 - `npm run start:dev` - Start in watch mode
 - `npm run start:prod` - Start in production mode
 - `npm run lint` - Run ESLint
 - `npm run format` - Format code with Prettier
+
+### Testing
 - `npm run test` - Run unit tests
 - `npm run test:e2e` - Run end-to-end tests
 - `npm run test:cov` - Run tests with coverage
+
+### Database Management
 - `npm run prisma:generate` - Generate Prisma Client
 - `npm run prisma:migrate` - Run database migrations
 - `npm run prisma:studio` - Open Prisma Studio (database GUI)
 - `npm run prisma:seed` - Seed the database
+- `npm run db:reset` - Full database reset (drop, migrate, seed)
+- `npm run db:fresh` - Reset database and start server
+
+**For demos:** Run `npm run db:reset` before each demo session to ensure clean, consistent data.
+
+## Demo Data and Database Management
+
+### Quick Start for Demos
+
+```bash
+# Reset database with demo data
+npm run db:reset
+
+# Start the server
+npm run start:dev
+```
+
+### Documentation
+
+- **[DEMO_DATA.md](./DEMO_DATA.md)** - Complete guide to demo accounts, test data, and use cases
+- **[DATABASE_MANAGEMENT.md](./DATABASE_MANAGEMENT.md)** - Best practices for database reset, seeding, and management
+
+### Demo Accounts
+
+After seeding, use these accounts for testing:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@university.edu.vn | admin123 |
+| Department | department@university.edu.vn | dept123 |
+| Instructor | instructor1@university.edu.vn | instructor123 |
+| Student | ITCSIU22241@student.hcmiu.edu.vn | student123 |
+
+See [DEMO_DATA.md](./DEMO_DATA.md) for complete list and testing scenarios.
 
 ## API Documentation
 
@@ -198,18 +237,6 @@ See `prisma/schema.prisma` for the complete database schema. Main models:
 5. `INVALID_CREDITS` - Credits don't match EDUSoft
 6. `NOT_ENROLLED_EDUSOFT` - Student not enrolled
 7. `DEPARTMENT_REVOKED` - Manually revoked
-
-## Default Credentials (after seeding)
-
-**Admin:**
-- User ID: `ADMIN001`
-- Email: `admin@university.edu.vn`
-- Password: `admin123`
-
-**Instructor:**
-- User ID: `INST001`
-- Email: `instructor@university.edu.vn`
-- Password: `instructor123`
 
 ## Environment Variables
 
