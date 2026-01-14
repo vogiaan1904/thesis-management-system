@@ -146,8 +146,8 @@ export default function InstructorTopics() {
               : 0;
             
             // Determine effective status considering semester status
-            const isCompletedSemester = currentSemester?.status === 'COMPLETED';
-            const effectiveStatus = isCompletedSemester ? 'CLOSED' : topic.status;
+            const isExecutionSemester = currentSemester?.status === 'EXECUTION';
+            const effectiveStatus = isExecutionSemester ? 'CLOSED' : topic.status;
 
             // Status color mapping
             const statusConfig = {

@@ -506,7 +506,7 @@ model ThesisSubmission {
 │                    SEMESTER TIMELINE WITH THESIS DEADLINES                   │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                             │
-│  PLANNING ─▶ REGISTRATION ─▶ REVIEW ─▶ VERIFICATION ─▶ ... COMPLETED       │
+│  PLANNING ─▶ REGISTRATION ─▶ REVIEW ─▶ VERIFICATION ─▶ ... EXECUTION       │
 │     │             │            │            │                │              │
 │     │             │            │            │                │              │
 │     │             │            │            ▼                │              │
@@ -528,7 +528,7 @@ model ThesisSubmission {
 │     │             │            │      └─────────────┘       │              │
 │     │             │            │            │                │              │
 │     │             │            │            ▼                │              │
-│     │             │            │      Semester COMPLETED    │              │
+│     │             │            │      Semester EXECUTION    │              │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```

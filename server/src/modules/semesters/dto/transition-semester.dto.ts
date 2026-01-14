@@ -6,7 +6,7 @@ export enum SemesterStatus {
   REGISTRATION = 'REGISTRATION',
   REVIEW = 'REVIEW',
   VERIFICATION = 'VERIFICATION',
-  COMPLETED = 'COMPLETED',
+  EXECUTION = 'EXECUTION',
 }
 
 export class TransitionSemesterDto {

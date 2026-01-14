@@ -53,11 +53,11 @@ export function isSemesterOpenForRegistration(semester: Semester | null): boolea
 }
 
 /**
- * Determines if a semester is "active" (not completed)
+ * Determines if a semester is "active" (not in execution phase yet)
  */
 export function isSemesterActive(semester: Semester | null): boolean {
   if (!semester) return false;
-  return semester.status !== 'COMPLETED';
+  return semester.status !== 'EXECUTION';
 }
 
 /**

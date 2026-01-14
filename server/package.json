@@ -21,7 +21,10 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "ts-node prisma/seed.ts"
+    "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:reset": "prisma migrate reset --force",
+    "db:reset": "npm run prisma:reset",
+    "db:fresh": "npm run prisma:reset && npm run start:dev"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

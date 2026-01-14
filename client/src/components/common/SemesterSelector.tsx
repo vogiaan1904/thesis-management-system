@@ -5,8 +5,8 @@ import { Semester } from '../../types';
 
 interface SemesterSelectorProps {
   /**
-   * If true, shows ALL semesters including COMPLETED ones.
-   * If false, only shows non-completed semesters.
+   * If true, shows ALL semesters including those in EXECUTION phase.
+   * If false, only shows non-execution semesters.
    * Default: true (show all for viewing historical data)
    */
   showAll?: boolean;
@@ -50,7 +50,7 @@ export default function SemesterSelector({
     'REGISTRATION': 2,
     'REVIEW': 3,
     'VERIFICATION': 4,
-    'COMPLETED': 5,
+    'EXECUTION': 5,
   };
   
   semesters = [...semesters].sort((a, b) => {

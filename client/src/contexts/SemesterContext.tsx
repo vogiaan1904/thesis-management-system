@@ -84,9 +84,9 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
         setCurrentSemesterState(activeSemester);
         userSelectedSemesterRef.current = null; // Reset manual selection
       } else if (semestersList.length > 0) {
-        // Fallback: find most recent non-completed semester
-        const nonCompleted = semestersList.find((s: Semester) => s.status !== 'COMPLETED');
-        const fallbackSemester = nonCompleted || semestersList[0];
+        // Fallback: find most recent non-execution semester
+        const nonExecution = semestersList.find((s: Semester) => s.status !== 'EXECUTION');
+        const fallbackSemester = nonExecution || semestersList[0];
         setCurrentSemesterState(fallbackSemester);
         userSelectedSemesterRef.current = null;
       } else {
@@ -139,7 +139,7 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const activeSemesters = useMemo(
-    () => availableSemesters.filter((s) => s.status !== 'COMPLETED'),
+    () => availableSemesters, // All semesters except archived (currently all are active)
     [availableSemesters]
   );
 
@@ -225,8 +225,8 @@ export function getSemesterStatusColor(status: SemesterStatus): string {
       return 'bg-yellow-100 text-yellow-800';
     case 'VERIFICATION':
       return 'bg-purple-100 text-purple-800';
-    case 'COMPLETED':
-      return 'bg-gray-100 text-gray-800';
+    case 'EXECUTION':
+      return 'bg-indigo-100 text-indigo-800';
     default:
       return 'bg-gray-100 text-gray-800';
   }
@@ -243,10 +243,28 @@ export function getSemesterStatusLabel(status: SemesterStatus): string {
       return 'Review';
     case 'VERIFICATION':
       return 'Verification';
-    case 'COMPLETED':
-      return 'Completed';
+    case 'EXECUTION':
+      return 'Thesis Execution';
     default:
       return status;
+  }
+}
+
+// Helper function to get semester status description for banner
+export function getSemesterStatusDescription(status: SemesterStatus): string {
+  switch (status) {
+    case 'PLANNING':
+      return 'Instructors can create topics for the upcoming semester';
+    case 'REGISTRATION':
+      return 'Students can browse topics and submit applications';
+    case 'REVIEW':
+      return 'Registration closed - Instructors need to complete application reviews';
+    case 'VERIFICATION':
+      return 'Reviews completed - Department needs to verify student credits';
+    case 'EXECUTION':
+      return 'Verification completed - Students are working on thesis Phase 1 and Phase 2';
+    default:
+      return '';
   }
 }
 
