@@ -1561,8 +1561,8 @@ async function onRegistrationVerified(registrationId: string) {
     ✅ Add thesis relation to Registration
     ✅ Run migration: npx prisma db push
 
-⬜ Data Migration
-    ⬜ Create migration script for existing VERIFIED registrations
+✅ Data Migration
+    ✅ Create migration script for existing VERIFIED registrations
     ⬜ Test migration on development database
     ⬜ Run migration on production
 
@@ -1591,8 +1591,8 @@ async function onRegistrationVerified(registrationId: string) {
 
 ✅ Update Semester Module
     ✅ Add phase1Deadline and phase2Deadline to DTOs
-    ⬜ Update semester form validation
-    ⬜ Update semester CRUD endpoints
+    ✅ Update semester form validation
+    ✅ Update semester CRUD endpoints
 ```
 
 ### 9.2 Frontend Tasks
@@ -1629,8 +1629,8 @@ async function onRegistrationVerified(registrationId: string) {
     ⬜ Add "Student Theses" to instructor sidebar
     ✅ Add routes to App.tsx
 
-⬜ Admin Features
-    ⬜ Add deadline fields to semester form
+✅ Admin Features
+    ✅ Add deadline fields to semester form
     ⬜ Add thesis statistics to admin dashboard
 ```
 

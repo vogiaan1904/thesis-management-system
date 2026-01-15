@@ -1,13 +1,77 @@
-# Always update this CLAUDE.md file to be up-to-date with the context
+# Client CLAUDE.md - Thesis Registration System Frontend
 
+> **CRITICAL**: Always update this file when making changes to the frontend logic, UI patterns, or data flow.
 
-# Problem-Solving Approach
+## Problem-Solving Approach
 - **NO TEMPORARY FIXES**: Do not provide temporary or quick fixes just to make something work. Always understand the root cause of the problem first.
 - Before implementing a solution, explain the problem and proposed solution, then ask for confirmation.
 - Provide robust, production-ready solutions that follow best practices.
 - If multiple approaches exist, present them with pros/cons and let the user choose.
 
+---
+
+## Table of Contents
+1. [System Overview](#system-overview)
+2. [Architecture & Patterns](#architecture--patterns)
+3. [Data Models & Types](#data-models--types)
+4. [Key Features](#key-features)
+5. [Recent Updates](#recent-updates)
+6. [UI/UX Guidelines](#uiux-guidelines)
+7. [Development Workflow](#development-workflow)
+
+---
+
+## System Overview
+
+A React-based frontend for the CSE-HCMIU specific thesis registration management system with three main user roles and phases:
+
+### User Roles
+- **Student**: Browse topics, apply, track applications, submit thesis deliverables ✨
+- **Instructor**: Create topics/templates, review applications, view student thesis progress ✨
+- **Admin**: Manage semesters, verify registrations, oversee system
+
+### Application Phases
+1. **Registration Phase**: Topic browsing and application
+2. **Review Phase**: Instructor evaluation
+3. **Verification Phase**: Admin EDUSoft validation
+4. **Execution Phase**: Thesis work and submission tracking ✨
+
+### Tech Stack
+- **Framework**: React 18 with TypeScript
+- **Routing**: React Router v6
+- **State Management**: React Context API + React Query
+- **Styling**: Tailwind CSS
+- **Icons**: Lucide React (strokeWidth={1.5})
+- **Build Tool**: Vite
+
+---
+
 ## Recent Architectural Improvements (Jan 2026)
+
+### Production-Ready Login Page Design
+**Problem**: Login page contained demo/quick-login elements and generic branding, making it unsuitable for production use.
+
+**Solution**: Redesigned login page following modern, professional UI patterns:
+- **Clean Single-Card Layout**: Centered login card on simple gray background (inspired by Google, Microsoft, university portals)
+- **University Branding**: Prominent IU logo at top with university name
+- **Removed Demo Elements**: Eliminated all quick-login buttons and demo user lists
+- **Simplified Form**: Clean User ID and Password fields with proper spacing
+- **Professional Styling**: White card with subtle shadow, proper typography hierarchy
+- **Removed BookOpen Icon**: No generic icons - only university branding
+- **Helpful Footer**: Contact information for users needing assistance
+- **Maintained OAuth Support**: Microsoft SSO option when enabled
+
+**Design Principles Applied**:
+1. **Simplicity**: Single focused card, no distractions
+2. **Professional Appearance**: Clean, modern, suitable for production
+3. **University Identity**: CSE-HCMIU branding - School of Computer Science and Engineering - HCMIU
+4. **Clear Hierarchy**: Logo → Title → Form → Footer
+5. **Consistent Styling**: Follows system design patterns (text-sm, font-normal, proper spacing)
+
+**Files Modified**:
+- `Login.tsx`: Complete redesign from two-column demo layout to single professional login card
+- Removed imports: `Card`, `CardBody`, `BookOpen`, `Users`, mock data imports
+- Removed functions: `handleQuickLogin`, `switchUser` usage
 
 ### Cross-Context Communication via Custom Events
 **Problem**: SemesterContext wasn't aware when users logged in, causing semesters to not load after authentication.
@@ -169,7 +233,9 @@ useEffect(() => {
 **Benefits**: Decoupled architecture, contexts don't need direct references to each other, easy to add new listeners.
 
 
-# Theme
+# Theme and Branding
+- **Branding**: School of Computer Science and Engineering - HCMIU
+- **System Scope**: CSE-HCMIU specific system for CSE majors only (IT, CS, DS)
 - The theme color should be plum red #7C2946 (all the buttons, ... will be this color, maybe the status of the application can be red, blue, green, yellow,...). and the main background is still white
 - **Focus States**: All focus effects (outlines, rings, shadows) are DISABLED globally via `index.css`. Do not add any focus-related Tailwind classes (`focus:`, `focus-visible:`, etc.) to form elements.
 - Secondary colors should be red-based: use `bg-[#7C2946]/5` or `bg-[#7C2946]/10` for light backgrounds, `text-[#7C2946]` for text, and `border-[#7C2946]/10` for borders. Avoid blue, green, orange, teal for decorative elements - keep them red/plum themed
@@ -563,4 +629,702 @@ All dashboards now properly filter data by the currently selected semester.
 - `RegistrationFilterDto` has `semesterId?: string` field
 - `getMyApplications()` filters by `topic.semesterId` when provided
 - `getAllRegistrations()` filters by `topic.semesterId` when provided
+
+---
+
+## Architecture & Patterns
+
+### React Query for Data Management
+All API interactions use React Query (`@tanstack/react-query`) for efficient data fetching, caching, and state management.
+
+**Pattern**:
+```typescript
+const { data, isLoading, error, refetch } = useQuery({
+  queryKey: ['resource', id, filters],
+  queryFn: () => apiService.getResource(id, filters),
+  enabled: !!prerequisite, // Conditional fetching
+});
+```
+
+**Benefits**:
+- Automatic caching and background refetching
+- Loading and error state management
+- Optimistic updates
+- Request deduplication
+
+**Common Query Keys**:
+- `['semester', 'active']` - Active semester
+- `['topics', semesterId]` - Topics for semester
+- `['applications', semesterId]` - Student applications
+- `['thesis', registrationId]` - Thesis by registration
+- `['thesis-submissions', thesisId]` - Submissions for thesis
+- `['instructor-students']` - Students under instructor
+
+### Context API Architecture
+Global state managed through React Context with specialized contexts:
+
+**AuthContext** (`contexts/AuthContext.tsx`):
+- User authentication state
+- Login/logout functions
+- JWT token management
+- Dispatches `auth-login` and `auth-logout` events
+
+**SemesterContext** (`contexts/SemesterContext.tsx`):
+- Current semester management
+- Semester switching
+- Listens to auth events and refetches data on login
+
+**NotificationContext** (`contexts/NotificationContext.tsx`):
+- Toast notifications
+- Success/error/warning messages
+
+### Event-Driven Communication
+Contexts use custom DOM events to communicate without tight coupling:
+
+```typescript
+// AuthContext dispatches events
+window.dispatchEvent(new CustomEvent('auth-login'));
+window.dispatchEvent(new CustomEvent('auth-logout'));
+
+// SemesterContext listens
+useEffect(() => {
+  const handleLogin = () => refetchSemesters();
+  window.addEventListener('auth-login', handleLogin);
+  return () => window.removeEventListener('auth-login', handleLogin);
+}, []);
+```
+
+**Benefits**: Decoupled contexts, easy to add new listeners, maintainable architecture.
+
+### Custom Hooks Pattern
+Reusable logic extracted into custom hooks:
+
+**useAuth()**: Access authentication state and functions
+**useSemester()**: Access current semester and switching logic
+**useNotifications()**: Show toast messages
+**useInstructorStudents()**: Fetch students under instructor's topics
+**useThesis(registrationId)**: Fetch thesis by registration
+**useThesisSubmissions(thesisId)**: Fetch submissions for thesis
+
+---
+
+## Data Models & Types
+
+All TypeScript types are defined in `client/src/types/` and match the server Prisma schema.
+
+### Core Models
+
+#### User (`User`)
+```typescript
+{
+  id: string;
+  email: string;
+  name: string;
+  role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN';
+  studentId?: string;
+  instructorId?: string;
+}
+```
+
+#### Semester (`Semester`)
+```typescript
+{
+  id: string;
+  code: string;                    // e.g., "HK251"
+  name: string;
+  academicYear: string;
+  status: 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'EXECUTION';
+  isActive: boolean;
+
+  // Period dates
+  planningStartDate?: Date;
+  planningEndDate?: Date;
+  registrationStartDate?: Date;
+  registrationEndDate?: Date;
+  reviewDeadline?: Date;
+  verificationDate?: Date;
+
+  // Thesis execution deadlines ✨
+  phase1Deadline?: Date;           // Preliminary report deadline
+  phase2Deadline?: Date;           // Final report deadline
+
+  maxApplicationsPerStudent: number;
+  _count?: { topics: number; verificationBatches: number; };
+}
+```
+
+#### ThesisTopic (`ThesisTopic`)
+```typescript
+{
+  id: string;
+  topicCode: string;               // e.g., "HK251-DCLV-010"
+  topicType: 'GD1-DCLV' | 'GD1-ĐACN' | 'GD1-ĐAMHKTMT' | 'LVTN' | 'ĐATN';
+  titleVn: string;
+  titleEn?: string;
+  description: string;
+
+  // Instructor info
+  instructorId: string;
+  instructorName: string;
+  instructorEmail: string;
+  instructorTitle?: string;        // ThS., TS., PGS.
+  instructorEmployeeId?: string;
+
+  // Configuration
+  status: 'ACTIVE' | 'INACTIVE' | 'FULL';
+  programTypes: ('CQ' | 'CN' | 'B2' | 'SN' | 'VLVH' | 'TX')[];
+  maxStudents: number;
+  currentStudents: number;
+
+  // Content
+  phase1Requirements?: string;
+  phase2Requirements?: string;
+  prerequisites?: string;
+  references?: string[];
+
+  semesterId: string;
+  semester?: Semester;
+  isTemplate: boolean;             // Template vs actual topic
+}
+```
+
+#### Registration (`ThesisApplication`)
+```typescript
+{
+  id: string;
+  studentId: string;
+  topicId: string;
+  status: 'PENDING_INSTRUCTOR_REVIEW' | 'INSTRUCTOR_ACCEPTED' | 'INSTRUCTOR_DENIED'
+        | 'VERIFIED' | 'INVALID_CREDITS' | 'NOT_ENROLLED_EDUSOFT' | 'ADMIN_REVOKED';
+
+  // Credits
+  creditsClaimed?: number;         // Self-reported
+  creditsVerified?: number;        // From EDUSoft
+
+  // Comments
+  motivationLetter?: string;
+  instructorComment?: string;
+  adminComment?: string;
+
+  // Relations
+  student?: User;
+  topic?: ThesisTopic;
+
+  createdAt: Date;
+  updatedAt: Date;
+  verifiedAt?: Date;
+}
+```
+
+#### Thesis (`Thesis`) ✨
+```typescript
+{
+  id: string;
+  registrationId: string;
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'FAILED';
+
+  registration?: ThesisApplication;
+  submissions?: ThesisSubmission[];
+
+  createdAt: Date;
+  updatedAt: Date;
+}
+```
+
+#### ThesisSubmission (`ThesisSubmission`) ✨
+```typescript
+{
+  id: string;
+  thesisId: string;
+  phase: 'PHASE_1' | 'PHASE_2';
+  fileUrl: string;                 // Path to uploaded file
+  fileName: string;                // Original filename
+  submittedAt: Date;
+
+  thesis?: Thesis;
+}
+```
+
+### Effective Availability (Computed)
+```typescript
+{
+  canApply: boolean;
+  effectiveStatus: 'AVAILABLE' | 'FULL' | 'INACTIVE' | 'SEMESTER_CLOSED';
+  unavailabilityReason?: string;
+}
+```
+Computed by `topicAvailability.ts` utility, considering both topic status and semester status.
+
+---
+
+## Key Features
+
+### 1. Authentication & Authorization
+**Files**: `contexts/AuthContext.tsx`, `components/ProtectedRoute.tsx`
+
+**Features**:
+- JWT-based authentication
+- Role-based access control (STUDENT, INSTRUCTOR, ADMIN)
+- Protected routes with automatic redirect
+- OAuth support (Google)
+- Persistent sessions via localStorage
+- Auto-refresh on page load
+- Student ID validation for CSE majors only (IT, CS, DS)
+
+**Flow**:
+1. User logs in → JWT token stored in localStorage
+2. API requests include token in Authorization header
+3. Backend validates token and returns user data
+4. `auth-login` event dispatched → other contexts refetch data
+5. On logout → `auth-logout` event dispatched → data cleared
+
+### 2. Semester Management (Admin)
+**File**: `pages/admin/SemesterManagement.tsx`
+
+**Features**:
+- Create/edit/delete semesters
+- Set semester dates (planning, registration, review, verification)
+- **Set thesis execution deadlines** (phase1Deadline, phase2Deadline) ✨
+- Transition between phases (PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION)
+- Activate/deactivate semesters
+- View semester statistics (topics, registrations)
+
+**Semester Lifecycle**:
+1. **PLANNING**: Admin creates semester, instructors create topics
+2. **REGISTRATION**: Students browse and apply to topics
+3. **REVIEW**: Instructors review and accept/deny applications
+4. **VERIFICATION**: Department verifies credits via EDUSoft upload
+5. **EXECUTION**: Students work on thesis and submit deliverables ✨
+
+### 3. Topic Management
+
+#### a. Topic Browser (Student)
+**File**: `pages/student/TopicBrowser.tsx`
+
+**Features**:
+- Browse available topics for current semester
+- Filter by topic type, department, program
+- Search by title, code, instructor name
+- View topic details in modal
+- Apply to topics (if slots available and semester open)
+- **Effective availability** based on both topic and semester status
+
+**UI Pattern**: Card-based layout with left accent border, status badges, centered slots display.
+
+#### b. Instructor Topics
+**File**: `pages/instructor/InstructorTopics.tsx`
+
+**Features**:
+- View all topics created for current semester
+- Create new topics from scratch or from templates
+- Edit/delete topics (only in PLANNING phase)
+- View applications per topic
+- Statistics: Total Topics, Active Topics, Full Topics
+
+**UI Pattern**: Same card-based design as student view for consistency.
+
+#### c. Topic Templates
+**File**: `pages/instructor/MyTopics.tsx`
+
+**Features**:
+- Create reusable topic templates
+- Templates don't have semester-specific data (topicCode, semesterId)
+- Use templates when creating topics for new semesters
+- View template usage statistics
+- Edit/delete templates
+
+**Workflow**: Create template once → Reuse across multiple semesters → Customize per semester.
+
+### 4. Application/Registration Flow
+
+#### a. Student Applications
+**File**: `pages/student/StudentApplications.tsx`
+
+**Features**:
+- View all applications for current semester
+- Track application status with color-coded badges
+- Read instructor comments
+- Filter by status
+- Statistics: Total, Pending, Accepted
+
+**Status Flow**:
+1. PENDING_INSTRUCTOR_REVIEW (yellow) → Waiting for instructor
+2. INSTRUCTOR_ACCEPTED (green) → Approved by instructor
+3. INSTRUCTOR_DENIED (red) → Rejected by instructor
+4. VERIFIED (green) → Confirmed by admin, thesis auto-created ✨
+5. INVALID_CREDITS / NOT_ENROLLED_EDUSOFT (orange) → Verification failed
+
+#### b. Instructor Application Review
+**File**: `pages/instructor/InstructorApplications.tsx`
+
+**Features**:
+- Review applications for instructor's topics
+- Accept/deny applications with comments
+- View student information (name, ID, email, credits)
+- Read motivation letters
+- Tabs: Pending Review, All Applications
+- Statistics: Pending, Accepted, Denied, Total
+
+**Actions**:
+- Accept application → Status: INSTRUCTOR_ACCEPTED
+- Deny application → Status: INSTRUCTOR_DENIED, provide reason
+
+#### c. Admin Registration Management
+**File**: `pages/admin/AdminDashboard.tsx`
+
+**Features**:
+- View all registrations for current semester
+- Search across student name, ID, email, topic, instructor
+- Filter by status
+- Upload EDUSoft data for batch verification
+- Export registrations to Excel
+- Revoke verified registrations
+- Statistics: Total, Accepted, Verified, Invalid
+
+**Note**: This is a CSE-HCMIU specific system, handling CSE majors only (IT, CS, DS).
+
+**Verification Flow**:
+1. Upload EDUSoft Excel file with student IDs and credits
+2. System matches students and updates creditsVerified
+3. If credits match → VERIFIED
+4. If credits mismatch → INVALID_CREDITS
+5. If student not in file → NOT_ENROLLED_EDUSOFT
+
+### 5. Thesis Execution Module ✨
+
+#### a. Student Thesis Page
+**File**: `pages/student/MyThesis.tsx`
+
+**Features**:
+- View thesis details (topic, instructor, status)
+- See semester deadlines (phase 1 and phase 2)
+- Upload preliminary report (Phase 1) before phase1Deadline
+- Upload final report (Phase 2) before phase2Deadline
+- View submission history with download links
+- **Deadline enforcement**: Cannot submit after deadline passes
+- Warning banners when deadlines are approaching
+
+**Submission Rules**:
+- PDF or DOCX files only
+- Max file size: 50MB
+- Must submit Phase 1 before Phase 2
+- Cannot submit after deadline
+
+**UI Components**:
+- Thesis status card (IN_PROGRESS, COMPLETED, FAILED)
+- Deadline cards with countdown and status indicators
+- Upload zones for each phase
+- Submission history table with file links
+
+**Navigation**: Accessible via "My Thesis" link in student sidebar.
+
+#### b. Instructor Thesis View (Future)
+**File**: TBD (`pages/instructor/InstructorTheses.tsx`)
+
+**Planned Features**:
+- View theses for students under instructor's supervision
+- Filter by semester and status
+- Download student submissions
+- Track submission progress
+
+### 6. Dashboard Pages
+
+#### a. Student Dashboard
+**File**: `pages/student/StudentDashboard.tsx`
+
+**Features**:
+- Registration status overview
+- Quick link to browse topics
+- Application statistics (Total, Pending, Accepted)
+- **Thesis progress card** if registration is verified ✨
+- Semester selector
+
+#### b. Instructor Dashboard
+**File**: `pages/instructor/InstructorDashboard.tsx`
+
+**Features**:
+- Topic statistics (Topics, Pending, Accepted, Denied)
+- Quick actions: Create Topic, Review Applications
+- View topics and applications for current semester
+- Semester selector
+
+#### c. Admin Dashboard
+**File**: `pages/admin/AdminDashboard.tsx`
+
+**Features**: Registration management (see section 4c above)
+
+### 7. UI Components
+
+#### SemesterSelector
+**File**: `components/common/SemesterSelector.tsx`
+
+Dropdown to switch between semesters, shows active semester with badge.
+
+#### Dropdown
+**File**: `components/common/Dropdown.tsx`
+
+Custom dropdown component with consistent styling (replaces native `<select>`).
+
+#### Button
+**File**: `components/common/Button.tsx`
+
+Standard button component with variants (primary, secondary, danger).
+- Always uses `font-normal text-sm`
+
+#### Sidebar
+**File**: `components/common/Sidebar.tsx`
+
+Fixed-position navigation sidebar with role-based menu items.
+
+#### TopicDetailModal
+**File**: `components/topics/TopicDetailModal.tsx`
+
+Modal showing full topic information with apply button.
+
+#### ThesisStatusCard ✨
+**File**: `components/thesis/ThesisStatusCard.tsx`
+
+Displays thesis status, topic info, and progress indicators.
+
+#### DeadlineCard ✨
+**File**: `components/thesis/DeadlineCard.tsx`
+
+Shows deadline date with countdown and status (upcoming, near, passed).
+
+#### SubmissionUpload ✨
+**File**: `components/thesis/SubmissionUpload.tsx`
+
+File upload zone for thesis submissions with validation.
+
+#### SubmissionHistory ✨
+**File**: `components/thesis/SubmissionHistory.tsx`
+
+Table showing all submissions with download links.
+
+---
+
+## Recent Updates (January 2026) ✨
+
+### Thesis Execution Module Implementation
+**Date**: January 2026
+**Status**: Fully implemented
+
+#### Backend Changes
+- Added `Thesis` and `ThesisSubmission` models to Prisma schema
+- Created thesis module with controller, service, DTOs
+- Implemented file upload with Multer (PDF/DOCX, max 50MB)
+- Auto-create thesis when registration status becomes VERIFIED
+- Added `phase1Deadline` and `phase2Deadline` to Semester model
+- Updated semester service to persist deadline fields
+
+#### Frontend Changes
+- Created 5 thesis components (StatusCard, DeadlineCard, SubmissionUpload, SubmissionHistory, PhaseIndicator)
+- Implemented MyThesis page for students
+- Added thesis API service and React Query hooks
+- Created TypeScript types for Thesis and ThesisSubmission
+- Added "My Thesis" link to student sidebar
+- Added thesis progress card to StudentDashboard
+- Updated SemesterManagement form to include deadline inputs
+
+#### Data Migration
+- Created `seed-thesis.ts` script to generate Thesis records for existing VERIFIED registrations
+- Run with: `npx ts-node prisma/seed-thesis.ts`
+
+#### Remaining Tasks
+- Instructor view for student theses (optional)
+- Email notifications for approaching deadlines (optional)
+
+---
+
+## UI/UX Guidelines
+
+### Theme Colors
+- **Primary**: #7C2946 (plum red)
+- **Secondary**: Red-based shades (avoid blue, green, orange for decorative elements)
+- **Light backgrounds**: `bg-[#7C2946]/5` or `bg-[#7C2946]/10`
+- **Borders**: `border-[#7C2946]/10`
+
+### Icon Styling
+All icons use Lucide React with:
+- **Stroke Width**: Always `strokeWidth={1.5}` (thinner than default)
+- **Common Sizes**: `h-3 w-3`, `h-3.5 w-3.5`, `h-4 w-4`, `h-12 w-12`
+
+```tsx
+<IconName className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
+```
+
+### Button Styling
+- **Font**: Always `text-sm font-normal` (no bold buttons)
+- **Consistency**: ALL buttons use the same size and weight
+
+```tsx
+// Using Button component (already has correct styles)
+<Button onClick={handleClick}>Submit</Button>
+
+// Custom inline button
+<button className="px-4 py-2 text-sm font-normal text-[#7C2946] border rounded-md">
+  Custom Action
+</button>
+```
+
+### Statistics Display
+Use centered card layout with large numbers and colored labels:
+
+```tsx
+<div className="grid grid-cols-3 gap-4">
+  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
+    <div className="text-sm text-gray-600">Total</div>
+  </div>
+  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
+    <div className="text-sm text-green-600">Active</div>
+  </div>
+</div>
+```
+
+**Key Rule**: Numbers are ALWAYS gray. Color is applied ONLY to labels.
+
+### Layout Patterns
+
+#### Page Structure
+```tsx
+<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  {/* NO PAGE TITLE - sidebar already indicates current page */}
+
+  {/* Semester Selector + Actions */}
+  <div className="flex items-center justify-between mb-6">
+    <SemesterSelector />
+    <div className="flex space-x-3">
+      <Button>Action 1</Button>
+      <Button>Action 2</Button>
+    </div>
+  </div>
+
+  {/* Statistics */}
+  <div className="grid grid-cols-3 gap-4 mb-6">
+    {/* Stat cards */}
+  </div>
+
+  {/* Main Content */}
+  <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    {/* Content */}
+  </div>
+</div>
+```
+
+#### Card Layout for Lists
+```tsx
+<div className="space-y-4">
+  {items.map(item => (
+    <div key={item.id} className="bg-white rounded-lg border border-gray-200 border-l-4 border-l-[#7C2946] p-6 hover:shadow-md transition-shadow">
+      {/* Card content */}
+    </div>
+  ))}
+</div>
+```
+
+### Focus States
+**DISABLED GLOBALLY** - Do not add `focus:` classes to form elements. Focus styles are removed via `index.css`.
+
+### Dropdown Components
+**Always use custom Dropdown component** - Never use native `<select>` elements (inconsistent styling).
+
+---
+
+## Development Workflow
+
+### Commands
+```bash
+# Development server
+npm run dev
+
+# Build for production
+npm run build
+
+# Type checking
+npx tsc --noEmit
+
+# Linting
+npm run lint
+```
+
+### File Structure
+```
+src/
+├── components/
+│   ├── common/          # Reusable UI components
+│   ├── topics/          # Topic-related components
+│   ├── thesis/          # Thesis execution components ✨
+│   └── ...
+├── contexts/            # React Context providers
+├── pages/               # Page components (routes)
+│   ├── admin/
+│   ├── instructor/
+│   └── student/
+├── services/            # API services
+├── types/               # TypeScript type definitions
+├── utils/               # Utility functions
+└── App.tsx              # Main app component
+```
+
+### Adding New Features
+1. **Define Types**: Add TypeScript interfaces in `src/types/`
+2. **Create API Service**: Add methods in `src/services/`
+3. **Create Components**: Build UI components in `src/components/`
+4. **Create Page**: Build page component in `src/pages/`
+5. **Add Route**: Register route in `App.tsx`
+6. **Update Sidebar**: Add navigation link if needed
+7. **Update CLAUDE.md**: Document the new feature ✨
+
+### Testing After Changes
+1. Run `npx tsc --noEmit` to check for type errors
+2. Test all user flows (student, instructor, admin)
+3. Verify semester switching works correctly
+4. Check responsive design on mobile
+5. Ensure consistent styling with existing pages
+
+---
+
+## Critical Development Rules
+
+> **ALWAYS UPDATE THIS FILE**: When making changes to frontend logic, UI patterns, data models, or adding new features, update this CLAUDE.md file to reflect the changes.
+
+### Before Making Changes
+1. Read this CLAUDE.md file to understand current architecture
+2. Check existing patterns and components
+3. Follow established UI/UX guidelines
+4. Ensure TypeScript types match backend
+
+### After Making Changes
+1. Update this CLAUDE.md file with new features/changes
+2. Run type checking: `npx tsc --noEmit`
+3. Test across all user roles
+4. Verify semester switching behavior
+5. Check mobile responsiveness
+
+---
+
+## Known Issues & Limitations
+
+### Current Limitations
+- Instructor thesis view not yet implemented
+- No email notifications for deadlines
+- No bulk operations for topic creation
+- No advanced search/filtering on some pages
+
+### Browser Compatibility
+- Tested on Chrome, Firefox, Safari
+- Uses modern JavaScript features (ES6+)
+- Requires JavaScript enabled
+
+### Performance Considerations
+- React Query caches API responses (5 minutes default)
+- Large file uploads may be slow on poor connections
+- Pagination not implemented on all list views
+
+---
+
+**Last Updated**: January 2026
+**Version**: Thesis Execution Module v1.0
 

@@ -24,7 +24,6 @@ export class TopicTemplatesService {
         prerequisites: dto.prerequisites,
         references: dto.references as any,
         programTypes: dto.programTypes,
-        department: dto.department,
         defaultMaxStudents: dto.defaultMaxStudents ?? 1,
         instructorId,
       },
@@ -35,7 +34,7 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
+            
           },
         },
         _count: {
@@ -61,7 +60,7 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
+            
           },
         },
         _count: {
@@ -83,7 +82,7 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
+            
           },
         },
         _count: {
@@ -121,7 +120,7 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
+            
           },
         },
         _count: {
@@ -204,7 +203,6 @@ export class TopicTemplatesService {
         prerequisites: template.prerequisites,
         references: template.references,
         programTypes: template.programTypes,
-        department: template.department,
         maxStudents: dto.maxStudents ?? template.defaultMaxStudents,
         currentStudents: 0,
         status: 'ACTIVE',
@@ -216,7 +214,7 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
+            
           },
         },
         semesterRef: true,
@@ -279,7 +277,6 @@ export class TopicTemplatesService {
           prerequisites: source.prerequisites,
           references: source.references,
           programTypes: source.programTypes,
-          department: source.department,
           maxStudents: source.maxStudents,
           currentStudents: 0,
           status: 'ACTIVE',

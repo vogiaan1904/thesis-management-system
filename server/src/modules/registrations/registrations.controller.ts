@@ -154,9 +154,9 @@ export class RegistrationsController {
   }
 
   @UseGuards(RolesGuard)
-  @Roles(UserRole.DEPARTMENT, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @Get()
-  @ApiOperation({ summary: 'Get all registrations (Department/Admin only)' })
+  @ApiOperation({ summary: 'Get all registrations (Admin only)' })
   @ApiResponse({
     status: 200,
     description: 'Registrations retrieved successfully',

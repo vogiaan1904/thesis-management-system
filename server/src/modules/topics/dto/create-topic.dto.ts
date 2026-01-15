@@ -121,12 +121,4 @@ export class CreateTopicDto {
   })
   @IsOptional()
   references?: Array<{ text: string; url?: string }>;
-
-  @ApiProperty({
-    description: 'Department',
-    example: 'Computer Science',
-  })
-  @IsString()
-  @IsNotEmpty()
-  department: string;
 }

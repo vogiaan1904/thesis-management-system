@@ -14,7 +14,6 @@ datasource db {
 enum UserRole {
   STUDENT
   INSTRUCTOR
-  DEPARTMENT
   ADMIN
 }
 
@@ -39,7 +38,7 @@ enum RegistrationStatus {
   VERIFIED
   INVALID_CREDITS
   NOT_ENROLLED_EDUSOFT
-  DEPARTMENT_REVOKED
+  ADMIN_REVOKED
 }
 
 // NEW: Semester lifecycle status
@@ -68,16 +67,15 @@ enum SubmissionType {
 // ============ MODELS ============
 
 model User {
-  id         String   @id @default(uuid())
-  userId     String   @unique // Student ID or Employee ID
-  fullName   String
-  email      String   @unique
-  password   String?  // Optional for OAuth-only users
-  role       UserRole @default(STUDENT)
-  department String?
-  major      String?
-  program    String? // CQ/CN/B2/SN/VLVH/TX
-  isActive   Boolean  @default(true)
+  id       String   @id @default(uuid())
+  userId   String   @unique // Student ID or Employee ID
+  fullName String
+  email    String   @unique
+  password String?  // Optional for OAuth-only users
+  role     UserRole @default(STUDENT)
+  major    String?
+  program  String? // CQ/CN/B2/SN/VLVH/TX
+  isActive Boolean  @default(true)
 
   // OAuth fields
   microsoftId    String?   @unique // Azure AD Object ID
@@ -139,7 +137,6 @@ model TopicTemplate {
   prerequisites      String?   @db.Text
   references         Json? // Array of { text: string; url?: string }
   programTypes       String[]
-  department         String
   defaultMaxStudents Int       @default(1)
   isActive           Boolean   @default(true)
 
@@ -170,7 +167,6 @@ model Topic {
   prerequisites      String?     @db.Text
   references         Json? // Array of { text: string; url?: string }
   status             TopicStatus @default(ACTIVE)
-  department         String
 
   // Semester relation
   semesterId  String?
@@ -201,10 +197,10 @@ model Registration {
   transcriptUrl     String? // Uploaded file path
   motivationLetter  String?            @db.Text
   instructorComment String?            @db.Text
-  departmentComment String?            @db.Text
+  adminComment      String?            @db.Text
   reviewedBy        String? // Instructor ID who reviewed
   reviewedAt        DateTime?
-  verifiedBy        String? // Department staff ID
+  verifiedBy        String? // Admin staff ID
   verifiedAt        DateTime?
 
   // Relations

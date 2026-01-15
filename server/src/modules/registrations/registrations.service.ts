@@ -8,10 +8,17 @@ import {
 import { AppConfigService } from '../../shared/services/config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
-import { ReviewApplicationDto, ReviewDecision } from './dto/review-application.dto';
+import {
+  ReviewApplicationDto,
+  ReviewDecision,
+} from './dto/review-application.dto';
 import { RegistrationFilterDto } from './dto/registration-filter.dto';
 import { UpdateRegistrationDto } from './dto/update-registration.dto';
-import { RegistrationStatus, TopicStatus, SemesterStatus } from '@prisma/client';
+import {
+  RegistrationStatus,
+  TopicStatus,
+  SemesterStatus,
+} from '@prisma/client';
 import { RegistrationsGateway } from './registrations.gateway';
 
 @Injectable()
@@ -26,20 +33,31 @@ export class RegistrationsService {
    * Check if registration is open based on semester or global config
    * Priority: Semester-based > Global config
    */
-  private isRegistrationOpenForSemester(semester: {
-    status: SemesterStatus;
-    registrationStartDate: Date | null;
-    registrationEndDate: Date | null;
-  } | null): { open: boolean; reason?: string } {
+  private isRegistrationOpenForSemester(
+    semester: {
+      status: SemesterStatus;
+      registrationStartDate: Date | null;
+      registrationEndDate: Date | null;
+    } | null,
+  ): { open: boolean; reason?: string } {
     // If semester exists, use semester-based validation
     if (semester) {
       if (semester.status !== 'REGISTRATION') {
-        return { open: false, reason: `Semester is in ${semester.status} phase, not REGISTRATION` };
+        return {
+          open: false,
+          reason: `Semester is in ${semester.status} phase, not REGISTRATION`,
+        };
       }
 
       const now = new Date();
-      if (semester.registrationStartDate && now < semester.registrationStartDate) {
-        return { open: false, reason: 'Registration period has not started yet' };
+      if (
+        semester.registrationStartDate &&
+        now < semester.registrationStartDate
+      ) {
+        return {
+          open: false,
+          reason: 'Registration period has not started yet',
+        };
       }
       if (semester.registrationEndDate && now > semester.registrationEndDate) {
         return { open: false, reason: 'Registration period has ended' };
@@ -50,9 +68,11 @@ export class RegistrationsService {
 
     // Fallback to global config
     const now = new Date();
-    const startDate = new Date(this.configService.appConfig.registrationStartDate);
+    const startDate = new Date(
+      this.configService.appConfig.registrationStartDate,
+    );
     const endDate = new Date(this.configService.appConfig.registrationEndDate);
-    
+
     if (now < startDate || now > endDate) {
       return { open: false, reason: 'Registration period is closed' };
     }
@@ -75,9 +95,13 @@ export class RegistrationsService {
     }
 
     // Step 2: Check if registration period is open (semester-based or global)
-    const registrationCheck = this.isRegistrationOpenForSemester(topic.semesterRef);
+    const registrationCheck = this.isRegistrationOpenForSemester(
+      topic.semesterRef,
+    );
     if (!registrationCheck.open) {
-      throw new BadRequestException(registrationCheck.reason || 'Registration period is closed');
+      throw new BadRequestException(
+        registrationCheck.reason || 'Registration period is closed',
+      );
     }
 
     if (topic.status !== TopicStatus.ACTIVE) {
@@ -103,16 +127,17 @@ export class RegistrationsService {
     }
 
     // Step 4: Check maximum applications limit (per semester if available)
-    const maxApplications = topic.semesterRef?.maxApplicationsPerStudent 
-      ?? this.configService.appConfig.maxApplicationsPerStudent;
-    
+    const maxApplications =
+      topic.semesterRef?.maxApplicationsPerStudent ??
+      this.configService.appConfig.maxApplicationsPerStudent;
+
     // Count applications for same semester (or global if no semester)
     const applicationCountWhere: any = {
       studentId: studentId,
       status: {
         notIn: [
           RegistrationStatus.INSTRUCTOR_DENIED,
-          RegistrationStatus.DEPARTMENT_REVOKED,
+          RegistrationStatus.ADMIN_REVOKED,
         ],
       },
     };
@@ -172,7 +197,10 @@ export class RegistrationsService {
     return registration;
   }
 
-  async reviewApplication(instructorId: string, reviewDto: ReviewApplicationDto) {
+  async reviewApplication(
+    instructorId: string,
+    reviewDto: ReviewApplicationDto,
+  ) {
     // Step 1: Verify instructor owns the topic
     const registration = await this.prisma.registration.findUnique({
       where: { id: reviewDto.registrationId },
@@ -217,6 +245,27 @@ export class RegistrationsService {
 
         if (topic.currentStudents >= topic.maxStudents) {
           throw new BadRequestException('Topic is full');
+        }
+
+        // Check if student already has an accepted/verified registration for this semester
+        const existingAcceptedRegistration =
+          await prisma.registration.findFirst({
+            where: {
+              studentId: registration.studentId,
+              topic: { semesterId: topic.semesterId },
+              status: {
+                in: [
+                  RegistrationStatus.INSTRUCTOR_ACCEPTED,
+                  RegistrationStatus.VERIFIED,
+                ],
+              },
+            },
+          });
+
+        if (existingAcceptedRegistration) {
+          throw new BadRequestException(
+            'Student already has an accepted registration for this semester',
+          );
         }
 
         // Update registration status
@@ -290,7 +339,10 @@ export class RegistrationsService {
     return updated;
   }
 
-  async getMyApplications(studentId: string, filterDto?: RegistrationFilterDto) {
+  async getMyApplications(
+    studentId: string,
+    filterDto?: RegistrationFilterDto,
+  ) {
     const where: any = { studentId };
 
     if (filterDto?.status) {
@@ -313,7 +365,6 @@ export class RegistrationsService {
                 userId: true,
                 fullName: true,
                 email: true,
-                department: true,
               },
             },
           },
@@ -359,7 +410,10 @@ export class RegistrationsService {
           instructorId,
         },
         status: {
-          in: [RegistrationStatus.INSTRUCTOR_ACCEPTED, RegistrationStatus.VERIFIED],
+          in: [
+            RegistrationStatus.INSTRUCTOR_ACCEPTED,
+            RegistrationStatus.VERIFIED,
+          ],
         },
       },
       include: {
@@ -391,7 +445,9 @@ export class RegistrationsService {
     }
 
     if (registration.studentId !== studentId) {
-      throw new ForbiddenException('Not authorized to withdraw this application');
+      throw new ForbiddenException(
+        'Not authorized to withdraw this application',
+      );
     }
 
     // Can only withdraw if pending or denied
@@ -471,7 +527,7 @@ export class RegistrationsService {
           RegistrationStatus.VERIFIED,
           RegistrationStatus.INVALID_CREDITS,
           RegistrationStatus.NOT_ENROLLED_EDUSOFT,
-          RegistrationStatus.DEPARTMENT_REVOKED,
+          RegistrationStatus.ADMIN_REVOKED,
         ],
       };
     }
@@ -500,7 +556,6 @@ export class RegistrationsService {
                   userId: true,
                   fullName: true,
                   email: true,
-                  department: true,
                 },
               },
             },

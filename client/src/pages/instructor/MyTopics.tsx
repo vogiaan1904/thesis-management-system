@@ -10,7 +10,6 @@ import {
   RefreshCw,
   BookTemplate,
   FileText,
-  Building2,
   Users,
   Tag,
   CheckCircle,
@@ -231,12 +230,6 @@ export default function MyTopics() {
 
                   {/* Bottom Row: Meta Info */}
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                    {/* Department */}
-                    <div className="flex items-center gap-1.5 text-gray-600">
-                      <Building2 className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                      <span>{template.department}</span>
-                    </div>
-                    
                     {/* Max Students */}
                     <div className="flex items-center gap-1.5 text-gray-600">
                       <Users className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />

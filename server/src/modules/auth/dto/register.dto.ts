@@ -53,14 +53,6 @@ export class RegisterDto {
   role?: UserRole;
 
   @ApiPropertyOptional({
-    description: 'Department',
-    example: 'Computer Science',
-  })
-  @IsOptional()
-  @IsString()
-  department?: string;
-
-  @ApiPropertyOptional({
     description: 'Major',
     example: 'Computer Engineering',
   })

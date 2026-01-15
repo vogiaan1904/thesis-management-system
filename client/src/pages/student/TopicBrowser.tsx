@@ -4,7 +4,6 @@ import { useTopics } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
 import Button from '../../components/common/Button';
-import Dropdown from '../../components/common/Dropdown';
 import SemesterSelector from '../../components/common/SemesterSelector';
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
@@ -17,7 +16,6 @@ import {
   GraduationCap,
   AlertCircle,
   Users,
-  Building2,
   Tag,
   CheckCircle,
   XCircle,
@@ -29,7 +27,6 @@ export default function TopicBrowser() {
   const { currentSemester, isRegistrationOpen } = useSemester();
   const [filteredTopics, setFilteredTopics] = useState<ThesisTopic[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -40,7 +37,7 @@ export default function TopicBrowser() {
     semesterId: currentSemester?.id,
   });
 
-  // Filter topics locally based on search and department
+  // Filter topics locally based on search
   useEffect(() => {
     let filtered = topics;
 
@@ -56,14 +53,8 @@ export default function TopicBrowser() {
       );
     }
 
-    if (selectedDepartment) {
-      filtered = filtered.filter((t) => t.department === selectedDepartment);
-    }
-
     setFilteredTopics(filtered);
-  }, [searchTerm, selectedDepartment, topics]);
-
-  const departments = [...new Set(topics.map((t) => t.department).filter(Boolean))];
+  }, [searchTerm, topics]);
 
   const handleApply = (topic: ThesisTopic) => {
     setSelectedTopic(topic);
@@ -110,25 +101,10 @@ export default function TopicBrowser() {
           />
         </div>
 
-        {/* Department Filter */}
-        <Dropdown
-          options={[
-            { value: '', label: 'All Departments' },
-            ...departments.map((dept) => ({ value: dept, label: dept })),
-          ]}
-          value={selectedDepartment}
-          onChange={setSelectedDepartment}
-          placeholder="All Departments"
-          minWidth="200px"
-        />
-
         {/* Clear Filters */}
-        {(searchTerm || selectedDepartment) && (
+        {searchTerm && (
           <button
-            onClick={() => {
-              setSearchTerm('');
-              setSelectedDepartment('');
-            }}
+            onClick={() => setSearchTerm('')}
             className="text-sm text-[#7C2946] hover:text-[#5a1f33] font-medium whitespace-nowrap"
           >
             Clear filters
@@ -247,17 +223,6 @@ export default function TopicBrowser() {
                                   <span className="truncate">{topic.instructor.email}</span>
                                 </a>
                               )}
-                            </div>
-                          </div>
-
-                          {/* Department */}
-                          <div className="flex items-start space-x-2">
-                            <Building2 className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                            <div className="min-w-0">
-                              <p className="text-xs text-gray-500 mb-0.5">Department</p>
-                              <p className="text-sm text-gray-900 truncate">
-                                {topic.department}
-                              </p>
                             </div>
                           </div>
                         </div>

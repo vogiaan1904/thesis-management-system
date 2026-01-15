@@ -36,9 +36,9 @@ export class SemestersController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a new semester (Admin/Department only)' })
+  @ApiOperation({ summary: 'Create a new semester (Admin only)' })
   @ApiResponse({ status: 201, description: 'Semester created successfully' })
   @ApiResponse({ status: 409, description: 'Semester code already exists' })
   create(@Body() dto: CreateSemesterDto) {
@@ -117,9 +117,9 @@ export class SemestersController {
 
   @Get(':id/stats')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get semester statistics (Admin/Department only)' })
+  @ApiOperation({ summary: 'Get semester statistics (Admin only)' })
   @ApiResponse({ status: 200, description: 'Semester statistics' })
   getStats(@Param('id', ParseUUIDPipe) id: string) {
     return this.semestersService.getStats(id);
@@ -127,9 +127,9 @@ export class SemestersController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Update semester (Admin/Department only)' })
+  @ApiOperation({ summary: 'Update semester (Admin only)' })
   @ApiResponse({ status: 200, description: 'Semester updated' })
   @ApiResponse({ status: 400, description: 'Cannot update completed semester' })
   @ApiResponse({ status: 404, description: 'Semester not found' })
@@ -142,10 +142,10 @@ export class SemestersController {
 
   @Patch(':id/transition')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Transition semester to next status (Admin/Department only)',
+    summary: 'Transition semester to next status (Admin only)',
   })
   @ApiResponse({ status: 200, description: 'Semester transitioned' })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
@@ -161,9 +161,9 @@ export class SemestersController {
 
   @Post(':id/activate')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Set semester as active (Admin/Department only)' })
+  @ApiOperation({ summary: 'Set semester as active (Admin only)' })
   @ApiResponse({ status: 200, description: 'Semester activated' })
   @ApiResponse({
     status: 400,

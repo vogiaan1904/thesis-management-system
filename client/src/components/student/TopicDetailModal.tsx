@@ -42,9 +42,6 @@ export default function TopicDetailModal({
             <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
               {topic.semester}
             </span>
-            <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
-              {topic.department}
-            </span>
             {/* Slots badge */}
             <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded border border-[#7C2946]/20">
               <span className="font-semibold">{availableSlots}/{topic.maxStudents}</span> slots
@@ -93,9 +90,7 @@ export default function TopicDetailModal({
             </div>
             <div>
               <p className="text-xs text-gray-500 mb-0.5">Department</p>
-              <p className="text-sm text-gray-900">
-                {topic.instructor.department || topic.department}
-              </p>
+              <p className="text-sm text-gray-900">CSE</p>
             </div>
             <div>
               <p className="text-xs text-gray-500 mb-0.5">Email</p>

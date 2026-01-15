@@ -30,7 +30,6 @@ interface AuthResponse {
     fullName: string;
     email: string;
     role: string;
-    department?: string;
     major?: string;
     program?: string;
   };
@@ -143,7 +142,6 @@ export const authService = {
     password: string;
     fullName: string;
     role: string;
-    department?: string;
     major?: string;
   }): Promise<any> {
     const response = await apiClient.post('/auth/register', data);
@@ -290,7 +288,6 @@ export const topicService = {
     semesterId?: string;
     topicType?: string;
     programType?: string;
-    department?: string;
     search?: string;
     status?: string;
     page?: number;

@@ -61,7 +61,6 @@ export class TopicsService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
           },
         },
         semesterRef: {
@@ -77,7 +76,7 @@ export class TopicsService {
   }
 
   async findAll(filterDto: TopicFilterDto) {
-    const { page, limit, semester, topicType, status, department, search, programType } = filterDto;
+    const { page, limit, semester, topicType, status, search, programType } = filterDto;
     const semesterId = (filterDto as any).semesterId;
 
     const where: Prisma.TopicWhereInput = {};
@@ -95,10 +94,6 @@ export class TopicsService {
 
     if (status) {
       where.status = status;
-    }
-
-    if (department) {
-      where.department = department;
     }
 
     if (programType) {
@@ -127,7 +122,7 @@ export class TopicsService {
               userId: true,
               fullName: true,
               email: true,
-              department: true,
+              
             },
           },
           semesterRef: {
@@ -180,7 +175,6 @@ export class TopicsService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
           },
         },
         semesterRef: {
@@ -288,7 +282,6 @@ export class TopicsService {
             userId: true,
             fullName: true,
             email: true,
-            department: true,
           },
         },
       },

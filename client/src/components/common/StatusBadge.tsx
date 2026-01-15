@@ -47,7 +47,7 @@ const statusConfig: Record<
     color: 'bg-orange-100 text-orange-800 border-orange-200',
     icon: <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },
-  DEPARTMENT_REVOKED: {
+  ADMIN_REVOKED: {
     label: 'Revoked by Department',
     color: 'bg-gray-100 text-gray-800 border-gray-200',
     icon: <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />,

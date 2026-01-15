@@ -29,7 +29,7 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: 'VERIFIED', label: 'Verified' },
   { value: 'INVALID_CREDITS', label: 'Invalid Credits' },
   { value: 'NOT_ENROLLED_EDUSOFT', label: 'Not Enrolled EDUSoft' },
-  { value: 'DEPARTMENT_REVOKED', label: 'Department Revoked' },
+  { value: 'ADMIN_REVOKED', label: 'Department Revoked' },
 ];
 
 export default function AdminDashboard() {
@@ -200,7 +200,7 @@ export default function AdminDashboard() {
       invalid: applications.filter((a) =>
         a.status === 'INVALID_CREDITS' ||
         a.status === 'NOT_ENROLLED_EDUSOFT' ||
-        a.status === 'DEPARTMENT_REVOKED'
+        a.status === 'ADMIN_REVOKED'
       ).length,
     };
     return stats;
@@ -577,11 +577,11 @@ export default function AdminDashboard() {
                 </div>
               )}
 
-              {selectedApplication.departmentComment && (
+              {selectedApplication.adminComment && (
                 <div className="border-t border-gray-200 pt-4">
-                  <p className="text-sm text-gray-500 mb-1">Department Comment</p>
+                  <p className="text-sm text-gray-500 mb-1">Admin Comment</p>
                   <p className="text-sm text-gray-700 bg-yellow-50 p-3 rounded-lg">
-                    {selectedApplication.departmentComment}
+                    {selectedApplication.adminComment}
                   </p>
                 </div>
               )}

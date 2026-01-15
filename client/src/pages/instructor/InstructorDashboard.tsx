@@ -12,8 +12,6 @@ import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
   FileText,
   Users,
-  Tag,
-  Building2,
   Plus,
   Pencil,
   Trash2,
@@ -504,18 +502,6 @@ export default function InstructorDashboard() {
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 mt-3">
-                        <div className="flex items-center space-x-1">
-                          <Tag className="h-4 w-4 text-gray-500" />
-                          <span className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded">
-                            {topic.department}
-                          </span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Building2 className="h-4 w-4 text-gray-500" />
-                          <span className="text-xs text-gray-600">
-                            {topic.instructor?.department || topic.department}
-                          </span>
-                        </div>
                       </div>
                       <div className="mt-3">
                         <p className="text-xs font-medium text-gray-500 mb-1">

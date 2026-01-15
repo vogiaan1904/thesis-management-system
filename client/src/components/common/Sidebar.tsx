@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Calendar, FileText, BookOpen, BookTemplate, ClipboardList, User, Building2, GraduationCap, Briefcase, LogOut, PenTool } from 'lucide-react';
+import { Calendar, BookOpen, BookTemplate, ClipboardList, User, Building2, GraduationCap, Briefcase, LogOut, PenTool } from 'lucide-react';
 import { parseStudentId, extractStudentIdFromEmail, getShortMajorName } from '../../utils/studentIdParser';
 import { useMemo } from 'react';
 
@@ -26,7 +26,7 @@ export default function Sidebar() {
 
     return {
       name: user.fullName || 'Unknown User',
-      department: user.department || studentInfo?.department || null,
+      department: null,
       major: user.major || (studentInfo ? getShortMajorName(studentInfo) : null),
       program: user.program || studentInfo?.program || null,
     };
@@ -38,20 +38,19 @@ export default function Sidebar() {
     switch (user.role) {
       case 'student':
         return [
-          { path: '/student', label: 'My Applications', icon: FileText },
+          { path: '/student', label: 'My Applications', icon: BookOpen },
           { path: '/student/topics', label: 'Browse Topics', icon: BookOpen },
           { path: '/student/my-thesis', label: 'My Thesis', icon: PenTool },
         ];
       case 'instructor':
         return [
           { path: '/instructor/applications', label: 'Applications', icon: ClipboardList },
-          { path: '/instructor/topics', label: 'Topics', icon: BookOpen },
-          { path: '/instructor/templates', label: 'Templates', icon: BookTemplate },
+          { path: '/instructor/topics', label: 'Semester Topics', icon: BookOpen },
+          { path: '/instructor/templates', label: 'My Topics', icon: BookTemplate },
         ];
       case 'admin':
-      case 'department':
         return [
-          { path: '/admin', label: 'Registrations', icon: FileText },
+          { path: '/admin', label: 'Registrations', icon: BookOpen },
           { path: '/admin/semesters', label: 'Semesters', icon: Calendar },
         ];
       default:
