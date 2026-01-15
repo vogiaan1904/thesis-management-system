@@ -1,6 +1,8 @@
-# Thesis Management System
+# Thesis Management System - CSE HCMIU
 
-A comprehensive digital thesis management system with role-based interfaces for students, instructors, and department administrators.
+A comprehensive digital thesis management system for the School of Computer Science and Engineering - HCMIU, with role-based interfaces for students, instructors, and administrators.
+
+**System Scope**: CSE-HCMIU specific system for CSE majors only (IT, CS, DS).
 
 ## Features
 
@@ -16,12 +18,13 @@ A comprehensive digital thesis management system with role-based interfaces for 
 - Accept or deny applications (automatically manages slot availability)
 - Add notes and feedback for students
 
-### Department Admin Portal
+### Admin Portal
 - Upload EDUSoft Excel data for verification
 - Run batch verification of student credentials
 - View all registrations with status breakdown
 - Revoke invalid registrations
 - Dashboard with comprehensive statistics
+- Manage semesters and system configuration
 
 ## Tech Stack
 
@@ -56,20 +59,20 @@ npm run preview
 
 ### Demo Login
 
-The application includes mock data for demonstration. Use the quick login buttons on the login page to access:
+After backend seeding, use these CSE-HCMIU accounts for testing:
 
 **Students:**
-- Alice Johnson (alice.johnson@university.edu)
-- Bob Smith (bob.smith@university.edu)
-- Carol Williams (carol.williams@university.edu)
+- ITCSIU22999@student.hcmiu.edu.vn (IT major)
+- ITITDS22242@student.hcmiu.edu.vn (DS major)
+- ITITCS22243@student.hcmiu.edu.vn (CS major)
 
 **Instructors:**
-- Dr. Michael Chen (michael.chen@university.edu)
-- Dr. Sarah Brown (sarah.brown@university.edu)
-- Dr. James Wilson (james.wilson@university.edu)
+- nguyen.van.a@hcmiu.edu.vn
+- tran.thi.b@hcmiu.edu.vn
+- le.van.c@hcmiu.edu.vn
 
-**Administrators:**
-- Admin User (admin@university.edu)
+**Administrator:**
+- admin.cse@hcmiu.edu.vn
 
 ## Project Structure
 
@@ -103,7 +106,7 @@ src/
    - Accept → Status: `INSTRUCTOR_ACCEPTED`, slot reserved
    - Deny → Status: `INSTRUCTOR_DENIED`
 
-3. **Department Verification** (After Week 2)
+3. **Admin Verification** (After Week 2)
    - Upload EDUSoft Excel file
    - Run automated verification
    - Status changes to:
@@ -117,17 +120,18 @@ src/
 - `PENDING_INSTRUCTOR_REVIEW` - Awaiting instructor decision
 - `INSTRUCTOR_ACCEPTED` - Accepted by instructor
 - `INSTRUCTOR_DENIED` - Denied by instructor
-- `VERIFIED` - Department verified
+- `VERIFIED` - Admin verified
 - `INVALID_CREDITS` - Credits verification failed
 - `NOT_ENROLLED_EDUSOFT` - Not enrolled in EDUSoft
-- `DEPARTMENT_REVOKED` - Revoked by department
+- `ADMIN_REVOKED` - Revoked by admin
 
 ## Development Notes
 
-- Mock data is used for demonstration (see `src/services/mockData.ts`)
-- API services simulate network delays
-- In-memory state management for demo purposes
-- Ready for backend integration via `src/services/api.ts`
+- CSE-HCMIU specific system for Computer Science majors (IT, CS, DS)
+- Connects to NestJS backend via `src/services/api.ts`
+- Uses React Query for data management
+- JWT authentication with role-based access control
+- Production-ready login with CSE-HCMIU branding
 
 ## Future Enhancements
 

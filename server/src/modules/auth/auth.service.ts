@@ -67,7 +67,6 @@ export class AuthService {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
-        department: user.department,
         major: user.major,
         program: user.program,
       },
@@ -108,7 +107,6 @@ export class AuthService {
         fullName: true,
         email: true,
         role: true,
-        department: true,
         major: true,
         program: true,
         isActive: true,
@@ -128,7 +126,6 @@ export class AuthService {
         fullName: true,
         email: true,
         role: true,
-        department: true,
         major: true,
         program: true,
         isActive: true,
@@ -187,7 +184,7 @@ export class AuthService {
 
       if (existingByUserId) {
         // UserId exists but email doesn't match - link by updating
-        // Also extract and update department/major/program if not set
+        // Also extract and update major/program if not set
         const studentInfo = parseStudentId(extractedUserId);
         const updateData: any = {
           microsoftId,
@@ -195,11 +192,8 @@ export class AuthService {
           lastOAuthLogin: new Date(),
         };
 
-        // Update department/major/program if not already set
+        // Update major/program if not already set
         if (studentInfo) {
-          if (!existingByUserId.department) {
-            updateData.department = studentInfo.department;
-          }
           if (!existingByUserId.major) {
             updateData.major = getShortMajorName(studentInfo);
           }
@@ -214,7 +208,7 @@ export class AuthService {
         });
       } else {
         // Create new user with OAuth data
-        // Parse student ID to extract department/major/program
+        // Parse student ID to extract major/program
         const studentInfo = parseStudentId(extractedUserId);
 
         user = await this.prisma.user.create({
@@ -227,8 +221,7 @@ export class AuthService {
             role: 'STUDENT', // Default role for new OAuth users
             isActive: true,
             lastOAuthLogin: new Date(),
-            // Extract department/major/program from student ID
-            department: studentInfo?.department || null,
+            // Extract major/program from student ID
             major: getShortMajorName(studentInfo) || null,
             program: studentInfo?.programCode || null,
             // password is null for OAuth-only users

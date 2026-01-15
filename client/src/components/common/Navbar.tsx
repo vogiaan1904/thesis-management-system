@@ -12,7 +12,6 @@ export default function Navbar() {
       case 'instructor':
         return '/instructor/applications';
       case 'admin':
-      case 'department':
         return '/admin';
       default:
         return '/';
@@ -26,16 +25,16 @@ export default function Navbar() {
           {/* Logo */}
           <Link to={getHomeLink()} className="flex items-center space-x-3">
             <img
-              src="/logo-vector-IU-01.png"
-              alt="IU Logo"
+              src="/cse-logo.png"
+              alt="CSE Logo"
               className="h-9 w-auto bg-white rounded p-0.5"
             />
             <div className="flex flex-col">
               <span className="text-lg font-bold text-white">
-                Thesis Management
+                CSE Thesis Management
               </span>
               <span className="text-xs text-white/70">
-                International University
+                School of CSE - HCMIU
               </span>
             </div>
           </Link>

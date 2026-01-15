@@ -34,7 +34,7 @@ export default function RevokeModal({
     try {
       await applicationService.updateStatus(
         application.id,
-        'DEPARTMENT_REVOKED',
+        'ADMIN_REVOKED',
         reason
       );
       setSuccess(true);

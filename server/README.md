@@ -1,6 +1,8 @@
 # Thesis Registration System - Backend
 
-NestJS backend for a university thesis registration system where students apply for thesis topics, instructors approve/deny applications, and the department performs batch verification against EDUSoft data.
+NestJS backend for the CSE-HCMIU specific thesis registration system where students apply for thesis topics, instructors approve/deny applications, and the admin performs batch verification against EDUSoft data.
+
+**System Scope**: CSE-HCMIU - School of Computer Science and Engineering, handling CSE majors only (IT, CS, DS).
 
 ## Technology Stack
 
@@ -120,9 +122,8 @@ After seeding, use these accounts for testing:
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | admin@university.edu.vn | admin123 |
-| Department | department@university.edu.vn | dept123 |
-| Instructor | instructor1@university.edu.vn | instructor123 |
+| Admin | admin.cse@hcmiu.edu.vn | admin123 |
+| Instructor | nguyen.van.a@hcmiu.edu.vn | instructor123 |
 | Student | ITCSIU22999@student.hcmiu.edu.vn | student123 |
 
 See [DEMO_DATA.md](./DEMO_DATA.md) for complete list and testing scenarios.
@@ -233,10 +234,10 @@ See `prisma/schema.prisma` for the complete database schema. Main models:
 1. `PENDING_INSTRUCTOR_REVIEW` - Initial application
 2. `INSTRUCTOR_ACCEPTED` - Approved by instructor
 3. `INSTRUCTOR_DENIED` - Rejected by instructor
-4. `VERIFIED` - Verified by department (credits match)
+4. `VERIFIED` - Verified by admin (credits match)
 5. `INVALID_CREDITS` - Credits don't match EDUSoft
 6. `NOT_ENROLLED_EDUSOFT` - Student not enrolled
-7. `DEPARTMENT_REVOKED` - Manually revoked
+7. `ADMIN_REVOKED` - Manually revoked by admin
 
 ## Environment Variables
 

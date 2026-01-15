@@ -29,15 +29,6 @@ const PROGRAM_TYPES = [
   { value: 'TX', label: 'Từ xa (TX)' },
 ];
 
-const DEPARTMENTS = [
-  'Information Technology',
-  'Computer Science',
-  'Software Engineering',
-  'Computer Networks',
-  'Data Science',
-  'Artificial Intelligence',
-];
-
 export default function TopicFormModal({
   isOpen,
   onClose,
@@ -67,7 +58,6 @@ export default function TopicFormModal({
     references: [],
     prerequisites: '',
     programTypes: ['CQ'],
-    department: 'Information Technology',
     maxStudents: 1,
   });
 
@@ -92,7 +82,6 @@ export default function TopicFormModal({
         references: [],
         prerequisites: '',
         programTypes: ['CQ'],
-        department: 'Information Technology',
         maxStudents: 1,
       });
       return;
@@ -112,7 +101,6 @@ export default function TopicFormModal({
         references: template.references || [],
         prerequisites: template.prerequisites || '',
         programTypes: template.programTypes,
-        department: template.department,
         maxStudents: template.defaultMaxStudents,
       });
     }
@@ -134,7 +122,6 @@ export default function TopicFormModal({
         references: topic.references || [],
         prerequisites: topic.prerequisites || '',
         programTypes: topic.programTypes,
-        department: topic.department,
         maxStudents: topic.maxStudents,
       });
     } else {
@@ -151,7 +138,6 @@ export default function TopicFormModal({
         references: [],
         prerequisites: '',
         programTypes: ['CQ'],
-        department: 'Information Technology',
         maxStudents: 1,
       });
     }
@@ -444,50 +430,29 @@ export default function TopicFormModal({
               )}
             </div>
 
-            {/* Department and Max Students */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Department <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={formData.department}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, department: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                >
-                  {DEPARTMENTS.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Max Students <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={formData.maxStudents}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      maxStudents: parseInt(e.target.value) || 1,
-                    }))
-                  }
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.maxStudents ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.maxStudents && (
-                  <p className="mt-1 text-sm text-red-500">{errors.maxStudents}</p>
-                )}
-              </div>
+            {/* Max Students */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Max Students <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={formData.maxStudents}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    maxStudents: parseInt(e.target.value) || 1,
+                  }))
+                }
+                className={`w-full px-3 py-2 border rounded-lg ${
+                  errors.maxStudents ? 'border-red-500' : 'border-gray-300'
+                }`}
+              />
+              {errors.maxStudents && (
+                <p className="mt-1 text-sm text-red-500">{errors.maxStudents}</p>
+              )}
             </div>
 
             {/* Program Types */}

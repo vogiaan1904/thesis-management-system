@@ -1,5 +1,5 @@
 // User Types
-export type UserRole = 'student' | 'instructor' | 'admin' | 'department';
+export type UserRole = 'student' | 'instructor' | 'admin';
 
 export interface User {
   id: string;
@@ -7,7 +7,6 @@ export interface User {
   fullName: string;
   email: string;
   role: UserRole;
-  department?: string;
   major?: string;
   program?: string;
 }
@@ -22,13 +21,11 @@ export interface Student extends User {
 
 export interface Instructor extends User {
   role: 'instructor';
-  department: string;
   researchAreas: string[];
 }
 
 export interface Admin extends User {
   role: 'admin';
-  department: string;
 }
 
 // Registration Status Types
@@ -39,7 +36,7 @@ export type RegistrationStatus =
   | 'VERIFIED'
   | 'INVALID_CREDITS'
   | 'NOT_ENROLLED_EDUSOFT'
-  | 'DEPARTMENT_REVOKED';
+  | 'ADMIN_REVOKED';
 
 // Topic Types (matching server enums)
 export type TopicType = 'DCLV' | 'DACN' | 'DAMHKTMT' | 'LVTN' | 'DATN';
@@ -101,7 +98,6 @@ export interface TopicTemplate {
   prerequisites?: string | null;
   references?: TopicReference[] | null;
   programTypes: string[];
-  department: string;
   defaultMaxStudents: number;
   isActive: boolean;
   instructorId: string;
@@ -129,7 +125,6 @@ export interface TopicTemplateFormData {
   prerequisites?: string;
   references?: TopicReference[];
   programTypes: string[];
-  department: string;
   defaultMaxStudents: number;
 }
 
@@ -139,7 +134,6 @@ export interface TopicInstructor {
   userId: string;
   fullName: string;
   email: string;
-  department: string | null;
 }
 
 // Reference format from server
@@ -165,7 +159,6 @@ export interface ThesisTopic {
   prerequisites?: string | null;
   references?: TopicReference[] | null;
   status: TopicStatus;
-  department: string;
   instructorId: string;
   instructor: TopicInstructor;
   // Semester relation (new)
@@ -211,7 +204,7 @@ export interface ThesisApplication {
   transcriptUrl?: string | null;
   motivationLetter?: string | null;
   instructorComment?: string | null;
-  departmentComment?: string | null;
+  adminComment?: string | null;
   reviewedBy?: string | null;
   reviewedAt?: string | Date | null;
   verifiedBy?: string | null;
@@ -303,7 +296,6 @@ export interface TopicFormData {
   references?: TopicReference[];
   prerequisites?: string;
   programTypes: string[];
-  department: string;
   maxStudents: number;
 }
 

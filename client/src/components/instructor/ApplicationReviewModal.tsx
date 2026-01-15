@@ -3,7 +3,7 @@ import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
-import { AlertCircle, FileText, Mail, User, CreditCard } from 'lucide-react';
+import { AlertCircle, FileText, Mail, CreditCard } from 'lucide-react';
 
 interface ApplicationReviewModalProps {
   isOpen: boolean;

@@ -60,6 +60,12 @@ export class SemestersService {
         verificationDate: dto.verificationDate
           ? new Date(dto.verificationDate)
           : null,
+        phase1Deadline: dto.phase1Deadline
+          ? new Date(dto.phase1Deadline)
+          : null,
+        phase2Deadline: dto.phase2Deadline
+          ? new Date(dto.phase2Deadline)
+          : null,
         maxApplicationsPerStudent: dto.maxApplicationsPerStudent ?? 3,
         isActive: false,
       },
@@ -280,6 +286,16 @@ export class SemestersService {
     }
     if (dto.maxApplicationsPerStudent !== undefined) {
       data.maxApplicationsPerStudent = dto.maxApplicationsPerStudent;
+    }
+    if (dto.phase1Deadline !== undefined) {
+      data.phase1Deadline = dto.phase1Deadline
+        ? new Date(dto.phase1Deadline)
+        : null;
+    }
+    if (dto.phase2Deadline !== undefined) {
+      data.phase2Deadline = dto.phase2Deadline
+        ? new Date(dto.phase2Deadline)
+        : null;
     }
 
     return this.prisma.semester.update({

@@ -36,8 +36,7 @@ Authorization: Bearer <access_token>
     "userId": "string",
     "fullName": "string",
     "email": "string",
-    "role": "STUDENT" | "INSTRUCTOR" | "ADMIN" | "DEPARTMENT",
-    "department": "string | null",
+    "role": "STUDENT" | "INSTRUCTOR" | "ADMIN",
     "major": "string | null",
     "program": "string | null"
   }
@@ -71,7 +70,6 @@ Authorization: Bearer <access_token>
     "fullName": "string",
     "email": "string",
     "role": "STUDENT" | "INSTRUCTOR",
-    "department": "string | null",
     "major": "string | null",
     "program": "string | null"
   }
@@ -90,8 +88,7 @@ Authorization: Bearer <access_token>
   "userId": "string",
   "fullName": "string",
   "email": "string",
-  "role": "STUDENT" | "INSTRUCTOR" | "ADMIN" | "DEPARTMENT",
-  "department": "string | null",
+  "role": "STUDENT" | "INSTRUCTOR" | "ADMIN",
   "major": "string | null",
   "program": "string | null"
 }
@@ -461,7 +458,7 @@ status: "PENDING" | "APPROVED" | "REJECTED" (optional)
 ### 3.6 Get All Registrations
 **GET** `/registrations`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Query Parameters:**
 ```
@@ -530,7 +527,7 @@ After the registration period closes, the department admin verifies accepted reg
 **POST** `/verification/upload`
 
 **Headers:**
-- `Authorization: Bearer <token>` (Admin/Department only)
+- `Authorization: Bearer <token>` (Admin only)
 - `Content-Type: multipart/form-data`
 
 **Request Body (Form Data):**
@@ -581,7 +578,7 @@ For each `INSTRUCTOR_ACCEPTED` registration:
 ### 4.2 Get Verification History
 **GET** `/verification/history`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Response (200):**
 ```json
@@ -606,7 +603,7 @@ For each `INSTRUCTOR_ACCEPTED` registration:
 ### 4.3 Get Latest Verification Results
 **GET** `/verification/latest`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Response (200):**
 ```json
@@ -629,7 +626,7 @@ For each `INSTRUCTOR_ACCEPTED` registration:
 ### 4.4 Get Verification Batch Details
 **GET** `/verification/:batchId`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Response (200):**
 ```json
@@ -652,7 +649,7 @@ For each `INSTRUCTOR_ACCEPTED` registration:
 ### 4.5 Reprocess Verification Batch
 **POST** `/verification/process/:batchId`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 Re-runs the verification process using the previously uploaded Excel file.
 
@@ -678,7 +675,7 @@ Re-runs the verification process using the previously uploaded Excel file.
 | `VERIFIED` | Student found in EDUSoft data and meets all requirements |
 | `NOT_ENROLLED_EDUSOFT` | Student has not registered for thesis course on EDUSoft |
 | `INVALID_CREDITS` | Student does not have sufficient credits (when credit validation is enabled) |
-| `DEPARTMENT_REVOKED` | Manually revoked by department admin |
+| `ADMIN_REVOKED` | Manually revoked by admin |
 
 ---
 
@@ -687,7 +684,7 @@ Re-runs the verification process using the previously uploaded Excel file.
 ### 5.1 Get Statistics
 **GET** `/reports/statistics`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Response (200):**
 ```json
@@ -738,7 +735,7 @@ Re-runs the verification process using the previously uploaded Excel file.
 ### 5.2 Export Topics
 **GET** `/reports/export/topics`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Query Parameters:**
 ```
@@ -758,7 +755,7 @@ format: "xlsx" | "csv" (default: "xlsx")
 ### 5.3 Export Registrations
 **GET** `/reports/export/registrations`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Query Parameters:**
 ```
@@ -778,7 +775,7 @@ format: "xlsx" | "csv" (default: "xlsx")
 ### 5.4 Export Students
 **GET** `/reports/export/students`
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Query Parameters:**
 ```
@@ -888,7 +885,6 @@ read: boolean (optional)
 STUDENT
 INSTRUCTOR
 ADMIN
-DEPARTMENT
 ```
 
 ### Program Enum
@@ -912,7 +908,7 @@ INSTRUCTOR_DENIED            # Instructor has rejected the application
 VERIFIED                     # Verified against EDUSoft data - eligible for thesis
 INVALID_CREDITS              # Student does not have sufficient credits
 NOT_ENROLLED_EDUSOFT         # Student not registered for thesis on EDUSoft
-DEPARTMENT_REVOKED           # Manually revoked by department admin
+ADMIN_REVOKED                # Manually revoked by admin
 ```
 
 ### NotificationType Enum

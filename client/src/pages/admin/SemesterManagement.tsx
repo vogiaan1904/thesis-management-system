@@ -31,8 +31,8 @@ const STATUS_TRANSITIONS: Record<SemesterStatus, SemesterStatus[]> = {
   PLANNING: ['REGISTRATION'],
   REGISTRATION: ['REVIEW'],
   REVIEW: ['VERIFICATION'],
-  VERIFICATION: ['COMPLETED'],
-  COMPLETED: [],
+  VERIFICATION: ['EXECUTION'],
+  EXECUTION: [],
 };
 
 const ITEMS_PER_PAGE = 5;
@@ -71,6 +71,8 @@ export default function SemesterManagement() {
     registrationEndDate: undefined,
     reviewDeadline: undefined,
     verificationDate: undefined,
+    phase1Deadline: undefined,
+    phase2Deadline: undefined,
     maxApplicationsPerStudent: 3,
   };
 
@@ -105,6 +107,12 @@ export default function SemesterManagement() {
         : undefined,
       verificationDate: semester.verificationDate
         ? new Date(semester.verificationDate).toISOString().slice(0, 16)
+        : undefined,
+      phase1Deadline: semester.phase1Deadline
+        ? new Date(semester.phase1Deadline).toISOString().slice(0, 16)
+        : undefined,
+      phase2Deadline: semester.phase2Deadline
+        ? new Date(semester.phase2Deadline).toISOString().slice(0, 16)
         : undefined,
       maxApplicationsPerStudent: semester.maxApplicationsPerStudent,
     });
@@ -423,7 +431,7 @@ export default function SemesterManagement() {
                     ))}
 
                     {/* Activate Button */}
-                    {!semester.isActive && semester.status !== 'COMPLETED' && (
+                    {!semester.isActive && semester.status !== 'EXECUTION' && (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -575,6 +583,38 @@ export default function SemesterManagement() {
             </div>
           </div>
 
+          <div className="border-t border-gray-200 pt-6">
+            <h4 className="text-sm font-semibold text-gray-900 mb-4">Thesis Deadlines</h4>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Phase 1 Deadline (Preliminary Report)
+                </label>
+                <input
+                  type="datetime-local"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+                  value={formData.phase1Deadline || ''}
+                  onChange={(e) =>
+                    setFormData({ ...formData, phase1Deadline: e.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Phase 2 Deadline (Final Report)
+                </label>
+                <input
+                  type="datetime-local"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+                  value={formData.phase2Deadline || ''}
+                  onChange={(e) =>
+                    setFormData({ ...formData, phase2Deadline: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
               Max Applications Per Student
@@ -643,8 +683,8 @@ export default function SemesterManagement() {
                     'This will close registration. Students will no longer be able to apply.'}
                   {targetStatus === 'VERIFICATION' &&
                     'This will close the review period. Instructors will no longer be able to review applications.'}
-                  {targetStatus === 'COMPLETED' &&
-                    'This will archive the semester. No further changes will be allowed.'}
+                  {targetStatus === 'EXECUTION' &&
+                    'This will move the semester to execution phase. Students will begin thesis work and submissions.'}
                 </p>
               </div>
             </div>

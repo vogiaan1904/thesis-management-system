@@ -102,14 +102,6 @@ export class CreateTemplateDto {
   @IsString({ each: true })
   programTypes: string[];
 
-  @ApiProperty({
-    description: 'Department',
-    example: 'Computer Science',
-  })
-  @IsString()
-  @IsNotEmpty()
-  department: string;
-
   @ApiPropertyOptional({
     description: 'Default maximum students',
     example: 2,

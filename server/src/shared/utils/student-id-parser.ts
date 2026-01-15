@@ -1,16 +1,16 @@
 /**
- * Student ID Parser Utility
+ * Student ID Parser Utility - CSE HCMIU
  *
  * Parses student IDs in the format: DDMMPPYYYY (e.g., ITITIU20001)
- * - DD: Department code (2 chars)
+ * - DD: Department code (2 chars) - always IT for CSE students
  * - MM: Major code (2 chars)
  * - PP: Program type (2 chars)
  * - YYYY+: Year and sequence number
+ *
+ * Note: This is CSE-specific, only recognizes IT majors
  */
 
 export interface StudentIdInfo {
-  department: string;
-  departmentCode: string;
   major: string;
   majorCode: string;
   program: string;
@@ -18,82 +18,12 @@ export interface StudentIdInfo {
   year?: string;
 }
 
-// Department and Major mappings based on the 4-character code (DDMM)
-const DEPARTMENT_MAJOR_MAP: Record<string, { department: string; major: string }> = {
-  // BA - Business/Management
-  BABA: {
-    department: 'Business Administration',
-    major: 'Quản trị kinh doanh (Business Administration)',
-  },
-
-  // BE - Biomedical Engineering
-  BEBE: {
-    department: 'Biomedical Engineering',
-    major: 'Kỹ thuật y sinh (Biomedical Engineering)',
-  },
-
-  // BT - Biotechnology/Biology/Chemistry
-  BTBT: { department: 'Biotechnology', major: 'Công nghệ sinh học (Biotechnology)' },
-  BTFT: { department: 'Biotechnology', major: 'Công nghệ thực phẩm (Food Technology)' },
-  BTBC: { department: 'Biotechnology', major: 'Hóa học (Chemistry/Biochemistry)' },
-
-  // SE - Aerospace Engineering
-  SESE: {
-    department: 'Aerospace Engineering',
-    major: 'Kỹ thuật không gian (Aerospace Engineering)',
-  },
-
-  // CE - Civil Engineering
-  CECE: { department: 'Civil Engineering', major: 'Kỹ thuật xây dựng (Civil Engineering)' },
-  CECM: { department: 'Civil Engineering', major: 'Quản lý xây dựng (Construction Management)' },
-
-  // FA - Finance/Accounting
-  FAFB: {
-    department: 'Finance & Accounting',
-    major: 'Tài chính - Ngân hàng (Finance-Banking)',
-  },
-  FAAC: { department: 'Finance & Accounting', major: 'Kế toán (Accounting)' },
-
-  // MA - Mathematics
-  MAMA: { department: 'Mathematics', major: 'Toán ứng dụng (Applied Mathematics)' },
-
-  // IE - Industrial Engineering
-  IELS: {
-    department: 'Industrial Engineering',
-    major: 'Logistics và Quản lý chuỗi cung ứng (Logistics)',
-  },
-  IEIE: {
-    department: 'Industrial Engineering',
-    major: 'Kỹ thuật hệ thống công nghiệp (Industrial Systems Engineering)',
-  },
-
-  // EN - English/Languages
-  ENEN: { department: 'English', major: 'Ngôn ngữ Anh (English)' },
-
-  // IT - Information Technology
-  ITIT: {
-    department: 'Information Technology',
-    major: 'Công nghệ thông tin (Information Technology)',
-  },
-  ITCS: { department: 'Information Technology', major: 'Khoa học máy tính (Computer Science)' },
-  ITDS: { department: 'Information Technology', major: 'Khoa học dữ liệu (Data Science)' },
-
-  // CH - Chemical Engineering
-  CHCE: { department: 'Chemical Engineering', major: 'Kỹ thuật hóa học (Chemical Engineering)' },
-  CHEV: {
-    department: 'Chemical Engineering',
-    major: 'Kỹ thuật môi trường (Environmental Engineering)',
-  },
-
-  // EE - Electrical & Electronics Engineering
-  EEAC: {
-    department: 'Electrical & Electronics Engineering',
-    major: 'Kỹ thuật điều khiển và tự động hóa (Automation & Control)',
-  },
-  EEEE: {
-    department: 'Electrical & Electronics Engineering',
-    major: 'Kỹ thuật điện tử - viễn thông (Electronics-Telecommunications)',
-  },
+// CSE Major mappings (IT department only)
+const CSE_MAJOR_MAP: Record<string, string> = {
+  // IT - Information Technology (CSE majors only)
+  ITIT: 'Công nghệ thông tin (Information Technology)',
+  ITCS: 'Khoa học máy tính (Computer Science)',
+  ITDS: 'Khoa học dữ liệu (Data Science)',
 };
 
 // Program type mappings
@@ -110,9 +40,9 @@ const PROGRAM_MAP: Record<string, string> = {
 };
 
 /**
- * Parse a student ID to extract department, major, and program information
+ * Parse a CSE student ID to extract major and program information
  * @param studentId - Student ID in format DDMMPPYYYY (e.g., ITITIU20001)
- * @returns StudentIdInfo object with parsed information, or null if invalid
+ * @returns StudentIdInfo object with parsed information, or null if invalid or not CSE
  */
 export function parseStudentId(studentId: string | undefined | null): StudentIdInfo | null {
   if (!studentId || studentId.length < 8) {
@@ -124,28 +54,18 @@ export function parseStudentId(studentId: string | undefined | null): StudentIdI
   const programCode = studentId.substring(4, 6).toUpperCase();
   const yearPart = studentId.substring(6);
 
-  // Look up department and major
-  const deptMajor = DEPARTMENT_MAJOR_MAP[deptMajorCode];
-  if (!deptMajor) {
-    // Unknown code - return generic info
-    return {
-      department: deptMajorCode.substring(0, 2),
-      departmentCode: deptMajorCode.substring(0, 2),
-      major: deptMajorCode,
-      majorCode: deptMajorCode,
-      program: PROGRAM_MAP[programCode] || programCode,
-      programCode: programCode,
-      year: yearPart.substring(0, 2),
-    };
+  // Look up CSE major
+  const major = CSE_MAJOR_MAP[deptMajorCode];
+  if (!major) {
+    // Not a recognized CSE major - return null
+    return null;
   }
 
   // Look up program type
   const program = PROGRAM_MAP[programCode] || programCode;
 
   return {
-    department: deptMajor.department,
-    departmentCode: deptMajorCode.substring(0, 2),
-    major: deptMajor.major,
+    major: major,
     majorCode: deptMajorCode,
     program: program,
     programCode: programCode,

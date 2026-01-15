@@ -63,8 +63,14 @@ export class ReportsService {
         userId: true,
         fullName: true,
         email: true,
-        department: true,
-        topics: {
+      },
+    });
+
+    // Fetch topics separately to avoid complex joins
+    const topicsData = await Promise.all(
+      instructors.map(async (instructor) => {
+        const topics = await this.prisma.topic.findMany({
+          where: { instructorId: instructor.id },
           select: {
             id: true,
             topicCode: true,
@@ -78,85 +84,30 @@ export class ReportsService {
               },
             },
           },
-        },
-      },
-    });
+        });
 
-    return instructors.map((instructor) => ({
-      instructor: {
-        id: instructor.id,
-        userId: instructor.userId,
-        fullName: instructor.fullName,
-        email: instructor.email,
-        department: instructor.department,
-      },
-      topicsCount: instructor.topics.length,
-      totalSlots: instructor.topics.reduce((sum, t) => sum + t.maxStudents, 0),
-      occupiedSlots: instructor.topics.reduce(
-        (sum, t) => sum + t.currentStudents,
-        0,
-      ),
-      totalApplications: instructor.topics.reduce(
-        (sum, t) => sum + t._count.registrations,
-        0,
-      ),
-      topics: instructor.topics,
-    }));
+        return {
+          instructor: {
+            id: instructor.id,
+            userId: instructor.userId,
+            fullName: instructor.fullName,
+            email: instructor.email,
+          },
+          topicsCount: topics.length,
+          totalSlots: topics.reduce((sum, t) => sum + t.maxStudents, 0),
+          occupiedSlots: topics.reduce((sum, t) => sum + t.currentStudents, 0),
+          totalApplications: topics.reduce(
+            (sum, t) => sum + t._count.registrations,
+            0,
+          ),
+          topics: topics,
+        };
+      }),
+    );
+
+    return topicsData;
   }
 
-  async getDepartmentStats(department?: string) {
-    const where = department ? { department } : {};
-
-    const [
-      topicsByDepartment,
-      registrationsByStatus,
-      topicsByType,
-    ] = await Promise.all([
-      this.prisma.topic.groupBy({
-        by: ['department'],
-        where,
-        _count: {
-          id: true,
-        },
-        _sum: {
-          maxStudents: true,
-          currentStudents: true,
-        },
-      }),
-      this.prisma.registration.groupBy({
-        by: ['status'],
-        _count: {
-          id: true,
-        },
-      }),
-      this.prisma.topic.groupBy({
-        by: ['topicType'],
-        where,
-        _count: {
-          id: true,
-        },
-      }),
-    ]);
-
-    return {
-      departmentStats: topicsByDepartment.map((dept) => ({
-        department: dept.department,
-        topicsCount: dept._count.id,
-        totalSlots: dept._sum.maxStudents || 0,
-        occupiedSlots: dept._sum.currentStudents || 0,
-        availableSlots:
-          (dept._sum.maxStudents || 0) - (dept._sum.currentStudents || 0),
-      })),
-      statusDistribution: registrationsByStatus.map((status) => ({
-        status: status.status,
-        count: status._count.id,
-      })),
-      topicTypeDistribution: topicsByType.map((type) => ({
-        type: type.topicType,
-        count: type._count.id,
-      })),
-    };
-  }
 
   async exportToExcel(type: 'topics' | 'registrations' | 'instructor-load') {
     const workbook = new ExcelJS.Workbook();
@@ -168,7 +119,6 @@ export class ReportsService {
             select: {
               userId: true,
               fullName: true,
-              department: true,
             },
           },
           _count: {
@@ -186,7 +136,6 @@ export class ReportsService {
         { header: 'Type', key: 'topicType', width: 15 },
         { header: 'Title (VN)', key: 'titleVn', width: 40 },
         { header: 'Instructor', key: 'instructor', width: 25 },
-        { header: 'Department', key: 'department', width: 25 },
         { header: 'Max Students', key: 'maxStudents', width: 15 },
         { header: 'Current Students', key: 'currentStudents', width: 15 },
         { header: 'Status', key: 'status', width: 15 },
@@ -200,7 +149,6 @@ export class ReportsService {
           topicType: topic.topicType,
           titleVn: topic.titleVn,
           instructor: topic.instructor.fullName,
-          department: topic.department,
           maxStudents: topic.maxStudents,
           currentStudents: topic.currentStudents,
           status: topic.status,
@@ -218,7 +166,7 @@ export class ReportsService {
               RegistrationStatus.VERIFIED,
               RegistrationStatus.INVALID_CREDITS,
               RegistrationStatus.NOT_ENROLLED_EDUSOFT,
-              RegistrationStatus.DEPARTMENT_REVOKED,
+              RegistrationStatus.ADMIN_REVOKED,
             ],
           },
         },
@@ -280,7 +228,6 @@ export class ReportsService {
       worksheet.columns = [
         { header: 'Instructor ID', key: 'instructorId', width: 15 },
         { header: 'Instructor Name', key: 'instructorName', width: 25 },
-        { header: 'Department', key: 'department', width: 25 },
         { header: 'Topics Count', key: 'topicsCount', width: 15 },
         { header: 'Total Slots', key: 'totalSlots', width: 15 },
         { header: 'Occupied Slots', key: 'occupiedSlots', width: 15 },
@@ -292,7 +239,6 @@ export class ReportsService {
         worksheet.addRow({
           instructorId: load.instructor.userId,
           instructorName: load.instructor.fullName,
-          department: load.instructor.department,
           topicsCount: load.topicsCount,
           totalSlots: load.totalSlots,
           occupiedSlots: load.occupiedSlots,

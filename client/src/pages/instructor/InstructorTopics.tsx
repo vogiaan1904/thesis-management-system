@@ -11,7 +11,6 @@ import {
   FileText,
   Users,
   Tag,
-  Building2,
   Plus,
   Pencil,
   Trash2,
@@ -233,12 +232,6 @@ export default function InstructorTopics() {
                   <div className="flex items-end justify-between gap-4">
                     {/* Left: Meta Info */}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                      {/* Department */}
-                      <div className="flex items-center gap-1.5 text-gray-600">
-                        <Building2 className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                        <span>{topic.department}</span>
-                      </div>
-                      
                       {/* Program Types */}
                       {topic.programTypes && topic.programTypes.length > 0 && (
                         <div className="flex items-center gap-1.5">

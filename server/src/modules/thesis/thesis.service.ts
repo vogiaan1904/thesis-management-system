@@ -57,7 +57,7 @@ export class ThesisService {
                     userId: true,
                     fullName: true,
                     email: true,
-                    department: true,
+                    
                   },
                 },
                 semesterRef: {
@@ -111,7 +111,7 @@ export class ThesisService {
                     userId: true,
                     fullName: true,
                     email: true,
-                    department: true,
+                    
                   },
                 },
                 semesterRef: {

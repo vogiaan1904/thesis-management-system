@@ -28,15 +28,6 @@ const PROGRAM_TYPES = [
   { value: 'TX', label: 'Từ xa (TX)' },
 ];
 
-const DEPARTMENTS = [
-  'Information Technology',
-  'Computer Science',
-  'Software Engineering',
-  'Computer Networks',
-  'Data Science',
-  'Artificial Intelligence',
-];
-
 export default function TemplateFormModal({
   isOpen,
   onClose,
@@ -55,7 +46,6 @@ export default function TemplateFormModal({
     references: [],
     prerequisites: '',
     programTypes: ['CQ'],
-    department: 'Information Technology',
     defaultMaxStudents: 1,
   });
 
@@ -74,7 +64,6 @@ export default function TemplateFormModal({
         references: template.references || [],
         prerequisites: template.prerequisites || '',
         programTypes: template.programTypes,
-        department: template.department,
         defaultMaxStudents: template.defaultMaxStudents,
       });
     } else {
@@ -88,7 +77,6 @@ export default function TemplateFormModal({
         references: [],
         prerequisites: '',
         programTypes: ['CQ'],
-        department: 'Information Technology',
         defaultMaxStudents: 1,
       });
     }
@@ -269,50 +257,29 @@ export default function TemplateFormModal({
               )}
             </div>
 
-            {/* Department and Max Students */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Department <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={formData.department}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, department: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                >
-                  {DEPARTMENTS.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Default Max Students <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={formData.defaultMaxStudents}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      defaultMaxStudents: parseInt(e.target.value) || 1,
-                    }))
-                  }
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.defaultMaxStudents ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.defaultMaxStudents && (
-                  <p className="mt-1 text-sm text-red-500">{errors.defaultMaxStudents}</p>
-                )}
-              </div>
+            {/* Max Students */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Default Max Students <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={formData.defaultMaxStudents}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    defaultMaxStudents: parseInt(e.target.value) || 1,
+                  }))
+                }
+                className={`w-full px-3 py-2 border rounded-lg ${
+                  errors.defaultMaxStudents ? 'border-red-500' : 'border-gray-300'
+                }`}
+              />
+              {errors.defaultMaxStudents && (
+                <p className="mt-1 text-sm text-red-500">{errors.defaultMaxStudents}</p>
+              )}
             </div>
 
             {/* Program Types */}

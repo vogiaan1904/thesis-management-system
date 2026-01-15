@@ -30,7 +30,7 @@ export default function StudentDashboard() {
   // Get max applications allowed
   const maxApplications = currentSemester?.maxApplicationsPerStudent ?? 3;
   const activeApplicationsCount = applications.filter(
-    (a) => a.status !== 'INSTRUCTOR_DENIED' && a.status !== 'DEPARTMENT_REVOKED'
+    (a) => a.status !== 'INSTRUCTOR_DENIED' && a.status !== 'ADMIN_REVOKED'
   ).length;
 
   return (

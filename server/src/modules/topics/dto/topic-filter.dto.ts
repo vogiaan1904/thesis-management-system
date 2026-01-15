@@ -37,14 +37,6 @@ export class TopicFilterDto extends PaginationDto {
   status?: TopicStatus;
 
   @ApiPropertyOptional({
-    description: 'Filter by department',
-    example: 'Computer Science',
-  })
-  @IsOptional()
-  @IsString()
-  department?: string;
-
-  @ApiPropertyOptional({
     description: 'Search by keyword (title, description)',
     example: 'web application',
   })

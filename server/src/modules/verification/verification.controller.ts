@@ -31,13 +31,13 @@ import {
 @ApiTags('verification')
 @Controller('verification')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.DEPARTMENT, UserRole.ADMIN)
+@Roles(UserRole.ADMIN)
 @ApiBearerAuth()
 export class VerificationController {
   constructor(private readonly verificationService: VerificationService) {}
 
   @Post('upload')
-  @ApiOperation({ summary: 'Upload Excel for verification (Department/Admin only)' })
+  @ApiOperation({ summary: 'Upload Excel for verification (Admin only)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {

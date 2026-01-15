@@ -207,7 +207,7 @@ export class ThesisController {
   // ============ ADMIN ENDPOINTS ============
 
   @Get('admin/all')
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get all theses (admin)' })
   @ApiResponse({ status: 200, description: 'Returns paginated list of theses' })
   async getAllTheses(@Query() filterDto: ThesisFilterDto) {
@@ -215,7 +215,7 @@ export class ThesisController {
   }
 
   @Post('admin/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Mark thesis as completed' })
   @ApiResponse({ status: 200, description: 'Thesis marked as completed' })
   async markCompleted(@Param('id', ParseUUIDPipe) thesisId: string) {
@@ -223,7 +223,7 @@ export class ThesisController {
   }
 
   @Get('admin/stats')
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get thesis statistics for a semester' })
   @ApiResponse({ status: 200, description: 'Returns thesis statistics' })
   async getStats(@Query('semesterId') semesterId: string) {
