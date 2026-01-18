@@ -9,26 +9,26 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTopicDto } from './dto/create-topic.dto';
 import { UpdateTopicDto } from './dto/update-topic.dto';
 import { TopicFilterDto } from './dto/topic-filter.dto';
-import { Prisma, SemesterStatus } from '@prisma/client';
+import { Prisma, PeriodStatus } from '@prisma/client';
 
 @Injectable()
 export class TopicsService {
   constructor(private prisma: PrismaService) {}
 
   async create(instructorId: string, createTopicDto: CreateTopicDto) {
-    const { semesterId, semester: providedSemester, ...restDto } = createTopicDto;
+    const { periodId, semester: providedSemester, ...restDto } = createTopicDto;
 
     // Validate that the semester exists
-    const semesterRecord = await this.prisma.semester.findUnique({
-      where: { id: semesterId },
+    const semesterRecord = await this.prisma.period.findUnique({
+      where: { id: periodId },
     });
 
     if (!semesterRecord) {
-      throw new NotFoundException(`Semester with ID ${semesterId} not found`);
+      throw new NotFoundException(`Semester with ID ${periodId} not found`);
     }
 
     // Validate semester is in PLANNING status (topics can only be created during planning)
-    if (semesterRecord.status !== SemesterStatus.PLANNING) {
+    if (semesterRecord.status !== PeriodStatus.PLANNING) {
       throw new ForbiddenException(
         `Cannot create topics for semester "${semesterRecord.code}" - it is in ${semesterRecord.status} status. Topics can only be created during PLANNING phase.`
       );
@@ -50,7 +50,7 @@ export class TopicsService {
       data: {
         ...restDto,
         semester: semesterCode,
-        semesterId: semesterId,
+        periodId: periodId,
         instructorId,
         currentStudents: 0,
       },
@@ -63,7 +63,7 @@ export class TopicsService {
             email: true,
           },
         },
-        semesterRef: {
+        periodRef: {
           select: {
             id: true,
             code: true,
@@ -77,13 +77,13 @@ export class TopicsService {
 
   async findAll(filterDto: TopicFilterDto) {
     const { page, limit, semester, topicType, status, search, programType } = filterDto;
-    const semesterId = (filterDto as any).semesterId;
+    const periodId = (filterDto as any).periodId;
 
     const where: Prisma.TopicWhereInput = {};
 
-    // Support both semester code and semesterId
-    if (semesterId) {
-      where.semesterId = semesterId;
+    // Support both semester code and periodId
+    if (periodId) {
+      where.periodId = periodId;
     } else if (semester) {
       where.semester = semester;
     }
@@ -125,7 +125,7 @@ export class TopicsService {
               
             },
           },
-          semesterRef: {
+          periodRef: {
             select: {
               id: true,
               code: true,
@@ -177,7 +177,7 @@ export class TopicsService {
             email: true,
           },
         },
-        semesterRef: {
+        periodRef: {
           select: {
             id: true,
             code: true,
@@ -216,17 +216,17 @@ export class TopicsService {
     return topic;
   }
 
-  async findByInstructor(instructorId: string, semesterId?: string) {
+  async findByInstructor(instructorId: string, periodId?: string) {
     const where: Prisma.TopicWhereInput = { instructorId };
     
-    if (semesterId) {
-      where.semesterId = semesterId;
+    if (periodId) {
+      where.periodId = periodId;
     }
 
     return this.prisma.topic.findMany({
       where,
       include: {
-        semesterRef: {
+        periodRef: {
           select: {
             id: true,
             code: true,

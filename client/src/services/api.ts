@@ -8,8 +8,8 @@ import {
   TopicFormData,
   DashboardStats,
   PaginatedResponse,
-  Semester,
-  SemesterFormData,
+  Period,
+  PeriodFormData,
   TopicTemplate,
   TopicTemplateFormData,
   Thesis,
@@ -164,69 +164,77 @@ export const authService = {
   },
 };
 
-// Semester APIs
-export const semesterService = {
-  async getAll(status?: string): Promise<Semester[]> {
+// Period APIs (Thesis Periods)
+export const periodService = {
+  async getAll(status?: string): Promise<Period[]> {
     const params = status ? `?status=${status}` : '';
-    const response = await apiClient.get<Semester[]>(`/semesters${params}`);
+    const response = await apiClient.get<Period[]>(`/periods${params}`);
     return response.data;
   },
 
-  async getActive(): Promise<Semester | null> {
+  async getCurrent(): Promise<Period | null> {
     try {
-      const response = await apiClient.get<Semester>('/semesters/active');
+      const response = await apiClient.get<Period>('/periods/current');
       return response.data;
     } catch {
       return null;
     }
   },
 
-  async getById(id: string): Promise<Semester> {
-    const response = await apiClient.get<Semester>(`/semesters/${id}`);
+  async getById(id: string): Promise<Period> {
+    const response = await apiClient.get<Period>(`/periods/${id}`);
     return response.data;
   },
 
-  async getByCode(code: string): Promise<Semester> {
-    const response = await apiClient.get<Semester>(`/semesters/code/${code}`);
+  async getByCode(code: string): Promise<Period> {
+    const response = await apiClient.get<Period>(`/periods/code/${code}`);
     return response.data;
   },
 
   async getStats(id: string): Promise<any> {
-    const response = await apiClient.get(`/semesters/${id}/stats`);
+    const response = await apiClient.get(`/periods/${id}/stats`);
     return response.data;
   },
 
-  async create(data: SemesterFormData): Promise<Semester> {
-    const response = await apiClient.post<Semester>('/semesters', data);
-    toast.success('Semester created successfully!');
+  async create(data: PeriodFormData): Promise<Period> {
+    const response = await apiClient.post<Period>('/periods', data);
+    toast.success('Period created successfully!');
     return response.data;
   },
 
-  async update(id: string, data: Partial<SemesterFormData>): Promise<Semester> {
-    const response = await apiClient.patch<Semester>(`/semesters/${id}`, data);
-    toast.success('Semester updated successfully!');
+  async update(id: string, data: Partial<PeriodFormData>): Promise<Period> {
+    const response = await apiClient.patch<Period>(`/periods/${id}`, data);
+    toast.success('Period updated successfully!');
     return response.data;
   },
 
-  async transition(id: string, targetStatus: string): Promise<Semester> {
-    const response = await apiClient.patch<Semester>(`/semesters/${id}/transition`, {
+  async transition(id: string, targetStatus: string): Promise<Period> {
+    const response = await apiClient.patch<Period>(`/periods/${id}/transition`, {
       targetStatus,
     });
-    toast.success(`Semester transitioned to ${targetStatus}`);
+    toast.success(`Period transitioned to ${targetStatus}`);
     return response.data;
   },
 
-  async activate(id: string): Promise<Semester> {
-    const response = await apiClient.post<Semester>(`/semesters/${id}/activate`);
-    toast.success('Semester activated!');
+  async setCurrent(id: string): Promise<Period> {
+    const response = await apiClient.post<Period>(`/periods/${id}/set-current`);
+    toast.success('Period set as current!');
+    return response.data;
+  },
+
+  async archive(id: string): Promise<Period> {
+    const response = await apiClient.post<Period>(`/periods/${id}/archive`);
+    toast.success('Period archived successfully!');
     return response.data;
   },
 
   async delete(id: string): Promise<void> {
-    await apiClient.delete(`/semesters/${id}`);
-    toast.success('Semester deleted!');
+    await apiClient.delete(`/periods/${id}`);
+    toast.success('Period deleted!');
   },
 };
+// Backward compatibility alias
+export const semesterService = periodService;
 
 // Topic Template APIs
 export const templateService = {
@@ -258,23 +266,23 @@ export const templateService = {
     toast.success('Template deleted!');
   },
 
-  async cloneToSemester(
+  async cloneToPeriod(
     templateId: string,
-    semesterId: string,
+    periodId: string,
     maxStudents?: number
   ): Promise<ThesisTopic> {
     const response = await apiClient.post<ThesisTopic>(`/topic-templates/${templateId}/clone`, {
-      semesterId,
+      periodId,
       maxStudents,
     });
     toast.success('Topic created from template!');
     return response.data;
   },
 
-  async cloneBulk(sourceTopicIds: string[], targetSemesterId: string): Promise<any> {
+  async cloneBulk(sourceTopicIds: string[], targetPeriodId: string): Promise<any> {
     const response = await apiClient.post('/topic-templates/clone-bulk', {
       sourceTopicIds,
-      targetSemesterId,
+      targetPeriodId,
     });
     toast.success(`${response.data.cloned} topic(s) cloned successfully!`);
     return response.data;
@@ -285,7 +293,7 @@ export const templateService = {
 export const topicService = {
   async getAll(filters?: {
     semester?: string;
-    semesterId?: string;
+    periodId?: string;
     topicType?: string;
     programType?: string;
     search?: string;
@@ -316,8 +324,8 @@ export const topicService = {
     return response.data;
   },
 
-  async getByInstructor(semesterId?: string): Promise<ThesisTopic[]> {
-    const params = semesterId ? `?semesterId=${semesterId}` : '';
+  async getByInstructor(periodId?: string): Promise<ThesisTopic[]> {
+    const params = periodId ? `?periodId=${periodId}` : '';
     const response = await apiClient.get<ThesisTopic[]>(`/topics/my-topics${params}`);
     return response.data;
   },
@@ -342,7 +350,7 @@ export const topicService = {
 
 // Application/Registration APIs
 export const applicationService = {
-  async getAll(filters?: { status?: string; topicId?: string; semesterId?: string; page?: number; limit?: number }): Promise<PaginatedResponse<ThesisApplication>> {
+  async getAll(filters?: { status?: string; topicId?: string; periodId?: string; page?: number; limit?: number }): Promise<PaginatedResponse<ThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -359,8 +367,8 @@ export const applicationService = {
     return response.data;
   },
 
-  async getByStudent(semesterId?: string): Promise<ThesisApplication[]> {
-    const params = semesterId ? `?semesterId=${semesterId}` : '';
+  async getByStudent(periodId?: string): Promise<ThesisApplication[]> {
+    const params = periodId ? `?periodId=${periodId}` : '';
     const response = await apiClient.get<ThesisApplication[]>(`/registrations/my-applications${params}`);
     return response.data;
   },
@@ -485,9 +493,9 @@ export const reportService = {
 // Thesis APIs
 export const thesisService = {
   // Student endpoints
-  async getMyThesis(semesterId?: string): Promise<Thesis | null> {
+  async getMyThesis(periodId?: string): Promise<Thesis | null> {
     try {
-      const params = semesterId ? `?semesterId=${semesterId}` : '';
+      const params = periodId ? `?periodId=${periodId}` : '';
       const response = await apiClient.get<Thesis>(`/thesis/my-thesis${params}`);
       return response.data;
     } catch {
@@ -585,11 +593,11 @@ export const thesisService = {
 
   // Instructor endpoints
   async getInstructorStudents(
-    semesterId?: string,
+    periodId?: string,
     status?: ThesisStatus
   ): Promise<Thesis[]> {
     const params = new URLSearchParams();
-    if (semesterId) params.append('semesterId', semesterId);
+    if (periodId) params.append('periodId', periodId);
     if (status) params.append('status', status);
     const queryString = params.toString();
     const response = await apiClient.get<Thesis[]>(
@@ -607,7 +615,7 @@ export const thesisService = {
 
   // Admin endpoints
   async getAllTheses(filters?: {
-    semesterId?: string;
+    periodId?: string;
     status?: ThesisStatus;
     search?: string;
     page?: number;
@@ -635,9 +643,9 @@ export const thesisService = {
     return response.data;
   },
 
-  async getStats(semesterId: string): Promise<ThesisStats> {
+  async getStats(periodId: string): Promise<ThesisStats> {
     const response = await apiClient.get<ThesisStats>(
-      `/thesis/admin/stats?semesterId=${semesterId}`
+      `/thesis/admin/stats?periodId=${periodId}`
     );
     return response.data;
   },

@@ -139,7 +139,18 @@ model Semester {
 }
 ```
 
-**SemesterStatus Enum**: `PLANNING | REGISTRATION | REVIEW | VERIFICATION | EXECUTION`
+**SemesterStatus Enum**: `PLANNING | REGISTRATION | REVIEW | VERIFICATION | EXECUTION | ARCHIVED`
+
+**Semester Lifecycle**:
+```
+PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED (terminal)
+```
+
+**Archive Requirements**:
+- Can only archive semesters in EXECUTION status
+- All theses must be COMPLETED before archiving
+- ARCHIVED semesters cannot be updated or activated
+- Use `POST /semesters/:id/archive` endpoint (Admin only)
 
 #### Topic
 ```prisma
@@ -282,20 +293,36 @@ model ThesisSubmission {
 ```typescript
 // Semester lifecycle
 create(dto: CreateSemesterDto)  // ✨ Now includes phase1Deadline, phase2Deadline
-update(id: string, dto: UpdateSemesterDto)  // ✨ Now includes deadline fields
+update(id: string, dto: UpdateSemesterDto)  // ✨ Now includes deadline fields (blocks EXECUTION & ARCHIVED)
 transition(id: string, targetStatus: SemesterStatus)
-activate(id: string)  // Deactivates all others
+activate(id: string)  // ✨ Deactivates all others with strict validation
+archive(id: string)   // ✨ NEW: Archive EXECUTION semesters (validates all theses COMPLETED)
 
 // Recently Updated (Jan 2026):
 // - Added phase1Deadline and phase2Deadline fields
 // - create() and update() methods now persist these deadline fields
+// - activate() now enforces REGISTRATION/REVIEW/VERIFICATION-only activation
+// - archive() added for marking completed semesters
 ```
+
+**Activation Rules** (lines 424-478):
+1. **Cannot activate EXECUTION or ARCHIVED semesters** - Terminal state protection
+2. **Only REGISTRATION/REVIEW/VERIFICATION can be activated** - Prevents PLANNING activation
+3. **Cannot deactivate REGISTRATION for non-REGISTRATION** - Protects student enrollment
+
+**Archive Rules** (lines 480-520):
+1. **Can only archive EXECUTION semesters** - Must complete full lifecycle first
+2. **All theses must be COMPLETED** - Validates no incomplete thesis work
+3. **ARCHIVED is terminal** - Cannot transition out, cannot be updated or activated
 
 **Validation Rules**:
 - PLANNING → REGISTRATION: Must have topics, registration dates set, all topics ACTIVE
 - REGISTRATION → REVIEW: Can proceed (pending reviews logged as warning)
 - REVIEW → VERIFICATION: Must have at least one INSTRUCTOR_ACCEPTED registration
-- Cannot update semesters in EXECUTION phase
+- VERIFICATION → EXECUTION: No validation (marks thesis execution begins)
+- EXECUTION → ARCHIVED: All theses must be COMPLETED ✨
+- Cannot update semesters in EXECUTION or ARCHIVED phase
+- Cannot delete semesters except PLANNING status with no topics
 
 ### 2. Topics Module
 
@@ -551,6 +578,51 @@ MulterModule.register({
 
 ## Recent Updates
 
+### January 2026: Semester Archiving Feature ✨
+
+**What Changed**:
+1. **ARCHIVED Status Added**: Implemented complete semester archiving system
+   - New `ARCHIVED` status in SemesterStatus enum
+   - Archive endpoint: `POST /semesters/:id/archive` (Admin only)
+   - Validation: Can only archive EXECUTION semesters with all theses COMPLETED
+   - ARCHIVED is terminal state - cannot update, activate, or transition out
+2. **Enhanced Validation Rules**:
+   - EXECUTION → ARCHIVED transition added to valid transitions
+   - `update()` blocks ARCHIVED semesters
+   - `activate()` blocks ARCHIVED semesters
+   - Archive validation ensures no incomplete theses
+
+**Files Modified**:
+- `prisma/schema.prisma`: Added ARCHIVED to SemesterStatus enum
+- `semesters.service.ts`:
+  - Updated `validTransitions` to include EXECUTION → ARCHIVED
+  - Added `archive()` method (lines 480-520)
+  - Updated `update()` to block ARCHIVED semesters
+  - Updated `activate()` to block ARCHIVED semesters
+- `semesters.controller.ts`: Added archive endpoint with Swagger docs
+- `dto/transition-semester.dto.ts`: Added ARCHIVED to SemesterStatus enum
+
+**Migration**:
+- `20260117074802_add_archived_semester_status`
+
+### January 2026: Semester Activation Rules & Enhanced Seed Data ✨
+
+**What Changed**:
+1. **Semester Activation Validation**: Added strict rules to prevent activating PLANNING semesters
+   - Only REGISTRATION, REVIEW, or VERIFICATION semesters can be activated
+   - Cannot activate non-REGISTRATION semester while a REGISTRATION semester is active
+   - Prevents accidentally disrupting student enrollment
+2. **Enhanced Seed Data**: Expanded seed data from 3 to 11 semesters
+   - 6 historical EXECUTION semesters (HK231-HK243) for realistic testing
+   - 1 recent EXECUTION semester (HK251) with completed thesis
+   - 1 active REGISTRATION semester (HK252)
+   - 3 future PLANNING semesters (HK253, HK261)
+   - Dynamic date generation using relative timestamps
+
+**Files Modified**:
+- `semesters.service.ts`: Updated `activate()` method with Rules 2 & 3 (lines 424-478)
+- `seed.ts`: Expanded to 11 semesters with helper function for date generation
+
 ### January 2026: Thesis Execution Module & Bug Fixes ✨
 
 **What Changed**:
@@ -720,7 +792,22 @@ For demo data details, see [DEMO_DATA.md](./DEMO_DATA.md).
 5. **Status transitions**: Follow predefined flows, never skip states
 6. **Transactions**: Required when updating related tables (registration + topic)
 7. **WebSocket events**: Dispatch for real-time updates to clients
+8. **Semester activation**: Only REGISTRATION/REVIEW/VERIFICATION semesters can be activated
+9. **Semester archiving**: Use `archive()` method - validates all theses are COMPLETED ✨
 
 ---
 
-*Last Updated: January 2026 - Thesis Execution Module Implementation*
+## Known Limitations & Future Enhancements
+
+### 1. Bulk Thesis Operations
+**Future Enhancement**: Admin tools to bulk-mark theses as completed when semester ends
+
+### 2. Semester Statistics Dashboard
+**Future Enhancement**: Real-time dashboard showing registration/thesis progress per semester
+
+### 3. Archive Filtering in UI
+**Future Enhancement**: Add frontend filter to hide/show archived semesters in semester list
+
+---
+
+*Last Updated: January 2026 - Semester Archiving Feature Implementation*

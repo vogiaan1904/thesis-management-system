@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService, topicService } from '../../services/api';
 import { ThesisApplication, ThesisTopic } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -27,7 +27,7 @@ type ApplicationSubTab = 'pending' | 'all';
 
 export default function InstructorDashboard() {
   useAuth();
-  const { currentSemester } = useSemester();
+  const { currentPeriod } = usePeriod();
 
   // Tab state
   const [mainTab, setMainTab] = useState<MainTab>('applications');
@@ -50,7 +50,7 @@ export default function InstructorDashboard() {
     try {
       const [appsData, topicsData] = await Promise.all([
         applicationService.getPendingReviews(),
-        topicService.getByInstructor(currentSemester?.id),
+        topicService.getByInstructor(currentPeriod?.id),
       ]);
       setApplications(appsData);
       setTopics(topicsData);
@@ -63,7 +63,7 @@ export default function InstructorDashboard() {
 
   useEffect(() => {
     fetchData();
-  }, [currentSemester?.id]);
+  }, [currentPeriod?.id]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -139,7 +139,7 @@ export default function InstructorDashboard() {
   };
 
   // Check if we can create/edit topics (only in PLANNING phase)
-  const canManageTopics = currentSemester?.status === 'PLANNING';
+  const canManageTopics = currentPeriod?.status === 'PLANNING';
 
   return (
     <div className="space-y-4">

@@ -51,7 +51,7 @@ export default function Sidebar() {
       case 'admin':
         return [
           { path: '/admin', label: 'Registrations', icon: BookOpen },
-          { path: '/admin/semesters', label: 'Semesters', icon: Calendar },
+          { path: '/admin/semesters', label: 'Periods', icon: Calendar },
         ];
       default:
         return [];

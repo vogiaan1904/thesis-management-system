@@ -104,24 +104,24 @@ export class TopicTemplatesController {
   @Post(':id/clone')
   @UseGuards(RolesGuard)
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Clone template to a semester' })
+  @ApiOperation({ summary: 'Clone template to a period' })
   @ApiResponse({ status: 201, description: 'Topic created from template' })
   @ApiResponse({
     status: 400,
-    description: 'Cannot add to non-PLANNING semester',
+    description: 'Cannot add to non-PLANNING period',
   })
-  cloneToSemester(
+  cloneToPeriod(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: User,
     @Body() dto: CloneTemplateDto,
   ) {
-    return this.templatesService.cloneToSemester(id, user.id, dto);
+    return this.templatesService.cloneToPeriod(id, user.id, dto);
   }
 
   @Post('clone-bulk')
   @UseGuards(RolesGuard)
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Clone multiple topics to a new semester' })
+  @ApiOperation({ summary: 'Clone multiple topics to a new period' })
   @ApiResponse({ status: 201, description: 'Topics cloned successfully' })
   cloneBulk(@CurrentUser() user: User, @Body() dto: CloneBulkDto) {
     return this.templatesService.cloneBulkTopics(user.id, dto);

@@ -4,7 +4,7 @@ import {
   UserRole,
   TopicType,
   TopicStatus,
-  SemesterStatus,
+  PeriodStatus,
   RegistrationStatus,
   ThesisStatus,
   SubmissionType,
@@ -125,20 +125,202 @@ async function main() {
     '[SEED] Created 6 users (1 Admin, 2 Instructors, 3 Students)',
   );
 
-  // ============ SEMESTERS ============
-  console.log('[SEED] Creating semesters...');
+  // ============ PERIODS ============
+  console.log('[SEED] Creating periods...');
 
-  // Past semester (EXECUTION) - dates are relative to current date
   const now = new Date();
 
-  // HK251 - Past semester (started 5 months ago, in EXECUTION phase)
+  // Helper function to create period dates
+  function createPeriodDates(monthsAgo: number) {
+    const planningStart = new Date(now);
+    planningStart.setMonth(now.getMonth() - monthsAgo);
+    planningStart.setDate(1);
+
+    const planningEnd = new Date(planningStart);
+    planningEnd.setMonth(planningStart.getMonth() + 1);
+    planningEnd.setDate(0); // Last day of previous month
+
+    const regStart = new Date(planningEnd);
+    regStart.setDate(regStart.getDate() + 1);
+
+    const regEnd = new Date(regStart);
+    regEnd.setDate(regStart.getDate() + 14);
+
+    const reviewDeadline = new Date(regEnd);
+    reviewDeadline.setDate(regEnd.getDate() + 7);
+
+    const verificationDate = new Date(reviewDeadline);
+    verificationDate.setDate(reviewDeadline.getDate() + 8);
+
+    const phase1Deadline = new Date(verificationDate);
+    phase1Deadline.setMonth(verificationDate.getMonth() + 2);
+
+    const phase2Deadline = new Date(phase1Deadline);
+    phase2Deadline.setMonth(phase1Deadline.getMonth() + 1);
+    phase2Deadline.setDate(phase2Deadline.getDate() + 15);
+
+    return {
+      planningStart,
+      planningEnd,
+      regStart,
+      regEnd,
+      reviewDeadline,
+      verificationDate,
+      phase1Deadline,
+      phase2Deadline,
+    };
+  }
+
+  // ========== HISTORICAL PERIODS (EXECUTION phase - archived) ==========
+
+  // HK231 - 2 years ago (2023 Sem 1)
+  const dates231 = createPeriodDates(24);
+  const period231 = await prisma.period.upsert({
+    where: { code: 'HK231' },
+    update: {},
+    create: {
+      code: 'HK231',
+      name: 'Học kỳ 1 năm 2023',
+      academicYear: '2022-2023',
+      status: PeriodStatus.EXECUTION,
+      planningStartDate: dates231.planningStart,
+      planningEndDate: dates231.planningEnd,
+      registrationStartDate: dates231.regStart,
+      registrationEndDate: dates231.regEnd,
+      reviewDeadline: dates231.reviewDeadline,
+      verificationDate: dates231.verificationDate,
+      phase1Deadline: dates231.phase1Deadline,
+      phase2Deadline: dates231.phase2Deadline,
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
+    },
+  });
+
+  // HK232 - 18 months ago (2023 Sem 2)
+  const dates232 = createPeriodDates(18);
+  const period232 = await prisma.period.upsert({
+    where: { code: 'HK232' },
+    update: {},
+    create: {
+      code: 'HK232',
+      name: 'Học kỳ 2 năm 2023',
+      academicYear: '2022-2023',
+      status: PeriodStatus.EXECUTION,
+      planningStartDate: dates232.planningStart,
+      planningEndDate: dates232.planningEnd,
+      registrationStartDate: dates232.regStart,
+      registrationEndDate: dates232.regEnd,
+      reviewDeadline: dates232.reviewDeadline,
+      verificationDate: dates232.verificationDate,
+      phase1Deadline: dates232.phase1Deadline,
+      phase2Deadline: dates232.phase2Deadline,
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
+    },
+  });
+
+  // HK233 - 12 months ago (2023 Summer)
+  const dates233 = createPeriodDates(12);
+  const period233 = await prisma.period.upsert({
+    where: { code: 'HK233' },
+    update: {},
+    create: {
+      code: 'HK233',
+      name: 'Học kỳ hè năm 2023',
+      academicYear: '2022-2023',
+      status: PeriodStatus.EXECUTION,
+      planningStartDate: dates233.planningStart,
+      planningEndDate: dates233.planningEnd,
+      registrationStartDate: dates233.regStart,
+      registrationEndDate: dates233.regEnd,
+      reviewDeadline: dates233.reviewDeadline,
+      verificationDate: dates233.verificationDate,
+      phase1Deadline: dates233.phase1Deadline,
+      phase2Deadline: dates233.phase2Deadline,
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
+    },
+  });
+
+  // HK241 - 10 months ago (2024 Sem 1)
+  const dates241 = createPeriodDates(10);
+  const period241 = await prisma.period.upsert({
+    where: { code: 'HK241' },
+    update: {},
+    create: {
+      code: 'HK241',
+      name: 'Học kỳ 1 năm 2024',
+      academicYear: '2023-2024',
+      status: PeriodStatus.EXECUTION,
+      planningStartDate: dates241.planningStart,
+      planningEndDate: dates241.planningEnd,
+      registrationStartDate: dates241.regStart,
+      registrationEndDate: dates241.regEnd,
+      reviewDeadline: dates241.reviewDeadline,
+      verificationDate: dates241.verificationDate,
+      phase1Deadline: dates241.phase1Deadline,
+      phase2Deadline: dates241.phase2Deadline,
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
+    },
+  });
+
+  // HK242 - 6 months ago (2024 Sem 2)
+  const dates242 = createPeriodDates(6);
+  const period242 = await prisma.period.upsert({
+    where: { code: 'HK242' },
+    update: {},
+    create: {
+      code: 'HK242',
+      name: 'Học kỳ 2 năm 2024',
+      academicYear: '2023-2024',
+      status: PeriodStatus.EXECUTION,
+      planningStartDate: dates242.planningStart,
+      planningEndDate: dates242.planningEnd,
+      registrationStartDate: dates242.regStart,
+      registrationEndDate: dates242.regEnd,
+      reviewDeadline: dates242.reviewDeadline,
+      verificationDate: dates242.verificationDate,
+      phase1Deadline: dates242.phase1Deadline,
+      phase2Deadline: dates242.phase2Deadline,
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
+    },
+  });
+
+  // HK243 - 3 months ago (2024 Summer)
+  const dates243 = createPeriodDates(3);
+  const period243 = await prisma.period.upsert({
+    where: { code: 'HK243' },
+    update: {},
+    create: {
+      code: 'HK243',
+      name: 'Học kỳ hè năm 2024',
+      academicYear: '2023-2024',
+      status: PeriodStatus.EXECUTION,
+      planningStartDate: dates243.planningStart,
+      planningEndDate: dates243.planningEnd,
+      registrationStartDate: dates243.regStart,
+      registrationEndDate: dates243.regEnd,
+      reviewDeadline: dates243.reviewDeadline,
+      verificationDate: dates243.verificationDate,
+      phase1Deadline: dates243.phase1Deadline,
+      phase2Deadline: dates243.phase2Deadline,
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
+    },
+  });
+
+  // ========== RECENT PERIODS ==========
+
+  // HK251 - Just finished (started 5 months ago, now in EXECUTION)
   const hk251_planningStart = new Date(now);
   hk251_planningStart.setMonth(now.getMonth() - 5);
   hk251_planningStart.setDate(1);
 
   const hk251_planningEnd = new Date(hk251_planningStart);
   hk251_planningEnd.setMonth(hk251_planningStart.getMonth() + 1);
-  hk251_planningEnd.setDate(0); // Last day of previous month
+  hk251_planningEnd.setDate(0);
 
   const hk251_regStart = new Date(hk251_planningEnd);
   hk251_regStart.setDate(hk251_regStart.getDate() + 1);
@@ -159,14 +341,14 @@ async function main() {
   hk251_phase2Deadline.setMonth(hk251_phase1Deadline.getMonth() + 1);
   hk251_phase2Deadline.setDate(hk251_phase2Deadline.getDate() + 15);
 
-  const semester251 = await prisma.semester.upsert({
+  const period251 = await prisma.period.upsert({
     where: { code: 'HK251' },
     update: {},
     create: {
       code: 'HK251',
       name: 'Học kỳ 1 năm 2025',
       academicYear: '2024-2025',
-      status: SemesterStatus.EXECUTION,
+      status: PeriodStatus.EXECUTION,
       planningStartDate: hk251_planningStart,
       planningEndDate: hk251_planningEnd,
       registrationStartDate: hk251_regStart,
@@ -176,7 +358,7 @@ async function main() {
       phase1Deadline: hk251_phase1Deadline,
       phase2Deadline: hk251_phase2Deadline,
       maxApplicationsPerStudent: 3,
-      isActive: false,
+      isCurrent: false,
     },
   });
 
@@ -205,19 +387,19 @@ async function main() {
   const hk252_phase2Deadline = new Date(now);
   hk252_phase2Deadline.setDate(now.getDate() + 120); // In 4 months
 
-  const semester252 = await prisma.semester.upsert({
+  const period252 = await prisma.period.upsert({
     where: { code: 'HK252' },
     update: {
-      status: SemesterStatus.REGISTRATION,
+      status: PeriodStatus.REGISTRATION,
       registrationStartDate: hk252_regStart,
       registrationEndDate: hk252_regEnd,
-      isActive: true,
+      isCurrent: true,
     },
     create: {
       code: 'HK252',
       name: 'Học kỳ 2 năm 2025',
       academicYear: '2024-2025',
-      status: SemesterStatus.REGISTRATION,
+      status: PeriodStatus.REGISTRATION,
       planningStartDate: hk252_planningStart,
       planningEndDate: hk252_planningEnd,
       registrationStartDate: hk252_regStart,
@@ -227,7 +409,38 @@ async function main() {
       phase1Deadline: hk252_phase1Deadline,
       phase2Deadline: hk252_phase2Deadline,
       maxApplicationsPerStudent: 3,
-      isActive: true,
+      isCurrent: true,
+    },
+  });
+
+  // HK253 - Summer semester (PLANNING)
+  const hk253_planningStart = new Date(now);
+  hk253_planningStart.setDate(now.getDate() + 14);
+
+  const hk253_planningEnd = new Date(hk253_planningStart);
+  hk253_planningEnd.setMonth(hk253_planningStart.getMonth() + 1);
+  hk253_planningEnd.setDate(0);
+
+  const hk253_regStart = new Date(hk253_planningEnd);
+  hk253_regStart.setDate(hk253_regStart.getDate() + 15);
+
+  const hk253_regEnd = new Date(hk253_regStart);
+  hk253_regEnd.setDate(hk253_regStart.getDate() + 10); // Shorter for summer
+
+  const period253 = await prisma.period.upsert({
+    where: { code: 'HK253' },
+    update: {},
+    create: {
+      code: 'HK253',
+      name: 'Học kỳ hè năm 2025',
+      academicYear: '2024-2025',
+      status: PeriodStatus.PLANNING,
+      planningStartDate: hk253_planningStart,
+      planningEndDate: hk253_planningEnd,
+      registrationStartDate: hk253_regStart,
+      registrationEndDate: hk253_regEnd,
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
     },
   });
 
@@ -246,24 +459,24 @@ async function main() {
   const hk261_regEnd = new Date(hk261_regStart);
   hk261_regEnd.setDate(hk261_regStart.getDate() + 16); // 16 days registration period
 
-  const semester261 = await prisma.semester.upsert({
+  const period261 = await prisma.period.upsert({
     where: { code: 'HK261' },
     update: {},
     create: {
       code: 'HK261',
       name: 'Học kỳ 1 năm 2026',
       academicYear: '2025-2026',
-      status: SemesterStatus.PLANNING,
+      status: PeriodStatus.PLANNING,
       planningStartDate: hk261_planningStart,
       planningEndDate: hk261_planningEnd,
       registrationStartDate: hk261_regStart,
       registrationEndDate: hk261_regEnd,
       maxApplicationsPerStudent: 3,
-      isActive: false,
+      isCurrent: false,
     },
   });
 
-  console.log('[SEED] Created 3 semesters');
+  console.log('[SEED] Created 11 periods (6 historical EXECUTION, 1 current REGISTRATION, 4 future PLANNING)');
 
   // ============ TOPIC TEMPLATES ============
   console.log('[SEED] Creating topic templates...');
@@ -424,7 +637,7 @@ async function main() {
     create: {
       topicCode: 'HK252-LVTN-001',
       semester: 'HK252',
-      semesterRef: { connect: { id: semester252.id } },
+      periodRef: { connect: { id: period252.id } },
       template: { connect: { id: template1.id } },
       topicType: TopicType.LVTN,
       titleVn:
@@ -449,7 +662,7 @@ async function main() {
     create: {
       topicCode: 'HK252-DATN-001',
       semester: 'HK252',
-      semesterRef: { connect: { id: semester252.id } },
+      periodRef: { connect: { id: period252.id } },
       template: { connect: { id: template2.id } },
       topicType: TopicType.DATN,
       titleVn: 'Xây dựng hệ thống web quản lý doanh nghiệp',
@@ -473,7 +686,7 @@ async function main() {
     create: {
       topicCode: 'HK252-DACN-001',
       semester: 'HK252',
-      semesterRef: { connect: { id: semester252.id } },
+      periodRef: { connect: { id: period252.id } },
       template: { connect: { id: template3.id } },
       topicType: TopicType.DACN,
       titleVn: 'Hệ thống IoT giám sát môi trường thông minh',
@@ -497,7 +710,7 @@ async function main() {
     create: {
       topicCode: 'HK252-DCLV-001',
       semester: 'HK252',
-      semesterRef: { connect: { id: semester252.id } },
+      periodRef: { connect: { id: period252.id } },
       template: { connect: { id: template4.id } },
       topicType: TopicType.DCLV,
       titleVn: 'Phát triển ứng dụng di động đa nền tảng',
@@ -521,7 +734,7 @@ async function main() {
     create: {
       topicCode: 'HK252-LVTN-002',
       semester: 'HK252',
-      semesterRef: { connect: { id: semester252.id } },
+      periodRef: { connect: { id: period252.id } },
       template: { connect: { id: template5.id } },
       topicType: TopicType.LVTN,
       titleVn: 'Ứng dụng AI trong chẩn đoán y tế',
@@ -545,7 +758,7 @@ async function main() {
     create: {
       topicCode: 'HK251-LVTN-001',
       semester: 'HK251',
-      semesterRef: { connect: { id: semester251.id } },
+      periodRef: { connect: { id: period251.id } },
       topicType: TopicType.LVTN,
       titleVn: 'Hệ thống quản lý đăng ký đề tài luận văn',
       titleEn: 'Thesis Registration Management System',
@@ -727,6 +940,11 @@ async function main() {
   console.log('  - Student: student3@student.hcmiu.edu.vn (student123)');
   console.log('  - Student: student4@student.hcmiu.edu.vn (student123)');
   console.log('');
+  console.log('[SEED] Periods breakdown:');
+  console.log('  - 6 historical EXECUTION periods (HK231-HK243)');
+  console.log('  - 1 recent EXECUTION period (HK251) with completed thesis');
+  console.log('  - 1 current REGISTRATION period (HK252)');
+  console.log('  - 2 future PLANNING periods (HK253, HK261)');
 }
 
 main()

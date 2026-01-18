@@ -20,7 +20,7 @@ export class VerificationService {
     // Create verification batch record
     const batch = await this.prisma.verificationBatch.create({
       data: {
-        semester: uploadDto.semester,
+        period: uploadDto.semester,
         fileName: fileName,
         filePath: filePath, // Store full path for reprocessing
         uploadedBy: uploadedBy,

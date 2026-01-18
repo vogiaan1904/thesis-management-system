@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FileText, User, BookOpen, ArrowLeft, Calendar } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import ThesisProgressCard from '../../components/thesis/ThesisProgressCard';
 import ThesisDeadlineBanner from '../../components/thesis/ThesisDeadlineBanner';
 import SubmissionForm from '../../components/thesis/SubmissionForm';
@@ -9,8 +9,8 @@ import SubmissionList from '../../components/thesis/SubmissionList';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 
 export default function MyThesis() {
-  const { currentSemester } = useSemester();
-  const { data: thesis, isLoading, refetch } = useMyThesis(currentSemester?.id);
+  const { currentPeriod } = usePeriod();
+  const { data: thesis, isLoading, refetch } = useMyThesis(currentPeriod?.id);
 
   if (isLoading) {
     return (
@@ -44,8 +44,8 @@ export default function MyThesis() {
   }
 
   const deadlines = {
-    phase1Deadline: thesis.registration?.topic?.semesterRef?.phase1Deadline,
-    phase2Deadline: thesis.registration?.topic?.semesterRef?.phase2Deadline,
+    phase1Deadline: thesis.registration?.topic?.periodRef?.phase1Deadline,
+    phase2Deadline: thesis.registration?.topic?.periodRef?.phase2Deadline,
   };
 
   const phase1Submissions = thesis.submissions?.filter((s) => s.phase === 1) || [];
@@ -110,7 +110,7 @@ export default function MyThesis() {
               <div className="flex items-center space-x-2">
                 <Calendar className="w-4 h-4 text-gray-400" />
                 <span className="text-gray-600">
-                  Semester: {thesis.registration?.topic?.semesterRef?.code}
+                  Semester: {thesis.registration?.topic?.periodRef?.code}
                 </span>
               </div>
             </div>

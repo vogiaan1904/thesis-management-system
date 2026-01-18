@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructorTopics, useDeleteTopic } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
@@ -22,10 +22,10 @@ import {
 
 export default function InstructorTopics() {
   useAuth();
-  const { currentSemester } = useSemester();
+  const { currentPeriod } = usePeriod();
 
   // Use React Query hook for instructor topics - automatically caches and deduplicates
-  const { data: topics = [], isLoading: loading, refetch: fetchData } = useInstructorTopics(currentSemester?.id);
+  const { data: topics = [], isLoading: loading, refetch: fetchData } = useInstructorTopics(currentPeriod?.id);
   const deleteTopic = useDeleteTopic();
 
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
@@ -70,7 +70,7 @@ export default function InstructorTopics() {
     fetchData();
   };
 
-  const canManageTopics = currentSemester?.status === 'PLANNING';
+  const canManageTopics = currentPeriod?.status === 'PLANNING';
 
   const activeTopics = topics.filter(t => t.status === 'ACTIVE');
   const fullTopics = topics.filter(t => t.status === 'FULL');
@@ -145,7 +145,7 @@ export default function InstructorTopics() {
               : 0;
             
             // Determine effective status considering semester status
-            const isExecutionSemester = currentSemester?.status === 'EXECUTION';
+            const isExecutionSemester = currentPeriod?.status === 'EXECUTION';
             const effectiveStatus = isExecutionSemester ? 'CLOSED' : topic.status;
 
             // Status color mapping

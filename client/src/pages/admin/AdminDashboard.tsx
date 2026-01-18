@@ -7,7 +7,7 @@ import SemesterSelector from '../../components/common/SemesterSelector';
 import ExcelUploadModal from '../../components/admin/ExcelUploadModal';
 import RevokeModal from '../../components/admin/RevokeModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import {
   Upload,
   Search,
@@ -33,7 +33,7 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
 ];
 
 export default function AdminDashboard() {
-  const { currentSemester, canVerify } = useSemester();
+  const { currentPeriod, canVerify } = usePeriod();
   const [applications, setApplications] = useState<ThesisApplication[]>([]);
   const [filteredApplications, setFilteredApplications] = useState<ThesisApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,7 +59,7 @@ export default function AdminDashboard() {
     setLoading(true);
     try {
       const appsData = await applicationService.getAll({
-        semesterId: currentSemester?.id,
+        periodId: currentPeriod?.id,
       });
       setApplications(appsData.data);
       setFilteredApplications(appsData.data);
@@ -73,7 +73,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     fetchData();
-  }, [currentSemester?.id]);
+  }, [currentPeriod?.id]);
 
   // Apply filters
   useEffect(() => {
@@ -262,7 +262,7 @@ export default function AdminDashboard() {
           variant="secondary"
           onClick={() => setIsUploadModalOpen(true)}
           disabled={!canVerify}
-          title={!canVerify ? `Verification only available in VERIFICATION phase. Current: ${currentSemester?.status || 'No semester'}` : ''}
+          title={!canVerify ? `Verification only available in VERIFICATION phase. Current: ${currentPeriod?.status || 'No semester'}` : ''}
           className="flex items-center space-x-1"
         >
           <Upload className="h-4 w-4" strokeWidth={1.5} />

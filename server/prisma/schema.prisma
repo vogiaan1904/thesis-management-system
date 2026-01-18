@@ -41,13 +41,14 @@ enum RegistrationStatus {
   ADMIN_REVOKED
 }
 
-// NEW: Semester lifecycle status
-enum SemesterStatus {
+// Period lifecycle status (Đợt đồ án)
+enum PeriodStatus {
   PLANNING
   REGISTRATION
   REVIEW
   VERIFICATION
   EXECUTION
+  ARCHIVED      // Completed period with all theses finished
 }
 
 // NEW: Thesis execution status
@@ -93,12 +94,12 @@ model User {
   @@map("users")
 }
 
-model Semester {
-  id           String         @id @default(uuid())
-  code         String         @unique // "HK251", "HK252"
+model Period {
+  id           String       @id @default(uuid())
+  code         String       @unique // "HK251", "HK252"
   name         String // "Học kỳ 1 năm 2025"
   academicYear String // "2024-2025"
-  status       SemesterStatus @default(PLANNING)
+  status       PeriodStatus @default(PLANNING)
 
   // Period Configuration
   planningStartDate     DateTime?
@@ -108,13 +109,13 @@ model Semester {
   reviewDeadline        DateTime?
   verificationDate      DateTime?
 
-  // NEW: Thesis execution deadlines
+  // Thesis execution deadlines
   phase1Deadline DateTime? // Preliminary report deadline
   phase2Deadline DateTime? // Final report deadline
 
   // Settings
   maxApplicationsPerStudent Int     @default(3)
-  isActive                  Boolean @default(false)
+  isCurrent                 Boolean @default(false) // Only one period can be current at a time
 
   // Relations
   topics              Topic[]
@@ -123,7 +124,7 @@ model Semester {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@map("semesters")
+  @@map("periods")
 }
 
 model TopicTemplate {
@@ -168,9 +169,9 @@ model Topic {
   references         Json? // Array of { text: string; url?: string }
   status             TopicStatus @default(ACTIVE)
 
-  // Semester relation
-  semesterId  String?
-  semesterRef Semester? @relation(fields: [semesterId], references: [id])
+  // Period relation
+  periodId  String?
+  periodRef Period? @relation(fields: [periodId], references: [id])
 
   // Template reference (optional)
   templateId String?
@@ -184,7 +185,7 @@ model Topic {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([semesterId])
+  @@index([periodId])
   @@index([instructorId])
   @@map("topics")
 }
@@ -223,20 +224,20 @@ model Registration {
 
 model VerificationBatch {
   id         String  @id @default(uuid())
-  semester   String // Legacy field - kept for backward compatibility
+  period     String // Legacy field - kept for backward compatibility
   fileName   String
   filePath   String // Full path for reprocessing
   uploadedBy String
   results    Json // { total: number; verified: number; invalid: number; notEnrolled: number }
   errors     String? @db.Text
 
-  // Semester relation
-  semesterId  String?
-  semesterRef Semester? @relation(fields: [semesterId], references: [id])
+  // Period relation
+  periodId  String?
+  periodRef Period? @relation(fields: [periodId], references: [id])
 
   createdAt DateTime @default(now())
 
-  @@index([semesterId])
+  @@index([periodId])
   @@map("verification_batches")
 }
 

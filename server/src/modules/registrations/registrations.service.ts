@@ -17,7 +17,7 @@ import { UpdateRegistrationDto } from './dto/update-registration.dto';
 import {
   RegistrationStatus,
   TopicStatus,
-  SemesterStatus,
+  PeriodStatus,
 } from '@prisma/client';
 import { RegistrationsGateway } from './registrations.gateway';
 
@@ -30,36 +30,36 @@ export class RegistrationsService {
   ) {}
 
   /**
-   * Check if registration is open based on semester or global config
-   * Priority: Semester-based > Global config
+   * Check if registration is open based on period or global config
+   * Priority: Period-based > Global config
    */
-  private isRegistrationOpenForSemester(
-    semester: {
-      status: SemesterStatus;
+  private isRegistrationOpenForPeriod(
+    period: {
+      status: PeriodStatus;
       registrationStartDate: Date | null;
       registrationEndDate: Date | null;
     } | null,
   ): { open: boolean; reason?: string } {
-    // If semester exists, use semester-based validation
-    if (semester) {
-      if (semester.status !== 'REGISTRATION') {
+    // If period exists, use period-based validation
+    if (period) {
+      if (period.status !== 'REGISTRATION') {
         return {
           open: false,
-          reason: `Semester is in ${semester.status} phase, not REGISTRATION`,
+          reason: `Period is in ${period.status} phase, not REGISTRATION`,
         };
       }
 
       const now = new Date();
       if (
-        semester.registrationStartDate &&
-        now < semester.registrationStartDate
+        period.registrationStartDate &&
+        now < period.registrationStartDate
       ) {
         return {
           open: false,
           reason: 'Registration period has not started yet',
         };
       }
-      if (semester.registrationEndDate && now > semester.registrationEndDate) {
+      if (period.registrationEndDate && now > period.registrationEndDate) {
         return { open: false, reason: 'Registration period has ended' };
       }
 
@@ -86,7 +86,7 @@ export class RegistrationsService {
       where: { id: applyDto.topicId },
       include: {
         instructor: true,
-        semesterRef: true,
+        periodRef: true,
       },
     });
 
@@ -94,9 +94,9 @@ export class RegistrationsService {
       throw new NotFoundException('Topic not found');
     }
 
-    // Step 2: Check if registration period is open (semester-based or global)
-    const registrationCheck = this.isRegistrationOpenForSemester(
-      topic.semesterRef,
+    // Step 2: Check if registration period is open (period-based or global)
+    const registrationCheck = this.isRegistrationOpenForPeriod(
+      topic.periodRef,
     );
     if (!registrationCheck.open) {
       throw new BadRequestException(
@@ -126,12 +126,12 @@ export class RegistrationsService {
       throw new ConflictException('Already applied to this topic');
     }
 
-    // Step 4: Check maximum applications limit (per semester if available)
+    // Step 4: Check maximum applications limit (per period if available)
     const maxApplications =
-      topic.semesterRef?.maxApplicationsPerStudent ??
+      topic.periodRef?.maxApplicationsPerStudent ??
       this.configService.appConfig.maxApplicationsPerStudent;
 
-    // Count applications for same semester (or global if no semester)
+    // Count applications for same period (or global if no period)
     const applicationCountWhere: any = {
       studentId: studentId,
       status: {
@@ -142,8 +142,8 @@ export class RegistrationsService {
       },
     };
 
-    if (topic.semesterId) {
-      applicationCountWhere.topic = { semesterId: topic.semesterId };
+    if (topic.periodId) {
+      applicationCountWhere.topic = { periodId: topic.periodId };
     }
 
     const applicationCount = await this.prisma.registration.count({
@@ -152,7 +152,7 @@ export class RegistrationsService {
 
     if (applicationCount >= maxApplications) {
       throw new BadRequestException(
-        `Maximum application limit (${maxApplications}) reached for this semester`,
+        `Maximum application limit (${maxApplications}) reached for this period`,
       );
     }
 
@@ -247,12 +247,12 @@ export class RegistrationsService {
           throw new BadRequestException('Topic is full');
         }
 
-        // Check if student already has an accepted/verified registration for this semester
+        // Check if student already has an accepted/verified registration for this period
         const existingAcceptedRegistration =
           await prisma.registration.findFirst({
             where: {
               studentId: registration.studentId,
-              topic: { semesterId: topic.semesterId },
+              topic: { periodId: topic.periodId },
               status: {
                 in: [
                   RegistrationStatus.INSTRUCTOR_ACCEPTED,
@@ -264,7 +264,7 @@ export class RegistrationsService {
 
         if (existingAcceptedRegistration) {
           throw new BadRequestException(
-            'Student already has an accepted registration for this semester',
+            'Student already has an accepted registration for this period',
           );
         }
 
@@ -349,9 +349,9 @@ export class RegistrationsService {
       where.status = filterDto.status;
     }
 
-    // Filter by semester through topic relation
-    if (filterDto?.semesterId) {
-      where.topic = { semesterId: filterDto.semesterId };
+    // Filter by period through topic relation
+    if (filterDto?.periodId) {
+      where.topic = { periodId: filterDto.periodId };
     }
 
     return this.prisma.registration.findMany({
@@ -510,9 +510,9 @@ export class RegistrationsService {
   async getAllRegistrations(filterDto?: RegistrationFilterDto) {
     const where: any = {};
 
-    // Filter by semester through topic relation
-    if (filterDto?.semesterId) {
-      where.topic = { semesterId: filterDto.semesterId };
+    // Filter by period through topic relation
+    if (filterDto?.periodId) {
+      where.topic = { periodId: filterDto.periodId };
     }
 
     if (filterDto?.status) {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -16,7 +16,7 @@ type FilterTab = 'pending' | 'all';
 
 export default function InstructorApplications() {
   useAuth();
-  const { currentSemester } = useSemester();
+  const { currentPeriod } = usePeriod();
 
   const [pendingApplications, setPendingApplications] = useState<ThesisApplication[]>([]);
   const [allApplications, setAllApplications] = useState<ThesisApplication[]>([]);
@@ -44,7 +44,7 @@ export default function InstructorApplications() {
 
   useEffect(() => {
     fetchData();
-  }, [currentSemester?.id]);
+  }, [currentPeriod?.id]);
 
   const acceptedApplications = allApplications.filter(
     (a) => a.status === 'INSTRUCTOR_ACCEPTED' || a.status === 'VERIFIED'

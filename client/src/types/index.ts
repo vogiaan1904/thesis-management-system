@@ -43,15 +43,17 @@ export type TopicType = 'DCLV' | 'DACN' | 'DAMHKTMT' | 'LVTN' | 'DATN';
 export type TopicStatus = 'ACTIVE' | 'INACTIVE' | 'FULL';
 export type ProgramType = 'CQ' | 'CN' | 'B2' | 'SN' | 'VLVH' | 'TX';
 
-// Semester Types
-export type SemesterStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'EXECUTION';
+// Period Types (Thesis Period)
+export type PeriodStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'EXECUTION' | 'ARCHIVED';
+// Alias for backward compatibility
+export type SemesterStatus = PeriodStatus;
 
-export interface Semester {
+export interface Period {
   id: string;
   code: string;
   name: string;
   academicYear: string;
-  status: SemesterStatus;
+  status: PeriodStatus;
   planningStartDate?: string | Date | null;
   planningEndDate?: string | Date | null;
   registrationStartDate?: string | Date | null;
@@ -62,7 +64,7 @@ export interface Semester {
   phase1Deadline?: string | Date | null;
   phase2Deadline?: string | Date | null;
   maxApplicationsPerStudent: number;
-  isActive: boolean;
+  isCurrent: boolean;
   _count?: {
     topics: number;
     verificationBatches: number;
@@ -70,8 +72,10 @@ export interface Semester {
   createdAt: string | Date;
   updatedAt: string | Date;
 }
+// Alias for backward compatibility
+export type Semester = Period;
 
-export interface SemesterFormData {
+export interface PeriodFormData {
   code: string;
   name: string;
   academicYear: string;
@@ -85,6 +89,8 @@ export interface SemesterFormData {
   phase2Deadline?: string;
   maxApplicationsPerStudent?: number;
 }
+// Alias for backward compatibility
+export type SemesterFormData = PeriodFormData;
 
 // Topic Template Types
 export interface TopicTemplate {
@@ -161,13 +167,13 @@ export interface ThesisTopic {
   status: TopicStatus;
   instructorId: string;
   instructor: TopicInstructor;
-  // Semester relation (new)
-  semesterId?: string | null;
-  semesterRef?: {
+  // Period relation
+  periodId?: string | null;
+  periodRef?: {
     id: string;
     code: string;
     name: string;
-    status: SemesterStatus;
+    status: PeriodStatus;
     registrationStartDate?: string | Date | null;
     registrationEndDate?: string | Date | null;
   } | null;
@@ -285,8 +291,8 @@ export interface ApplicationFormData {
 
 export interface TopicFormData {
   topicCode: string;
-  semesterId: string;           // Required: UUID of the Semester entity
-  semester?: string;            // Optional: for backward compatibility (auto-populated from Semester.code)
+  periodId: string;             // Required: UUID of the Period entity
+  semester?: string;            // Optional: legacy field (auto-populated from Period.code)
   topicType: TopicType;
   titleVn: string;
   titleEn?: string;
@@ -350,11 +356,11 @@ export interface ThesisRegistration {
       email: string;
       department?: string | null;
     };
-    semesterRef?: {
+    periodRef?: {
       id: string;
       code: string;
       name: string;
-      status: SemesterStatus;
+      status: PeriodStatus;
       phase1Deadline?: string | Date | null;
       phase2Deadline?: string | Date | null;
     };

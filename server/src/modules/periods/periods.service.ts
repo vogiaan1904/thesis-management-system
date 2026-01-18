@@ -5,38 +5,39 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateSemesterDto, UpdateSemesterDto, SemesterStatus } from './dto';
-import { Prisma, SemesterStatus as PrismaSemesterStatus } from '@prisma/client';
+import { CreatePeriodDto, UpdatePeriodDto, PeriodStatus } from './dto';
+import { Prisma, PeriodStatus as PrismaPeriodStatus } from '@prisma/client';
 
 @Injectable()
-export class SemestersService {
+export class PeriodsService {
   constructor(private prisma: PrismaService) {}
 
   // Valid status transitions
   private readonly validTransitions: Record<
-    PrismaSemesterStatus,
-    PrismaSemesterStatus[]
+    PrismaPeriodStatus,
+    PrismaPeriodStatus[]
   > = {
     PLANNING: ['REGISTRATION'],
     REGISTRATION: ['REVIEW'],
     REVIEW: ['VERIFICATION'],
     VERIFICATION: ['EXECUTION'],
-    EXECUTION: [],
+    EXECUTION: ['ARCHIVED'],
+    ARCHIVED: [], // Terminal state
   };
 
-  async create(dto: CreateSemesterDto) {
-    // Check if semester code already exists
-    const existing = await this.prisma.semester.findUnique({
+  async create(dto: CreatePeriodDto) {
+    // Check if period code already exists
+    const existing = await this.prisma.period.findUnique({
       where: { code: dto.code },
     });
 
     if (existing) {
       throw new ConflictException(
-        `Semester with code ${dto.code} already exists`,
+        `Period with code ${dto.code} already exists`,
       );
     }
 
-    return this.prisma.semester.create({
+    return this.prisma.period.create({
       data: {
         code: dto.code,
         name: dto.name,
@@ -67,7 +68,7 @@ export class SemestersService {
           ? new Date(dto.phase2Deadline)
           : null,
         maxApplicationsPerStudent: dto.maxApplicationsPerStudent ?? 3,
-        isActive: false,
+        isCurrent: false,
       },
       include: {
         _count: {
@@ -81,27 +82,27 @@ export class SemestersService {
   }
 
   async findAll(
-    status?: PrismaSemesterStatus,
+    status?: PrismaPeriodStatus,
     includeStats = false,
     page = 1,
     limit = 10,
   ) {
-    const where: Prisma.SemesterWhereInput = {};
+    const where: Prisma.PeriodWhereInput = {};
 
     if (status) {
       where.status = status;
     }
 
     // Get total count for pagination
-    const total = await this.prisma.semester.count({ where });
+    const total = await this.prisma.period.count({ where });
 
     // If limit is 0, return all items (no pagination)
     const skip = limit > 0 ? (page - 1) * limit : undefined;
     const take = limit > 0 ? limit : undefined;
 
-    const semesters = await this.prisma.semester.findMany({
+    const periods = await this.prisma.period.findMany({
       where,
-      orderBy: [{ isActive: 'desc' }, { code: 'desc' }],
+      orderBy: [{ isCurrent: 'desc' }, { code: 'desc' }],
       skip,
       take,
       include: {
@@ -121,7 +122,7 @@ export class SemestersService {
     // If stats not requested, return paginated result
     if (!includeStats) {
       return {
-        data: semesters,
+        data: periods,
         pagination: {
           page,
           limit: limit > 0 ? limit : total,
@@ -132,52 +133,52 @@ export class SemestersService {
       };
     }
 
-    // Fetch registration stats for all semesters in a single query
-    const semesterIds = semesters.map((s) => s.id);
+    // Fetch registration stats for all periods in a single query
+    const periodIds = periods.map((p) => p.id);
 
-    // Get registration counts per semester (only if we have semesters)
-    let semesterRegCounts: Record<string, number> = {};
+    // Get registration counts per period (only if we have periods)
+    let periodRegCounts: Record<string, number> = {};
 
-    if (semesterIds.length > 0) {
-      // Get registration counts per semester
-      const registrationCountsBySemester =
+    if (periodIds.length > 0) {
+      // Get registration counts per period
+      const registrationCountsByPeriod =
         await this.prisma.registration.groupBy({
           by: ['topicId'],
           where: {
             topic: {
-              semesterId: { in: semesterIds },
+              periodId: { in: periodIds },
             },
           },
           _count: true,
         });
 
-      // Get topic to semester mapping
-      const topicSemesterMap = await this.prisma.topic.findMany({
-        where: { semesterId: { in: semesterIds } },
-        select: { id: true, semesterId: true },
+      // Get topic to period mapping
+      const topicPeriodMap = await this.prisma.topic.findMany({
+        where: { periodId: { in: periodIds } },
+        select: { id: true, periodId: true },
       });
 
-      // Build a map of semester -> registration count
-      for (const topic of topicSemesterMap) {
+      // Build a map of period -> registration count
+      for (const topic of topicPeriodMap) {
         const regCount =
-          registrationCountsBySemester.find((r) => r.topicId === topic.id)
+          registrationCountsByPeriod.find((r) => r.topicId === topic.id)
             ?._count || 0;
-        semesterRegCounts[topic.semesterId] =
-          (semesterRegCounts[topic.semesterId] || 0) + regCount;
+        periodRegCounts[topic.periodId!] =
+          (periodRegCounts[topic.periodId!] || 0) + regCount;
       }
     }
 
-    // Attach stats to each semester
-    const semestersWithStats = semesters.map((semester) => ({
-      ...semester,
+    // Attach stats to each period
+    const periodsWithStats = periods.map((period) => ({
+      ...period,
       stats: {
-        totalTopics: semester._count?.topics || 0,
-        totalRegistrations: semesterRegCounts[semester.id] || 0,
+        totalTopics: period._count?.topics || 0,
+        totalRegistrations: periodRegCounts[period.id] || 0,
       },
     }));
 
     return {
-      data: semestersWithStats,
+      data: periodsWithStats,
       pagination: {
         page,
         limit: limit > 0 ? limit : total,
@@ -188,9 +189,9 @@ export class SemestersService {
     };
   }
 
-  async findActive() {
-    return this.prisma.semester.findFirst({
-      where: { isActive: true },
+  async findCurrent() {
+    return this.prisma.period.findFirst({
+      where: { isCurrent: true },
       include: {
         _count: {
           select: {
@@ -203,7 +204,7 @@ export class SemestersService {
   }
 
   async findOne(id: string) {
-    const semester = await this.prisma.semester.findUnique({
+    const period = await this.prisma.period.findUnique({
       where: { id },
       include: {
         _count: {
@@ -215,15 +216,15 @@ export class SemestersService {
       },
     });
 
-    if (!semester) {
-      throw new NotFoundException(`Semester with ID ${id} not found`);
+    if (!period) {
+      throw new NotFoundException(`Period with ID ${id} not found`);
     }
 
-    return semester;
+    return period;
   }
 
   async findByCode(code: string) {
-    const semester = await this.prisma.semester.findUnique({
+    const period = await this.prisma.period.findUnique({
       where: { code },
       include: {
         _count: {
@@ -235,22 +236,24 @@ export class SemestersService {
       },
     });
 
-    if (!semester) {
-      throw new NotFoundException(`Semester with code ${code} not found`);
+    if (!period) {
+      throw new NotFoundException(`Period with code ${code} not found`);
     }
 
-    return semester;
+    return period;
   }
 
-  async update(id: string, dto: UpdateSemesterDto) {
-    const semester = await this.findOne(id);
+  async update(id: string, dto: UpdatePeriodDto) {
+    const period = await this.findOne(id);
 
-    // Cannot update semesters in execution phase
-    if (semester.status === 'EXECUTION') {
-      throw new BadRequestException('Cannot update a semester in execution phase');
+    // Cannot update periods in execution or archived phase
+    if (period.status === 'EXECUTION' || period.status === 'ARCHIVED') {
+      throw new BadRequestException(
+        `Cannot update a period in ${period.status.toLowerCase()} phase`,
+      );
     }
 
-    const data: Prisma.SemesterUpdateInput = {};
+    const data: Prisma.PeriodUpdateInput = {};
 
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.academicYear !== undefined) data.academicYear = dto.academicYear;
@@ -298,7 +301,7 @@ export class SemestersService {
         : null;
     }
 
-    return this.prisma.semester.update({
+    return this.prisma.period.update({
       where: { id },
       data,
       include: {
@@ -312,23 +315,23 @@ export class SemestersService {
     });
   }
 
-  async transition(id: string, targetStatus: PrismaSemesterStatus) {
-    const semester = await this.findOne(id);
+  async transition(id: string, targetStatus: PrismaPeriodStatus) {
+    const period = await this.findOne(id);
 
     // Validate transition
-    const allowedTransitions = this.validTransitions[semester.status];
+    const allowedTransitions = this.validTransitions[period.status];
     if (!allowedTransitions.includes(targetStatus)) {
       throw new BadRequestException(
-        `Cannot transition from ${semester.status} to ${targetStatus}. ` +
-          `Valid transitions from ${semester.status}: ${allowedTransitions.join(', ') || 'none'}`,
+        `Cannot transition from ${period.status} to ${targetStatus}. ` +
+          `Valid transitions from ${period.status}: ${allowedTransitions.join(', ') || 'none'}`,
       );
     }
 
     // Perform transition-specific validations
-    await this.validateTransition(semester, targetStatus);
+    await this.validateTransition(period, targetStatus);
 
-    // Update semester status
-    return this.prisma.semester.update({
+    // Update period status
+    return this.prisma.period.update({
       where: { id },
       data: { status: targetStatus },
       include: {
@@ -343,27 +346,27 @@ export class SemestersService {
   }
 
   private async validateTransition(
-    semester: {
+    period: {
       id: string;
-      status: PrismaSemesterStatus;
+      status: PrismaPeriodStatus;
       registrationStartDate: Date | null;
       registrationEndDate: Date | null;
     },
-    targetStatus: PrismaSemesterStatus,
+    targetStatus: PrismaPeriodStatus,
   ) {
     if (targetStatus === 'REGISTRATION') {
       // Validate that there are topics and dates are set
       const topicCount = await this.prisma.topic.count({
-        where: { semesterId: semester.id },
+        where: { periodId: period.id },
       });
 
       if (topicCount === 0) {
         throw new BadRequestException(
-          'Cannot open registration: No topics have been created for this semester',
+          'Cannot open registration: No topics have been created for this period',
         );
       }
 
-      if (!semester.registrationStartDate || !semester.registrationEndDate) {
+      if (!period.registrationStartDate || !period.registrationEndDate) {
         throw new BadRequestException(
           'Cannot open registration: Registration dates must be set',
         );
@@ -372,7 +375,7 @@ export class SemestersService {
       // Check for inactive topics
       const inactiveTopics = await this.prisma.topic.count({
         where: {
-          semesterId: semester.id,
+          periodId: period.id,
           status: 'INACTIVE',
         },
       });
@@ -388,7 +391,7 @@ export class SemestersService {
       // Just a warning - don't block
       const pendingReviews = await this.prisma.registration.count({
         where: {
-          topic: { semesterId: semester.id },
+          topic: { periodId: period.id },
           status: 'PENDING_INSTRUCTOR_REVIEW',
         },
       });
@@ -405,7 +408,7 @@ export class SemestersService {
       // Check that review phase has some accepted registrations
       const acceptedCount = await this.prisma.registration.count({
         where: {
-          topic: { semesterId: semester.id },
+          topic: { periodId: period.id },
           status: 'INSTRUCTOR_ACCEPTED',
         },
       });
@@ -418,68 +421,143 @@ export class SemestersService {
     }
   }
 
-  async activate(id: string) {
-    const semester = await this.findOne(id);
+  async setCurrent(id: string) {
+    const period = await this.findOne(id);
 
-    // Cannot activate semesters in execution phase
-    if (semester.status === 'EXECUTION') {
-      throw new BadRequestException('Cannot activate a semester in execution phase');
+    // Rule 1: Cannot set periods in EXECUTION or ARCHIVED phase as current
+    if (period.status === 'EXECUTION' || period.status === 'ARCHIVED') {
+      throw new BadRequestException(
+        `Cannot set a period in ${period.status.toLowerCase()} phase as current`,
+      );
     }
 
-    // Deactivate all other semesters and activate this one
+    // Rule 2: Only allow setting periods in REGISTRATION, REVIEW, or VERIFICATION as current
+    const allowedStatuses: PrismaPeriodStatus[] = [
+      'REGISTRATION',
+      'REVIEW',
+      'VERIFICATION',
+    ];
+    if (!allowedStatuses.includes(period.status)) {
+      throw new BadRequestException(
+        `Cannot set a period in ${period.status} phase as current. ` +
+          'Only periods in REGISTRATION, REVIEW, or VERIFICATION can be set as current.',
+      );
+    }
+
+    // Rule 3: Prevent unsetting a REGISTRATION period for a non-REGISTRATION one
+    const currentPeriod = await this.prisma.period.findFirst({
+      where: { isCurrent: true },
+    });
+
+    if (currentPeriod && currentPeriod.id !== id) {
+      if (
+        currentPeriod.status === 'REGISTRATION' &&
+        period.status !== 'REGISTRATION'
+      ) {
+        throw new BadRequestException(
+          `Cannot set ${period.code} (${period.status}) as current ` +
+            `while ${currentPeriod.code} is the current REGISTRATION period. ` +
+            'This would leave no REGISTRATION period as current for student enrollment.',
+        );
+      }
+    }
+
+    // Unset all other periods and set this one as current
     await this.prisma.$transaction([
-      this.prisma.semester.updateMany({
-        where: { isActive: true },
-        data: { isActive: false },
+      this.prisma.period.updateMany({
+        where: { isCurrent: true },
+        data: { isCurrent: false },
       }),
-      this.prisma.semester.update({
+      this.prisma.period.update({
         where: { id },
-        data: { isActive: true },
+        data: { isCurrent: true },
       }),
     ]);
 
     return this.findOne(id);
   }
 
-  async delete(id: string) {
-    const semester = await this.findOne(id);
+  async archive(id: string) {
+    const period = await this.findOne(id);
 
-    // Can only delete PLANNING semesters with no topics
-    if (semester.status !== 'PLANNING') {
+    // Can only archive EXECUTION periods
+    if (period.status !== 'EXECUTION') {
       throw new BadRequestException(
-        'Can only delete semesters in PLANNING status',
+        `Cannot archive a period in ${period.status} phase. ` +
+          'Only periods in EXECUTION phase can be archived.',
+      );
+    }
+
+    // Check if all theses are completed
+    const incompleteTheses = await this.prisma.thesis.count({
+      where: {
+        registration: {
+          topic: { periodId: id },
+        },
+        status: { not: 'COMPLETED' },
+      },
+    });
+
+    if (incompleteTheses > 0) {
+      throw new BadRequestException(
+        `Cannot archive period: ${incompleteTheses} thesis/theses are not yet completed`,
+      );
+    }
+
+    // Archive the period
+    return this.prisma.period.update({
+      where: { id },
+      data: { status: 'ARCHIVED' },
+      include: {
+        _count: {
+          select: {
+            topics: true,
+            verificationBatches: true,
+          },
+        },
+      },
+    });
+  }
+
+  async delete(id: string) {
+    const period = await this.findOne(id);
+
+    // Can only delete PLANNING periods with no topics
+    if (period.status !== 'PLANNING') {
+      throw new BadRequestException(
+        'Can only delete periods in PLANNING status',
       );
     }
 
     const topicCount = await this.prisma.topic.count({
-      where: { semesterId: id },
+      where: { periodId: id },
     });
 
     if (topicCount > 0) {
       throw new BadRequestException(
-        `Cannot delete semester: ${topicCount} topic(s) are linked to this semester`,
+        `Cannot delete period: ${topicCount} topic(s) are linked to this period`,
       );
     }
 
-    await this.prisma.semester.delete({
+    await this.prisma.period.delete({
       where: { id },
     });
 
-    return { message: 'Semester deleted successfully' };
+    return { message: 'Period deleted successfully' };
   }
 
   async getStats(id: string) {
-    const semester = await this.findOne(id);
+    const period = await this.findOne(id);
 
     const [topicStats, registrationStats] = await Promise.all([
       this.prisma.topic.groupBy({
         by: ['status'],
-        where: { semesterId: id },
+        where: { periodId: id },
         _count: { status: true },
       }),
       this.prisma.registration.groupBy({
         by: ['status'],
-        where: { topic: { semesterId: id } },
+        where: { topic: { periodId: id } },
         _count: { status: true },
       }),
     ]);
@@ -494,7 +572,7 @@ export class SemestersService {
       registrationStats.find((s) => s.status === status)?._count.status || 0;
 
     return {
-      semester,
+      period,
       stats: {
         topics: {
           total: totalTopics,
@@ -512,7 +590,7 @@ export class SemestersService {
           verified: getRegCount('VERIFIED'),
           invalidCredits: getRegCount('INVALID_CREDITS'),
           notEnrolled: getRegCount('NOT_ENROLLED_EDUSOFT'),
-          revoked: getRegCount('DEPARTMENT_REVOKED'),
+          revoked: getRegCount('ADMIN_REVOKED'),
         },
       },
     };

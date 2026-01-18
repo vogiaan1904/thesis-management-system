@@ -10,9 +10,9 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class CreateSemesterDto {
+export class CreatePeriodDto {
   @ApiProperty({
-    description: 'Semester code (e.g., HK251, HK252)',
+    description: 'Period code (e.g., HK251, HK252)',
     example: 'HK252',
   })
   @IsString()
@@ -21,7 +21,7 @@ export class CreateSemesterDto {
   code: string;
 
   @ApiProperty({
-    description: 'Semester name',
+    description: 'Period name',
     example: 'Học kỳ 2 năm 2025',
   })
   @IsString()
@@ -102,7 +102,7 @@ export class CreateSemesterDto {
   phase2Deadline?: string;
 
   @ApiPropertyOptional({
-    description: 'Maximum applications per student for this semester',
+    description: 'Maximum applications per student for this period',
     example: 3,
     default: 3,
   })
@@ -112,4 +112,3 @@ export class CreateSemesterDto {
   @Max(10)
   maxApplicationsPerStudent?: number;
 }
-

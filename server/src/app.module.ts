@@ -14,7 +14,7 @@ import { RegistrationsModule } from './modules/registrations/registrations.modul
 import { VerificationModule } from './modules/verification/verification.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ReportsModule } from './modules/reports/reports.module';
-import { SemestersModule } from './modules/semesters/semesters.module';
+import { PeriodsModule } from './modules/periods/periods.module';
 import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
 import { ThesisModule } from './modules/thesis/thesis.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
@@ -74,7 +74,7 @@ import { SharedModule } from './shared.module';
 
     // Feature modules
     AuthModule,
-    SemestersModule,
+    PeriodsModule,
     TopicTemplatesModule,
     TopicsModule,
     RegistrationsModule,

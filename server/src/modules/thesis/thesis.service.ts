@@ -21,7 +21,7 @@ export class ThesisService {
   /**
    * Get the current student's thesis (for verified registrations)
    */
-  async getMyThesis(studentId: string, semesterId?: string) {
+  async getMyThesis(studentId: string, periodId?: string) {
     const whereClause: any = {
       registration: {
         studentId,
@@ -30,8 +30,8 @@ export class ThesisService {
     };
 
     // Filter by semester if provided
-    if (semesterId) {
-      whereClause.registration.topic = { semesterId };
+    if (periodId) {
+      whereClause.registration.topic = { periodId };
     }
 
     const thesis = await this.prisma.thesis.findFirst({
@@ -60,7 +60,7 @@ export class ThesisService {
                     
                   },
                 },
-                semesterRef: {
+                periodRef: {
                   select: {
                     id: true,
                     code: true,
@@ -114,7 +114,7 @@ export class ThesisService {
                     
                   },
                 },
-                semesterRef: {
+                periodRef: {
                   select: {
                     id: true,
                     code: true,
@@ -158,7 +158,7 @@ export class ThesisService {
           include: {
             topic: {
               include: {
-                semesterRef: true,
+                periodRef: true,
               },
             },
           },
@@ -188,7 +188,7 @@ export class ThesisService {
     }
 
     // Check deadline
-    const semester = thesis.registration.topic.semesterRef;
+    const semester = thesis.registration.topic.periodRef;
     if (semester) {
       const deadline =
         dto.phase === 1 ? semester.phase1Deadline : semester.phase2Deadline;
@@ -302,7 +302,7 @@ export class ThesisService {
           include: {
             topic: {
               include: {
-                semesterRef: true,
+                periodRef: true,
               },
             },
           },
@@ -333,7 +333,7 @@ export class ThesisService {
     }
 
     // Check deadline
-    const semester = thesis.registration.topic.semesterRef;
+    const semester = thesis.registration.topic.periodRef;
     if (semester) {
       const deadline =
         submission.phase === 1
@@ -388,8 +388,8 @@ export class ThesisService {
       },
     };
 
-    if (filterDto?.semesterId) {
-      whereClause.registration.topic.semesterId = filterDto.semesterId;
+    if (filterDto?.periodId) {
+      whereClause.registration.topic.periodId = filterDto.periodId;
     }
 
     if (filterDto?.status) {
@@ -435,10 +435,10 @@ export class ThesisService {
   async getAllTheses(filterDto?: ThesisFilterDto) {
     const whereClause: any = {};
 
-    if (filterDto?.semesterId) {
+    if (filterDto?.periodId) {
       whereClause.registration = {
         topic: {
-          semesterId: filterDto.semesterId,
+          periodId: filterDto.periodId,
         },
       };
     }
@@ -545,11 +545,11 @@ export class ThesisService {
   /**
    * Get thesis statistics for a semester
    */
-  async getStats(semesterId: string) {
+  async getStats(periodId: string) {
     const whereClause = {
       registration: {
         topic: {
-          semesterId,
+          periodId,
         },
       },
     };

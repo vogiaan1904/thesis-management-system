@@ -5,23 +5,23 @@ import { ThesisStatus } from '../types';
 // Query keys
 export const thesisKeys = {
   all: ['thesis'] as const,
-  myThesis: (semesterId?: string) => [...thesisKeys.all, 'my-thesis', semesterId] as const,
+  myThesis: (periodId?: string) => [...thesisKeys.all, 'my-thesis', periodId] as const,
   byId: (id: string) => [...thesisKeys.all, 'detail', id] as const,
   submissions: (thesisId: string, phase?: number) =>
     [...thesisKeys.all, 'submissions', thesisId, phase] as const,
-  instructorStudents: (semesterId?: string, status?: ThesisStatus) =>
-    [...thesisKeys.all, 'instructor-students', semesterId, status] as const,
+  instructorStudents: (periodId?: string, status?: ThesisStatus) =>
+    [...thesisKeys.all, 'instructor-students', periodId, status] as const,
   adminAll: (filters?: object) => [...thesisKeys.all, 'admin', filters] as const,
-  stats: (semesterId: string) => [...thesisKeys.all, 'stats', semesterId] as const,
+  stats: (periodId: string) => [...thesisKeys.all, 'stats', periodId] as const,
 };
 
 /**
  * Hook to get the current student's thesis
  */
-export function useMyThesis(semesterId?: string) {
+export function useMyThesis(periodId?: string) {
   return useQuery({
-    queryKey: thesisKeys.myThesis(semesterId),
-    queryFn: () => thesisService.getMyThesis(semesterId),
+    queryKey: thesisKeys.myThesis(periodId),
+    queryFn: () => thesisService.getMyThesis(periodId),
     staleTime: 2 * 60 * 1000, // 2 minutes
   });
 }
@@ -156,10 +156,10 @@ export function useUpdateThesis() {
 /**
  * Hook to get instructor's students' theses
  */
-export function useInstructorStudents(semesterId?: string, status?: ThesisStatus) {
+export function useInstructorStudents(periodId?: string, status?: ThesisStatus) {
   return useQuery({
-    queryKey: thesisKeys.instructorStudents(semesterId, status),
-    queryFn: () => thesisService.getInstructorStudents(semesterId, status),
+    queryKey: thesisKeys.instructorStudents(periodId, status),
+    queryFn: () => thesisService.getInstructorStudents(periodId, status),
     staleTime: 2 * 60 * 1000,
   });
 }
@@ -199,11 +199,11 @@ export function useMarkCompleted() {
 /**
  * Hook to get thesis statistics
  */
-export function useThesisStats(semesterId: string) {
+export function useThesisStats(periodId: string) {
   return useQuery({
-    queryKey: thesisKeys.stats(semesterId),
-    queryFn: () => thesisService.getStats(semesterId),
-    enabled: !!semesterId,
+    queryKey: thesisKeys.stats(periodId),
+    queryFn: () => thesisService.getStats(periodId),
+    enabled: !!periodId,
     staleTime: 5 * 60 * 1000,
   });
 }

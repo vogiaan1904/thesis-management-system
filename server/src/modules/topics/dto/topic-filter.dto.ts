@@ -18,7 +18,7 @@ export class TopicFilterDto extends PaginationDto {
   })
   @IsOptional()
   @IsUUID()
-  semesterId?: string;
+  periodId?: string;
 
   @ApiPropertyOptional({
     description: 'Filter by topic type',

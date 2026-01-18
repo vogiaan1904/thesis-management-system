@@ -13,9 +13,9 @@ export class RegistrationFilterDto extends PaginationDto {
   status?: RegistrationStatus;
 
   @ApiPropertyOptional({
-    description: 'Filter by semester ID',
+    description: 'Filter by period ID',
   })
   @IsOptional()
   @IsString()
-  semesterId?: string;
+  periodId?: string;
 }
