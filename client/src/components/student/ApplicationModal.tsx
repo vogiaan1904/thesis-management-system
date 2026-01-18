@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { applicationService } from '../../services/api';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { ThesisTopic } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
@@ -17,7 +17,7 @@ export default function ApplicationModal({
   onClose,
   topic,
 }: ApplicationModalProps) {
-  const { currentSemester, isRegistrationOpen } = useSemester();
+  const { currentPeriod, isRegistrationOpen } = usePeriod();
   const [credits, setCredits] = useState('');
   const [motivation, setMotivation] = useState('');
   const [loading, setLoading] = useState(false);
@@ -120,14 +120,14 @@ export default function ApplicationModal({
         )}
 
         {/* Semester Info */}
-        {currentSemester && (
+        {currentPeriod && (
           <div className="bg-gray-50 border border-gray-200 rounded-md p-3 flex items-center space-x-3">
             <Calendar className="h-4 w-4 text-gray-500 flex-shrink-0" />
             <div className="text-sm">
               <span className="text-gray-600">Applying for semester:</span>{' '}
-              <span className="font-medium text-gray-900">{currentSemester.code}</span>
+              <span className="font-medium text-gray-900">{currentPeriod.code}</span>
               <span className="text-gray-400 mx-2">•</span>
-              <span className="text-gray-600">{currentSemester.name}</span>
+              <span className="text-gray-600">{currentPeriod.name}</span>
             </div>
           </div>
         )}

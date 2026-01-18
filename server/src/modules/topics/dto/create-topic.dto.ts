@@ -22,15 +22,15 @@ export class CreateTopicDto {
   topicCode: string;
 
   @ApiProperty({
-    description: 'Semester ID (UUID) - links topic to a Semester entity',
+    description: 'Period ID (UUID) - links topic to a Period entity',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @IsUUID()
   @IsNotEmpty()
-  semesterId: string;
+  periodId: string;
 
   @ApiPropertyOptional({
-    description: 'Semester code (auto-populated from Semester record if not provided)',
+    description: 'Semester code (legacy field - auto-populated from Period record if not provided)',
     example: 'HK251',
   })
   @IsOptional()

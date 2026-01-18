@@ -1,22 +1,22 @@
 import { IsEnum, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-export enum SemesterStatus {
+export enum PeriodStatus {
   PLANNING = 'PLANNING',
   REGISTRATION = 'REGISTRATION',
   REVIEW = 'REVIEW',
   VERIFICATION = 'VERIFICATION',
   EXECUTION = 'EXECUTION',
+  ARCHIVED = 'ARCHIVED',
 }
 
-export class TransitionSemesterDto {
+export class TransitionPeriodDto {
   @ApiProperty({
-    description: 'Target semester status',
-    enum: SemesterStatus,
-    example: SemesterStatus.REGISTRATION,
+    description: 'Target period status',
+    enum: PeriodStatus,
+    example: PeriodStatus.REGISTRATION,
   })
   @IsNotEmpty()
-  @IsEnum(SemesterStatus)
-  targetStatus: SemesterStatus;
+  @IsEnum(PeriodStatus)
+  targetStatus: PeriodStatus;
 }
-

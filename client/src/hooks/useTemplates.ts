@@ -91,14 +91,14 @@ export function useCloneTemplate() {
   return useMutation({
     mutationFn: async ({
       templateId,
-      semesterId,
+      periodId,
       maxStudents,
     }: {
       templateId: string;
-      semesterId: string;
+      periodId: string;
       maxStudents?: number;
     }) => {
-      return await templateService.cloneToSemester(templateId, semesterId, maxStudents);
+      return await templateService.cloneToPeriod(templateId, periodId, maxStudents);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['templates'] });

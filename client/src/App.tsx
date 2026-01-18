@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { SemesterProvider } from './contexts/SemesterContext';
+import { PeriodProvider } from './contexts/PeriodContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Layout from './components/common/Layout';
 import Login from './pages/Login';
@@ -203,7 +203,7 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <SemesterProvider>
+            <PeriodProvider>
               <AppRoutes />
               <Toaster
                 position="top-right"
@@ -229,7 +229,7 @@ function App() {
                   },
                 }}
               />
-            </SemesterProvider>
+            </PeriodProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

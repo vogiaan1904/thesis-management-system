@@ -3,12 +3,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CloneTemplateDto {
   @ApiProperty({
-    description: 'Target semester ID',
-    example: 'uuid-of-semester',
+    description: 'Target period ID',
+    example: 'uuid-of-period',
   })
   @IsUUID()
   @IsNotEmpty()
-  semesterId: string;
+  periodId: string;
 
   @ApiPropertyOptional({
     description: 'Override default max students',
@@ -39,11 +39,11 @@ export class CloneBulkDto {
   sourceTopicIds: string[];
 
   @ApiProperty({
-    description: 'Target semester ID',
-    example: 'uuid-of-semester',
+    description: 'Target period ID',
+    example: 'uuid-of-period',
   })
   @IsUUID()
   @IsNotEmpty()
-  targetSemesterId: string;
+  targetPeriodId: string;
 }
 

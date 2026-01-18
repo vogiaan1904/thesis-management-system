@@ -1,7 +1,7 @@
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { ThesisTopic } from '../../types';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { getTopicAvailability } from '../../utils/topicAvailability';
 import { Mail } from 'lucide-react';
 
@@ -18,8 +18,8 @@ export default function TopicDetailModal({
   topic,
   onApply,
 }: TopicDetailModalProps) {
-  const { currentSemester, isRegistrationOpen } = useSemester();
-  const availability = getTopicAvailability(topic, currentSemester, isRegistrationOpen);
+  const { currentPeriod, isRegistrationOpen } = usePeriod();
+  const availability = getTopicAvailability(topic, currentPeriod, isRegistrationOpen);
 
   const formatDate = (date: string | Date) => {
     return date instanceof Date ? date.toLocaleDateString() : new Date(date).toLocaleDateString();

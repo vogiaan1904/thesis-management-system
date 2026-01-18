@@ -1,23 +1,23 @@
 import { useMemo } from 'react';
 import { Calendar, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 
 interface RegistrationPeriodBannerProps {
   className?: string;
 }
 
 export default function RegistrationPeriodBanner({ className = '' }: RegistrationPeriodBannerProps) {
-  const { currentSemester, isRegistrationOpen, loading } = useSemester();
+  const { currentPeriod, isRegistrationOpen, loading } = usePeriod();
 
   const timeInfo = useMemo(() => {
-    if (!currentSemester) return null;
+    if (!currentPeriod) return null;
 
     const now = new Date();
-    const start = currentSemester.registrationStartDate
-      ? new Date(currentSemester.registrationStartDate)
+    const start = currentPeriod.registrationStartDate
+      ? new Date(currentPeriod.registrationStartDate)
       : null;
-    const end = currentSemester.registrationEndDate
-      ? new Date(currentSemester.registrationEndDate)
+    const end = currentPeriod.registrationEndDate
+      ? new Date(currentPeriod.registrationEndDate)
       : null;
 
     if (!start || !end) return null;
@@ -81,7 +81,7 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
         minute: '2-digit'
       }),
     };
-  }, [currentSemester]);
+  }, [currentPeriod]);
 
   if (loading) {
     return (
@@ -91,7 +91,7 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
     );
   }
 
-  if (!currentSemester) {
+  if (!currentPeriod) {
     return (
       <div className={`bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 ${className}`}>
         <div className="flex items-center space-x-3">
@@ -110,7 +110,7 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
   }
 
   // If semester is not in REGISTRATION phase
-  if (currentSemester.status !== 'REGISTRATION') {
+  if (currentPeriod.status !== 'REGISTRATION') {
     const statusColors: Record<string, { bg: string; border: string; text: string; icon: string }> = {
       PLANNING: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-800', icon: 'text-blue-600' },
       REVIEW: { bg: 'bg-yellow-50', border: 'border-yellow-200', text: 'text-yellow-800', icon: 'text-yellow-600' },
@@ -118,7 +118,7 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
       EXECUTION: { bg: 'bg-indigo-50', border: 'border-indigo-200', text: 'text-indigo-800', icon: 'text-indigo-600' },
     };
 
-    const colors = statusColors[currentSemester.status] || statusColors.EXECUTION;
+    const colors = statusColors[currentPeriod.status] || statusColors.EXECUTION;
 
     return (
       <div className={`${colors.bg} border ${colors.border} rounded-lg px-4 py-3 ${className}`}>
@@ -127,10 +127,10 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
             <Clock className={`h-4 w-4 ${colors.icon} flex-shrink-0`} strokeWidth={1.5} />
             <div>
               <p className={`text-sm ${colors.text}`}>
-                {currentSemester.status === 'PLANNING' && 'Topics are being prepared. Registration will open soon.'}
-                {currentSemester.status === 'REVIEW' && 'Registration closed. Applications are being reviewed.'}
-                {currentSemester.status === 'VERIFICATION' && 'Verification in progress.'}
-                {currentSemester.status === 'EXECUTION' && 'Thesis execution in progress. Submit your reports before deadlines.'}
+                {currentPeriod.status === 'PLANNING' && 'Topics are being prepared. Registration will open soon.'}
+                {currentPeriod.status === 'REVIEW' && 'Registration closed. Applications are being reviewed.'}
+                {currentPeriod.status === 'VERIFICATION' && 'Verification in progress.'}
+                {currentPeriod.status === 'EXECUTION' && 'Thesis execution in progress. Submit your reports before deadlines.'}
               </p>
             </div>
           </div>

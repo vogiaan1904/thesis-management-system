@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { useTopics } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export default function TopicBrowser() {
-  const { currentSemester, isRegistrationOpen } = useSemester();
+  const { currentPeriod, isRegistrationOpen } = usePeriod();
   const [filteredTopics, setFilteredTopics] = useState<ThesisTopic[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
@@ -34,7 +34,7 @@ export default function TopicBrowser() {
 
   // Use React Query hook for topics - automatically caches and deduplicates
   const { data: topics = [], isLoading: loading, error, refetch: fetchTopics } = useTopics({
-    semesterId: currentSemester?.id,
+    periodId: currentPeriod?.id,
   });
 
   // Filter topics locally based on search
@@ -136,7 +136,7 @@ export default function TopicBrowser() {
           <div className="grid grid-cols-1 gap-4">
             {filteredTopics.map((topic) => {
               // Use centralized availability logic
-              const availability = getTopicAvailability(topic, currentSemester, isRegistrationOpen);
+              const availability = getTopicAvailability(topic, currentPeriod, isRegistrationOpen);
               const availableSlots = Math.max(0, topic.maxStudents - topic.currentStudents);
 
               return (

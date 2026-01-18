@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { semesterService } from '../../services/api';
+import { periodService } from '../../services/api';
 import {
-  useSemester,
-  getSemesterStatusLabel,
-  getSemesterStatusColor,
-  getSemesterStatusDescription,
-} from '../../contexts/SemesterContext';
-import { useSemestersWithStats } from '../../hooks';
+  usePeriod,
+  getPeriodStatusLabel,
+  getPeriodStatusColor,
+  getPeriodStatusDescription,
+} from '../../contexts/PeriodContext';
+import { usePeriodsWithStats } from '../../hooks';
 import { Semester, SemesterFormData, SemesterStatus } from '../../types';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
@@ -24,6 +24,7 @@ import {
   FileText,
   AlertCircle,
   ChevronLeft,
+  Archive,
 } from 'lucide-react';
 
 // Valid status transitions
@@ -33,18 +34,19 @@ const STATUS_TRANSITIONS: Record<SemesterStatus, SemesterStatus[]> = {
   REVIEW: ['VERIFICATION'],
   VERIFICATION: ['EXECUTION'],
   EXECUTION: [],
+  ARCHIVED: [],
 };
 
 const ITEMS_PER_PAGE = 5;
 
 export default function SemesterManagement() {
-  const { currentSemester, refreshSemesters } = useSemester();
+  const { currentPeriod, refreshPeriods } = usePeriod();
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   
   // Use React Query to fetch semesters with stats - single API call, cached, paginated
-  const { data: semestersResponse, refetch: refetchSemesters } = useSemestersWithStats({
+  const { data: semestersResponse, refetch: refetchSemesters } = usePeriodsWithStats({
     page: currentPage,
     limit: ITEMS_PER_PAGE,
     includeStats: true,
@@ -58,6 +60,7 @@ export default function SemesterManagement() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isTransitionModalOpen, setIsTransitionModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
   const [selectedSemester, setSelectedSemester] = useState<Semester | null>(null);
   const [targetStatus, setTargetStatus] = useState<SemesterStatus | null>(null);
 
@@ -125,13 +128,13 @@ export default function SemesterManagement() {
 
     try {
       if (selectedSemester) {
-        await semesterService.update(selectedSemester.id, formData);
+        await periodService.update(selectedSemester.id, formData);
       } else {
-        await semesterService.create(formData);
+        await periodService.create(formData);
       }
       setIsFormModalOpen(false);
       // Refresh both context and paginated list
-      await Promise.all([refreshSemesters(), refetchSemesters()]);
+      await Promise.all([refreshPeriods(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -150,10 +153,10 @@ export default function SemesterManagement() {
 
     setLoading(true);
     try {
-      await semesterService.transition(selectedSemester.id, targetStatus);
+      await periodService.transition(selectedSemester.id, targetStatus);
       setIsTransitionModalOpen(false);
       // Refresh both context and paginated list
-      await Promise.all([refreshSemesters(), refetchSemesters()]);
+      await Promise.all([refreshPeriods(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -164,9 +167,9 @@ export default function SemesterManagement() {
   const handleActivate = async (semester: Semester) => {
     setLoading(true);
     try {
-      await semesterService.activate(semester.id);
+      await periodService.setCurrent(semester.id);
       // Refresh both context and paginated list
-      await Promise.all([refreshSemesters(), refetchSemesters()]);
+      await Promise.all([refreshPeriods(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -184,10 +187,31 @@ export default function SemesterManagement() {
 
     setLoading(true);
     try {
-      await semesterService.delete(selectedSemester.id);
+      await periodService.delete(selectedSemester.id);
       setIsDeleteModalOpen(false);
       // Refresh both context and paginated list
-      await Promise.all([refreshSemesters(), refetchSemesters()]);
+      await Promise.all([refreshPeriods(), refetchSemesters()]);
+    } catch (error: any) {
+      // Error already handled by api service
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleArchiveClick = (semester: Semester) => {
+    setSelectedSemester(semester);
+    setIsArchiveModalOpen(true);
+  };
+
+  const handleArchive = async () => {
+    if (!selectedSemester) return;
+
+    setLoading(true);
+    try {
+      await periodService.archive(selectedSemester.id);
+      setIsArchiveModalOpen(false);
+      // Refresh both context and paginated list
+      await Promise.all([refreshPeriods(), refetchSemesters()]);
     } catch (error: any) {
       // Error already handled by api service
     } finally {
@@ -211,35 +235,35 @@ export default function SemesterManagement() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-end space-x-3">
-        <Button variant="secondary" onClick={() => { refetchSemesters(); refreshSemesters(); }}>
+        <Button variant="secondary" onClick={() => { refetchSemesters(); refreshPeriods(); }}>
           <RefreshCw className="h-4 w-4 mr-2" />
           Refresh
         </Button>
         <Button onClick={handleCreate}>
           <Plus className="h-4 w-4 mr-2" />
-          Create Semester
+          Create Period
         </Button>
       </div>
 
       {/* Active Semester Banner */}
-      {currentSemester && (
+      {currentPeriod && (
         <div className="bg-gradient-to-r from-[#7C2946] to-[#9e3a5d] rounded-xl p-6 text-white shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-white/70 text-sm font-medium mb-1">Current Active Semester</p>
+              <p className="text-white/70 text-sm font-medium mb-1">Current Active Period</p>
               <h2 className="text-2xl font-bold">
-                {currentSemester.code} - {currentSemester.name}
+                {currentPeriod.code} - {currentPeriod.name}
               </h2>
               <p className="text-white/80 mt-1">
-                Academic Year: {currentSemester.academicYear}
+                Academic Year: {currentPeriod.academicYear}
               </p>
             </div>
             <div className="text-right">
               <span className="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium bg-white/20 backdrop-blur-sm">
-                {getSemesterStatusLabel(currentSemester.status)}
+                {getPeriodStatusLabel(currentPeriod.status)}
               </span>
               <p className="text-white/70 text-xs mt-2 max-w-xs">
-                {getSemesterStatusDescription(currentSemester.status)}
+                {getPeriodStatusDescription(currentPeriod.status)}
               </p>
             </div>
           </div>
@@ -252,7 +276,7 @@ export default function SemesterManagement() {
           <p className="text-sm text-gray-600">
             Showing <span className="font-medium text-gray-900">{(pagination.page - 1) * ITEMS_PER_PAGE + 1}</span> to{' '}
             <span className="font-medium text-gray-900">{Math.min(pagination.page * ITEMS_PER_PAGE, pagination.total)}</span> of{' '}
-            <span className="font-medium text-gray-900">{pagination.total}</span> semesters
+            <span className="font-medium text-gray-900">{pagination.total}</span> periods
           </p>
           {pagination.totalPages > 1 && (
             <div className="flex items-center space-x-2">
@@ -303,13 +327,13 @@ export default function SemesterManagement() {
         {semesters.length === 0 ? (
           <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
             <Calendar className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Semesters Yet</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Periods Yet</h3>
             <p className="text-gray-500 mb-6">
-              Create your first semester to start managing thesis registrations.
+              Create your first period to start managing thesis registrations.
             </p>
             <Button onClick={handleCreate}>
               <Plus className="h-4 w-4 mr-2" />
-              Create First Semester
+              Create First Period
             </Button>
           </div>
         ) : (
@@ -343,9 +367,9 @@ export default function SemesterManagement() {
                     <p className="text-gray-600">{semester.name}</p>
                   </div>
                   <span
-                    className={`px-3 py-1 text-sm font-medium rounded-full ${getSemesterStatusColor(semester.status)}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-full ${getPeriodStatusColor(semester.status)}`}
                   >
-                    {getSemesterStatusLabel(semester.status)}
+                    {getPeriodStatusLabel(semester.status)}
                   </span>
                 </div>
 
@@ -426,12 +450,25 @@ export default function SemesterManagement() {
                         disabled={loading}
                       >
                         <ChevronRight className="h-4 w-4 mr-1" />
-                        Move to {getSemesterStatusLabel(status)}
+                        Move to {getPeriodStatusLabel(status)}
                       </Button>
                     ))}
 
+                    {/* Archive Button - for EXECUTION semesters */}
+                    {semester.status === 'EXECUTION' && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleArchiveClick(semester)}
+                        disabled={loading}
+                      >
+                        <Archive className="h-4 w-4 mr-1" />
+                        Archive Period
+                      </Button>
+                    )}
+
                     {/* Activate Button */}
-                    {!semester.isActive && semester.status !== 'EXECUTION' && (
+                    {!semester.isActive && semester.status !== 'EXECUTION' && semester.status !== 'ARCHIVED' && (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -448,7 +485,8 @@ export default function SemesterManagement() {
                     <button
                       onClick={() => handleEdit(semester)}
                       className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                      title="Edit Semester"
+                      title="Edit Period"
+                      disabled={semester.status === 'EXECUTION' || semester.status === 'ARCHIVED'}
                     >
                       <Edit2 className="h-4 w-4" />
                     </button>
@@ -457,7 +495,7 @@ export default function SemesterManagement() {
                         <button
                           onClick={() => handleDeleteClick(semester)}
                           className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete Semester"
+                          title="Delete Period"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -474,14 +512,14 @@ export default function SemesterManagement() {
       <Modal
         isOpen={isFormModalOpen}
         onClose={() => setIsFormModalOpen(false)}
-        title={selectedSemester ? 'Edit Semester' : 'Create New Semester'}
+        title={selectedSemester ? 'Edit Period' : 'Create New Period'}
         size="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Semester Code *
+                Period Code *
               </label>
               <input
                 type="text"
@@ -513,7 +551,7 @@ export default function SemesterManagement() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Semester Name *
+              Period Name *
             </label>
             <input
               type="text"
@@ -640,7 +678,7 @@ export default function SemesterManagement() {
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? 'Saving...' : selectedSemester ? 'Update Semester' : 'Create Semester'}
+              {loading ? 'Saving...' : selectedSemester ? 'Update Period' : 'Create Period'}
             </Button>
           </div>
         </form>
@@ -655,19 +693,19 @@ export default function SemesterManagement() {
         <div className="space-y-6">
           <div className="flex items-center justify-center space-x-4 py-4">
             <span
-              className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium ${getSemesterStatusColor(
+              className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium ${getPeriodStatusColor(
                 selectedSemester?.status || 'PLANNING'
               )}`}
             >
-              {getSemesterStatusLabel(selectedSemester?.status || 'PLANNING')}
+              {getPeriodStatusLabel(selectedSemester?.status || 'PLANNING')}
             </span>
             <ChevronRight className="h-5 w-5 text-gray-400" />
             <span
-              className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium ${getSemesterStatusColor(
+              className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium ${getPeriodStatusColor(
                 targetStatus || 'PLANNING'
               )}`}
             >
-              {getSemesterStatusLabel(targetStatus || 'PLANNING')}
+              {getPeriodStatusLabel(targetStatus || 'PLANNING')}
             </span>
           </div>
 
@@ -684,7 +722,7 @@ export default function SemesterManagement() {
                   {targetStatus === 'VERIFICATION' &&
                     'This will close the review period. Instructors will no longer be able to review applications.'}
                   {targetStatus === 'EXECUTION' &&
-                    'This will move the semester to execution phase. Students will begin thesis work and submissions.'}
+                    'This will move the period to execution phase. Students will begin thesis work and submissions.'}
                 </p>
               </div>
             </div>
@@ -706,14 +744,14 @@ export default function SemesterManagement() {
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={handleDelete}
-        title="Delete Semester"
+        title="Delete Period"
         message={
           <div>
             <p className="font-medium text-gray-900 mb-1">
-              Are you sure you want to delete this semester?
+              Are you sure you want to delete this period?
             </p>
             <p>
-              Semester <span className="font-medium">{selectedSemester?.code}</span> will be permanently deleted.
+              Period <span className="font-medium">{selectedSemester?.code}</span> will be permanently deleted.
               This action cannot be undone.
             </p>
           </div>
@@ -721,6 +759,40 @@ export default function SemesterManagement() {
         confirmText="Delete"
         cancelText="Cancel"
         variant="danger"
+        isLoading={loading}
+      />
+
+      {/* Archive Confirmation Modal */}
+      <ConfirmModal
+        isOpen={isArchiveModalOpen}
+        onClose={() => setIsArchiveModalOpen(false)}
+        onConfirm={handleArchive}
+        title="Archive Period"
+        message={
+          <div>
+            <p className="font-medium text-gray-900 mb-2">
+              Are you sure you want to archive this period?
+            </p>
+            <p className="mb-3">
+              Period <span className="font-medium">{selectedSemester?.code}</span> will be moved to ARCHIVED status.
+            </p>
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <div className="flex">
+                <AlertCircle className="h-5 w-5 text-amber-600 mr-2 flex-shrink-0" />
+                <div className="text-sm text-amber-700">
+                  <p className="font-medium text-amber-800 mb-1">Requirements:</p>
+                  <ul className="list-disc list-inside space-y-0.5">
+                    <li>Period must be in EXECUTION status</li>
+                    <li>All theses must be marked as COMPLETED</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+        confirmText="Archive"
+        cancelText="Cancel"
+        variant="warning"
         isLoading={loading}
       />
     </div>

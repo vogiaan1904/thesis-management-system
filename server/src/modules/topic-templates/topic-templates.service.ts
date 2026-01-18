@@ -156,7 +156,7 @@ export class TopicTemplatesService {
     return { message: 'Template deleted successfully' };
   }
 
-  async cloneToSemester(
+  async cloneToPeriod(
     templateId: string,
     instructorId: string,
     dto: CloneTemplateDto,
@@ -167,31 +167,31 @@ export class TopicTemplatesService {
       throw new ForbiddenException('You can only clone your own templates');
     }
 
-    // Validate semester exists and is in PLANNING status
-    const semester = await this.prisma.semester.findUnique({
-      where: { id: dto.semesterId },
+    // Validate period exists and is in PLANNING status
+    const period = await this.prisma.period.findUnique({
+      where: { id: dto.periodId },
     });
 
-    if (!semester) {
-      throw new NotFoundException('Semester not found');
+    if (!period) {
+      throw new NotFoundException('Period not found');
     }
 
-    if (semester.status !== 'PLANNING') {
+    if (period.status !== 'PLANNING') {
       throw new BadRequestException(
-        `Cannot add topics to semester in ${semester.status} status. ` +
+        `Cannot add topics to period in ${period.status} status. ` +
         'Topics can only be added during PLANNING phase.',
       );
     }
 
     // Generate topic code
-    const topicCode = dto.topicCode || await this.generateTopicCode(semester.code, template.topicType);
+    const topicCode = dto.topicCode || await this.generateTopicCode(period.code, template.topicType);
 
     // Create topic from template
     return this.prisma.topic.create({
       data: {
         topicCode,
-        semester: semester.code, // Legacy field
-        semesterId: semester.id,
+        semester: period.code, // Legacy field
+        periodId: period.id,
         templateId: template.id,
         instructorId,
         topicType: template.topicType,
@@ -214,10 +214,10 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            
+
           },
         },
-        semesterRef: true,
+        periodRef: true,
         template: {
           select: {
             id: true,
@@ -229,18 +229,18 @@ export class TopicTemplatesService {
   }
 
   async cloneBulkTopics(instructorId: string, dto: CloneBulkDto) {
-    // Validate semester
-    const semester = await this.prisma.semester.findUnique({
-      where: { id: dto.targetSemesterId },
+    // Validate period
+    const period = await this.prisma.period.findUnique({
+      where: { id: dto.targetPeriodId },
     });
 
-    if (!semester) {
-      throw new NotFoundException('Target semester not found');
+    if (!period) {
+      throw new NotFoundException('Target period not found');
     }
 
-    if (semester.status !== 'PLANNING') {
+    if (period.status !== 'PLANNING') {
       throw new BadRequestException(
-        `Cannot add topics to semester in ${semester.status} status`,
+        `Cannot add topics to period in ${period.status} status`,
       );
     }
 
@@ -259,13 +259,13 @@ export class TopicTemplatesService {
     const clonedTopics = [];
 
     for (const source of sourceTopics) {
-      const topicCode = await this.generateTopicCode(semester.code, source.topicType);
+      const topicCode = await this.generateTopicCode(period.code, source.topicType);
 
       const cloned = await this.prisma.topic.create({
         data: {
           topicCode,
-          semester: semester.code,
-          semesterId: semester.id,
+          semester: period.code,
+          periodId: period.id,
           templateId: source.templateId,
           instructorId,
           topicType: source.topicType,
@@ -289,7 +289,7 @@ export class TopicTemplatesService {
               fullName: true,
             },
           },
-          semesterRef: true,
+          periodRef: true,
         },
       });
 
@@ -302,18 +302,18 @@ export class TopicTemplatesService {
     };
   }
 
-  private async generateTopicCode(semesterCode: string, topicType: TopicType): Promise<string> {
-    // Get the count of topics with same semester and type
+  private async generateTopicCode(periodCode: string, topicType: TopicType): Promise<string> {
+    // Get the count of topics with same period and type
     const count = await this.prisma.topic.count({
       where: {
-        semester: semesterCode,
+        semester: periodCode,
         topicType,
       },
     });
 
     // Format: HK251-DCLV-001
     const number = String(count + 1).padStart(3, '0');
-    return `${semesterCode}-${topicType}-${number}`;
+    return `${periodCode}-${topicType}-${number}`;
   }
 }
 

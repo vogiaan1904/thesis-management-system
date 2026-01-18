@@ -63,8 +63,8 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
       const semestersList = Array.isArray(response) ? response : (response.data || []);
       setAvailableSemesters(semestersList);
 
-      // Find active semester from the list (where isActive = true)
-      const activeSemester = semestersList.find((s: Semester) => s.isActive) || null;
+      // Find active semester from the list (where isCurrent = true)
+      const activeSemester = semestersList.find((s: Semester) => s.isCurrent) || null;
 
       // Determine which semester to show:
       // 1. If user manually selected a semester, keep that selection (if it still exists)
@@ -84,9 +84,9 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
         setCurrentSemesterState(activeSemester);
         userSelectedSemesterRef.current = null; // Reset manual selection
       } else if (semestersList.length > 0) {
-        // Fallback: find most recent non-execution semester
-        const nonExecution = semestersList.find((s: Semester) => s.status !== 'EXECUTION');
-        const fallbackSemester = nonExecution || semestersList[0];
+        // Fallback: find most recent non-archived, non-execution semester
+        const nonTerminal = semestersList.find((s: Semester) => s.status !== 'EXECUTION' && s.status !== 'ARCHIVED');
+        const fallbackSemester = nonTerminal || semestersList[0];
         setCurrentSemesterState(fallbackSemester);
         userSelectedSemesterRef.current = null;
       } else {
@@ -139,7 +139,7 @@ export function SemesterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const activeSemesters = useMemo(
-    () => availableSemesters, // All semesters except archived (currently all are active)
+    () => availableSemesters.filter((s) => s.status !== 'ARCHIVED'), // Exclude archived semesters
     [availableSemesters]
   );
 
@@ -227,6 +227,8 @@ export function getSemesterStatusColor(status: SemesterStatus): string {
       return 'bg-purple-100 text-purple-800';
     case 'EXECUTION':
       return 'bg-indigo-100 text-indigo-800';
+    case 'ARCHIVED':
+      return 'bg-gray-100 text-gray-800';
     default:
       return 'bg-gray-100 text-gray-800';
   }
@@ -245,6 +247,8 @@ export function getSemesterStatusLabel(status: SemesterStatus): string {
       return 'Verification';
     case 'EXECUTION':
       return 'Thesis Execution';
+    case 'ARCHIVED':
+      return 'Archived';
     default:
       return status;
   }
@@ -263,6 +267,8 @@ export function getSemesterStatusDescription(status: SemesterStatus): string {
       return 'Reviews completed - Department needs to verify student credits';
     case 'EXECUTION':
       return 'Verification completed - Students are working on thesis Phase 1 and Phase 2';
+    case 'ARCHIVED':
+      return 'Semester completed - All theses finished';
     default:
       return '';
   }

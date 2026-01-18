@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
 import { ThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
-import { useSemester, getSemesterStatusLabel, getSemesterStatusColor } from '../../contexts/SemesterContext';
+import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
 
 interface TopicFormModalProps {
@@ -35,11 +35,11 @@ export default function TopicFormModal({
   topic,
   onSuccess,
 }: TopicFormModalProps) {
-  const { currentSemester } = useSemester();
+  const { currentPeriod } = usePeriod();
   const isEditing = !!topic;
 
   // Check if the current semester allows topic creation/editing
-  const canCreateTopic = currentSemester?.status === 'PLANNING';
+  const canCreateTopic = currentPeriod?.status === 'PLANNING';
 
   // Use React Query hooks for templates and mutations
   const { data: templates = [] } = useTemplates();
@@ -48,7 +48,7 @@ export default function TopicFormModal({
 
   const [formData, setFormData] = useState<TopicFormData>({
     topicCode: '',
-    semesterId: '',
+    periodId: '',
     topicType: 'DCLV',
     titleVn: '',
     titleEn: '',
@@ -72,7 +72,7 @@ export default function TopicFormModal({
       // Reset to default when no template is selected
       setFormData({
         topicCode: '',
-        semesterId: currentSemester?.id || '',
+        periodId: currentPeriod?.id || '',
         topicType: 'DCLV',
         titleVn: '',
         titleEn: '',
@@ -91,7 +91,7 @@ export default function TopicFormModal({
     if (template) {
       setFormData({
         topicCode: '', // Keep empty for instructor to fill
-        semesterId: currentSemester?.id || '',
+        periodId: currentPeriod?.id || '',
         topicType: template.topicType,
         titleVn: template.titleVn,
         titleEn: template.titleEn || '',
@@ -111,7 +111,7 @@ export default function TopicFormModal({
       // Editing existing topic
       setFormData({
         topicCode: topic.topicCode,
-        semesterId: topic.semesterId || '',
+        periodId: topic.periodId || '',
         semester: topic.semester,
         topicType: topic.topicType,
         titleVn: topic.titleVn,
@@ -125,10 +125,10 @@ export default function TopicFormModal({
         maxStudents: topic.maxStudents,
       });
     } else {
-      // Reset form for new topic - use currentSemester
+      // Reset form for new topic - use currentPeriod
       setFormData({
         topicCode: '',
-        semesterId: currentSemester?.id || '',
+        periodId: currentPeriod?.id || '',
         topicType: 'DCLV',
         titleVn: '',
         titleEn: '',
@@ -143,7 +143,7 @@ export default function TopicFormModal({
     }
     setErrors({});
     setSelectedTemplateId('');
-  }, [topic, isOpen, currentSemester]);
+  }, [topic, isOpen, currentPeriod]);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -151,7 +151,7 @@ export default function TopicFormModal({
     if (!formData.topicCode.trim()) {
       newErrors.topicCode = 'Topic code is required';
     }
-    if (!formData.semesterId) {
+    if (!formData.periodId) {
       newErrors.semester = 'No semester selected. Please select a semester from the dropdown.';
     }
     if (!formData.titleVn.trim()) {
@@ -247,10 +247,10 @@ export default function TopicFormModal({
               <div>
                 <h4 className="text-sm font-medium text-red-800">Cannot Create Topics</h4>
                 <p className="text-sm text-red-700 mt-1">
-                  {currentSemester ? (
+                  {currentPeriod ? (
                     <>
-                      The current semester <strong>{currentSemester.code}</strong> is in{' '}
-                      <strong>{getSemesterStatusLabel(currentSemester.status)}</strong> phase.
+                      The current semester <strong>{currentPeriod.code}</strong> is in{' '}
+                      <strong>{getPeriodStatusLabel(currentPeriod.status)}</strong> phase.
                       Topics can only be created during the <strong>Planning</strong> phase.
                     </>
                   ) : (
@@ -272,19 +272,19 @@ export default function TopicFormModal({
                   <label className="block text-sm font-medium text-gray-700">
                     Semester
                   </label>
-                  {currentSemester ? (
+                  {currentPeriod ? (
                     <div className="flex items-center space-x-2 mt-1">
                       <span className="text-lg font-semibold text-gray-900">
-                        {currentSemester.code}
+                        {currentPeriod.code}
                       </span>
                       <span className="text-gray-500">-</span>
-                      <span className="text-gray-700">{currentSemester.name}</span>
+                      <span className="text-gray-700">{currentPeriod.name}</span>
                       <span
-                        className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSemesterStatusColor(
-                          currentSemester.status
+                        className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(
+                          currentPeriod.status
                         )}`}
                       >
-                        {getSemesterStatusLabel(currentSemester.status)}
+                        {getPeriodStatusLabel(currentPeriod.status)}
                       </span>
                     </div>
                   ) : (
@@ -338,7 +338,7 @@ export default function TopicFormModal({
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, topicCode: e.target.value }))
                   }
-                  placeholder={`e.g., ${currentSemester?.code || 'HK251'}-DCLV-010`}
+                  placeholder={`e.g., ${currentPeriod?.code || 'HK251'}-DCLV-010`}
                   className={`w-full px-3 py-2 border rounded-lg ${
                     errors.topicCode ? 'border-red-500' : 'border-gray-300'
                   }`}
