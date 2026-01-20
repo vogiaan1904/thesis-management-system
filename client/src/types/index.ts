@@ -103,6 +103,7 @@ export interface TopicTemplate {
   phase2Requirements?: string | null;
   prerequisites?: string | null;
   references?: TopicReference[] | null;
+  extraInstructors?: ExtraInstructor[] | null;
   programTypes: string[];
   defaultMaxStudents: number;
   isActive: boolean;
@@ -130,6 +131,7 @@ export interface TopicTemplateFormData {
   phase2Requirements?: string;
   prerequisites?: string;
   references?: TopicReference[];
+  extraInstructors?: ExtraInstructor[];
   programTypes: string[];
   defaultMaxStudents: number;
 }
@@ -148,6 +150,19 @@ export interface TopicReference {
   url?: string;
 }
 
+// Extra instructor format (co-advisors, external advisors)
+export interface ExtraInstructor {
+  name: string;
+  title?: string;
+  email?: string;
+  phone?: string;
+  company?: string;        // For industry advisors
+  position?: string;       // Job title at company
+  university?: string;     // For external university advisors
+  department?: string;     // Faculty/department
+  specialization?: string; // Research area
+}
+
 // Topic model matching server response
 export interface ThesisTopic {
   id: string;
@@ -164,6 +179,7 @@ export interface ThesisTopic {
   programTypes: string[];
   prerequisites?: string | null;
   references?: TopicReference[] | null;
+  extraInstructors?: ExtraInstructor[] | null;
   status: TopicStatus;
   instructorId: string;
   instructor: TopicInstructor;
@@ -205,8 +221,6 @@ export interface PaginatedResponse<T> {
 export interface ThesisApplication {
   id: string;
   status: RegistrationStatus;
-  creditsClaimed?: number | null;
-  creditsVerified?: number | null;
   transcriptUrl?: string | null;
   motivationLetter?: string | null;
   instructorComment?: string | null;
@@ -215,6 +229,12 @@ export interface ThesisApplication {
   reviewedAt?: string | Date | null;
   verifiedBy?: string | null;
   verifiedAt?: string | Date | null;
+  // Thesis project details
+  thesisTitle?: string | null;
+  thesisGoals?: string | null;
+  thesisRequirements?: string | null;
+  teamMember2Id?: string | null;
+  teamMember2Name?: string | null;
   studentId: string;
   student?: {
     id: string;
@@ -284,7 +304,11 @@ export interface DashboardStats {
 // Form Types (matching server DTOs)
 export interface ApplicationFormData {
   topicId: string;
-  creditsClaimed?: number;
+  thesisTitle: string;              // Required
+  thesisGoals: string;              // Required
+  thesisRequirements?: string;      // Optional
+  teamMember2Id?: string;           // Optional
+  teamMember2Name?: string;         // Optional
   motivationLetter?: string;
   transcriptFile?: File;
 }
@@ -300,6 +324,7 @@ export interface TopicFormData {
   phase1Requirements?: string;
   phase2Requirements?: string;
   references?: TopicReference[];
+  extraInstructors?: ExtraInstructor[];
   prerequisites?: string;
   programTypes: string[];
   maxStudents: number;
@@ -317,6 +342,13 @@ export interface Thesis {
   status: ThesisStatus;
   customTitle?: string | null;
   notes?: string | null;
+
+  // Thesis project details (from registration)
+  thesisTitle?: string | null;
+  goals?: string | null;
+  agreedRequirements?: string | null;
+  teamMemberId?: string | null;
+  teamMemberName?: string | null;
 
   registrationId: string;
   registration?: ThesisRegistration;

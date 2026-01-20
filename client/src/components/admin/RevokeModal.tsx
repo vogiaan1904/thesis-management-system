@@ -122,16 +122,6 @@ export default function RevokeModal({
               <p className="text-sm text-gray-500">Current Status</p>
               <StatusBadge status={application.status} size="sm" />
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Credits Claimed</p>
-              <p className="font-medium">{application.creditsClaimed}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Verified Credits</p>
-              <p className="font-medium">
-                {application.creditsVerified || 'Not verified'}
-              </p>
-            </div>
           </div>
         </div>
 

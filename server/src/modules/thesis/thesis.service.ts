@@ -593,10 +593,28 @@ export class ThesisService {
       return existing;
     }
 
+    // Fetch registration to copy thesis project details
+    const registration = await this.prisma.registration.findUnique({
+      where: { id: registrationId },
+      select: {
+        thesisTitle: true,
+        thesisGoals: true,
+        thesisRequirements: true,
+        teamMember2Id: true,
+        teamMember2Name: true,
+      },
+    });
+
     return this.prisma.thesis.create({
       data: {
         registrationId,
         status: ThesisStatus.IN_PROGRESS,
+        // Copy thesis project details from registration
+        thesisTitle: registration?.thesisTitle,
+        goals: registration?.thesisGoals,
+        agreedRequirements: registration?.thesisRequirements,
+        teamMemberId: registration?.teamMember2Id,
+        teamMemberName: registration?.teamMember2Name,
       },
     });
   }

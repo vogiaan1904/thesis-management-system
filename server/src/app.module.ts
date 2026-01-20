@@ -17,6 +17,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { PeriodsModule } from './modules/periods/periods.module';
 import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
 import { ThesisModule } from './modules/thesis/thesis.module';
+import { DocumentsModule } from './modules/documents/documents.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { join } from 'path';
@@ -82,6 +83,7 @@ import { SharedModule } from './shared.module';
     NotificationsModule,
     ReportsModule,
     ThesisModule,
+    DocumentsModule,
   ],
   controllers: [AppController],
   providers: [

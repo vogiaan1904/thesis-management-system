@@ -1,24 +1,20 @@
 import {
-  Injectable,
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AppConfigService } from '../../shared/services/config.service';
+import { PeriodStatus, RegistrationStatus, TopicStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppConfigService } from '../../shared/services/config.service';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
+import { RegistrationFilterDto } from './dto/registration-filter.dto';
 import {
   ReviewApplicationDto,
   ReviewDecision,
 } from './dto/review-application.dto';
-import { RegistrationFilterDto } from './dto/registration-filter.dto';
 import { UpdateRegistrationDto } from './dto/update-registration.dto';
-import {
-  RegistrationStatus,
-  TopicStatus,
-  PeriodStatus,
-} from '@prisma/client';
 import { RegistrationsGateway } from './registrations.gateway';
 
 @Injectable()
@@ -50,10 +46,7 @@ export class RegistrationsService {
       }
 
       const now = new Date();
-      if (
-        period.registrationStartDate &&
-        now < period.registrationStartDate
-      ) {
+      if (period.registrationStartDate && now < period.registrationStartDate) {
         return {
           open: false,
           reason: 'Registration period has not started yet',
@@ -95,9 +88,7 @@ export class RegistrationsService {
     }
 
     // Step 2: Check if registration period is open (period-based or global)
-    const registrationCheck = this.isRegistrationOpenForPeriod(
-      topic.periodRef,
-    );
+    const registrationCheck = this.isRegistrationOpenForPeriod(topic.periodRef);
     if (!registrationCheck.open) {
       throw new BadRequestException(
         registrationCheck.reason || 'Registration period is closed',
@@ -161,9 +152,14 @@ export class RegistrationsService {
       data: {
         studentId: studentId,
         topicId: applyDto.topicId,
-        creditsClaimed: applyDto.creditsClaimed,
         transcriptUrl: applyDto.transcriptUrl,
         motivationLetter: applyDto.motivationLetter,
+        // Thesis project details
+        thesisTitle: applyDto.thesisTitle,
+        thesisGoals: applyDto.thesisGoals,
+        thesisRequirements: applyDto.thesisRequirements,
+        teamMember2Id: applyDto.teamMember2Id,
+        teamMember2Name: applyDto.teamMember2Name,
         status: RegistrationStatus.PENDING_INSTRUCTOR_REVIEW,
       },
       include: {

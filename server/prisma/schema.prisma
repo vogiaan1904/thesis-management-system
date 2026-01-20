@@ -48,21 +48,21 @@ enum PeriodStatus {
   REVIEW
   VERIFICATION
   EXECUTION
-  ARCHIVED      // Completed period with all theses finished
+  ARCHIVED // Completed period with all theses finished
 }
 
 // NEW: Thesis execution status
 enum ThesisStatus {
-  IN_PROGRESS       // Thesis work started, no submissions yet
-  PHASE1_SUBMITTED  // Preliminary report submitted
-  PHASE2_SUBMITTED  // Final report submitted
-  COMPLETED         // All requirements met, thesis finished
+  IN_PROGRESS // Thesis work started, no submissions yet
+  PHASE1_SUBMITTED // Preliminary report submitted
+  PHASE2_SUBMITTED // Final report submitted
+  COMPLETED // All requirements met, thesis finished
 }
 
 // NEW: Thesis submission type
 enum SubmissionType {
-  REPORT            // PDF/DOCX report files
-  REPOSITORY        // GitHub/GitLab repository links
+  REPORT // PDF/DOCX report files
+  REPOSITORY // GitHub/GitLab repository links
 }
 
 // ============ MODELS ============
@@ -72,7 +72,7 @@ model User {
   userId   String   @unique // Student ID or Employee ID
   fullName String
   email    String   @unique
-  password String?  // Optional for OAuth-only users
+  password String? // Optional for OAuth-only users
   role     UserRole @default(STUDENT)
   major    String?
   program  String? // CQ/CN/B2/SN/VLVH/TX
@@ -137,6 +137,7 @@ model TopicTemplate {
   phase2Requirements String?   @db.Text
   prerequisites      String?   @db.Text
   references         Json? // Array of { text: string; url?: string }
+  extraInstructors   Json? // Array of { name, title, email, phone, company, position, university, department, specialization }
   programTypes       String[]
   defaultMaxStudents Int       @default(1)
   isActive           Boolean   @default(true)
@@ -167,6 +168,7 @@ model Topic {
   programTypes       String[] // ['CQ', 'CN', 'B2']
   prerequisites      String?     @db.Text
   references         Json? // Array of { text: string; url?: string }
+  extraInstructors   Json? // Array of { name, title, email, phone, company, position, university, department, specialization }
   status             TopicStatus @default(ACTIVE)
 
   // Period relation
@@ -193,8 +195,6 @@ model Topic {
 model Registration {
   id                String             @id @default(uuid())
   status            RegistrationStatus @default(PENDING_INSTRUCTOR_REVIEW)
-  creditsClaimed    Int?
-  creditsVerified   Int?
   transcriptUrl     String? // Uploaded file path
   motivationLetter  String?            @db.Text
   instructorComment String?            @db.Text
@@ -203,6 +203,13 @@ model Registration {
   reviewedAt        DateTime?
   verifiedBy        String? // Admin staff ID
   verifiedAt        DateTime?
+
+  // NEW: Thesis project details (entered at application time)
+  thesisTitle        String? @db.Text // Specific thesis title
+  thesisGoals        String? @db.Text // Goals & objectives
+  thesisRequirements String? @db.Text // Agreed requirements
+  teamMember2Id      String? // Optional second student ID
+  teamMember2Name    String? // Optional second student name
 
   // Relations
   studentId String
@@ -248,6 +255,13 @@ model Thesis {
   status      ThesisStatus @default(IN_PROGRESS)
   customTitle String?      @db.Text // Optional: Custom title if different from topic
   notes       String?      @db.Text // Progress notes (optional, for student's own tracking)
+
+  // NEW: Thesis project details (populated from registration)
+  thesisTitle        String? @db.Text // Specific thesis title
+  goals              String? @db.Text // Goals & objectives
+  agreedRequirements String? @db.Text // From application
+  teamMemberId       String? // Partner student ID
+  teamMemberName     String? // Partner name
 
   // Relations
   registrationId String             @unique

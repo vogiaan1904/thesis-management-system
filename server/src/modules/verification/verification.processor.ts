@@ -67,9 +67,7 @@ export class VerificationProcessor {
 
         // Look for "Student ID" in the row
         const studentIdIndex = row.findIndex(
-          (cell) =>
-            cell &&
-            String(cell).toLowerCase().includes('student id'),
+          (cell) => cell && String(cell).toLowerCase().includes('student id'),
         );
 
         if (studentIdIndex !== -1) {
@@ -81,7 +79,10 @@ export class VerificationProcessor {
             const cellStr = String(cell || '').toLowerCase();
             if (cellStr.includes('full name') || cellStr.includes('fullname')) {
               fullNameCol = idx;
-            } else if (cellStr.includes('date of birth') || cellStr.includes('dob')) {
+            } else if (
+              cellStr.includes('date of birth') ||
+              cellStr.includes('dob')
+            ) {
               dobCol = idx;
             } else if (cellStr === 'class') {
               classCol = idx;
@@ -119,7 +120,8 @@ export class VerificationProcessor {
         let fullName = '';
         if (fullNameCol !== -1) {
           // Collect all name parts from fullNameCol to dobCol (or classCol)
-          const endCol = dobCol !== -1 ? dobCol : classCol !== -1 ? classCol : row.length;
+          const endCol =
+            dobCol !== -1 ? dobCol : classCol !== -1 ? classCol : row.length;
           for (let j = fullNameCol; j < endCol; j++) {
             if (row[j]) fullName += String(row[j]) + ' ';
           }
@@ -168,25 +170,14 @@ export class VerificationProcessor {
         const edusoftRecord = edusoftMap.get(registration.student.userId);
 
         let newStatus: RegistrationStatus;
-        let creditsVerified: number | null = null;
 
         if (!edusoftRecord) {
           // Student not found in EDUSoft Excel → not enrolled in thesis course
           newStatus = RegistrationStatus.NOT_ENROLLED_EDUSOFT;
           results.notEnrolled++;
-        } else if (
-          edusoftRecord.credits !== null &&
-          registration.creditsClaimed &&
-          edusoftRecord.credits < registration.creditsClaimed
-        ) {
-          // Credits validation (only if credits column exists in Excel)
-          newStatus = RegistrationStatus.INVALID_CREDITS;
-          creditsVerified = edusoftRecord.credits;
-          results.invalidCredits++;
         } else {
-          // Student found and passes all checks
+          // Student found in EDUSoft - verified
           newStatus = RegistrationStatus.VERIFIED;
-          creditsVerified = edusoftRecord.credits;
           results.verified++;
         }
 
@@ -195,7 +186,6 @@ export class VerificationProcessor {
           where: { id: registration.id },
           data: {
             status: newStatus,
-            creditsVerified: creditsVerified,
             verifiedAt: new Date(),
           },
           include: {
@@ -207,8 +197,12 @@ export class VerificationProcessor {
         // Create thesis for verified registrations
         if (newStatus === RegistrationStatus.VERIFIED) {
           try {
-            await this.thesisService.createThesisForRegistration(registration.id);
-            this.logger.log(`Created thesis for registration ${registration.id}`);
+            await this.thesisService.createThesisForRegistration(
+              registration.id,
+            );
+            this.logger.log(
+              `Created thesis for registration ${registration.id}`,
+            );
           } catch (error) {
             this.logger.error(
               `Failed to create thesis for registration ${registration.id}`,

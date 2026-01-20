@@ -16,7 +16,7 @@ export class TopicsService {
   constructor(private prisma: PrismaService) {}
 
   async create(instructorId: string, createTopicDto: CreateTopicDto) {
-    const { periodId, semester: providedSemester, ...restDto } = createTopicDto;
+    const { periodId, semester: providedSemester, extraInstructors, ...restDto } = createTopicDto;
 
     // Validate that the semester exists
     const semesterRecord = await this.prisma.period.findUnique({
@@ -53,6 +53,7 @@ export class TopicsService {
         periodId: periodId,
         instructorId,
         currentStudents: 0,
+        extraInstructors: extraInstructors as any, // Prisma Json field
       },
       include: {
         instructor: {
@@ -272,9 +273,15 @@ export class TopicsService {
       }
     }
 
+    // Extract extraInstructors for special handling
+    const { extraInstructors, ...restData } = updateTopicDto;
+
     return this.prisma.topic.update({
       where: { id },
-      data: updateTopicDto,
+      data: {
+        ...restData,
+        ...(extraInstructors !== undefined && { extraInstructors: extraInstructors as any }),
+      },
       include: {
         instructor: {
           select: {

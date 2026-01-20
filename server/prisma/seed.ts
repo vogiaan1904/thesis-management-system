@@ -121,9 +121,7 @@ async function main() {
     },
   });
 
-  console.log(
-    '[SEED] Created 6 users (1 Admin, 2 Instructors, 3 Students)',
-  );
+  console.log('[SEED] Created 6 users (1 Admin, 2 Instructors, 3 Students)');
 
   // ============ PERIODS ============
   console.log('[SEED] Creating periods...');
@@ -476,7 +474,9 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 11 periods (6 historical EXECUTION, 1 current REGISTRATION, 4 future PLANNING)');
+  console.log(
+    '[SEED] Created 11 periods (6 historical EXECUTION, 1 current REGISTRATION, 4 future PLANNING)',
+  );
 
   // ============ TOPIC TEMPLATES ============
   console.log('[SEED] Creating topic templates...');
@@ -794,7 +794,6 @@ async function main() {
       studentId: student4.id,
       topicId: topic2.id,
       status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
-      creditsClaimed: 115,
       motivationLetter:
         'Tôi có kinh nghiệm với React và muốn phát triển thêm kỹ năng backend.',
       instructorComment: 'Sinh viên có portfolio tốt, chấp nhận.',
@@ -812,7 +811,6 @@ async function main() {
       studentId: student3.id,
       topicId: topic3.id,
       status: RegistrationStatus.PENDING_INSTRUCTOR_REVIEW,
-      creditsClaimed: 110,
       motivationLetter: 'Tôi quan tâm đến IoT và muốn áp dụng vào thực tế.',
     },
   });
@@ -827,7 +825,6 @@ async function main() {
       studentId: student3.id,
       topicId: topic5.id,
       status: RegistrationStatus.INSTRUCTOR_DENIED,
-      creditsClaimed: 100,
       motivationLetter: 'Tôi muốn làm đề tài về AI.',
       instructorComment:
         'Sinh viên chưa hoàn thành môn Deep Learning, prerequisite bắt buộc.',
@@ -845,8 +842,6 @@ async function main() {
       studentId: student2.id,
       topicId: topic251_1.id,
       status: RegistrationStatus.VERIFIED,
-      creditsClaimed: 110,
-      creditsVerified: 110,
       instructorComment: 'Chấp nhận',
       reviewedBy: instructor1.id,
       reviewedAt: new Date('2024-09-10'),

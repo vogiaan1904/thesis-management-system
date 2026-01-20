@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, User, BookOpen, ArrowLeft, Calendar } from 'lucide-react';
+import { FileText, User, BookOpen, ArrowLeft, Calendar, Download } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { documentService } from '../../services/api';
 import ThesisProgressCard from '../../components/thesis/ThesisProgressCard';
 import ThesisDeadlineBanner from '../../components/thesis/ThesisDeadlineBanner';
 import SubmissionForm from '../../components/thesis/SubmissionForm';
@@ -11,6 +13,20 @@ import { Card, CardHeader, CardBody } from '../../components/common/Card';
 export default function MyThesis() {
   const { currentPeriod } = usePeriod();
   const { data: thesis, isLoading, refetch } = useMyThesis(currentPeriod?.id);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const handleDownloadRegistrationForm = async () => {
+    if (!thesis?.registration?.id) return;
+
+    setIsDownloading(true);
+    try {
+      await documentService.downloadTopicRegistrationForm(thesis.registration.id);
+    } catch (error) {
+      console.error('Failed to download registration form:', error);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -85,13 +101,25 @@ export default function MyThesis() {
       {/* Topic Info */}
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold text-gray-900">Topic Information</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-gray-900">Topic Information</h2>
+            <button
+              onClick={handleDownloadRegistrationForm}
+              disabled={isDownloading}
+              className="flex items-center space-x-2 px-4 py-2 bg-[#7C2946] text-white text-sm rounded-lg hover:bg-[#6a2039] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Download registration form"
+            >
+              <Download className="w-4 h-4" strokeWidth={1.5} />
+              <span>{isDownloading ? 'Downloading...' : 'Download Form'}</span>
+            </button>
+          </div>
         </CardHeader>
         <CardBody>
           <div className="space-y-4">
+            {/* Thesis Project Title */}
             <div>
               <h3 className="text-lg font-medium text-gray-900">
-                {thesis.customTitle || thesis.registration?.topic?.titleVn}
+                {thesis.thesisTitle || thesis.customTitle || thesis.registration?.topic?.titleVn}
               </h3>
               {thesis.registration?.topic?.titleEn && (
                 <p className="text-gray-600 italic">
@@ -99,6 +127,33 @@ export default function MyThesis() {
                 </p>
               )}
             </div>
+
+            {/* Thesis Project Details */}
+            {(thesis.goals || thesis.agreedRequirements || thesis.teamMemberName) && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+                {thesis.goals && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-700 mb-1">Goals & Objectives</h4>
+                    <p className="text-sm text-gray-700 whitespace-pre-wrap">{thesis.goals}</p>
+                  </div>
+                )}
+                {thesis.agreedRequirements && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-700 mb-1">Agreed Requirements</h4>
+                    <p className="text-sm text-gray-700 whitespace-pre-wrap">{thesis.agreedRequirements}</p>
+                  </div>
+                )}
+                {thesis.teamMemberName && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-700 mb-1">Team Member</h4>
+                    <p className="text-sm text-gray-900">
+                      {thesis.teamMemberName}
+                      {thesis.teamMemberId && ` (${thesis.teamMemberId})`}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="flex items-center space-x-2">
