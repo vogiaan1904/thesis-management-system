@@ -204,6 +204,10 @@ model Registration {
   verifiedBy        String? // Admin staff ID
   verifiedAt        DateTime?
 
+  // Credit tracking fields
+  creditsClaimed  Int? // Student's self-reported credits (from application)
+  creditsVerified Int? // Actual credits from EDUSoft Excel
+
   // NEW: Thesis project details (entered at application time)
   thesisTitle        String? @db.Text // Specific thesis title
   thesisGoals        String? @db.Text // Goals & objectives
@@ -246,6 +250,27 @@ model VerificationBatch {
 
   @@index([periodId])
   @@map("verification_batches")
+}
+
+model BatchCreditRequirement {
+  id                   String   @id @default(uuid())
+  batchYear            Int // 2020, 2021, 2022, etc.
+  major                String // ITITIT, ITITCS, ITITDS, ITICE, ITINE
+  program              String // CQ, CN, B2, SN, VLVH, TX, or '*' for wildcard
+  totalRequiredCredits Int // Total credits needed for graduation (e.g., 120)
+  thesisCourseCredits  Int      @default(10) // Thesis course credits (uniform at 10)
+  minimumPercentage    Float    @default(0.9) // Percentage requirement (90% = 0.9)
+  curriculumVersion    String? // e.g., "Curriculum 2020", "Revised 2022"
+  notes                String?  @db.Text
+
+  createdBy String? // Admin who created this requirement
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([batchYear, major, program])
+  @@index([batchYear])
+  @@index([major])
+  @@map("batch_credit_requirements")
 }
 
 // ============ THESIS EXECUTION MODELS ============

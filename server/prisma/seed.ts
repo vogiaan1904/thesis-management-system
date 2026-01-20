@@ -926,6 +926,118 @@ async function main() {
   });
 
   console.log('[SEED] Created 3 thesis submissions');
+
+  // ============ BATCH CREDIT REQUIREMENTS ============
+  console.log('[SEED] Creating batch credit requirements...');
+
+  const batchRequirements = [
+    // 2018 Batch
+    {
+      batchYear: 2018,
+      major: 'ITITIT',
+      program: '*',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+    {
+      batchYear: 2018,
+      major: 'ITITDS',
+      program: '*',
+      totalRequiredCredits: 113,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+
+    // 2019 Batch
+    {
+      batchYear: 2019,
+      major: 'ITITCS',
+      program: '*',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+    {
+      batchYear: 2019,
+      major: 'ITICE',
+      program: '*',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+    {
+      batchYear: 2019,
+      major: 'ITITDS',
+      program: '*',
+      totalRequiredCredits: 114,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+
+    // 2021 Batch
+    {
+      batchYear: 2021,
+      major: 'ITINE',
+      program: '*',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'ITICE',
+      program: '*',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'ITITCS',
+      program: '*',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'ITITDS',
+      program: '*',
+      totalRequiredCredits: 110,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+  ];
+
+  for (const requirement of batchRequirements) {
+    await prisma.batchCreditRequirement.upsert({
+      where: {
+        batchYear_major_program: {
+          batchYear: requirement.batchYear,
+          major: requirement.major,
+          program: requirement.program,
+        },
+      },
+      update: {},
+      create: {
+        ...requirement,
+        createdBy: admin.userId,
+      },
+    });
+  }
+
+  console.log(`[SEED] Created ${batchRequirements.length} batch credit requirements`);
+
   console.log('[SEED] Database seeded successfully');
   console.log('[SEED] Test accounts:');
   console.log('  - Admin: admin@cse.hcmiu.edu.vn (admin123)');

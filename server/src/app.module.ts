@@ -18,6 +18,7 @@ import { PeriodsModule } from './modules/periods/periods.module';
 import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
 import { ThesisModule } from './modules/thesis/thesis.module';
 import { DocumentsModule } from './modules/documents/documents.module';
+import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { join } from 'path';
@@ -80,6 +81,7 @@ import { SharedModule } from './shared.module';
     TopicsModule,
     RegistrationsModule,
     VerificationModule,
+    BatchRequirementsModule,
     NotificationsModule,
     ReportsModule,
     ThesisModule,

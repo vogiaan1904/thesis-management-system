@@ -24,6 +24,8 @@ const CSE_MAJOR_MAP: Record<string, string> = {
   ITIT: 'Công nghệ thông tin (Information Technology)',
   ITCS: 'Khoa học máy tính (Computer Science)',
   ITDS: 'Khoa học dữ liệu (Data Science)',
+  ITCE: 'Kỹ thuật máy tính (Computer Engineering)',
+  ITNE: 'Kỹ thuật mạng (Network Engineering)',
 };
 
 // Program type mappings
