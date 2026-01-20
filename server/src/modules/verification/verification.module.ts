@@ -6,6 +6,7 @@ import { VerificationProcessor } from './verification.processor';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { RegistrationsModule } from '../registrations/registrations.module';
 import { ThesisModule } from '../thesis/thesis.module';
+import { CreditCheckerService } from '../../shared/services/credit-checker.service';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { ThesisModule } from '../thesis/thesis.module';
     }),
   ],
   controllers: [VerificationController],
-  providers: [VerificationService, VerificationProcessor],
+  providers: [VerificationService, VerificationProcessor, CreditCheckerService],
   exports: [VerificationService],
 })
 export class VerificationModule {}

@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationStatus } from '@prisma/client';
 import { RegistrationsGateway } from '../registrations/registrations.gateway';
 import { ThesisService } from '../thesis/thesis.service';
+import { CreditCheckerService } from '../../shared/services/credit-checker.service';
 
 interface VerificationJobData {
   batchId: string;
@@ -29,6 +30,7 @@ export class VerificationProcessor {
     private registrationsGateway: RegistrationsGateway,
     @Inject(forwardRef(() => ThesisService))
     private thesisService: ThesisService,
+    private creditChecker: CreditCheckerService,
   ) {}
 
   @Process('verify-excel')
@@ -170,15 +172,54 @@ export class VerificationProcessor {
         const edusoftRecord = edusoftMap.get(registration.student.userId);
 
         let newStatus: RegistrationStatus;
+        let creditsVerified: number | null = null;
 
         if (!edusoftRecord) {
           // Student not found in EDUSoft Excel → not enrolled in thesis course
           newStatus = RegistrationStatus.NOT_ENROLLED_EDUSOFT;
           results.notEnrolled++;
         } else {
-          // Student found in EDUSoft - verified
-          newStatus = RegistrationStatus.VERIFIED;
-          results.verified++;
+          // Student found in EDUSoft
+          creditsVerified = edusoftRecord.credits;
+
+          if (creditsVerified !== null) {
+            // Perform credit validation
+            try {
+              const validation =
+                await this.creditChecker.verifyStudentCredits(
+                  registration.student.userId,
+                  creditsVerified,
+                );
+
+              if (validation.success) {
+                newStatus = RegistrationStatus.VERIFIED;
+                results.verified++;
+                this.logger.log(
+                  `Student ${registration.student.userId} passed credit check: ${creditsVerified} >= ${validation.minimumRequired}`,
+                );
+              } else {
+                newStatus = RegistrationStatus.INVALID_CREDITS;
+                results.invalidCredits++;
+                this.logger.warn(
+                  `Student ${registration.student.userId} failed credit check: ${validation.reason}`,
+                );
+              }
+            } catch (error) {
+              // If credit validation fails (e.g., can't parse student ID), mark as invalid
+              this.logger.error(
+                `Credit validation error for student ${registration.student.userId}: ${error.message}`,
+              );
+              newStatus = RegistrationStatus.INVALID_CREDITS;
+              results.invalidCredits++;
+            }
+          } else {
+            // Credits column missing in Excel - skip credit check, verify based on enrollment only
+            this.logger.warn(
+              `No credits data for student ${registration.student.userId}, skipping credit check`,
+            );
+            newStatus = RegistrationStatus.VERIFIED;
+            results.verified++;
+          }
         }
 
         // Update registration with new status
@@ -186,6 +227,7 @@ export class VerificationProcessor {
           where: { id: registration.id },
           data: {
             status: newStatus,
+            creditsVerified: creditsVerified,
             verifiedAt: new Date(),
           },
           include: {
