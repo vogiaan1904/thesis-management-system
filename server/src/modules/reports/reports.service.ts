@@ -202,8 +202,6 @@ export class ReportsService {
         { header: 'Topic Title', key: 'topicTitle', width: 40 },
         { header: 'Instructor', key: 'instructor', width: 25 },
         { header: 'Status', key: 'status', width: 25 },
-        { header: 'Credits Claimed', key: 'creditsClaimed', width: 15 },
-        { header: 'Credits Verified', key: 'creditsVerified', width: 15 },
         { header: 'Applied Date', key: 'appliedDate', width: 20 },
       ];
 
@@ -216,8 +214,6 @@ export class ReportsService {
           topicTitle: reg.topic.titleVn,
           instructor: reg.topic.instructor.fullName,
           status: reg.status,
-          creditsClaimed: reg.creditsClaimed,
-          creditsVerified: reg.creditsVerified,
           appliedDate: reg.createdAt,
         });
       });

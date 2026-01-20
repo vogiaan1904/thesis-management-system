@@ -5,7 +5,12 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateTemplateDto, UpdateTemplateDto, CloneTemplateDto, CloneBulkDto } from './dto';
+import {
+  CreateTemplateDto,
+  UpdateTemplateDto,
+  CloneTemplateDto,
+  CloneBulkDto,
+} from './dto';
 import { TopicType } from '@prisma/client';
 
 @Injectable()
@@ -23,6 +28,7 @@ export class TopicTemplatesService {
         phase2Requirements: dto.phase2Requirements,
         prerequisites: dto.prerequisites,
         references: dto.references as any,
+        extraInstructors: dto.extraInstructors as any, // Prisma Json field
         programTypes: dto.programTypes,
         defaultMaxStudents: dto.defaultMaxStudents ?? 1,
         instructorId,
@@ -34,7 +40,6 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            
           },
         },
         _count: {
@@ -60,7 +65,6 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            
           },
         },
         _count: {
@@ -82,7 +86,6 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            
           },
         },
         _count: {
@@ -107,11 +110,17 @@ export class TopicTemplatesService {
       throw new ForbiddenException('You can only update your own templates');
     }
 
+    // Extract fields that need special handling
+    const { extraInstructors, references, ...restDto } = dto;
+
     return this.prisma.topicTemplate.update({
       where: { id },
       data: {
-        ...dto,
-        references: dto.references as any,
+        ...restDto,
+        ...(references !== undefined && { references: references as any }),
+        ...(extraInstructors !== undefined && {
+          extraInstructors: extraInstructors as any,
+        }),
       },
       include: {
         instructor: {
@@ -120,7 +129,6 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-            
           },
         },
         _count: {
@@ -179,12 +187,14 @@ export class TopicTemplatesService {
     if (period.status !== 'PLANNING') {
       throw new BadRequestException(
         `Cannot add topics to period in ${period.status} status. ` +
-        'Topics can only be added during PLANNING phase.',
+          'Topics can only be added during PLANNING phase.',
       );
     }
 
     // Generate topic code
-    const topicCode = dto.topicCode || await this.generateTopicCode(period.code, template.topicType);
+    const topicCode =
+      dto.topicCode ||
+      (await this.generateTopicCode(period.code, template.topicType));
 
     // Create topic from template
     return this.prisma.topic.create({
@@ -202,6 +212,7 @@ export class TopicTemplatesService {
         phase2Requirements: template.phase2Requirements,
         prerequisites: template.prerequisites,
         references: template.references,
+        extraInstructors: template.extraInstructors, // CRITICAL: Copy extraInstructors from template
         programTypes: template.programTypes,
         maxStudents: dto.maxStudents ?? template.defaultMaxStudents,
         currentStudents: 0,
@@ -214,7 +225,6 @@ export class TopicTemplatesService {
             userId: true,
             fullName: true,
             email: true,
-
           },
         },
         periodRef: true,
@@ -259,7 +269,10 @@ export class TopicTemplatesService {
     const clonedTopics = [];
 
     for (const source of sourceTopics) {
-      const topicCode = await this.generateTopicCode(period.code, source.topicType);
+      const topicCode = await this.generateTopicCode(
+        period.code,
+        source.topicType,
+      );
 
       const cloned = await this.prisma.topic.create({
         data: {
@@ -276,6 +289,7 @@ export class TopicTemplatesService {
           phase2Requirements: source.phase2Requirements,
           prerequisites: source.prerequisites,
           references: source.references,
+          extraInstructors: source.extraInstructors, // CRITICAL: Copy extraInstructors from source
           programTypes: source.programTypes,
           maxStudents: source.maxStudents,
           currentStudents: 0,
@@ -302,7 +316,10 @@ export class TopicTemplatesService {
     };
   }
 
-  private async generateTopicCode(periodCode: string, topicType: TopicType): Promise<string> {
+  private async generateTopicCode(
+    periodCode: string,
+    topicType: TopicType,
+  ): Promise<string> {
     // Get the count of topics with same period and type
     const count = await this.prisma.topic.count({
       where: {
@@ -316,4 +333,3 @@ export class TopicTemplatesService {
     return `${periodCode}-${topicType}-${number}`;
   }
 }
-

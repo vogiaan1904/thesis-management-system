@@ -4,6 +4,7 @@ import { ThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
 import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
+import ExtraInstructorsForm from './ExtraInstructorsForm';
 
 interface TopicFormModalProps {
   isOpen: boolean;
@@ -56,6 +57,7 @@ export default function TopicFormModal({
     phase1Requirements: '',
     phase2Requirements: '',
     references: [],
+    extraInstructors: [],
     prerequisites: '',
     programTypes: ['CQ'],
     maxStudents: 1,
@@ -80,6 +82,7 @@ export default function TopicFormModal({
         phase1Requirements: '',
         phase2Requirements: '',
         references: [],
+        extraInstructors: [],
         prerequisites: '',
         programTypes: ['CQ'],
         maxStudents: 1,
@@ -99,6 +102,7 @@ export default function TopicFormModal({
         phase1Requirements: template.phase1Requirements || '',
         phase2Requirements: template.phase2Requirements || '',
         references: template.references || [],
+        extraInstructors: template.extraInstructors || [],
         prerequisites: template.prerequisites || '',
         programTypes: template.programTypes,
         maxStudents: template.defaultMaxStudents,
@@ -120,6 +124,7 @@ export default function TopicFormModal({
         phase1Requirements: topic.phase1Requirements || '',
         phase2Requirements: topic.phase2Requirements || '',
         references: topic.references || [],
+        extraInstructors: topic.extraInstructors || [],
         prerequisites: topic.prerequisites || '',
         programTypes: topic.programTypes,
         maxStudents: topic.maxStudents,
@@ -136,6 +141,7 @@ export default function TopicFormModal({
         phase1Requirements: '',
         phase2Requirements: '',
         references: [],
+        extraInstructors: [],
         prerequisites: '',
         programTypes: ['CQ'],
         maxStudents: 1,
@@ -496,6 +502,14 @@ export default function TopicFormModal({
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               />
             </div>
+
+            {/* Extra Instructors */}
+            <ExtraInstructorsForm
+              value={formData.extraInstructors || []}
+              onChange={(instructors) =>
+                setFormData((prev) => ({ ...prev, extraInstructors: instructors }))
+              }
+            />
 
             {/* Phase Requirements */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

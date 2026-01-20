@@ -94,7 +94,6 @@ export class RegistrationsGateway {
       type: 'verification-complete',
       registrationId: registration.id,
       status: registration.status,
-      creditsVerified: registration.creditsVerified,
     });
 
     // Notify instructor

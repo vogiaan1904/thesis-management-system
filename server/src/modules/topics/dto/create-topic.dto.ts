@@ -8,9 +8,12 @@ import {
   IsArray,
   ArrayMinSize,
   IsUUID,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TopicType } from '@prisma/client';
+import { ExtraInstructorDto } from './extra-instructor.dto';
 
 export class CreateTopicDto {
   @ApiProperty({
@@ -121,4 +124,23 @@ export class CreateTopicDto {
   })
   @IsOptional()
   references?: Array<{ text: string; url?: string }>;
+
+  @ApiPropertyOptional({
+    description: 'Extra instructors (co-advisors, external advisors)',
+    type: [ExtraInstructorDto],
+    example: [
+      {
+        name: 'Dr. John Doe',
+        title: 'PhD',
+        email: 'john@company.com',
+        company: 'TechCorp',
+        position: 'Senior Engineer',
+      },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ExtraInstructorDto)
+  extraInstructors?: ExtraInstructorDto[];
 }

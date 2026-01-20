@@ -387,7 +387,11 @@ export const applicationService = {
     // TODO: Handle file upload separately if transcriptFile is provided
     const payload = {
       topicId: data.topicId,
-      creditsClaimed: data.creditsClaimed,
+      thesisTitle: data.thesisTitle,
+      thesisGoals: data.thesisGoals,
+      thesisRequirements: data.thesisRequirements,
+      teamMember2Id: data.teamMember2Id,
+      teamMember2Name: data.teamMember2Name,
       motivationLetter: data.motivationLetter,
       transcriptUrl: undefined, // File upload should be handled separately
     };
@@ -648,6 +652,64 @@ export const thesisService = {
       `/thesis/admin/stats?periodId=${periodId}`
     );
     return response.data;
+  },
+};
+
+// Document Generation Service
+export const documentService = {
+  /**
+   * Download topic registration form for a verified registration
+   * @param registrationId - UUID of the registration
+   * @returns Blob containing the DOCX file
+   */
+  async downloadTopicRegistrationForm(registrationId: string): Promise<void> {
+    try {
+      const response = await axios.get(
+        `${API_BASE_URL}/documents/registration/${registrationId}/topic-registration-form`,
+        {
+          responseType: 'blob',
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+          },
+        }
+      );
+
+      // Extract filename from Content-Disposition header or use default
+      const contentDisposition = response.headers['content-disposition'];
+      let filename = 'topic-registration.docx';
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Document downloaded successfully!');
+    } catch (error) {
+      toast.error('Failed to download document');
+      throw error;
+    }
+  },
+
+  /**
+   * List available document templates (Admin only)
+   * @returns Array of template filenames
+   */
+  async listTemplates(): Promise<string[]> {
+    const response = await apiClient.get<{ templates: string[] }>(
+      '/documents/templates'
+    );
+    return response.data.templates;
   },
 };
 

@@ -44,7 +44,9 @@ const PROGRAM_MAP: Record<string, string> = {
  * @param studentId - Student ID in format DDMMPPYYYY (e.g., ITITIU20001)
  * @returns StudentIdInfo object with parsed information, or null if invalid or not CSE
  */
-export function parseStudentId(studentId: string | undefined | null): StudentIdInfo | null {
+export function parseStudentId(
+  studentId: string | undefined | null,
+): StudentIdInfo | null {
   if (!studentId || studentId.length < 8) {
     return null;
   }
@@ -78,7 +80,9 @@ export function parseStudentId(studentId: string | undefined | null): StudentIdI
  * @param email - Email in format ITITIU20001@student.hcmiu.edu.vn
  * @returns Student ID or null if not found
  */
-export function extractStudentIdFromEmail(email: string | undefined | null): string | null {
+export function extractStudentIdFromEmail(
+  email: string | undefined | null,
+): string | null {
   if (!email) return null;
 
   // Extract the part before @ symbol

@@ -13,6 +13,7 @@ import {
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TopicType } from '@prisma/client';
+import { ExtraInstructorDto } from '../../topics/dto/extra-instructor.dto';
 
 class ReferenceDto {
   @ApiProperty({ description: 'Reference text', example: 'Machine Learning textbook' })
@@ -112,5 +113,15 @@ export class CreateTemplateDto {
   @Min(1)
   @Max(10)
   defaultMaxStudents?: number;
+
+  @ApiPropertyOptional({
+    description: 'Extra instructors (co-advisors, external advisors)',
+    type: [ExtraInstructorDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ExtraInstructorDto)
+  extraInstructors?: ExtraInstructorDto[];
 }
 

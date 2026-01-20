@@ -222,7 +222,6 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-1',
     topicId: 'topic-1',
     status: 'PENDING_INSTRUCTOR_REVIEW',
-    creditsClaimed: 120,
     motivationLetter:
       'I am passionate about applying AI to healthcare and have completed relevant coursework in machine learning.',
     transcriptUrl: '/uploads/transcript.pdf',
@@ -249,8 +248,6 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-2',
     topicId: 'topic-2',
     status: 'INSTRUCTOR_ACCEPTED',
-    creditsClaimed: 115,
-    creditsVerified: 115,
     motivationLetter:
       'I have extensive experience with Docker and Kubernetes from my internship.',
     transcriptUrl: '/uploads/transcript2.pdf',
@@ -278,7 +275,6 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-3',
     topicId: 'topic-2',
     status: 'INSTRUCTOR_DENIED',
-    creditsClaimed: 95,
     motivationLetter: 'I want to learn about microservices.',
     transcriptUrl: '/uploads/transcript3.pdf',
     instructorComment: 'Insufficient credits and missing prerequisite skills.',
@@ -305,8 +301,6 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-1',
     topicId: 'topic-4',
     status: 'VERIFIED',
-    creditsClaimed: 120,
-    creditsVerified: 120,
     motivationLetter: 'I have strong interest in NLP and have completed related projects.',
     transcriptUrl: '/uploads/transcript4.pdf',
     instructorComment: 'Excellent candidate.',

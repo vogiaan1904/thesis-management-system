@@ -27,7 +27,6 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'All Statuses' },
   { value: 'INSTRUCTOR_ACCEPTED', label: 'Instructor Accepted' },
   { value: 'VERIFIED', label: 'Verified' },
-  { value: 'INVALID_CREDITS', label: 'Invalid Credits' },
   { value: 'NOT_ENROLLED_EDUSOFT', label: 'Not Enrolled EDUSoft' },
   { value: 'ADMIN_REVOKED', label: 'Department Revoked' },
 ];
@@ -380,9 +379,6 @@ export default function AdminDashboard() {
                     Instructor
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    Credits
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Status
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
@@ -418,15 +414,6 @@ export default function AdminDashboard() {
                       <span className="text-sm text-gray-900">
                         {app.topic?.instructor?.fullName}
                       </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm">
-                        <span className="text-gray-900 font-medium">{app.creditsClaimed}</span>
-                        <span className="text-gray-400 mx-1">/</span>
-                        <span className={app.creditsVerified ? 'text-green-600 font-medium' : 'text-gray-400'}>
-                          {app.creditsVerified || '-'}
-                        </span>
-                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <StatusBadge status={app.status} size="sm" />
@@ -543,20 +530,9 @@ export default function AdminDashboard() {
                 <p className="font-medium">{selectedApplication.topic?.titleVn}</p>
               </div>
 
-              <div>
+              <div className="border-t border-gray-200 pt-4">
                 <p className="text-sm text-gray-500">Instructor</p>
                 <p className="font-medium">{selectedApplication.topic?.instructor?.fullName}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 border-t border-gray-200 pt-4">
-                <div>
-                  <p className="text-sm text-gray-500">Credits Claimed</p>
-                  <p className="font-medium">{selectedApplication.creditsClaimed}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Credits Verified</p>
-                  <p className="font-medium">{selectedApplication.creditsVerified || 'Not verified'}</p>
-                </div>
               </div>
 
               {selectedApplication.motivationLetter && (

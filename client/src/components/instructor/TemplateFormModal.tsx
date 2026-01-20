@@ -3,6 +3,7 @@ import { X, Plus, Trash2 } from 'lucide-react';
 import { TopicTemplate, TopicTemplateFormData, TopicType } from '../../types';
 import { templateService } from '../../services/api';
 import Button from '../common/Button';
+import ExtraInstructorsForm from './ExtraInstructorsForm';
 
 interface TemplateFormModalProps {
   isOpen: boolean;
@@ -44,6 +45,7 @@ export default function TemplateFormModal({
     phase1Requirements: '',
     phase2Requirements: '',
     references: [],
+    extraInstructors: [],
     prerequisites: '',
     programTypes: ['CQ'],
     defaultMaxStudents: 1,
@@ -62,6 +64,7 @@ export default function TemplateFormModal({
         phase1Requirements: template.phase1Requirements || '',
         phase2Requirements: template.phase2Requirements || '',
         references: template.references || [],
+        extraInstructors: template.extraInstructors || [],
         prerequisites: template.prerequisites || '',
         programTypes: template.programTypes,
         defaultMaxStudents: template.defaultMaxStudents,
@@ -75,6 +78,7 @@ export default function TemplateFormModal({
         phase1Requirements: '',
         phase2Requirements: '',
         references: [],
+        extraInstructors: [],
         prerequisites: '',
         programTypes: ['CQ'],
         defaultMaxStudents: 1,
@@ -323,6 +327,14 @@ export default function TemplateFormModal({
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               />
             </div>
+
+            {/* Extra Instructors */}
+            <ExtraInstructorsForm
+              value={formData.extraInstructors || []}
+              onChange={(instructors) =>
+                setFormData((prev) => ({ ...prev, extraInstructors: instructors }))
+              }
+            />
 
             {/* Phase Requirements */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

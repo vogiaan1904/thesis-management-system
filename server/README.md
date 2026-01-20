@@ -25,16 +25,19 @@ NestJS backend for the CSE-HCMIU specific thesis registration system where stude
 ## Installation
 
 1. **Install dependencies**:
+
 ```bash
 npm install
 ```
 
 2. **Set up environment variables**:
+
 ```bash
 cp .env.example .env
 ```
 
 Then edit `.env` with your configuration:
+
 - Database connection string
 - JWT secrets
 - Email configuration (SMTP)
@@ -42,16 +45,19 @@ Then edit `.env` with your configuration:
 - Registration period dates
 
 3. **Generate Prisma Client**:
+
 ```bash
 npm run prisma:generate
 ```
 
 4. **Run database migrations**:
+
 ```bash
 npm run prisma:migrate
 ```
 
 5. **Seed the database** (optional):
+
 ```bash
 npm run prisma:seed
 ```
@@ -59,17 +65,20 @@ npm run prisma:seed
 ## Running the Application
 
 ### Development mode
+
 ```bash
 npm run start:dev
 ```
 
 ### Production mode
+
 ```bash
 npm run build
 npm run start:prod
 ```
 
 ### Debug mode
+
 ```bash
 npm run start:debug
 ```
@@ -77,6 +86,7 @@ npm run start:debug
 ## Available Scripts
 
 ### Application
+
 - `npm run build` - Build the application
 - `npm run start` - Start the application
 - `npm run start:dev` - Start in watch mode
@@ -85,11 +95,13 @@ npm run start:debug
 - `npm run format` - Format code with Prettier
 
 ### Testing
+
 - `npm run test` - Run unit tests
 - `npm run test:e2e` - Run end-to-end tests
 - `npm run test:cov` - Run tests with coverage
 
 ### Database Management
+
 - `npm run prisma:generate` - Generate Prisma Client
 - `npm run prisma:migrate` - Run database migrations
 - `npm run prisma:studio` - Open Prisma Studio (database GUI)
@@ -120,17 +132,18 @@ npm run start:dev
 
 After seeding, use these accounts for testing:
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin.cse@hcmiu.edu.vn | admin123 |
-| Instructor | nguyen.van.a@hcmiu.edu.vn | instructor123 |
-| Student | ITCSIU22999@student.hcmiu.edu.vn | student123 |
+| Role       | Email                            | Password      |
+| ---------- | -------------------------------- | ------------- |
+| Admin      | admin.cse@hcmiu.edu.vn           | admin123      |
+| Instructor | nguyen.van.a@hcmiu.edu.vn        | instructor123 |
+| Student    | ITCSIU22999@student.hcmiu.edu.vn | student123    |
 
 See [DEMO_DATA.md](./DEMO_DATA.md) for complete list and testing scenarios.
 
 ## API Documentation
 
 Once the server is running, you can access the Swagger API documentation at:
+
 ```
 http://localhost:3000/api-docs
 ```
@@ -173,11 +186,13 @@ server/
 ## API Endpoints
 
 ### Authentication
+
 - `POST /api/auth/login` - User login
 - `POST /api/auth/register` - User registration
 - `GET /api/auth/profile` - Get current user profile
 
 ### Topics
+
 - `GET /api/topics` - List all topics (with filters)
 - `GET /api/topics/:id` - Get topic details
 - `POST /api/topics` - Create topic (Instructor only)
@@ -186,6 +201,7 @@ server/
 - `GET /api/topics/my-topics` - Get instructor's topics
 
 ### Registrations
+
 - `POST /api/registrations/apply` - Apply for a topic (Student)
 - `GET /api/registrations/my-applications` - Get student's applications
 - `PATCH /api/registrations/:id` - Update application
@@ -196,12 +212,14 @@ server/
 - `GET /api/registrations` - Get all registrations (Department/Admin)
 
 ### Verification
+
 - `POST /api/verification/upload` - Upload Excel for verification (Department/Admin)
 - `GET /api/verification/history` - Get verification history
 - `GET /api/verification/latest` - Get latest verification
 - `POST /api/verification/process/:batchId` - Re-process verification
 
 ### Reports
+
 - `GET /api/reports/summary` - Overall system summary
 - `GET /api/reports/instructor-load` - Instructor workload report
 - `GET /api/reports/department-stats` - Department statistics
@@ -212,10 +230,12 @@ server/
 ### Namespace: `/registrations`
 
 **Client → Server:**
+
 - `subscribe-topic` - Subscribe to topic updates
 - `unsubscribe-topic` - Unsubscribe from topic
 
 **Server → Client:**
+
 - `slots-update` - Topic slot availability changed
 - `student-{studentId}` - Student-specific notifications
 - `instructor-{instructorId}` - Instructor-specific notifications
@@ -293,17 +313,21 @@ npm run test:cov
 ## Troubleshooting
 
 ### Prisma Client not found
+
 ```bash
 npm run prisma:generate
 ```
 
 ### Database connection errors
+
 Check DATABASE_URL in .env and ensure PostgreSQL is running
 
 ### Redis connection errors
+
 Check REDIS_HOST and REDIS_PORT in .env and ensure Redis is running
 
 ### WebSocket connection issues
+
 Check CORS_ORIGIN in .env matches your frontend URL
 
 ## License

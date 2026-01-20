@@ -172,9 +172,6 @@ export default function InstructorApplications() {
                       <p className="text-sm text-gray-600">
                         Topic: {app.topic?.titleVn}
                       </p>
-                      <p className="text-sm text-gray-600">
-                        Credits claimed: {app.creditsClaimed}
-                      </p>
                       <p className="text-xs text-gray-500 mt-1">
                         Applied: {new Date(app.createdAt).toLocaleDateString()}
                       </p>
@@ -196,9 +193,6 @@ export default function InstructorApplications() {
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Topic
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Credits
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Status
@@ -225,9 +219,6 @@ export default function InstructorApplications() {
                         <div className="text-sm text-gray-900 max-w-xs truncate">
                           {app.topic?.titleVn}
                         </div>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                        {app.creditsClaimed}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <StatusBadge status={app.status} size="sm" />

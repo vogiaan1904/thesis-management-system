@@ -1,6 +1,17 @@
 # Server CLAUDE.md - Thesis Registration System Backend
 
-> **CRITICAL**: Always update this file when making changes to the backend logic, architecture, or data models.
+> **🚨 CRITICAL RULE: ALWAYS UPDATE THIS FILE WHEN MAKING CHANGES 🚨**
+>
+> **You MUST update this CLAUDE.md file whenever you:**
+> - Add, modify, or remove features
+> - Change database schema or models
+> - Update business logic or validation rules
+> - Add new modules, services, or controllers
+> - Modify API endpoints or their behavior
+> - Change authentication or authorization logic
+> - Update configuration or environment variables
+>
+> **Failure to update this file makes it harder for future AI agents (including yourself in future sessions) to understand the system architecture.**
 
 ## Table of Contents
 1. [System Overview](#system-overview)
@@ -29,6 +40,7 @@ A comprehensive CSE-HCMIU specific thesis registration management system with th
 - **Database**: PostgreSQL with Prisma ORM
 - **Authentication**: JWT with role-based access control
 - **File Processing**: Multer + ExcelJS for EDUSoft verification
+- **Document Generation**: docxtemplater + pizzip for DOCX forms ✨
 
 ---
 
@@ -45,13 +57,19 @@ server/
 ├── src/
 │   ├── modules/
 │   │   ├── auth/              # Authentication & authorization
-│   │   ├── semesters/         # Semester lifecycle management
+│   │   ├── periods/           # Period lifecycle management (renamed from semesters)
 │   │   ├── topics/            # Topic CRUD & templates
+│   │   ├── topic-templates/   # Topic template management
 │   │   ├── registrations/     # Application & review flow
 │   │   ├── verification/      # EDUSoft batch verification
-│   │   └── thesis/            # ✨ NEW: Thesis execution module
+│   │   ├── thesis/            # Thesis execution module
+│   │   ├── documents/         # ✨ NEW: DOCX document generation
+│   │   ├── notifications/     # Email notifications
+│   │   └── reports/           # Reporting & analytics
 │   ├── prisma/                # Prisma service (global)
 │   └── common/                # Shared utilities, guards, decorators
+├── templates/                 # ✨ NEW: Document templates directory
+│   └── documents/             # DOCX templates for form generation
 └── uploads/                   # File storage (transcripts, reports)
 ```
 
@@ -168,11 +186,13 @@ model Topic {
   programTypes       String[]    // ['CQ', 'CN', 'B2']
   prerequisites      String?     @db.Text
   references         Json?       // Array of { text, url }
+  extraInstructors   Json?       // ✨ Array of extra instructor objects
   status             TopicStatus @default(ACTIVE)
 
   // Relations
-  semesterId     String
-  semester       Semester       @relation(fields: [semesterId], references: [id])
+  periodId       String?
+  periodRef      Period?        @relation(fields: [periodId], references: [id])
+  semester       String         // Legacy semester code string
   instructorId   String
   instructor     User           @relation(fields: [instructorId], references: [id])
   templateId     String?
@@ -181,6 +201,20 @@ model Topic {
 }
 
 // Note: No department field - CSE-HCMIU specific system
+// Note: extraInstructors JSON structure:
+// [
+//   {
+//     name: string,
+//     title?: string,
+//     email?: string,
+//     phone?: string,
+//     company?: string,      // For industry advisors
+//     position?: string,     // Job title
+//     university?: string,   // For external university advisors
+//     department?: string,
+//     specialization?: string
+//   }
+// ]
 ```
 
 **TopicStatus**: `ACTIVE | INACTIVE | FULL`
@@ -536,6 +570,132 @@ MulterModule.register({
 })
 ```
 
+### 6. Documents Module ✨ NEW (Jan 2026)
+
+**Purpose**: Generate DOCX documents from templates for administrative forms
+
+**Key Features**:
+- Template-based DOCX generation using docxtemplater
+- Topic registration form generation for verified registrations
+- Automatic data population from database
+- Extra instructors support in document templates
+- Authorization: Students can download own forms, Admin/Instructors can download any
+
+**Important Service Methods**:
+```typescript
+// Document generation
+generateTopicRegistrationForm(registrationId: string): Promise<{ buffer: Buffer, filename: string }>
+  // Generates DOCX from template with registration data
+  // Only works for VERIFIED registrations
+  // Returns buffer and auto-generated filename
+
+// Template management
+listTemplates(): string[]
+  // Lists available templates in templates/documents/
+templateExists(templateName: string): boolean
+  // Checks if template file exists
+```
+
+**API Endpoints**:
+```typescript
+GET /documents/registration/:id/topic-registration-form
+  // Download topic registration form
+  // Authorization: Student (own), Admin/Instructor (any)
+  // Returns: DOCX file stream
+
+GET /documents/templates
+  // List available document templates
+  // Authorization: Admin only
+  // Returns: { templates: string[] }
+```
+
+**Template Structure**:
+- Templates stored in: `server/templates/documents/`
+- Required filename: `topic-registration.docx`
+- Uses `{placeholder}` syntax for variable replacement
+- Supports loops: `{#arrayName}...{/arrayName}`
+- Supports conditionals: `{#condition}...{/condition}`
+- See `templates/documents/README.md` for complete placeholder documentation
+
+**Available Template Data**:
+```typescript
+interface TopicRegistrationFormData {
+  // Student Information
+  studentId: string;
+  studentName: string;
+  studentEmail: string;
+  studentProgram: string;
+  studentProgramLabel: string;  // Vietnamese label
+
+  // Topic Information
+  topicCode: string;
+  topicTitleVn: string;
+  topicTitleEn?: string;
+  topicType: string;
+  topicTypeLabel: string;  // Vietnamese label
+  topicDescription: string;
+
+  // Thesis Project Details
+  thesisTitle?: string;
+  thesisGoals?: string;
+  thesisRequirements?: string;
+  teamMember2Id?: string;
+  teamMember2Name?: string;
+  hasTeamMember: boolean;
+
+  // Main Instructor
+  instructorName: string;
+  instructorEmail: string;
+  instructorTitle?: string;
+
+  // Extra Instructors
+  extraInstructors: Array<{
+    name: string;
+    title?: string;
+    email?: string;
+    phone?: string;
+    company?: string;      // Industry advisors
+    position?: string;
+    university?: string;   // External university advisors
+    department?: string;
+    specialization?: string;
+    type: 'internal' | 'industry' | 'external-university';
+  }>;
+  hasExtraInstructors: boolean;
+
+  // Period/Registration Information
+  periodCode: string;
+  periodName: string;
+  academicYear: string;
+  registrationDate: string;  // Localized Vietnamese format
+  generatedAt: string;       // Localized Vietnamese format
+}
+```
+
+**Error Handling**:
+- `NotFoundException`: Registration not found
+- `BadRequestException`: Registration not verified or template missing
+- `ForbiddenException`: Unauthorized access
+- Template rendering errors include detailed error messages
+
+**Files Structure**:
+```
+src/modules/documents/
+├── documents.module.ts
+├── documents.controller.ts
+├── documents.service.ts
+├── dto/
+│   └── generate-document.dto.ts
+├── interfaces/
+│   └── document-data.interface.ts
+└── utils/
+    └── docx-generator.util.ts
+
+templates/documents/
+├── README.md                    # Template documentation
+└── topic-registration.docx      # User-provided template
+```
+
 ---
 
 ## Business Logic
@@ -577,6 +737,104 @@ MulterModule.register({
 ---
 
 ## Recent Updates
+
+### January 2026: Thesis Project Model - Business Process Upgrade 🚀✨
+
+**CRITICAL ARCHITECTURAL CHANGE**: Topics vs Thesis Projects
+
+**Problem Solved**:
+- Previously, topics were broad (e.g., "IoT with AI") and students applied without specifying their actual thesis project
+- Thesis auto-created with no project details, using topic title as thesis title
+- No record of what student actually agreed to work on with instructor
+
+**New Business Flow**:
+1. Instructor publishes broad topic (e.g., "IoT with AI", slots: 5)
+2. **Student discusses with instructor OUTSIDE system** to determine specific thesis project
+3. Student applies with **thesis project details**:
+   - Thesis Project Title (specific, e.g., "Smart Agriculture IoT Monitoring")
+   - Goals & Objectives
+   - Requirements
+   - Team Member (optional - for group work)
+4. Instructor reviews **actual project details** when accepting
+5. Admin verifies via EDUSoft
+6. Thesis auto-created WITH project details from application
+
+**Database Changes**:
+- **Registration model** - Added 5 new fields:
+  - `thesisTitle` (Text) - Specific thesis project title
+  - `thesisGoals` (Text) - Goals and objectives
+  - `thesisRequirements` (Text, optional) - Agreed deliverables
+  - `teamMember2Id` (String, optional) - Partner student ID
+  - `teamMember2Name` (String, optional) - Partner name
+- **Thesis model** - Added 5 corresponding fields:
+  - `thesisTitle`, `goals`, `agreedRequirements`, `teamMemberId`, `teamMemberName`
+  - Populated automatically from registration when thesis is created
+
+**Backend Changes**:
+- `ApplyTopicDto`: Made `thesisTitle` and `thesisGoals` REQUIRED fields
+- `RegistrationsService.applyForTopic()`: Saves thesis project details to registration
+- `ThesisService.createThesisForRegistration()`: Copies project details from registration to thesis
+- `DocumentsService`: Includes thesis project fields in registration form generation
+
+**Benefits**:
+- Thesis records now contain meaningful project-specific information
+- Instructors review actual agreed-upon projects, not just motivation letters
+- Document generation includes real thesis details
+- Support for group/team projects
+- Clear separation: Topic = broad area, Thesis = specific project
+
+**Backward Compatibility**: Existing registrations/theses without new fields continue to work (nullable fields)
+
+**Migration**: `20260120082203_add_thesis_project_fields`
+
+### January 2026: Extra Instructors & Document Generation Features ✨
+
+**What Changed**:
+1. **Extra Instructors Support**: Topics and templates can now have optional co-advisors/external instructors
+   - Added `extraInstructors` JSON field to Topic and TopicTemplate models
+   - Three types supported: Internal Co-Advisor, Industry Advisor, External University Advisor
+   - Created `ExtraInstructorDto` with full validation (name, title, email, phone, company, position, university, department, specialization)
+   - Updated `CreateTopicDto` and `CreateTemplateDto` to include extraInstructors
+   - Modified all create/update/clone methods to handle extraInstructors
+   - **CRITICAL**: Clone operations (cloneToPeriod, cloneBulkTopics) preserve extraInstructors when copying templates
+
+2. **Document Generation Module**: DOCX form generation from templates
+   - Installed docxtemplater, pizzip, @types/pizzip dependencies
+   - Created complete DocumentsModule with controller, service, utility classes
+   - Template-based generation: User provides `.docx` template with `{placeholder}` syntax
+   - First form implemented: Topic Registration Form (for verified registrations)
+   - Authorization: Students can download own forms, Admin/Instructors can download any
+   - Auto-generated filenames: `DangKyDeTai_{studentId}_{topicCode}.docx`
+   - Created `templates/documents/` directory with comprehensive README
+
+**Files Created**:
+- `src/modules/documents/documents.module.ts`
+- `src/modules/documents/documents.controller.ts`
+- `src/modules/documents/documents.service.ts`
+- `src/modules/documents/utils/docx-generator.util.ts`
+- `src/modules/documents/interfaces/document-data.interface.ts`
+- `src/modules/documents/dto/generate-document.dto.ts`
+- `templates/documents/README.md` (template documentation)
+
+**Files Modified**:
+- `src/modules/topics/dto/extra-instructor.dto.ts` (NEW)
+- `src/modules/topics/dto/create-topic.dto.ts`: Added extraInstructors field
+- `src/modules/topic-templates/dto/create-template.dto.ts`: Added extraInstructors field
+- `src/modules/topics/topics.service.ts`: Updated create(), update() to handle extraInstructors
+- `src/modules/topic-templates/topic-templates.service.ts`: Updated create(), update(), cloneToPeriod(), cloneBulkTopics()
+- `src/app.module.ts`: Registered DocumentsModule
+- `prisma/schema.prisma`: Added extraInstructors Json field to Topic and TopicTemplate
+
+**Template Setup**:
+1. Create Word template with placeholders: `{studentName}`, `{topicTitleVn}`, etc.
+2. For extra instructors loop: `{#extraInstructors}...{/extraInstructors}`
+3. Save as `topic-registration.docx`
+4. Place in `server/templates/documents/` directory
+5. See `templates/documents/README.md` for complete placeholder list
+
+**API Endpoints Added**:
+- `GET /documents/registration/:id/topic-registration-form` - Download form
+- `GET /documents/templates` - List available templates (Admin only)
 
 ### January 2026: Semester Archiving Feature ✨
 
@@ -786,14 +1044,17 @@ For demo data details, see [DEMO_DATA.md](./DEMO_DATA.md).
 ## Critical Notes
 
 1. **Always update this file** when making architectural changes
-2. **Semester deadlines**: Use `phase1Deadline` and `phase2Deadline` for thesis phases
+2. **Period/Semester naming**: Use `periodRef` for Period relation, `semester` for legacy string field
 3. **Thesis creation**: Happens automatically in verification processor
 4. **File uploads**: Reports go to `uploads/thesis/` directory
 5. **Status transitions**: Follow predefined flows, never skip states
 6. **Transactions**: Required when updating related tables (registration + topic)
 7. **WebSocket events**: Dispatch for real-time updates to clients
-8. **Semester activation**: Only REGISTRATION/REVIEW/VERIFICATION semesters can be activated
-9. **Semester archiving**: Use `archive()` method - validates all theses are COMPLETED ✨
+8. **Period activation**: Only REGISTRATION/REVIEW/VERIFICATION periods can be activated
+9. **Period archiving**: Use `archive()` method - validates all theses are COMPLETED
+10. **Extra instructors**: Clone operations must preserve extraInstructors field ✨
+11. **Document templates**: Place `.docx` templates in `templates/documents/` directory ✨
+12. **Template placeholders**: Use `{variableName}` syntax, see README for full list ✨
 
 ---
 
