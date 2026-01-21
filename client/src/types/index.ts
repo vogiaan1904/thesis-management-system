@@ -1,5 +1,5 @@
 // User Types
-export type UserRole = 'student' | 'instructor' | 'admin';
+export type UserRole = "student" | "instructor" | "admin";
 
 export interface User {
   id: string;
@@ -12,7 +12,7 @@ export interface User {
 }
 
 export interface Student extends User {
-  role: 'student';
+  role: "student";
   studentId: string;
   major: string;
   creditsCompleted: number;
@@ -20,31 +20,37 @@ export interface Student extends User {
 }
 
 export interface Instructor extends User {
-  role: 'instructor';
+  role: "instructor";
   researchAreas: string[];
 }
 
 export interface Admin extends User {
-  role: 'admin';
+  role: "admin";
 }
 
 // Registration Status Types
 export type RegistrationStatus =
-  | 'PENDING_INSTRUCTOR_REVIEW'
-  | 'INSTRUCTOR_ACCEPTED'
-  | 'INSTRUCTOR_DENIED'
-  | 'VERIFIED'
-  | 'INVALID_CREDITS'
-  | 'NOT_ENROLLED_EDUSOFT'
-  | 'ADMIN_REVOKED';
+  | "PENDING_INSTRUCTOR_REVIEW"
+  | "INSTRUCTOR_ACCEPTED"
+  | "INSTRUCTOR_DENIED"
+  | "VERIFIED"
+  | "INVALID_CREDITS"
+  | "NOT_ENROLLED_EDUSOFT"
+  | "ADMIN_REVOKED";
 
 // Topic Types (matching server enums)
-export type TopicType = 'DCLV' | 'DACN' | 'DAMHKTMT' | 'LVTN' | 'DATN';
-export type TopicStatus = 'ACTIVE' | 'INACTIVE' | 'FULL';
-export type ProgramType = 'CQ' | 'CN' | 'B2' | 'SN' | 'VLVH' | 'TX';
+export type TopicType = "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN";
+export type TopicStatus = "ACTIVE" | "INACTIVE" | "FULL";
+export type ProgramType = "CQ" | "CN" | "B2" | "SN" | "VLVH" | "TX";
 
 // Period Types (Thesis Period)
-export type PeriodStatus = 'PLANNING' | 'REGISTRATION' | 'REVIEW' | 'VERIFICATION' | 'EXECUTION' | 'ARCHIVED';
+export type PeriodStatus =
+  | "PLANNING"
+  | "REGISTRATION"
+  | "REVIEW"
+  | "VERIFICATION"
+  | "EXECUTION"
+  | "ARCHIVED";
 // Alias for backward compatibility
 export type SemesterStatus = PeriodStatus;
 
@@ -156,10 +162,10 @@ export interface ExtraInstructor {
   title?: string;
   email?: string;
   phone?: string;
-  company?: string;        // For industry advisors
-  position?: string;       // Job title at company
-  university?: string;     // For external university advisors
-  department?: string;     // Faculty/department
+  company?: string; // For industry advisors
+  position?: string; // Job title at company
+  university?: string; // For external university advisors
+  department?: string; // Faculty/department
   specialization?: string; // Research area
 }
 
@@ -286,7 +292,7 @@ export interface Notification {
   userId: string;
   title: string;
   message: string;
-  type: 'info' | 'success' | 'warning' | 'error';
+  type: "info" | "success" | "warning" | "error";
   read: boolean;
   createdAt: Date;
 }
@@ -304,19 +310,19 @@ export interface DashboardStats {
 // Form Types (matching server DTOs)
 export interface ApplicationFormData {
   topicId: string;
-  thesisTitle: string;              // Required
-  thesisGoals: string;              // Required
-  thesisRequirements?: string;      // Optional
-  teamMember2Id?: string;           // Optional
-  teamMember2Name?: string;         // Optional
+  thesisTitle: string; // Required
+  thesisGoals: string; // Required
+  thesisRequirements?: string; // Optional
+  teamMember2Id?: string; // Optional
+  teamMember2Name?: string; // Optional
   motivationLetter?: string;
   transcriptFile?: File;
 }
 
 export interface TopicFormData {
   topicCode: string;
-  periodId: string;             // Required: UUID of the Period entity
-  semester?: string;            // Optional: legacy field (auto-populated from Period.code)
+  periodId: string; // Required: UUID of the Period entity
+  semester?: string; // Optional: legacy field (auto-populated from Period.code)
   topicType: TopicType;
   titleVn: string;
   titleEn?: string;
@@ -333,8 +339,12 @@ export interface TopicFormData {
 // ============ THESIS EXECUTION TYPES ============
 
 // Thesis Status
-export type ThesisStatus = 'IN_PROGRESS' | 'PHASE1_SUBMITTED' | 'PHASE2_SUBMITTED' | 'COMPLETED';
-export type SubmissionType = 'REPORT' | 'REPOSITORY';
+export type ThesisStatus =
+  | "IN_PROGRESS"
+  | "PHASE1_SUBMITTED"
+  | "PHASE2_SUBMITTED"
+  | "COMPLETED";
+export type SubmissionType = "REPORT" | "REPOSITORY";
 
 // Thesis entity
 export interface Thesis {
@@ -436,4 +446,49 @@ export interface ThesisStats {
   phase1Submitted: number;
   phase2Submitted: number;
   completed: number;
+}
+
+// Batch Requirement Types
+export interface BatchRequirement {
+  id: string;
+  batchYear: number;
+  major: string;
+  totalRequiredCredits: number;
+  thesisCourseCredits: number;
+  minimumPercentage: number;
+  curriculumVersion?: string;
+  notes?: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateBatchRequirementDto {
+  batchYear: number;
+  major: string;
+  totalRequiredCredits: number;
+  thesisCourseCredits?: number;
+  minimumPercentage?: number;
+  curriculumVersion?: string;
+  notes?: string;
+}
+
+export interface UpdateBatchRequirementDto {
+  batchYear?: number;
+  major?: string;
+  totalRequiredCredits?: number;
+  thesisCourseCredits?: number;
+  minimumPercentage?: number;
+  curriculumVersion?: string;
+  notes?: string;
+}
+
+export interface BatchRequirementLookupDto {
+  batchYear: number;
+  major: string;
+}
+
+export interface FilterBatchRequirementsDto {
+  batchYear?: number;
+  major?: string;
 }

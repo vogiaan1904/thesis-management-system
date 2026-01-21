@@ -1,8 +1,23 @@
-import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { Calendar, BookOpen, BookTemplate, ClipboardList, User, Building2, GraduationCap, Briefcase, LogOut, PenTool } from 'lucide-react';
-import { parseStudentId, extractStudentIdFromEmail, getShortMajorName } from '../../utils/studentIdParser';
-import { useMemo } from 'react';
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  Calendar,
+  BookOpen,
+  BookTemplate,
+  ClipboardList,
+  User,
+  Building2,
+  GraduationCap,
+  Briefcase,
+  LogOut,
+  PenTool,
+} from "lucide-react";
+import {
+  parseStudentId,
+  extractStudentIdFromEmail,
+  getShortMajorName,
+} from "../../utils/studentIdParser";
+import { useMemo } from "react";
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
@@ -25,9 +40,10 @@ export default function Sidebar() {
     if (!user) return null;
 
     return {
-      name: user.fullName || 'Unknown User',
+      name: user.fullName || "Unknown User",
       department: null,
-      major: user.major || (studentInfo ? getShortMajorName(studentInfo) : null),
+      major:
+        user.major || (studentInfo ? getShortMajorName(studentInfo) : null),
       program: user.program || studentInfo?.program || null,
     };
   }, [user, studentInfo]);
@@ -36,22 +52,39 @@ export default function Sidebar() {
     if (!user) return [];
 
     switch (user.role) {
-      case 'student':
+      case "student":
         return [
-          { path: '/student', label: 'My Applications', icon: BookOpen },
-          { path: '/student/topics', label: 'Browse Topics', icon: BookOpen },
-          { path: '/student/my-thesis', label: 'My Thesis', icon: PenTool },
+          { path: "/student", label: "My Applications", icon: BookOpen },
+          { path: "/student/topics", label: "Browse Topics", icon: BookOpen },
+          { path: "/student/my-thesis", label: "My Thesis", icon: PenTool },
         ];
-      case 'instructor':
+      case "instructor":
         return [
-          { path: '/instructor/applications', label: 'Applications', icon: ClipboardList },
-          { path: '/instructor/topics', label: 'Semester Topics', icon: BookOpen },
-          { path: '/instructor/templates', label: 'My Topics', icon: BookTemplate },
+          {
+            path: "/instructor/applications",
+            label: "Applications",
+            icon: ClipboardList,
+          },
+          {
+            path: "/instructor/topics",
+            label: "Semester Topics",
+            icon: BookOpen,
+          },
+          {
+            path: "/instructor/templates",
+            label: "My Topics",
+            icon: BookTemplate,
+          },
         ];
-      case 'admin':
+      case "admin":
         return [
-          { path: '/admin', label: 'Registrations', icon: BookOpen },
-          { path: '/admin/semesters', label: 'Periods', icon: Calendar },
+          { path: "/admin", label: "Registrations", icon: BookOpen },
+          { path: "/admin/semesters", label: "Periods", icon: Calendar },
+          {
+            path: "/admin/batch-requirements",
+            label: "Batch Requirements",
+            icon: GraduationCap,
+          },
         ];
       default:
         return [];
@@ -75,11 +108,14 @@ export default function Sidebar() {
               to={link.path}
               className={`flex items-center space-x-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                 isActive
-                  ? 'bg-[#7C2946]/10 text-[#7C2946]'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  ? "bg-[#7C2946]/10 text-[#7C2946]"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
               }`}
             >
-              <Icon className={`h-4 w-4 ${isActive ? 'text-[#7C2946]' : 'text-gray-500'}`} strokeWidth={1.5} />
+              <Icon
+                className={`h-4 w-4 ${isActive ? "text-[#7C2946]" : "text-gray-500"}`}
+                strokeWidth={1.5}
+              />
               <span>{link.label}</span>
             </Link>
           );
@@ -98,9 +134,7 @@ export default function Sidebar() {
               <p className="text-sm text-gray-900 truncate">
                 {userDisplayInfo.name}
               </p>
-              <p className="text-xs text-gray-500 truncate">
-                {user.userId}
-              </p>
+              <p className="text-xs text-gray-500 truncate">{user.userId}</p>
             </div>
           </div>
 
@@ -108,19 +142,28 @@ export default function Sidebar() {
           <div className="space-y-1.5 text-xs">
             {userDisplayInfo.department && (
               <div className="flex items-center space-x-1.5 text-gray-600">
-                <Building2 className="h-3 w-3 text-gray-500 flex-shrink-0" strokeWidth={1.5} />
+                <Building2
+                  className="h-3 w-3 text-gray-500 flex-shrink-0"
+                  strokeWidth={1.5}
+                />
                 <span className="truncate">{userDisplayInfo.department}</span>
               </div>
             )}
             {userDisplayInfo.major && (
               <div className="flex items-center space-x-1.5 text-gray-600">
-                <GraduationCap className="h-3 w-3 text-gray-500 flex-shrink-0" strokeWidth={1.5} />
+                <GraduationCap
+                  className="h-3 w-3 text-gray-500 flex-shrink-0"
+                  strokeWidth={1.5}
+                />
                 <span className="truncate">{userDisplayInfo.major}</span>
               </div>
             )}
             {userDisplayInfo.program && (
               <div className="flex items-center space-x-1.5 text-gray-600">
-                <Briefcase className="h-3 w-3 text-gray-500 flex-shrink-0" strokeWidth={1.5} />
+                <Briefcase
+                  className="h-3 w-3 text-gray-500 flex-shrink-0"
+                  strokeWidth={1.5}
+                />
                 <span className="truncate">{userDisplayInfo.program}</span>
               </div>
             )}

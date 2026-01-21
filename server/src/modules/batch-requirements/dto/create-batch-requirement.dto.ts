@@ -21,25 +21,14 @@ export class CreateBatchRequirementDto {
   batchYear: number;
 
   @ApiProperty({
-    description: 'Major code (e.g., ITITIT, ITITCS, ITITDS, ITICE, ITINE)',
-    example: 'ITITIT',
-    minLength: 4,
-    maxLength: 10,
+    description: 'Major code (e.g., IT, CS, DS, CE, NE)',
+    example: 'CS',
+    minLength: 2,
+    maxLength: 2,
   })
   @IsString()
-  @Length(4, 10)
+  @Length(2, 2)
   major: string;
-
-  @ApiProperty({
-    description:
-      'Program code (e.g., CQ, CN, B2, SN, VLVH, TX) or "*" for wildcard (applies to all programs)',
-    example: '*',
-    minLength: 1,
-    maxLength: 10,
-  })
-  @IsString()
-  @Length(1, 10)
-  program: string;
 
   @ApiProperty({
     description: 'Total required credits for graduation',

@@ -17,17 +17,16 @@ export class BatchRequirementsService {
     // Check if requirement already exists
     const existing = await this.prisma.batchCreditRequirement.findUnique({
       where: {
-        batchYear_major_program: {
+        batchYear_major: {
           batchYear: dto.batchYear,
           major: dto.major,
-          program: dto.program,
         },
       },
     });
 
     if (existing) {
       throw new ConflictException(
-        `Batch credit requirement already exists for ${dto.major} ${dto.program} batch ${dto.batchYear}`,
+        `Batch credit requirement already exists for ${dto.major} batch ${dto.batchYear}`,
       );
     }
 
@@ -52,9 +51,8 @@ export class BatchRequirementsService {
       where: {
         ...(filters?.batchYear && { batchYear: filters.batchYear }),
         ...(filters?.major && { major: filters.major }),
-        ...(filters?.program && { program: filters.program }),
       },
-      orderBy: [{ batchYear: 'desc' }, { major: 'asc' }, { program: 'asc' }],
+      orderBy: [{ batchYear: 'desc' }, { major: 'asc' }],
     });
   }
 
@@ -75,10 +73,9 @@ export class BatchRequirementsService {
   async lookup(batchYear: number, major: string, program: string) {
     const requirement = await this.prisma.batchCreditRequirement.findUnique({
       where: {
-        batchYear_major_program: {
+        batchYear_major: {
           batchYear,
           major,
-          program,
         },
       },
     });
@@ -97,29 +94,27 @@ export class BatchRequirementsService {
     await this.findOne(id);
 
     // If updating core fields, check for conflicts
-    if (dto.batchYear || dto.major || dto.program) {
+    if (dto.batchYear || dto.major) {
       const current = await this.prisma.batchCreditRequirement.findUnique({
         where: { id },
       });
 
       const newBatchYear = dto.batchYear ?? current.batchYear;
       const newMajor = dto.major ?? current.major;
-      const newProgram = dto.program ?? current.program;
 
       // Check if new combination already exists (excluding current record)
       const existing = await this.prisma.batchCreditRequirement.findUnique({
         where: {
-          batchYear_major_program: {
+          batchYear_major: {
             batchYear: newBatchYear,
             major: newMajor,
-            program: newProgram,
           },
         },
       });
 
       if (existing && existing.id !== id) {
         throw new ConflictException(
-          `Batch credit requirement already exists for ${newMajor} ${newProgram} batch ${newBatchYear}`,
+          `Batch credit requirement already exists for ${newMajor} batch ${newBatchYear}`,
         );
       }
     }

@@ -934,8 +934,7 @@ async function main() {
     // 2018 Batch
     {
       batchYear: 2018,
-      major: 'ITITIT',
-      program: '*',
+      major: 'IT',
       totalRequiredCredits: 120,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -943,8 +942,7 @@ async function main() {
     },
     {
       batchYear: 2018,
-      major: 'ITITDS',
-      program: '*',
+      major: 'DS',
       totalRequiredCredits: 113,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -954,8 +952,7 @@ async function main() {
     // 2019 Batch
     {
       batchYear: 2019,
-      major: 'ITITCS',
-      program: '*',
+      major: 'CS',
       totalRequiredCredits: 126,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -963,8 +960,7 @@ async function main() {
     },
     {
       batchYear: 2019,
-      major: 'ITICE',
-      program: '*',
+      major: 'CE',
       totalRequiredCredits: 125,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -972,8 +968,7 @@ async function main() {
     },
     {
       batchYear: 2019,
-      major: 'ITITDS',
-      program: '*',
+      major: 'DS',
       totalRequiredCredits: 114,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -983,8 +978,7 @@ async function main() {
     // 2021 Batch
     {
       batchYear: 2021,
-      major: 'ITINE',
-      program: '*',
+      major: 'NE',
       totalRequiredCredits: 126,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -992,8 +986,7 @@ async function main() {
     },
     {
       batchYear: 2021,
-      major: 'ITICE',
-      program: '*',
+      major: 'CE',
       totalRequiredCredits: 125,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -1001,8 +994,7 @@ async function main() {
     },
     {
       batchYear: 2021,
-      major: 'ITITCS',
-      program: '*',
+      major: 'CS',
       totalRequiredCredits: 120,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -1010,8 +1002,7 @@ async function main() {
     },
     {
       batchYear: 2021,
-      major: 'ITITDS',
-      program: '*',
+      major: 'DS',
       totalRequiredCredits: 110,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
@@ -1022,10 +1013,9 @@ async function main() {
   for (const requirement of batchRequirements) {
     await prisma.batchCreditRequirement.upsert({
       where: {
-        batchYear_major_program: {
+        batchYear_major: {
           batchYear: requirement.batchYear,
           major: requirement.major,
-          program: requirement.program,
         },
       },
       update: {},
@@ -1036,7 +1026,9 @@ async function main() {
     });
   }
 
-  console.log(`[SEED] Created ${batchRequirements.length} batch credit requirements`);
+  console.log(
+    `[SEED] Created ${batchRequirements.length} batch credit requirements`,
+  );
 
   console.log('[SEED] Database seeded successfully');
   console.log('[SEED] Test accounts:');

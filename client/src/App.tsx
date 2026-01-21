@@ -1,21 +1,22 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { PeriodProvider } from './contexts/PeriodContext';
-import ErrorBoundary from './components/common/ErrorBoundary';
-import Layout from './components/common/Layout';
-import Login from './pages/Login';
-import AuthCallback from './pages/AuthCallback';
-import StudentDashboard from './pages/student/StudentDashboard';
-import TopicBrowser from './pages/student/TopicBrowser';
-import MyThesis from './pages/student/MyThesis';
-import InstructorApplications from './pages/instructor/InstructorApplications';
-import InstructorTopics from './pages/instructor/InstructorTopics';
-import MyTopics from './pages/instructor/MyTopics';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import SemesterManagement from './pages/admin/SemesterManagement';
+import React from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { PeriodProvider } from "./contexts/PeriodContext";
+import ErrorBoundary from "./components/common/ErrorBoundary";
+import Layout from "./components/common/Layout";
+import Login from "./pages/Login";
+import AuthCallback from "./pages/AuthCallback";
+import StudentDashboard from "./pages/student/StudentDashboard";
+import TopicBrowser from "./pages/student/TopicBrowser";
+import MyThesis from "./pages/student/MyThesis";
+import InstructorApplications from "./pages/instructor/InstructorApplications";
+import InstructorTopics from "./pages/instructor/InstructorTopics";
+import MyTopics from "./pages/instructor/MyTopics";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import SemesterManagement from "./pages/admin/SemesterManagement";
+import BatchRequirements from "./pages/admin/BatchRequirements";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -73,7 +74,7 @@ function AppRoutes() {
       <Route
         path="/student"
         element={
-          <ProtectedRoute allowedRoles={['student']}>
+          <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
               <StudentDashboard />
             </Layout>
@@ -83,7 +84,7 @@ function AppRoutes() {
       <Route
         path="/student/topics"
         element={
-          <ProtectedRoute allowedRoles={['student']}>
+          <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
               <TopicBrowser />
             </Layout>
@@ -93,7 +94,7 @@ function AppRoutes() {
       <Route
         path="/student/my-thesis"
         element={
-          <ProtectedRoute allowedRoles={['student']}>
+          <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
               <MyThesis />
             </Layout>
@@ -109,7 +110,7 @@ function AppRoutes() {
       <Route
         path="/instructor/applications"
         element={
-          <ProtectedRoute allowedRoles={['instructor']}>
+          <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <InstructorApplications />
             </Layout>
@@ -119,7 +120,7 @@ function AppRoutes() {
       <Route
         path="/instructor/topics"
         element={
-          <ProtectedRoute allowedRoles={['instructor']}>
+          <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <InstructorTopics />
             </Layout>
@@ -129,7 +130,7 @@ function AppRoutes() {
       <Route
         path="/instructor/templates"
         element={
-          <ProtectedRoute allowedRoles={['instructor']}>
+          <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <MyTopics />
             </Layout>
@@ -141,7 +142,7 @@ function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <ProtectedRoute allowedRoles={['admin', 'department']}>
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <AdminDashboard />
             </Layout>
@@ -151,9 +152,19 @@ function AppRoutes() {
       <Route
         path="/admin/semesters"
         element={
-          <ProtectedRoute allowedRoles={['admin', 'department']}>
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <SemesterManagement />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/batch-requirements"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <BatchRequirements />
             </Layout>
           </ProtectedRoute>
         }
@@ -166,11 +177,11 @@ function AppRoutes() {
           user ? (
             <Navigate
               to={
-                user.role.toLowerCase() === 'student'
-                  ? '/student'
-                  : user.role.toLowerCase() === 'instructor'
-                  ? '/instructor'
-                  : '/admin'
+                user.role.toLowerCase() === "student"
+                  ? "/student"
+                  : user.role.toLowerCase() === "instructor"
+                    ? "/instructor"
+                    : "/admin"
               }
               replace
             />
@@ -210,21 +221,21 @@ function App() {
                 toastOptions={{
                   duration: 4000,
                   style: {
-                    background: '#363636',
-                    color: '#fff',
+                    background: "#363636",
+                    color: "#fff",
                   },
                   success: {
                     duration: 3000,
                     iconTheme: {
-                      primary: '#10b981',
-                      secondary: '#fff',
+                      primary: "#10b981",
+                      secondary: "#fff",
                     },
                   },
                   error: {
                     duration: 5000,
                     iconTheme: {
-                      primary: '#ef4444',
-                      secondary: '#fff',
+                      primary: "#ef4444",
+                      secondary: "#fff",
                     },
                   },
                 }}
