@@ -76,11 +76,11 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
   };
 
   const majorOptions = [
-    { value: "ITITIT", label: "Information Technology (ITITIT)" },
-    { value: "ITITCS", label: "Computer Science (ITITCS)" },
-    { value: "ITITDS", label: "Data Science (ITITDS)" },
-    { value: "ITICE", label: "Computer Engineering (ITICE)" },
-    { value: "ITINE", label: "Network Engineering (ITINE)" },
+    { value: "IT", label: "Information Technology" },
+    { value: "CS", label: "Computer Science" },
+    { value: "DS", label: "Data Science" },
+    { value: "CE", label: "Computer Engineering" },
+    { value: "NE", label: "Network Engineering" },
   ];
 
   const currentYear = new Date().getFullYear();

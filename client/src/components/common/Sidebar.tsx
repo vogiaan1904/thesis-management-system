@@ -82,7 +82,7 @@ export default function Sidebar() {
           { path: "/admin/semesters", label: "Periods", icon: Calendar },
           {
             path: "/admin/batch-requirements",
-            label: "Batch Requirements",
+            label: "Batch Credit Requirements",
             icon: GraduationCap,
           },
         ];

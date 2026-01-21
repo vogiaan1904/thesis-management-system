@@ -12,17 +12,19 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreatePeriodDto {
   @ApiProperty({
-    description: 'Period code (e.g., HK251, HK252)',
-    example: 'HK252',
+    description: 'Period code (e.g., HK12526, HK12526)',
+    example: 'HK12526',
   })
   @IsString()
   @IsNotEmpty()
-  @Matches(/^HK\d{3}$/, { message: 'Code must be in format HKxxx (e.g., HK251)' })
+  @Matches(/^HK\d{5}$/, {
+    message: 'Code must be in format HKxxxxx (e.g., HK12526)',
+  })
   code: string;
 
   @ApiProperty({
     description: 'Period name',
-    example: 'Học kỳ 2 năm 2025',
+    example: 'Semester 1',
   })
   @IsString()
   @IsNotEmpty()
@@ -34,7 +36,9 @@ export class CreatePeriodDto {
   })
   @IsString()
   @IsNotEmpty()
-  @Matches(/^\d{4}-\d{4}$/, { message: 'Academic year must be in format YYYY-YYYY' })
+  @Matches(/^\d{4}-\d{4}$/, {
+    message: 'Academic year must be in format YYYY-YYYY',
+  })
   academicYear: string;
 
   @ApiPropertyOptional({
