@@ -28,10 +28,9 @@ export class CreditCheckerService {
     // Try exact match first
     const exactMatch = await this.prisma.batchCreditRequirement.findUnique({
       where: {
-        batchYear_major_program: {
+        batchYear_major: {
           batchYear,
           major,
-          program,
         },
       },
     });
@@ -46,10 +45,9 @@ export class CreditCheckerService {
     // Try wildcard match if exact match not found
     const wildcardMatch = await this.prisma.batchCreditRequirement.findUnique({
       where: {
-        batchYear_major_program: {
+        batchYear_major: {
           batchYear,
           major,
-          program: '*',
         },
       },
     });
@@ -157,7 +155,7 @@ export class CreditCheckerService {
    */
   async getAllRequirements(): Promise<BatchCreditRequirement[]> {
     return this.prisma.batchCreditRequirement.findMany({
-      orderBy: [{ batchYear: 'desc' }, { major: 'asc' }, { program: 'asc' }],
+      orderBy: [{ batchYear: 'desc' }, { major: 'asc' }],
     });
   }
 
@@ -173,7 +171,7 @@ export class CreditCheckerService {
         ...(filters.batchYear && { batchYear: filters.batchYear }),
         ...(filters.major && { major: filters.major }),
       },
-      orderBy: [{ batchYear: 'desc' }, { major: 'asc' }, { program: 'asc' }],
+      orderBy: [{ batchYear: 'desc' }, { major: 'asc' }],
     });
   }
 }

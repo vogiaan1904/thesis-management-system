@@ -15,17 +15,9 @@ export class FilterBatchRequirementsDto {
 
   @ApiPropertyOptional({
     description: 'Filter by major code',
-    example: 'ITITIT',
+    example: 'IT',
   })
   @IsOptional()
   @IsString()
   major?: string;
-
-  @ApiPropertyOptional({
-    description: 'Filter by program code',
-    example: 'CQ',
-  })
-  @IsOptional()
-  @IsString()
-  program?: string;
 }
