@@ -45,11 +45,11 @@ const BatchRequirements: React.FC = () => {
 
   const majorOptions = [
     { value: "", label: "All Majors" },
-    { value: "ITITIT", label: "Information Technology" },
-    { value: "ITITCS", label: "Computer Science" },
-    { value: "ITITDS", label: "Data Science" },
-    { value: "ITICE", label: "Computer Engineering" },
-    { value: "ITINE", label: "Network Engineering" },
+    { value: "IT", label: "Information Technology" },
+    { value: "CS", label: "Computer Science" },
+    { value: "DS", label: "Data Science" },
+    { value: "CE", label: "Computer Engineering" },
+    { value: "NE", label: "Network Engineering" },
   ];
 
   const currentYear = new Date().getFullYear();
@@ -125,9 +125,7 @@ const BatchRequirements: React.FC = () => {
             minWidth="200px"
           />
 
-          {(filters.batchYear ||
-            filters.major ||
-            searchTerm) && (
+          {(filters.batchYear || filters.major || searchTerm) && (
             <Button
               variant="secondary"
               onClick={() => {

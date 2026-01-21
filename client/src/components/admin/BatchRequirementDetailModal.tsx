@@ -125,29 +125,8 @@ const BatchRequirementDetailModal: React.FC<
                 <div className="space-y-2">
                   <div className="text-sm text-gray-700">
                     <span className="font-mono bg-white px-2 py-1 rounded">
-                      minimumCredits = Math.ceil((totalRequiredCredits -
-                      thesisCourseCredits) × minimumPercentage)
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-700">
-                    <span className="font-mono bg-white px-2 py-1 rounded">
-                      minimumCredits = Math.ceil((
-                      {requirement.totalRequiredCredits} -{" "}
-                      {requirement.thesisCourseCredits}) ×{" "}
-                      {requirement.minimumPercentage})
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-700">
-                    <span className="font-mono bg-white px-2 py-1 rounded">
-                      minimumCredits = Math.ceil(
-                      {requirement.totalRequiredCredits -
-                        requirement.thesisCourseCredits}{" "}
-                      × {requirement.minimumPercentage})
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-700">
-                    <span className="font-mono bg-white px-2 py-1 rounded text-[#7C2946] font-semibold">
-                      minimumCredits = {minCredits}
+                      minimumCredits = (totalRequiredCredits -
+                      thesisCourseCredits) × minimumPercentage
                     </span>
                   </div>
                 </div>
