@@ -40,10 +40,11 @@ A comprehensive CSE-HCMIU specific thesis registration management system with th
 - **Framework**: NestJS v10.3.0+
 - **Language**: TypeScript v5.3.0+
 - **Database**: PostgreSQL with Prisma ORM
+- **Object Storage**: MinIO for file/signature storage
 - **Authentication**: JWT with role-based access control
 - **File Processing**: Multer + ExcelJS for EDUSoft verification
 - **Queue Processing**: Bull Queue for batch operations
-- **Document Generation**: docxtemplater + pizzip for DOCX forms
+- **Document Generation**: docxtemplater + pizzip + docxtemplater-image-module-free for DOCX forms with signatures
 
 ---
 
@@ -64,13 +65,16 @@ server/
 │   │   ├── topics/            # Topic CRUD & templates
 │   │   ├── topic-templates/   # Topic template management
 │   │   ├── registrations/     # Application & review flow
+│   │   ├── registration-forms/# ✨ Digital signature & DOCX form generation
 │   │   ├── verification/      # EDUSoft batch verification
 │   │   ├── batch-requirements/# ✨ Credit requirement management per batch/major/program
 │   │   ├── thesis/            # Thesis execution module
 │   │   ├── documents/         # DOCX document generation
 │   │   ├── notifications/     # Email notifications
 │   │   └── reports/           # Reporting & analytics
-│   ├── prisma/                # Prisma service (global)
+│   ├── infra/
+│   │   ├── prisma/            # Prisma service (global)
+│   │   └── minio/             # MinIO object storage service
 │   └── common/                # Shared utilities, guards, decorators
 ├── templates/                 # Document templates directory
 │   └── documents/             # DOCX templates for form generation
@@ -82,9 +86,11 @@ server/
 ```
 AuthModule (global) → JwtStrategy, RolesGuard
 PrismaModule (global) → PrismaService
+MinioModule (global) → MinIO Client for object storage
 SemestersModule → Semester lifecycle (PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED)
 TopicsModule → Topic templates & semester instances
 RegistrationsModule → Student applications & instructor reviews
+RegistrationFormsModule → ✨ Digital signatures & signed DOCX form generation
 VerificationModule → Excel upload & batch verification
 BatchRequirementsModule → ✨ Credit requirement configuration per batch/major/program
 ThesisModule → Auto-creation & submission management
@@ -246,9 +252,27 @@ await prisma.$transaction([
 
 **Purpose**: Batch verify registrations against EDUSoft enrollment data
 
-**Verification Logic**:
+**Storage Architecture**:
+
+- Excel files uploaded to MinIO bucket: `verification-files`
+- Path structure: `{periodCode}/{timestamp}_{originalFilename}.xlsx`
+- Files processed asynchronously by Bull Queue
+- Supports reprocessing from stored MinIO files
+
+**Verification Flow**:
 
 ```typescript
+// Step 1: Upload Excel to MinIO
+await minioService.uploadFile(BUCKETS.VERIFICATION_FILES, objectName, fileBuffer);
+
+// Step 2: Queue processing job
+await verificationQueue.add('verify-excel', { batchId, filePath: objectName });
+
+// Step 3: Processor downloads from MinIO and parses
+const fileBuffer = await minioService.downloadFile(BUCKETS.VERIFICATION_FILES, filePath);
+const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
+
+// Step 4: Verify each registration
 for (const registration of INSTRUCTOR_ACCEPTED) {
   const edusoftRecord = findStudentInExcel(registration.student.userId);
 
@@ -269,6 +293,14 @@ for (const registration of INSTRUCTOR_ACCEPTED) {
   }
 }
 ```
+
+**Key Features**:
+
+- Memory-based file upload (no disk storage in source code)
+- MinIO object storage for persistence
+- Reprocessing capability via stored files
+- Async processing with Bull Queue
+- Metadata tracking (uploader, period, original filename)
 
 **Auto-Thesis Creation**: When status becomes VERIFIED, automatically creates Thesis with project details from registration.
 
@@ -400,6 +432,86 @@ minimumCredits = Math.ceil(
 - Location: `templates/documents/topic-registration.docx`
 - Syntax: `{placeholder}` for variables, `{#array}...{/array}` for loops
 - Auto-generated filenames: `DangKyDeTai_{studentId}_{topicCode}.docx`
+
+### 8. Registration Forms Module ✨
+
+**Purpose**: Manage digital signatures and generate signed topic registration forms
+
+**Key Features**:
+
+- Digital signature upload (PNG from canvas, max 2MB)
+- Signature storage in MinIO object storage
+- On-demand DOCX generation with/without signatures
+- Separate student and instructor signature workflows
+- Signature deletion for re-signing capability
+
+**Storage Architecture**:
+
+- Signatures stored in MinIO bucket: `registration-forms`
+- Path structure: `{registrationId}/signatures/{student|instructor}-signature.png`
+- Metadata includes: signature type, signer ID, timestamp
+- Database tracks signature paths and signing timestamps
+
+**API Endpoints**:
+
+```typescript
+POST   /registration-forms/:id/student-signature     // Upload student signature (Student only)
+POST   /registration-forms/:id/instructor-signature  // Upload instructor signature (Instructor only)
+GET    /registration-forms/:id/status                // Check signature status (All roles)
+GET    /registration-forms/:id/download/base         // Download form without signatures (All roles)
+GET    /registration-forms/:id/download/signed       // Download form with signatures (All roles)
+DELETE /registration-forms/:id/student-signature     // Delete student signature (Student only)
+DELETE /registration-forms/:id/instructor-signature  // Delete instructor signature (Instructor only)
+```
+
+**Signature Flow**:
+
+```typescript
+1. Registration status must be INSTRUCTOR_ACCEPTED or VERIFIED
+2. Student uploads PNG signature → Stored in MinIO
+3. Instructor uploads PNG signature → Stored in MinIO
+4. On download, system generates DOCX with embedded signatures
+5. Filename suffix indicates signature state: unsigned, signed_student, signed_instructor, signed_both
+```
+
+**Document Generation Logic**:
+
+```typescript
+// Base form (no signatures)
+downloadFormWithoutSignatures() → Simple DOCX with data only
+
+// Signed form (with available signatures)
+downloadFormWithSignatures() → DOCX with embedded PNG signatures
+  - Uses docxtemplater-image-module-free
+  - Signature size: 150x50 pixels
+  - Includes signing dates
+  - Generates fresh DOCX on each request (not cached)
+```
+
+**Authorization Rules**:
+
+- Students: Can sign/delete own signatures only
+- Instructors: Can sign/delete signatures for topics they own
+- Admin: Can view/download all forms (cannot sign)
+
+**Database Model (RegistrationForm)**:
+
+```typescript
+{
+  registrationId: string (unique, 1:1 with Registration)
+  studentSignaturePath: string? (MinIO object path)
+  studentSignedAt: DateTime?
+  instructorSignaturePath: string? (MinIO object path)
+  instructorSignedAt: DateTime?
+}
+```
+
+**Technical Implementation**:
+
+- Template cached in memory on service startup (performance optimization)
+- PNG validation on upload (mimetype check)
+- Signature buffers fetched from MinIO on-demand during DOCX generation
+- Falls back gracefully if signatures not found in MinIO
 
 ---
 
@@ -629,13 +741,18 @@ npm run db:reset
 1. **Period vs Semester**: Use `periodRef` for Period relation, `semester` for legacy string
 2. **Thesis Creation**: Automatic in verification processor after credit validation, idempotent
 3. **Status Transitions**: Never skip states in defined flows
-4. **File Uploads**: Reports to `uploads/thesis/`, max 50MB
+4. **File Storage**: All files in MinIO (no `/uploads` directory); verification Excel, signatures, reports all stored in respective buckets ✨
 5. **Template Cloning**: Must preserve extraInstructors field
 6. **Archive Validation**: All theses COMPLETED before semester archiving
 7. **One Acceptance Rule**: Enforced during instructor review process
 8. **Credit Requirements**: Must exist before verification, use wildcard ('\*') for uniform programs ✨
 9. **Student ID Parsing**: Supports new majors CE (ITICE) and NE (ITINE) ✨
 10. **Credit Formula**: `(totalRequiredCredits - thesisCourseCredits) × minimumPercentage` ✨
+11. **MinIO Configuration**: Ensure `MINIO_SECRET_KEY=minioadmin123` matches docker-compose.dev.yml ✨
+12. **Signature Storage**: PNG only, max 2MB, stored in MinIO with metadata ✨
+13. **Form Generation**: DOCX generated on-demand with signatures embedded, not pre-cached ✨
+14. **Verification Files**: Excel uploaded to MinIO `verification-files` bucket; reprocessable from storage ✨
+15. **Memory Upload**: Controller uses memory storage; files go directly to MinIO without filesystem writes ✨
 
 ---
 

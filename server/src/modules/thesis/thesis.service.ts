@@ -4,7 +4,7 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { UpdateThesisDto } from './dto/update-thesis.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
@@ -57,7 +57,6 @@ export class ThesisService {
                     userId: true,
                     fullName: true,
                     email: true,
-                    
                   },
                 },
                 periodRef: {
@@ -111,7 +110,6 @@ export class ThesisService {
                     userId: true,
                     fullName: true,
                     email: true,
-                    
                   },
                 },
                 periodRef: {
@@ -193,9 +191,7 @@ export class ThesisService {
       const deadline =
         dto.phase === 1 ? semester.phase1Deadline : semester.phase2Deadline;
       if (deadline && new Date() > new Date(deadline)) {
-        throw new BadRequestException(
-          `Phase ${dto.phase} deadline has passed`,
-        );
+        throw new BadRequestException(`Phase ${dto.phase} deadline has passed`);
       }
     }
 
@@ -356,7 +352,11 @@ export class ThesisService {
   /**
    * Update thesis notes/title
    */
-  async updateThesis(thesisId: string, studentId: string, dto: UpdateThesisDto) {
+  async updateThesis(
+    thesisId: string,
+    studentId: string,
+    dto: UpdateThesisDto,
+  ) {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: { registration: true },
@@ -379,7 +379,10 @@ export class ThesisService {
   /**
    * Get all theses for instructor's students
    */
-  async getInstructorStudents(instructorId: string, filterDto?: ThesisFilterDto) {
+  async getInstructorStudents(
+    instructorId: string,
+    filterDto?: ThesisFilterDto,
+  ) {
     const whereClause: any = {
       registration: {
         topic: {
@@ -619,4 +622,3 @@ export class ThesisService {
     });
   }
 }
-

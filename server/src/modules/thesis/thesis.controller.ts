@@ -70,8 +70,11 @@ export class ThesisController {
 
   @Get('my-thesis')
   @Roles(UserRole.STUDENT)
-  @ApiOperation({ summary: 'Get current student\'s thesis' })
-  @ApiResponse({ status: 200, description: 'Returns the student\'s active thesis' })
+  @ApiOperation({ summary: "Get current student's thesis" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns the student's active thesis",
+  })
   async getMyThesis(
     @CurrentUser('id') studentId: string,
     @Query('semesterId') semesterId?: string,
@@ -133,7 +136,11 @@ export class ThesisController {
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @CurrentUser('id') studentId: string,
   ) {
-    return this.thesisService.deleteSubmission(thesisId, submissionId, studentId);
+    return this.thesisService.deleteSubmission(
+      thesisId,
+      submissionId,
+      studentId,
+    );
   }
 
   @Patch(':id')
@@ -158,23 +165,26 @@ export class ThesisController {
     @Res() res: Response,
   ) {
     const submission = await this.thesisService.getSubmissions(submissionId);
-    
+
     // Find the specific submission
-    const sub = Array.isArray(submission) 
-      ? submission.find(s => s.id === submissionId)
+    const sub = Array.isArray(submission)
+      ? submission.find((s) => s.id === submissionId)
       : null;
-    
+
     if (!sub || !sub.filePath) {
       return res.status(404).json({ message: 'File not found' });
     }
 
     const filePath = join(process.cwd(), sub.filePath);
-    
+
     if (!existsSync(filePath)) {
       return res.status(404).json({ message: 'File not found on server' });
     }
 
-    res.setHeader('Content-Disposition', `attachment; filename="${sub.fileName}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${sub.fileName}"`,
+    );
     res.setHeader('Content-Type', sub.mimeType || 'application/octet-stream');
 
     const fileStream = createReadStream(filePath);
@@ -185,7 +195,7 @@ export class ThesisController {
 
   @Get('instructor/students')
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Get all theses for instructor\'s students' })
+  @ApiOperation({ summary: "Get all theses for instructor's students" })
   @ApiResponse({ status: 200, description: 'Returns list of theses' })
   async getInstructorStudents(
     @CurrentUser('id') instructorId: string,
@@ -196,11 +206,9 @@ export class ThesisController {
 
   @Get('instructor/students/:thesisId')
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Get specific student\'s thesis details' })
+  @ApiOperation({ summary: "Get specific student's thesis details" })
   @ApiResponse({ status: 200, description: 'Returns thesis details' })
-  async getStudentThesis(
-    @Param('thesisId', ParseUUIDPipe) thesisId: string,
-  ) {
+  async getStudentThesis(@Param('thesisId', ParseUUIDPipe) thesisId: string) {
     return this.thesisService.getById(thesisId);
   }
 
@@ -230,4 +238,3 @@ export class ThesisController {
     return this.thesisService.getStats(semesterId);
   }
 }
-

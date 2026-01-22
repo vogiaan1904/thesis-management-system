@@ -21,7 +21,7 @@ import {
   ApiBearerAuth,
   ApiParam,
 } from '@nestjs/swagger';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 
 @ApiTags('documents')
 @Controller('documents')
@@ -79,9 +79,7 @@ export class DocumentsController {
 
     // Generate the document
     const { buffer, filename } =
-      await this.documentsService.generateTopicRegistrationForm(
-        registrationId,
-      );
+      await this.documentsService.generateTopicRegistrationForm(registrationId);
 
     // Set response headers
     res.set({

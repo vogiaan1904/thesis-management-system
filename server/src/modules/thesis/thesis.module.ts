@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
 import { ThesisController } from './thesis.controller';
 import { ThesisService } from './thesis.service';
-import { PrismaModule } from '../../prisma/prisma.module';
+import { PrismaModule } from '../../infra/prisma/prisma.module';
 
 @Module({
   imports: [
@@ -16,4 +16,3 @@ import { PrismaModule } from '../../prisma/prisma.module';
   exports: [ThesisService],
 })
 export class ThesisModule {}
-

@@ -76,6 +76,18 @@ export class AppConfigService {
     };
   }
 
+  // MinIO Configuration
+  get minioConfig() {
+    return {
+      endPoint: this.get('MINIO_ENDPOINT') || 'localhost',
+      port: this.getNumber('MINIO_PORT') || 9000,
+      useSSL: this.get('MINIO_USE_SSL') === 'true',
+      accessKey: this.get('MINIO_ACCESS_KEY') || 'minioadmin',
+      secretKey: this.get('MINIO_SECRET_KEY') || 'minioadmin123',
+      bucketName: this.get('MINIO_BUCKET_NAME') || 'thesis-system',
+    };
+  }
+
   // Redis Configuration
   get redisConfig() {
     return {
@@ -121,9 +133,11 @@ export class AppConfigService {
       redirectUri:
         this.get('MICROSOFT_REDIRECT_URI') ||
         'http://localhost:3000/api/auth/microsoft/callback',
-      allowedDomain: this.get('MICROSOFT_ALLOWED_DOMAIN') || 'student.hcmiu.edu.vn',
+      allowedDomain:
+        this.get('MICROSOFT_ALLOWED_DOMAIN') || 'student.hcmiu.edu.vn',
       frontendCallbackUrl:
-        this.get('FRONTEND_CALLBACK_URL') || 'http://localhost:5173/auth/callback',
+        this.get('FRONTEND_CALLBACK_URL') ||
+        'http://localhost:5173/auth/callback',
     };
   }
 

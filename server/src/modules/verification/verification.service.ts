@@ -1,28 +1,48 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
+import { MinioService } from '../../infra/minio/minio.service';
 import { UploadVerificationDto } from './dto/upload-verification.dto';
 
 @Injectable()
 export class VerificationService {
   constructor(
     private prisma: PrismaService,
+    private minioService: MinioService,
     @InjectQueue('verification') private verificationQueue: Queue,
   ) {}
 
   async uploadAndVerify(
-    filePath: string,
+    fileBuffer: Buffer,
     fileName: string,
     uploadedBy: string,
     uploadDto: UploadVerificationDto,
   ) {
+    // Generate unique object name for MinIO
+    const timestamp = Date.now();
+    const objectName = `${uploadDto.semester}/${timestamp}_${fileName}`;
+
+    // Upload file to MinIO
+    await this.minioService.uploadFile(
+      this.minioService.BUCKETS.VERIFICATION_FILES,
+      objectName,
+      fileBuffer,
+      {
+        'Content-Type':
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'uploaded-by': uploadedBy,
+        'original-filename': fileName,
+        period: uploadDto.semester,
+      },
+    );
+
     // Create verification batch record
     const batch = await this.prisma.verificationBatch.create({
       data: {
         period: uploadDto.semester,
         fileName: fileName,
-        filePath: filePath, // Store full path for reprocessing
+        filePath: objectName, // Store MinIO object path for reprocessing
         uploadedBy: uploadedBy,
         results: { total: 0, verified: 0, invalidCredits: 0, notEnrolled: 0 },
       },
@@ -31,7 +51,7 @@ export class VerificationService {
     // Add job to queue for processing
     await this.verificationQueue.add('verify-excel', {
       batchId: batch.id,
-      filePath: filePath,
+      filePath: objectName, // Pass MinIO object path to processor
     });
 
     return {
@@ -77,10 +97,10 @@ export class VerificationService {
       throw new NotFoundException('Verification batch not found');
     }
 
-    // Re-add job to queue with the stored file path
+    // Re-add job to queue with the stored MinIO object path
     await this.verificationQueue.add('verify-excel', {
       batchId: batch.id,
-      filePath: batch.filePath,
+      filePath: batch.filePath, // MinIO object path
     });
 
     return {

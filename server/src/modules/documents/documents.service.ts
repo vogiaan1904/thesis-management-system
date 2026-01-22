@@ -3,7 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 import { DocxGenerator } from './utils/docx-generator.util';
 import {
   TopicRegistrationFormData,
@@ -113,7 +113,9 @@ export class DocumentsService {
       thesisRequirements: registration.thesisRequirements || undefined,
       teamMember2Id: registration.teamMember2Id || undefined,
       teamMember2Name: registration.teamMember2Name || undefined,
-      hasTeamMember: !!(registration.teamMember2Id || registration.teamMember2Name),
+      hasTeamMember: !!(
+        registration.teamMember2Id || registration.teamMember2Name
+      ),
 
       // Main Instructor
       instructorName: registration.topic.instructor.fullName,

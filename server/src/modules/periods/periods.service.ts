@@ -4,7 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CreatePeriodDto, UpdatePeriodDto, PeriodStatus } from './dto';
 import { Prisma, PeriodStatus as PrismaPeriodStatus } from '@prisma/client';
 
@@ -141,8 +141,8 @@ export class PeriodsService {
 
     if (periodIds.length > 0) {
       // Get registration counts per period
-      const registrationCountsByPeriod =
-        await this.prisma.registration.groupBy({
+      const registrationCountsByPeriod = await this.prisma.registration.groupBy(
+        {
           by: ['topicId'],
           where: {
             topic: {
@@ -150,7 +150,8 @@ export class PeriodsService {
             },
           },
           _count: true,
-        });
+        },
+      );
 
       // Get topic to period mapping
       const topicPeriodMap = await this.prisma.topic.findMany({

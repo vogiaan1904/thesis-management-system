@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PeriodStatus, RegistrationStatus, TopicStatus } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AppConfigService } from '../../shared/services/config.service';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
 import { RegistrationFilterDto } from './dto/registration-filter.dto';
