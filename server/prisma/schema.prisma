@@ -51,7 +51,7 @@ enum PeriodStatus {
   ARCHIVED // Completed period with all theses finished
 }
 
-// NEW: Thesis execution status
+// Thesis execution status
 enum ThesisStatus {
   IN_PROGRESS // Thesis work started, no submissions yet
   PHASE1_SUBMITTED // Preliminary report submitted
@@ -59,7 +59,7 @@ enum ThesisStatus {
   COMPLETED // All requirements met, thesis finished
 }
 
-// NEW: Thesis submission type
+// Thesis submission type
 enum SubmissionType {
   REPORT // PDF/DOCX report files
   REPOSITORY // GitHub/GitLab repository links
@@ -208,12 +208,15 @@ model Registration {
   creditsClaimed  Int? // Student's self-reported credits (from application)
   creditsVerified Int? // Actual credits from EDUSoft Excel
 
-  // NEW: Thesis project details (entered at application time)
+  // Thesis project details (entered at application time)
   thesisTitle        String? @db.Text // Specific thesis title
   thesisGoals        String? @db.Text // Goals & objectives
   thesisRequirements String? @db.Text // Agreed requirements
   teamMember2Id      String? // Optional second student ID
   teamMember2Name    String? // Optional second student name
+
+  // Registration form
+  registrationForm RegistrationForm?
 
   // Relations
   studentId String
@@ -221,7 +224,7 @@ model Registration {
   topicId   String
   topic     Topic  @relation(fields: [topicId], references: [id])
 
-  // NEW: Thesis relation (created when VERIFIED)
+  // Thesis relation (created when VERIFIED)
   thesis Thesis?
 
   createdAt DateTime @default(now())
@@ -231,6 +234,29 @@ model Registration {
   @@index([status])
   @@index([studentId])
   @@map("registrations")
+}
+
+model RegistrationForm {
+  id             String       @id @default(uuid())
+  registrationId String       @unique
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  // File paths
+  studentSignaturePath    String? // Student's signature image (PNG)
+  instructorSignaturePath String? // Instructor's signature image (PNG)
+
+  // Signature timestamps
+  studentSignedAt    DateTime?
+  instructorSignedAt DateTime?
+
+  // Signature tracking
+  allSigned Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([registrationId])
+  @@map("registration_forms")
 }
 
 model VerificationBatch {
@@ -280,7 +306,7 @@ model Thesis {
   customTitle String?      @db.Text // Optional: Custom title if different from topic
   notes       String?      @db.Text // Progress notes (optional, for student's own tracking)
 
-  // NEW: Thesis project details (populated from registration)
+  // Thesis project details (populated from registration)
   thesisTitle        String? @db.Text // Specific thesis title
   goals              String? @db.Text // Goals & objectives
   agreedRequirements String? @db.Text // From application

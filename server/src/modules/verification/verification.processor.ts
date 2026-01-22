@@ -2,7 +2,8 @@ import { Processor, Process } from '@nestjs/bull';
 import { Logger, Inject, forwardRef } from '@nestjs/common';
 import { Job } from 'bull';
 import * as XLSX from 'xlsx';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
+import { MinioService } from '../../infra/minio/minio.service';
 import { RegistrationStatus } from '@prisma/client';
 import { RegistrationsGateway } from '../registrations/registrations.gateway';
 import { ThesisService } from '../thesis/thesis.service';
@@ -10,7 +11,7 @@ import { CreditCheckerService } from '../../shared/services/credit-checker.servi
 
 interface VerificationJobData {
   batchId: string;
-  filePath: string;
+  filePath: string; // MinIO object path
 }
 
 interface EdusoftRecord {
@@ -27,6 +28,7 @@ export class VerificationProcessor {
 
   constructor(
     private prisma: PrismaService,
+    private minioService: MinioService,
     private registrationsGateway: RegistrationsGateway,
     @Inject(forwardRef(() => ThesisService))
     private thesisService: ThesisService,
@@ -40,8 +42,15 @@ export class VerificationProcessor {
     this.logger.log(`Starting verification for batch ${batchId}`);
 
     try {
-      // Step 1: Parse Excel file (supports both .xls and .xlsx)
-      const workbook = XLSX.readFile(filePath);
+      // Step 1: Download Excel file from MinIO
+      this.logger.log(`Downloading file from MinIO: ${filePath}`);
+      const fileBuffer = await this.minioService.downloadFile(
+        this.minioService.BUCKETS.VERIFICATION_FILES,
+        filePath,
+      );
+
+      // Step 2: Parse Excel file from buffer (supports both .xls and .xlsx)
+      const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
       const sheetName = workbook.SheetNames[0];
 
       if (!sheetName) {
@@ -146,7 +155,7 @@ export class VerificationProcessor {
 
       this.logger.log(`Parsed ${edusoftMap.size} records from Excel`);
 
-      // Step 2: Get all INSTRUCTOR_ACCEPTED registrations
+      // Step 3: Get all INSTRUCTOR_ACCEPTED registrations
       const registrations = await this.prisma.registration.findMany({
         where: {
           status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
@@ -166,7 +175,7 @@ export class VerificationProcessor {
         notEnrolled: 0,
       };
 
-      // Step 3: Verify each registration
+      // Step 4: Verify each registration
       for (const registration of registrations) {
         // O(1) lookup using Map
         const edusoftRecord = edusoftMap.get(registration.student.userId);
@@ -185,11 +194,10 @@ export class VerificationProcessor {
           if (creditsVerified !== null) {
             // Perform credit validation
             try {
-              const validation =
-                await this.creditChecker.verifyStudentCredits(
-                  registration.student.userId,
-                  creditsVerified,
-                );
+              const validation = await this.creditChecker.verifyStudentCredits(
+                registration.student.userId,
+                creditsVerified,
+              );
 
               if (validation.success) {
                 newStatus = RegistrationStatus.VERIFIED;
@@ -257,7 +265,7 @@ export class VerificationProcessor {
         this.registrationsGateway.notifyVerificationComplete(updated);
       }
 
-      // Step 4: Update batch record
+      // Step 5: Update batch record
       await this.prisma.verificationBatch.update({
         where: { id: batchId },
         data: {

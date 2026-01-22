@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 import { RegistrationStatus, TopicStatus } from '@prisma/client';
 import * as ExcelJS from 'exceljs';
 
@@ -107,7 +107,6 @@ export class ReportsService {
 
     return topicsData;
   }
-
 
   async exportToExcel(type: 'topics' | 'registrations' | 'instructor-load') {
     const workbook = new ExcelJS.Workbook();

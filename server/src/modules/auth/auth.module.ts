@@ -7,7 +7,7 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
 import { MicrosoftStrategy } from './strategies/microsoft.strategy';
-import { PrismaModule } from '../../prisma/prisma.module';
+import { PrismaModule } from '../../infra/prisma/prisma.module';
 
 @Module({
   imports: [

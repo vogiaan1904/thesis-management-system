@@ -5,10 +5,13 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AppConfigService } from '../../shared/services/config.service';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
-import { parseStudentId, getShortMajorName } from '../../shared/utils/student-id-parser';
+import {
+  parseStudentId,
+  getShortMajorName,
+} from '../../shared/utils/student-id-parser';
 
 @Injectable()
 export class AuthService {
@@ -93,7 +96,10 @@ export class AuthService {
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(registerDto.password, this.saltRounds);
+    const hashedPassword = await bcrypt.hash(
+      registerDto.password,
+      this.saltRounds,
+    );
 
     // Create user
     const user = await this.prisma.user.create({

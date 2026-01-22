@@ -10,8 +10,6 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
 import { VerificationService } from './verification.service';
 import { UploadVerificationDto } from './dto/upload-verification.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -60,21 +58,12 @@ export class VerificationController {
   })
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, cb) => {
-          const randomName = Array(32)
-            .fill(null)
-            .map(() => Math.round(Math.random() * 16).toString(16))
-            .join('');
-          cb(null, `${randomName}${extname(file.originalname)}`);
-        },
-      }),
       fileFilter: (req, file, cb) => {
-        if (
-          !file.originalname.match(/\.(xlsx|xls)$/)
-        ) {
-          return cb(new BadRequestException('Only Excel files are allowed'), false);
+        if (!file.originalname.match(/\.(xlsx|xls)$/)) {
+          return cb(
+            new BadRequestException('Only Excel files are allowed'),
+            false,
+          );
         }
         cb(null, true);
       },
@@ -93,8 +82,8 @@ export class VerificationController {
     }
 
     return this.verificationService.uploadAndVerify(
-      file.path,
-      file.filename,
+      file.buffer,
+      file.originalname,
       userId,
       uploadDto,
     );

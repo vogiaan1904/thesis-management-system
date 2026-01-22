@@ -4,7 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CreateBatchRequirementDto } from './dto/create-batch-requirement.dto';
 import { UpdateBatchRequirementDto } from './dto/update-batch-requirement.dto';
 import { FilterBatchRequirementsDto } from './dto/filter-batch-requirements.dto';

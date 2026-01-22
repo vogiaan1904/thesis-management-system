@@ -1,54 +1,37 @@
-import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
-import { BullModule } from '@nestjs/bull';
-import { ScheduleModule } from '@nestjs/schedule';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
+import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
+import { join } from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { PrismaModule } from './prisma/prisma.module';
-import { AppConfigService } from './shared/services/config.service';
-import { AuthModule } from './modules/auth/auth.module';
-import { TopicsModule } from './modules/topics/topics.module';
-import { RegistrationsModule } from './modules/registrations/registrations.module';
-import { VerificationModule } from './modules/verification/verification.module';
-import { NotificationsModule } from './modules/notifications/notifications.module';
-import { ReportsModule } from './modules/reports/reports.module';
-import { PeriodsModule } from './modules/periods/periods.module';
-import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
-import { ThesisModule } from './modules/thesis/thesis.module';
-import { DocumentsModule } from './modules/documents/documents.module';
-import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
-import { join } from 'path';
 import { LoggerMiddleware } from './common/middlewares/logger.middleware';
+import { MinioModule } from './infra/minio/minio.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
+import { DocumentsModule } from './modules/documents/documents.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { PeriodsModule } from './modules/periods/periods.module';
+import { RegistrationFormsModule } from './modules/registration-forms/registration-forms.module';
+import { RegistrationsModule } from './modules/registrations/registrations.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { ThesisModule } from './modules/thesis/thesis.module';
+import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
+import { TopicsModule } from './modules/topics/topics.module';
+import { VerificationModule } from './modules/verification/verification.module';
+import { PrismaModule } from './infra/prisma/prisma.module';
 import { SharedModule } from './shared.module';
+import { AppConfigService } from './shared/services/config.service';
 
 @Module({
   imports: [
-    // Shared Module (Global Config Service)
     SharedModule,
-
-    // Prisma Database Module (Global)
     PrismaModule,
-
-    // Bull Queue for background jobs
-    BullModule.forRootAsync({
-      useFactory: (configService: AppConfigService) => ({
-        redis: {
-          host: configService.redisConfig.host,
-          port: configService.redisConfig.port,
-          password: configService.redisConfig.password || undefined,
-        },
-      }),
-      inject: [AppConfigService],
-    }),
-
-    // Scheduler for cron jobs
+    MinioModule,
     ScheduleModule.forRoot(),
-
-    // Mailer for email notifications
     MailerModule.forRootAsync({
       useFactory: (configService: AppConfigService) => ({
         transport: {
@@ -86,6 +69,7 @@ import { SharedModule } from './shared.module';
     ReportsModule,
     ThesisModule,
     DocumentsModule,
+    RegistrationFormsModule,
   ],
   controllers: [AppController],
   providers: [
