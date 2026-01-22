@@ -99,7 +99,7 @@ export default function ApplicationReviewModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Review Application"
-      size="3xl"
+      size="4xl"
     >
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Left Column - Primary Information */}
