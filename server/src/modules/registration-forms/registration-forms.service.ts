@@ -6,11 +6,13 @@ import {
 } from '@nestjs/common';
 import { RegistrationStatus } from '@prisma/client';
 import Docxtemplater from 'docxtemplater';
-import ImageModule from 'docxtemplater-image-module-free';
 import * as fs from 'fs';
 import PizZip from 'pizzip';
 import { MinioService } from '../../infra/minio/minio.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+
+// CommonJS import for docxtemplater-image-module-free
+const ImageModule = require('docxtemplater-image-module-free');
 
 @Injectable()
 export class RegistrationFormsService {
