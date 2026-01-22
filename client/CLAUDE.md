@@ -354,7 +354,7 @@ BatchRequirement {
 
 - Topic statistics, quick actions
 - Create topics, review applications
-- (Future: View student theses)
+- View student theses (see Student Theses page)
 
 #### Admin Dashboard
 
@@ -425,7 +425,13 @@ registrationFormService.deleteInstructorSignature(registrationId)
    - Save signature (uploads PNG to server)
    - Download signed form when ready
 
-2. **Instructor**: (Future implementation - similar flow for instructor signatures)
+2. **Instructor**: Via Student Theses page
+   - Navigate to Student Theses page
+   - See list of all students with their thesis progress
+   - Click "Sign Form" button for students needing signature
+   - Draw signature using mouse/touchpad
+   - Save signature (uploads PNG to server)
+   - Download signed form when both signatures completed
 
 3. **Download Options**:
    - **Unsigned Form**: Base DOCX without any signatures (for hard copy submission)
@@ -482,6 +488,134 @@ Manages credit requirements for different student batches based on their academi
 - `useCreateBatchRequirement()` - Create mutation hook
 - `useUpdateBatchRequirement()` - Update mutation hook
 - `useDeleteBatchRequirement()` - Delete mutation hook
+
+### 8. Instructor Student Theses Module ✨
+
+#### Overview
+
+Instructors can view all their students' thesis progress, track submissions, manage digital signatures for registration forms, and monitor deadline compliance.
+
+#### Features
+
+- **Comprehensive Student List** - View all students under supervision with thesis status
+- **Progress Tracking** - Monitor Phase 1/2 submission status with deadline countdown
+- **Digital Signature Management** - Sign registration forms directly from the interface
+- **Submission History** - View all student submissions with download capability
+- **Filter & Search** - Filter by signature status, submission phase, completion
+- **Statistics Dashboard** - Overview of total students, signatures needed, phase completions
+
+#### Page: `InstructorStudentTheses.tsx`
+
+**Location**: `client/src/pages/instructor/InstructorStudentTheses.tsx`
+
+**Features**:
+- List all students with verified registrations
+- Real-time signature status tracking
+- Phase submission monitoring with deadline alerts
+- Direct signature workflow integration
+- Thesis detail viewing with full submission history
+
+**Filter Tabs**:
+- **All Students** - Complete list of supervised students
+- **Needs Signature** - Students with pending instructor signature
+- **In Progress** - Theses currently being worked on
+- **Phase 1 Submitted** - Preliminary reports submitted
+- **Phase 2 Submitted** - Final reports submitted
+- **Completed** - All phases completed
+
+**Statistics Cards**:
+1. Total Students - Count of all supervised theses
+2. Needs Signature - Count of forms awaiting instructor signature
+3. Phase 1 Done - Count of Phase 1 completed submissions
+4. Phase 2 Done - Count of Phase 2 completed submissions
+5. Completed - Count of fully completed theses
+
+#### Components
+
+**InstructorThesisCard** (`client/src/components/instructor/InstructorThesisCard.tsx`)
+- Compact card showing student info, project title, deadlines, signature status
+- Visual indicators for submission status (checkmarks, alerts, countdowns)
+- Quick actions: View Details, Sign Form, Download Form
+- Color-coded deadline warnings (green: submitted, amber: urgent, red: overdue)
+- Team member display for group projects
+
+**InstructorSignatureModal** (`client/src/components/instructor/InstructorSignatureModal.tsx`)
+- Modal for instructor signature workflow
+- Reuses `SignatureCanvas` component from student workflow
+- Shows thesis and student information
+- Displays current signature status (student/instructor)
+- Options: Add Signature, Delete & Re-sign, Download
+- Download unsigned form for hard copy submission
+
+**ThesisDetailModal** (`client/src/components/instructor/ThesisDetailModal.tsx`)
+- Full thesis details modal
+- Student information (including team member if applicable)
+- Project details (title, goals, requirements)
+- Deadline information with formatted dates
+- Complete submission history grouped by phase
+- Download buttons for each submission
+- External repository links
+
+#### API Integration
+
+Service methods used:
+```typescript
+// Get all students under instructor supervision
+thesisService.getInstructorStudents(periodId?, status?)
+
+// Get signature status for each thesis
+registrationFormService.getSignatureStatus(registrationId)
+
+// Upload instructor signature
+registrationFormService.uploadInstructorSignature(registrationId, signatureBlob)
+
+// Delete instructor signature (for re-signing)
+registrationFormService.deleteInstructorSignature(registrationId)
+
+// Download forms
+registrationFormService.downloadFormWithoutSignatures(registrationId)
+registrationFormService.downloadFormWithSignatures(registrationId)
+```
+
+#### Navigation
+
+Added to instructor sidebar navigation:
+- **Route**: `/instructor/student-theses`
+- **Icon**: GraduationCap
+- **Label**: "Student Theses"
+- **Position**: Between "Applications" and "Semester Topics"
+
+#### User Flow
+
+1. **Instructor logs in** → Navigates to "Student Theses" tab
+2. **Views student list** → Sees all students with thesis progress
+3. **Filters by status** → Focuses on students needing attention (e.g., "Needs Signature")
+4. **Reviews thesis details** → Clicks "View Details" to see full information
+5. **Signs registration form**:
+   - Clicks "Sign Form" button
+   - Draws signature on canvas
+   - Saves signature (uploads to server)
+   - System updates status and enables form download
+6. **Downloads signed form** → Downloads DOCX with both signatures embedded
+7. **Monitors submissions** → Tracks Phase 1/2 submissions against deadlines
+8. **Reviews student work** → Views submission history and downloads reports
+
+#### Technical Details
+
+- **Dependencies**: `date-fns` for date formatting and relative time display
+- **Real-time Status**: Fetches signature status for all theses on page load
+- **Caching**: No React Query caching (direct API calls for real-time data)
+- **Performance**: Parallel signature status fetching for all theses
+- **Error Handling**: Graceful fallback if signature status fetch fails
+- **Authorization**: Backend enforces instructor can only view their own students' theses
+
+#### Deadline Warning System
+
+Visual indicators based on deadline proximity:
+- **Submitted** (green checkmark) - Submission completed before deadline
+- **Urgent** (amber clock) - Deadline within 3 days, not yet submitted
+- **Overdue** (red alert) - Deadline passed, not yet submitted
+- **Pending** (gray clock) - Deadline more than 3 days away
 
 ---
 
@@ -603,9 +737,29 @@ src/
 │   ├── topics/          # Topic components (DetailModal, FormModal)
 │   ├── thesis/          # Thesis components (StatusCard, SubmissionUpload)
 │   ├── student/         # Student-specific (ApplicationModal, RegistrationFormSignatures)
-│   └── instructor/      # Instructor-specific (ExtraInstructorsForm)
+│   └── instructor/      # Instructor-specific components
+│       ├── ExtraInstructorsForm.tsx        # Co-advisors form
+│       ├── ApplicationReviewModal.tsx      # Review student applications
+│       ├── TopicFormModal.tsx              # Create/edit topics
+│       ├── TemplateFormModal.tsx           # Create/edit templates
+│       ├── InstructorThesisCard.tsx        # ✨ Student thesis card
+│       ├── InstructorSignatureModal.tsx    # ✨ Signature workflow modal
+│       └── ThesisDetailModal.tsx           # ✨ Full thesis details
 ├── contexts/            # Auth, Semester, Notification contexts
 ├── pages/               # Page components (admin/, instructor/, student/)
+│   ├── admin/
+│   │   ├── AdminDashboard.tsx
+│   │   ├── SemesterManagement.tsx
+│   │   └── BatchRequirements.tsx
+│   ├── instructor/
+│   │   ├── InstructorApplications.tsx
+│   │   ├── InstructorStudentTheses.tsx  # ✨ Student thesis tracking
+│   │   ├── InstructorTopics.tsx
+│   │   └── MyTopics.tsx (templates)
+│   └── student/
+│       ├── StudentDashboard.tsx
+│       ├── TopicBrowser.tsx
+│       └── MyThesis.tsx
 ├── services/            # API services (auth, topics, applications, thesis)
 ├── types/               # TypeScript definitions
 ├── utils/               # Utilities (topicAvailability.ts)
@@ -656,5 +810,32 @@ npm run lint         # Linting
 
 ---
 
-**System Status**: Production-ready with thesis execution, batch requirements management, and digital signature support
+**System Status**: Production-ready with thesis execution, batch requirements management, digital signature support, and instructor thesis tracking
 **Last Updated**: January 22, 2026
+
+---
+
+## Recent Updates (January 22, 2026)
+
+### ✨ Instructor Student Theses Module Added
+
+**New Features:**
+- Complete instructor thesis tracking and monitoring system
+- Digital signature workflow for instructors
+- Real-time thesis progress monitoring with deadline alerts
+- Comprehensive submission history viewing
+- Filter and search capabilities for student management
+
+**New Files:**
+- `pages/instructor/InstructorStudentTheses.tsx` - Main student theses page
+- `components/instructor/InstructorThesisCard.tsx` - Student thesis card component
+- `components/instructor/InstructorSignatureModal.tsx` - Signature workflow modal
+- `components/instructor/ThesisDetailModal.tsx` - Full thesis details modal
+
+**Updated Files:**
+- `components/common/Sidebar.tsx` - Added "Student Theses" navigation link
+- `App.tsx` - Added `/instructor/student-theses` route
+- `package.json` - Added `date-fns` dependency for date formatting
+
+**Dependencies Added:**
+- `date-fns` - For date formatting and relative time calculations

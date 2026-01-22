@@ -66,6 +66,11 @@ export default function Sidebar() {
             icon: ClipboardList,
           },
           {
+            path: "/instructor/student-theses",
+            label: "Student Theses",
+            icon: GraduationCap,
+          },
+          {
             path: "/instructor/topics",
             label: "Semester Topics",
             icon: BookOpen,

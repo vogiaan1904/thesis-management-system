@@ -12,7 +12,6 @@ import { LoggerMiddleware } from './common/middlewares/logger.middleware';
 import { MinioModule } from './infra/minio/minio.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
-import { DocumentsModule } from './modules/documents/documents.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PeriodsModule } from './modules/periods/periods.module';
 import { RegistrationFormsModule } from './modules/registration-forms/registration-forms.module';
@@ -68,7 +67,6 @@ import { AppConfigService } from './shared/services/config.service';
     NotificationsModule,
     ReportsModule,
     ThesisModule,
-    DocumentsModule,
     RegistrationFormsModule,
   ],
   controllers: [AppController],

@@ -12,6 +12,7 @@ import StudentDashboard from "./pages/student/StudentDashboard";
 import TopicBrowser from "./pages/student/TopicBrowser";
 import MyThesis from "./pages/student/MyThesis";
 import InstructorApplications from "./pages/instructor/InstructorApplications";
+import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
 import InstructorTopics from "./pages/instructor/InstructorTopics";
 import MyTopics from "./pages/instructor/MyTopics";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -113,6 +114,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <InstructorApplications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/student-theses"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorStudentTheses />
             </Layout>
           </ProtectedRoute>
         }
