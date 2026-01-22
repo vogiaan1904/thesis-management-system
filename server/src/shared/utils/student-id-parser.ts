@@ -21,11 +21,11 @@ export interface StudentIdInfo {
 // CSE Major mappings (IT department only)
 const CSE_MAJOR_MAP: Record<string, string> = {
   // IT - Information Technology (CSE majors only)
-  ITIT: 'Công nghệ thông tin (Information Technology)',
-  ITCS: 'Khoa học máy tính (Computer Science)',
-  ITDS: 'Khoa học dữ liệu (Data Science)',
-  ITCE: 'Kỹ thuật máy tính (Computer Engineering)',
-  ITNE: 'Kỹ thuật mạng (Network Engineering)',
+  IT: 'Công nghệ thông tin (Information Technology)',
+  CS: 'Khoa học máy tính (Computer Science)',
+  DS: 'Khoa học dữ liệu (Data Science)',
+  CE: 'Kỹ thuật máy tính (Computer Engineering)',
+  NE: 'Kỹ thuật mạng (Network Engineering)',
 };
 
 // Program type mappings
@@ -53,13 +53,13 @@ export function parseStudentId(
     return null;
   }
 
-  // Extract parts: first 4 chars = department+major, next 2 = program, rest = year+seq
-  const deptMajorCode = studentId.substring(0, 4).toUpperCase();
+  // Extract parts: first 2 chars = department, next 2 = major, next 2 = program, rest = year+seq
+  const majorCode = studentId.substring(2, 4).toUpperCase();
   const programCode = studentId.substring(4, 6).toUpperCase();
   const yearPart = studentId.substring(6);
 
   // Look up CSE major
-  const major = CSE_MAJOR_MAP[deptMajorCode];
+  const major = CSE_MAJOR_MAP[majorCode];
   if (!major) {
     // Not a recognized CSE major - return null
     return null;
@@ -70,7 +70,7 @@ export function parseStudentId(
 
   return {
     major: major,
-    majorCode: deptMajorCode,
+    majorCode: majorCode,
     program: program,
     programCode: programCode,
     year: yearPart.substring(0, 2),

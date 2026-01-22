@@ -786,6 +786,178 @@ export const documentService = {
   },
 };
 
+// Registration Form Signature Service
+export const registrationFormService = {
+  /**
+   * Upload student signature for a registration form
+   * @param registrationId - UUID of the registration
+   * @param signatureBlob - PNG blob from canvas
+   */
+  async uploadStudentSignature(
+    registrationId: string,
+    signatureBlob: Blob,
+  ): Promise<void> {
+    const formData = new FormData();
+    formData.append("signature", signatureBlob, "student-signature.png");
+
+    await apiClient.post(
+      `/registration-forms/${registrationId}/student-signature`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      },
+    );
+    toast.success("Student signature uploaded successfully!");
+  },
+
+  /**
+   * Upload instructor signature for a registration form
+   * @param registrationId - UUID of the registration
+   * @param signatureBlob - PNG blob from canvas
+   */
+  async uploadInstructorSignature(
+    registrationId: string,
+    signatureBlob: Blob,
+  ): Promise<void> {
+    const formData = new FormData();
+    formData.append("signature", signatureBlob, "instructor-signature.png");
+
+    await apiClient.post(
+      `/registration-forms/${registrationId}/instructor-signature`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      },
+    );
+    toast.success("Instructor signature uploaded successfully!");
+  },
+
+  /**
+   * Get signature status for a registration form
+   * @param registrationId - UUID of the registration
+   */
+  async getSignatureStatus(
+    registrationId: string,
+  ): Promise<import("../types").RegistrationFormSignatureStatus> {
+    const response = await apiClient.get(
+      `/registration-forms/${registrationId}/status`,
+    );
+    return response.data;
+  },
+
+  /**
+   * Download registration form without signatures
+   * @param registrationId - UUID of the registration
+   */
+  async downloadFormWithoutSignatures(registrationId: string): Promise<void> {
+    try {
+      const response = await axios.get(
+        `${API_BASE_URL}/registration-forms/${registrationId}/download/base`,
+        {
+          responseType: "blob",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        },
+      );
+
+      // Extract filename from Content-Disposition header
+      const contentDisposition = response.headers["content-disposition"];
+      let filename = "topic-registration-unsigned.docx";
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Registration form downloaded successfully!");
+    } catch (error) {
+      toast.error("Failed to download form");
+      throw error;
+    }
+  },
+
+  /**
+   * Download registration form with signatures
+   * @param registrationId - UUID of the registration
+   */
+  async downloadFormWithSignatures(registrationId: string): Promise<void> {
+    try {
+      const response = await axios.get(
+        `${API_BASE_URL}/registration-forms/${registrationId}/download/signed`,
+        {
+          responseType: "blob",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        },
+      );
+
+      // Extract filename from Content-Disposition header
+      const contentDisposition = response.headers["content-disposition"];
+      let filename = "topic-registration-signed.docx";
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Signed registration form downloaded successfully!");
+    } catch (error) {
+      toast.error("Failed to download signed form");
+      throw error;
+    }
+  },
+
+  /**
+   * Delete student signature from a registration form
+   * @param registrationId - UUID of the registration
+   */
+  async deleteStudentSignature(registrationId: string): Promise<void> {
+    await apiClient.delete(
+      `/registration-forms/${registrationId}/student-signature`,
+    );
+    toast.success("Student signature deleted successfully!");
+  },
+
+  /**
+   * Delete instructor signature from a registration form
+   * @param registrationId - UUID of the registration
+   */
+  async deleteInstructorSignature(registrationId: string): Promise<void> {
+    await apiClient.delete(
+      `/registration-forms/${registrationId}/instructor-signature`,
+    );
+    toast.success("Instructor signature deleted successfully!");
+  },
+};
+
 // Batch Requirement APIs
 export const batchRequirementService = {
   async getAll(

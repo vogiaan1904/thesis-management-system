@@ -492,3 +492,14 @@ export interface FilterBatchRequirementsDto {
   batchYear?: number;
   major?: string;
 }
+
+// ============ REGISTRATION FORM SIGNATURE TYPES ============
+
+// Signature status for a registration form
+export interface RegistrationFormSignatureStatus {
+  studentSigned: boolean;
+  instructorSigned: boolean;
+  studentSignedAt?: string | Date | null;
+  instructorSignedAt?: string | Date | null;
+  bothSigned: boolean;
+}

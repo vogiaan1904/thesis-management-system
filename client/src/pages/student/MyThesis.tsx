@@ -1,32 +1,17 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, User, BookOpen, ArrowLeft, Calendar, Download } from 'lucide-react';
+import { FileText, User, BookOpen, ArrowLeft, Calendar } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { documentService } from '../../services/api';
 import ThesisProgressCard from '../../components/thesis/ThesisProgressCard';
 import ThesisDeadlineBanner from '../../components/thesis/ThesisDeadlineBanner';
 import SubmissionForm from '../../components/thesis/SubmissionForm';
 import SubmissionList from '../../components/thesis/SubmissionList';
+import RegistrationFormSignatures from '../../components/student/RegistrationFormSignatures';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 
 export default function MyThesis() {
   const { currentPeriod } = usePeriod();
   const { data: thesis, isLoading, refetch } = useMyThesis(currentPeriod?.id);
-  const [isDownloading, setIsDownloading] = useState(false);
-
-  const handleDownloadRegistrationForm = async () => {
-    if (!thesis?.registration?.id) return;
-
-    setIsDownloading(true);
-    try {
-      await documentService.downloadTopicRegistrationForm(thesis.registration.id);
-    } catch (error) {
-      console.error('Failed to download registration form:', error);
-    } finally {
-      setIsDownloading(false);
-    }
-  };
 
   if (isLoading) {
     return (
@@ -98,21 +83,18 @@ export default function MyThesis() {
       {/* Progress Card */}
       <ThesisProgressCard thesis={thesis} />
 
+      {/* Registration Form & Signatures */}
+      {thesis.registration?.id && (
+        <RegistrationFormSignatures
+          registrationId={thesis.registration.id}
+          registrationStatus={thesis.registration.status}
+        />
+      )}
+
       {/* Topic Info */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">Topic Information</h2>
-            <button
-              onClick={handleDownloadRegistrationForm}
-              disabled={isDownloading}
-              className="flex items-center space-x-2 px-4 py-2 bg-[#7C2946] text-white text-sm rounded-lg hover:bg-[#6a2039] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Download registration form"
-            >
-              <Download className="w-4 h-4" strokeWidth={1.5} />
-              <span>{isDownloading ? 'Downloading...' : 'Download Form'}</span>
-            </button>
-          </div>
+          <h2 className="text-lg font-semibold text-gray-900">Topic Information</h2>
         </CardHeader>
         <CardBody>
           <div className="space-y-4">

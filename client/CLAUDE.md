@@ -325,7 +325,8 @@ BatchRequirement {
 - See semester deadlines with countdown timers
 - Upload Phase 1 (preliminary) and Phase 2 (final) reports
 - **Deadline enforcement**: Cannot submit after deadline
-- Download topic registration form (DOCX)
+- **Digital signature support** for registration forms
+- Download registration forms with/without signatures
 - Submission history with download links
 
 #### File Upload Rules
@@ -362,7 +363,95 @@ BatchRequirement {
 - Upload EDUSoft verification data
 - **Batch requirements management** - Configure credit requirements by batch year and major
 
-### 6. Batch Requirements Module
+### 6. Digital Signature for Registration Forms ✨
+
+#### Overview
+
+Students and instructors can digitally sign thesis registration forms using a canvas-based signature drawing tool. Signatures are stored securely and embedded into downloadable DOCX documents.
+
+#### Features
+
+- **Canvas-based signature drawing** using `react-signature-canvas` library
+- Mouse and touchpad support for signature input
+- **PNG signature storage** in MinIO object storage
+- **Separate workflows** for student and instructor signatures
+- **Download options**: Unsigned form or signed form with available signatures
+- **Re-signing capability**: Delete and re-upload signatures
+- **Signature status tracking**: Visual indicators for signed/unsigned state
+
+#### Components
+
+- `SignatureCanvas.tsx` - Reusable canvas component with clear/undo functionality
+  - Exposes `isEmpty()`, `clear()`, `toDataURL()`, `toBlob()` methods via ref
+  - 600x200px default canvas size
+  - Clear button with rotation icon
+  - Helper text for user guidance
+
+- `RegistrationFormSignatures.tsx` - Main signature management UI
+  - Displays signature status (student signed, instructor signed, both signed)
+  - Signature upload/delete/re-sign actions
+  - Download buttons (unsigned form, signed form)
+  - Permission-based UI (students can only sign their own forms)
+  - Integration with React Query for caching
+
+#### API Integration
+
+Service: `registrationFormService` in `src/services/api.ts`
+
+```typescript
+// Upload signatures
+registrationFormService.uploadStudentSignature(registrationId, signatureBlob)
+registrationFormService.uploadInstructorSignature(registrationId, signatureBlob)
+
+// Get signature status
+registrationFormService.getSignatureStatus(registrationId)
+
+// Download forms
+registrationFormService.downloadFormWithoutSignatures(registrationId)
+registrationFormService.downloadFormWithSignatures(registrationId)
+
+// Delete signatures
+registrationFormService.deleteStudentSignature(registrationId)
+registrationFormService.deleteInstructorSignature(registrationId)
+```
+
+#### User Flow
+
+1. **Student**: Once application is INSTRUCTOR_ACCEPTED or VERIFIED
+   - Navigate to MyThesis page
+   - See "Registration Form & Signatures" card
+   - Click "Add Your Signature" button
+   - Draw signature using mouse/touchpad
+   - Save signature (uploads PNG to server)
+   - Download signed form when ready
+
+2. **Instructor**: (Future implementation - similar flow for instructor signatures)
+
+3. **Download Options**:
+   - **Unsigned Form**: Base DOCX without any signatures (for hard copy submission)
+   - **Signed Form**: DOCX with embedded PNG signatures (generated on-demand)
+
+#### Technical Details
+
+- **Library**: `react-signature-canvas` v3.0.6+ with TypeScript types
+- **Image Format**: PNG (2MB max size)
+- **Storage**: MinIO bucket `registration-forms/{registrationId}/signatures/`
+- **Document Generation**: Server-side DOCX generation with embedded signatures
+- **Caching**: React Query cache invalidation on signature upload/delete
+
+#### Signature Status States
+
+```typescript
+interface RegistrationFormSignatureStatus {
+  studentSigned: boolean;
+  instructorSigned: boolean;
+  studentSignedAt?: Date;
+  instructorSignedAt?: Date;
+  bothSigned: boolean;
+}
+```
+
+### 7. Batch Requirements Module
 
 #### Overview
 
@@ -510,10 +599,10 @@ Centered cards with large gray numbers and colored labels:
 ```
 src/
 ├── components/
-│   ├── common/          # Reusable UI (Button, Dropdown, Sidebar)
+│   ├── common/          # Reusable UI (Button, Dropdown, Sidebar, SignatureCanvas)
 │   ├── topics/          # Topic components (DetailModal, FormModal)
 │   ├── thesis/          # Thesis components (StatusCard, SubmissionUpload)
-│   ├── student/         # Student-specific (ApplicationModal)
+│   ├── student/         # Student-specific (ApplicationModal, RegistrationFormSignatures)
 │   └── instructor/      # Instructor-specific (ExtraInstructorsForm)
 ├── contexts/            # Auth, Semester, Notification contexts
 ├── pages/               # Page components (admin/, instructor/, student/)
@@ -567,5 +656,5 @@ npm run lint         # Linting
 
 ---
 
-**System Status**: Production-ready with full thesis execution module and batch requirements management  
-**Last Updated**: January 21, 2026
+**System Status**: Production-ready with thesis execution, batch requirements management, and digital signature support
+**Last Updated**: January 22, 2026
