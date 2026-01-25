@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FileText, User, BookOpen, ArrowLeft, Calendar, Mail, Phone, Edit, AlertTriangle } from 'lucide-react';
+import { FileText, User, Users, BookOpen, ArrowLeft, Calendar, Mail, Phone, Edit, AlertTriangle } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
 import { usePeriod } from '../../contexts/PeriodContext';
 import ThesisProgressCard from '../../components/thesis/ThesisProgressCard';
@@ -83,82 +83,26 @@ export default function MyThesis() {
       {/* Progress Card */}
       <ThesisProgressCard thesis={thesis} />
 
-      {/* Contact Information Section */}
+      {/* Thesis Topic Overview - Combined Topic + Contact Info */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">Your Contact Information</h2>
+            <h2 className="text-lg font-semibold text-gray-900">Thesis Topic Overview</h2>
             <Link
-              to={`/student/thesis/${thesis.id}/edit-contact`}
+              to={`/thesis/${thesis.id}/edit`}
               className="flex items-center space-x-1 text-sm text-[#7C2946] hover:text-[#5a1f33]"
             >
               <Edit className="h-4 w-4" strokeWidth={1.5} />
-              <span>Edit</span>
+              <span>Edit Information</span>
             </Link>
           </div>
         </CardHeader>
         <CardBody>
-          {!thesis.student1PersonalEmail || !thesis.student1Phone ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <div className="flex items-start space-x-3">
-                <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                <div>
-                  <p className="text-sm font-medium text-amber-800 mb-1">
-                    Contact information not provided
-                  </p>
-                  <p className="text-xs text-amber-700 mb-3">
-                    Please add your personal email and phone number to complete your thesis
-                    registration.
-                  </p>
-                  <Link
-                    to={`/student/thesis/${thesis.id}/edit-contact`}
-                    className="inline-flex items-center px-3 py-1.5 bg-amber-600 text-white text-xs rounded-md hover:bg-amber-700 transition-colors"
-                  >
-                    Add Contact Information
-                  </Link>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-start space-x-3">
-                <Mail className="h-4 w-4 text-gray-400 mt-0.5" strokeWidth={1.5} />
-                <div>
-                  <p className="text-xs text-gray-600">Personal Email</p>
-                  <p className="text-sm text-gray-900">{thesis.student1PersonalEmail}</p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-3">
-                <Phone className="h-4 w-4 text-gray-400 mt-0.5" strokeWidth={1.5} />
-                <div>
-                  <p className="text-xs text-gray-600">Phone Number</p>
-                  <p className="text-sm text-gray-900">{thesis.student1Phone}</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </CardBody>
-      </Card>
-
-      {/* Registration Form & Signatures */}
-      {thesis.registration?.id && (
-        <RegistrationFormSignatures
-          registrationId={thesis.registration.id}
-          registrationStatus={thesis.registration.status}
-        />
-      )}
-
-      {/* Topic Info */}
-      <Card>
-        <CardHeader>
-          <h2 className="text-lg font-semibold text-gray-900">Topic Information</h2>
-        </CardHeader>
-        <CardBody>
-          <div className="space-y-4">
+          <div className="space-y-6">
             {/* Thesis Project Title */}
             <div>
               <h3 className="text-lg font-medium text-gray-900">
-                {thesis.thesisTitle || thesis.customTitle || thesis.registration?.topic?.titleVn}
+                {thesis.thesisTitle || thesis.registration?.topic?.titleVn}
               </h3>
               {thesis.registration?.topic?.titleEn && (
                 <p className="text-gray-600 italic">
@@ -167,9 +111,9 @@ export default function MyThesis() {
               )}
             </div>
 
-            {/* Thesis Project Details */}
-            {(thesis.goals || thesis.agreedRequirements || thesis.teamMemberName) && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+            {/* Project Details */}
+            {(thesis.goals || thesis.agreedRequirements) && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-3">
                 {thesis.goals && (
                   <div>
                     <h4 className="text-sm font-semibold text-gray-700 mb-1">Goals & Objectives</h4>
@@ -182,18 +126,10 @@ export default function MyThesis() {
                     <p className="text-sm text-gray-700 whitespace-pre-wrap">{thesis.agreedRequirements}</p>
                   </div>
                 )}
-                {thesis.teamMemberName && (
-                  <div>
-                    <h4 className="text-sm font-semibold text-gray-700 mb-1">Team Member</h4>
-                    <p className="text-sm text-gray-900">
-                      {thesis.teamMemberName}
-                      {thesis.teamMemberId && ` (${thesis.teamMemberId})`}
-                    </p>
-                  </div>
-                )}
               </div>
             )}
 
+            {/* Topic Metadata */}
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="flex items-center space-x-2">
                 <BookOpen className="w-4 h-4 text-gray-400" />
@@ -226,7 +162,81 @@ export default function MyThesis() {
               </div>
             )}
 
-            {/* Requirements */}
+            {/* Students Section */}
+            <div className="border-t pt-4">
+              <h4 className="text-sm font-medium text-gray-700 mb-3">Students & Contact Information</h4>
+
+              {/* Contact Info Warning */}
+              {(!thesis.student1PersonalEmail || !thesis.student1Phone) && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+                  <div className="flex items-start space-x-3">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                    <div>
+                      <p className="text-sm font-medium text-amber-800">
+                        Contact information incomplete
+                      </p>
+                      <p className="text-xs text-amber-700 mt-0.5">
+                        Please add your email and phone number by clicking "Edit Information" above.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Student 1 */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <div className="flex items-center space-x-2 mb-3">
+                    <User className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
+                    <span className="text-xs font-medium text-gray-500 uppercase">Student 1 (Primary)</span>
+                  </div>
+                  <p className="text-sm font-medium text-gray-900">{thesis.student1Name}</p>
+                  <p className="text-xs text-gray-600 mb-2">{thesis.student1UserId}</p>
+                  <div className="space-y-1">
+                    <div className="flex items-center space-x-2 text-xs">
+                      <Mail className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                      <span className={thesis.student1PersonalEmail ? 'text-gray-700' : 'text-gray-400 italic'}>
+                        {thesis.student1PersonalEmail || 'No email provided'}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2 text-xs">
+                      <Phone className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                      <span className={thesis.student1Phone ? 'text-gray-700' : 'text-gray-400 italic'}>
+                        {thesis.student1Phone || 'No phone provided'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Student 2 (if exists) */}
+                {thesis.student2Id && (
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <div className="flex items-center space-x-2 mb-3">
+                      <Users className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
+                      <span className="text-xs font-medium text-gray-500 uppercase">Student 2</span>
+                    </div>
+                    <p className="text-sm font-medium text-gray-900">{thesis.student2Name}</p>
+                    <p className="text-xs text-gray-600 mb-2">{thesis.student2UserId}</p>
+                    <div className="space-y-1">
+                      <div className="flex items-center space-x-2 text-xs">
+                        <Mail className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                        <span className={thesis.student2PersonalEmail ? 'text-gray-700' : 'text-gray-400 italic'}>
+                          {thesis.student2PersonalEmail || 'No email provided'}
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-xs">
+                        <Phone className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                        <span className={thesis.student2Phone ? 'text-gray-700' : 'text-gray-400 italic'}>
+                          {thesis.student2Phone || 'No phone provided'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Phase Requirements */}
             {(thesis.registration?.topic?.phase1Requirements ||
               thesis.registration?.topic?.phase2Requirements) && (
               <div className="border-t pt-4 space-y-3">
@@ -255,6 +265,14 @@ export default function MyThesis() {
           </div>
         </CardBody>
       </Card>
+
+      {/* Registration Form & Signatures */}
+      {thesis.registration?.id && (
+        <RegistrationFormSignatures
+          registrationId={thesis.registration.id}
+          registrationStatus={thesis.registration.status}
+        />
+      )}
 
       {/* Phase Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -391,7 +409,7 @@ export default function MyThesis() {
           <textarea
             value={thesis.notes || ''}
             placeholder="Add your personal notes here..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
             rows={4}
             readOnly
           />

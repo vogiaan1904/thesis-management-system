@@ -628,6 +628,46 @@ Visual indicators based on deadline proximity:
 - **System Scope**: CSE-HCMIU specific for CSE majors only
 - **Focus States**: DISABLED globally via `index.css`
 
+### Color Usage Guidelines
+
+**Focus States (ALL inputs/textareas/selects)**:
+```tsx
+focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]
+```
+
+**NEVER use `focus:border-transparent`** - this causes borders to disappear on focus.
+
+**Color Semantics**:
+| Color | Usage | Example Classes |
+|-------|-------|-----------------|
+| **Primary Red (#7C2946)** | Buttons, links, interactive elements, card accents | `bg-[#7C2946]`, `text-[#7C2946]`, `border-l-[#7C2946]` |
+| **Amber (amber-50/200/700/900)** | Informational sections, tips, notices | `bg-amber-50 border-amber-200`, `text-amber-800` |
+| **Blue (blue-50/100/800)** | Status indicators only (PLANNING, PROCESSING, pending states) | `bg-blue-100 text-blue-800` |
+| **Green** | Success states, completed actions | `bg-green-100 text-green-800` |
+| **Red (red-50/600)** | Errors, warnings, required field indicators | `bg-red-50`, `text-red-600` |
+| **Yellow/Amber** | Warning banners (registration closed, deadline approaching) | `bg-yellow-50 border-yellow-200` |
+
+**Links**: Always use primary red, not blue
+```tsx
+// Correct
+<a className="text-[#7C2946] hover:text-[#5a1d33] hover:underline">Link</a>
+
+// Incorrect - don't use blue for links
+<a className="text-blue-600 hover:underline">Link</a>
+```
+
+**Informational Sections**: Use amber, not blue
+```tsx
+// Correct
+<div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+  <Info className="h-5 w-5 text-amber-600" />
+  <div className="text-sm text-amber-800">...</div>
+</div>
+
+// Incorrect - blue should only be for status badges
+<div className="bg-blue-50 border border-blue-200 rounded-lg p-4">...</div>
+```
+
 ### Icon Standards
 
 All icons use `strokeWidth={1.5}` for professional appearance:
@@ -746,20 +786,23 @@ src/
 │       ├── InstructorSignatureModal.tsx    # ✨ Signature workflow modal
 │       └── ThesisDetailModal.tsx           # ✨ Full thesis details
 ├── contexts/            # Auth, Semester, Notification contexts
-├── pages/               # Page components (admin/, instructor/, student/)
+├── pages/               # Page components (admin/, instructor/, student/, common/)
 │   ├── admin/
 │   │   ├── AdminDashboard.tsx
 │   │   ├── SemesterManagement.tsx
 │   │   └── BatchRequirements.tsx
+│   ├── common/
+│   │   └── EditThesisInfo.tsx           # ✨ Shared thesis editing page
 │   ├── instructor/
 │   │   ├── InstructorApplications.tsx
 │   │   ├── InstructorStudentTheses.tsx  # ✨ Student thesis tracking
 │   │   ├── InstructorTopics.tsx
+│   │   ├── CreateThesis.tsx             # Manual thesis creation
 │   │   └── MyTopics.tsx (templates)
 │   └── student/
 │       ├── StudentDashboard.tsx
 │       ├── TopicBrowser.tsx
-│       └── MyThesis.tsx
+│       └── MyThesis.tsx                 # ✨ Updated with Thesis Topic Overview
 ├── services/            # API services (auth, topics, applications, thesis)
 ├── types/               # TypeScript definitions
 ├── utils/               # Utilities (topicAvailability.ts)
@@ -811,7 +854,84 @@ npm run lint         # Linting
 ---
 
 **System Status**: Production-ready with thesis execution, batch requirements management, digital signature support, and instructor thesis tracking
-**Last Updated**: January 22, 2026
+**Last Updated**: January 25, 2026
+
+---
+
+## Recent Updates (January 25, 2026)
+
+### ✨ Thesis Information Editing Module
+
+**New Features:**
+- Unified thesis information editing page for students and instructors
+- Combined "Thesis Topic Overview" card showing topic details, students, and contact info
+- Edit button on instructor thesis cards for direct access to edit page
+- Goals field made optional in thesis creation form
+- Professional UI with consolidated student information and contact details in a single section
+- Implicit field optionality (no "(Optional)" text, only required fields show red asterisk)
+- Non-editable fields (student names, IDs) styled as disabled inputs with visual cues (gray background, lighter text, cursor-not-allowed)
+- Professional focus states: inputs maintain border on focus with ring effect (`focus:border-[#7C2946]` instead of `focus:border-transparent`)
+
+**New Files:**
+- `pages/common/EditThesisInfo.tsx` - Shared thesis editing page (students & instructors)
+
+**Removed Files:**
+- `pages/student/EditThesisContact.tsx` - Replaced by EditThesisInfo
+
+**Updated Files:**
+- `pages/student/MyThesis.tsx` - Combined Topic Info and Contact Info into "Thesis Topic Overview" card, fixed student ID display
+- `pages/instructor/CreateThesis.tsx` - Made "Project Goals" field optional, fixed focus border styles
+- `pages/instructor/InstructorStudentTheses.tsx` - Added Edit Info button and navigation
+- `components/instructor/InstructorThesisCard.tsx` - Added Edit button with navigation callback
+- `components/instructor/InstructorSignatureModal.tsx` - Added registrationId validation
+- `App.tsx` - Changed route from `/student/thesis/:id/edit-contact` to `/thesis/:id/edit`
+- `types/index.ts` - Added UpdateThesisInfoData type, made goals optional in CreateManualThesisData, added student1UserId/student2UserId fields to Thesis interface
+- `services/api.ts` - Added updateThesisInfo method
+- `hooks/useThesis.ts` - Added useUpdateThesisInfo hook
+- `pages/common/EditThesisInfo.tsx` - Fixed to display student1UserId/student2UserId instead of database UUIDs, fixed focus border styles
+
+**API Changes:**
+- New endpoint: `PATCH /thesis/:id/info` - Update thesis title, goals, requirements, and contact info
+
+**Type Changes:**
+```typescript
+// New type for thesis info updates
+interface UpdateThesisInfoData {
+  thesisTitle?: string;
+  goals?: string;
+  agreedRequirements?: string;
+  student1PersonalEmail?: string;
+  student1Phone?: string;
+  student2PersonalEmail?: string;
+  student2Phone?: string;
+}
+
+// Goals is now optional in CreateManualThesisData
+interface CreateManualThesisData {
+  // ...
+  goals?: string; // Changed from required to optional
+  // ...
+}
+
+// Thesis type additions
+interface Thesis {
+  // ...
+  registrationId?: string; // For signature operations
+  registration?: ThesisRegistration; // Single registration relation
+
+  // Student ID fields - IMPORTANT distinction
+  student1Id: string; // Database UUID (internal use)
+  student1UserId: string; // Actual student ID displayed to users (e.g., ITCSIU22241)
+  student2Id?: string | null; // Database UUID (internal use)
+  student2UserId?: string | null; // Actual student ID displayed to users
+
+  teamMemberId?: string | null; // Legacy field
+  teamMemberName?: string | null; // Legacy field
+  customTitle?: string | null;
+  notes?: string | null;
+  // ...
+}
+```
 
 ---
 

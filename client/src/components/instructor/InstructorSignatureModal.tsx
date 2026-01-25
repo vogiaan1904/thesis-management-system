@@ -40,6 +40,10 @@ export default function InstructorSignatureModal({
 
   const handleUploadSignature = async () => {
     if (!signatureRef.current) return;
+    if (!thesis.registrationId) {
+      toast.error('Registration ID not available');
+      return;
+    }
 
     if (signatureRef.current.isEmpty()) {
       toast.error('Please draw your signature first');
@@ -60,6 +64,10 @@ export default function InstructorSignatureModal({
   };
 
   const handleDeleteSignature = async () => {
+    if (!thesis.registrationId) {
+      toast.error('Registration ID not available');
+      return;
+    }
     if (!confirm('Are you sure you want to delete your signature? You can re-sign later.')) {
       return;
     }
@@ -77,6 +85,10 @@ export default function InstructorSignatureModal({
   };
 
   const handleDownloadForm = async () => {
+    if (!thesis.registrationId) {
+      toast.error('Registration ID not available');
+      return;
+    }
     setLoading(true);
     try {
       await registrationFormService.downloadFormWithSignatures(thesis.registrationId);
@@ -132,8 +144,8 @@ export default function InstructorSignatureModal({
         </div>
 
         {/* Signature Status */}
-        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-          <h4 className="text-sm font-medium text-blue-900 mb-3">Signature Status</h4>
+        <div className="bg-amber-50 rounded-lg p-4 border border-amber-200">
+          <h4 className="text-sm font-medium text-amber-900 mb-3">Signature Status</h4>
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               {signatureStatus?.studentSigned ? (
@@ -261,11 +273,12 @@ export default function InstructorSignatureModal({
         )}
 
         {/* Download unsigned form option */}
-        {!showSignatureCanvas && (
+        {!showSignatureCanvas && thesis.registrationId && (
           <div className="pt-4 border-t border-gray-200">
             <Button
               variant="outline"
               onClick={async () => {
+                if (!thesis.registrationId) return;
                 try {
                   await registrationFormService.downloadFormWithoutSignatures(thesis.registrationId);
                 } catch (error) {

@@ -36,7 +36,7 @@ export default function DiscrepancyFilters({
             id="status-filter"
             value={status || ''}
             onChange={(e) => onStatusChange(e.target.value as DiscrepancyStatus | undefined || undefined)}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
           >
             <option value="">All Statuses</option>
             <option value="PENDING">Pending</option>
@@ -54,7 +54,7 @@ export default function DiscrepancyFilters({
             id="type-filter"
             value={discrepancyType || ''}
             onChange={(e) => onDiscrepancyTypeChange(e.target.value as DiscrepancyType | undefined || undefined)}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
           >
             <option value="">All Types</option>
             <option value="STUDENT_IN_EDUSOFT_NOT_TMS">In EDUSoft, Not in TMS</option>

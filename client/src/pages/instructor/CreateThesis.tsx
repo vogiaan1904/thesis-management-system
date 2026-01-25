@@ -75,9 +75,7 @@ export default function CreateThesis() {
       newErrors.thesisTitle = 'Thesis title is required';
     }
 
-    if (!goals.trim()) {
-      newErrors.goals = 'Project goals are required';
-    }
+    // Goals is now optional - no validation needed
 
     // Period validation
     if (!currentPeriod?.id) {
@@ -100,7 +98,7 @@ export default function CreateThesis() {
       student1Id: student1Id.trim(),
       student1Name: student1Name.trim(),
       thesisTitle: thesisTitle.trim(),
-      goals: goals.trim(),
+      goals: goals.trim() || '', // Goals is now optional
     };
 
     // Add optional student 1 contact info
@@ -157,10 +155,10 @@ export default function CreateThesis() {
       </div>
 
       {/* Info Banner */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
         <div className="flex items-start space-x-3">
-          <Info className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-          <div className="text-sm text-blue-800">
+          <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+          <div className="text-sm text-amber-800">
             <p className="font-medium mb-1">Thesis Project Creation Workflow</p>
             <ul className="list-disc list-inside space-y-1 text-xs">
               <li>
@@ -202,7 +200,7 @@ export default function CreateThesis() {
                 id="student1Id"
                 value={student1Id}
                 onChange={(e) => setStudent1Id(e.target.value.toUpperCase())}
-                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
                   errors.student1Id ? 'border-red-300' : 'border-gray-300'
                 }`}
                 placeholder="ITDSIU21001"
@@ -225,7 +223,7 @@ export default function CreateThesis() {
                 id="student1Name"
                 value={student1Name}
                 onChange={(e) => setStudent1Name(e.target.value)}
-                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
                   errors.student1Name ? 'border-red-300' : 'border-gray-300'
                 }`}
                 placeholder="Nguyen Van A"
@@ -244,7 +242,7 @@ export default function CreateThesis() {
                 id="student1Email"
                 value={student1Email}
                 onChange={(e) => setStudent1Email(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 placeholder="student@gmail.com"
               />
             </div>
@@ -258,7 +256,7 @@ export default function CreateThesis() {
                 id="student1Phone"
                 value={student1Phone}
                 onChange={(e) => setStudent1Phone(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 placeholder="0901234567"
               />
             </div>
@@ -314,7 +312,7 @@ export default function CreateThesis() {
                   id="student2Id"
                   value={student2Id}
                   onChange={(e) => setStudent2Id(e.target.value.toUpperCase())}
-                  className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                  className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
                     errors.student2Id ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="ITDSIU21002"
@@ -333,7 +331,7 @@ export default function CreateThesis() {
                   id="student2Name"
                   value={student2Name}
                   onChange={(e) => setStudent2Name(e.target.value)}
-                  className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                  className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
                     errors.student2Name ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Tran Thi B"
@@ -352,7 +350,7 @@ export default function CreateThesis() {
                   id="student2Email"
                   value={student2Email}
                   onChange={(e) => setStudent2Email(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                   placeholder="student@gmail.com"
                 />
               </div>
@@ -366,7 +364,7 @@ export default function CreateThesis() {
                   id="student2Phone"
                   value={student2Phone}
                   onChange={(e) => setStudent2Phone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                   placeholder="0901234567"
                 />
               </div>
@@ -388,7 +386,7 @@ export default function CreateThesis() {
                 id="thesisTitle"
                 value={thesisTitle}
                 onChange={(e) => setThesisTitle(e.target.value)}
-                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
+                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
                   errors.thesisTitle ? 'border-red-300' : 'border-gray-300'
                 }`}
                 placeholder="Enter the thesis project title"
@@ -400,21 +398,16 @@ export default function CreateThesis() {
 
             <div>
               <label htmlFor="goals" className="block text-sm font-medium text-gray-700 mb-2">
-                Project Goals <span className="text-red-500">*</span>
+                Project Goals (Optional)
               </label>
               <textarea
                 id="goals"
                 value={goals}
                 onChange={(e) => setGoals(e.target.value)}
                 rows={4}
-                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent ${
-                  errors.goals ? 'border-red-300' : 'border-gray-300'
-                }`}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 placeholder="Describe the main objectives and goals of this thesis project"
               />
-              {errors.goals && (
-                <p className="mt-1 text-sm text-red-600">{errors.goals}</p>
-              )}
             </div>
 
             <div>
@@ -426,7 +419,7 @@ export default function CreateThesis() {
                 value={agreedRequirements}
                 onChange={(e) => setAgreedRequirements(e.target.value)}
                 rows={4}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 placeholder="List any specific requirements or deliverables"
               />
             </div>

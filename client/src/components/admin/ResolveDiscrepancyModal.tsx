@@ -95,7 +95,7 @@ export default function ResolveDiscrepancyModal({
                 value={resolution}
                 onChange={(e) => setResolution(e.target.value)}
                 rows={4}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 placeholder="Explain how this discrepancy was resolved..."
                 required
                 disabled={isLoading}

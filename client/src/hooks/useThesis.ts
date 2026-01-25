@@ -4,6 +4,7 @@ import {
   ThesisStatus,
   CreateManualThesisData,
   StudentContactData,
+  UpdateThesisInfoData,
 } from "../types";
 
 // Query keys
@@ -268,6 +269,31 @@ export function useUpdateStudentContact() {
       // Invalidate specific thesis and my thesis
       queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
       queryClient.invalidateQueries({ queryKey: thesisKeys.myThesis() });
+    },
+  });
+}
+
+/**
+ * Hook to update thesis info (title, goals, requirements, contact info)
+ */
+export function useUpdateThesisInfo() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      thesisId,
+      data,
+    }: {
+      thesisId: string;
+      data: UpdateThesisInfoData;
+    }) => thesisService.updateThesisInfo(thesisId, data),
+    onSuccess: (_, { thesisId }) => {
+      // Invalidate specific thesis, my thesis, and instructor students
+      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
+      queryClient.invalidateQueries({ queryKey: thesisKeys.myThesis() });
+      queryClient.invalidateQueries({
+        queryKey: thesisKeys.instructorStudents(),
+      });
     },
   });
 }

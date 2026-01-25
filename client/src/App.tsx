@@ -11,7 +11,7 @@ import AuthCallback from "./pages/AuthCallback";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import TopicBrowser from "./pages/student/TopicBrowser";
 import MyThesis from "./pages/student/MyThesis";
-import EditThesisContact from "./pages/student/EditThesisContact";
+import EditThesisInfo from "./pages/common/EditThesisInfo";
 import InstructorApplications from "./pages/instructor/InstructorApplications";
 import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
 import InstructorTopics from "./pages/instructor/InstructorTopics";
@@ -106,12 +106,13 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      {/* Common Thesis Edit Route - accessible by students and instructors */}
       <Route
-        path="/student/thesis/:id/edit-contact"
+        path="/thesis/:id/edit"
         element={
-          <ProtectedRoute allowedRoles={["student"]}>
+          <ProtectedRoute allowedRoles={["student", "instructor"]}>
             <Layout>
-              <EditThesisContact />
+              <EditThesisInfo />
             </Layout>
           </ProtectedRoute>
         }

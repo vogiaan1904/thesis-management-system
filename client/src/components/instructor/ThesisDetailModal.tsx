@@ -66,22 +66,22 @@ export default function ThesisDetailModal({
         {/* Project Details */}
         <div>
           <h3 className="text-base font-semibold text-gray-900 mb-3">Project Details</h3>
-          <div className="bg-blue-50 rounded-lg p-4 border border-blue-200 space-y-3">
+          <div className="bg-amber-50 rounded-lg p-4 border border-amber-200 space-y-3">
             <div>
-              <p className="text-sm font-medium text-blue-900 mb-1">Title</p>
+              <p className="text-sm font-medium text-amber-900 mb-1">Title</p>
               <p className="text-gray-900">{thesis.thesisTitle || 'Untitled'}</p>
             </div>
 
             {thesis.goals && (
               <div>
-                <p className="text-sm font-medium text-blue-900 mb-1">Goals & Objectives</p>
+                <p className="text-sm font-medium text-amber-900 mb-1">Goals & Objectives</p>
                 <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">{thesis.goals}</p>
               </div>
             )}
 
             {thesis.agreedRequirements && (
               <div>
-                <p className="text-sm font-medium text-blue-900 mb-1">Agreed Requirements</p>
+                <p className="text-sm font-medium text-amber-900 mb-1">Agreed Requirements</p>
                 <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">{thesis.agreedRequirements}</p>
               </div>
             )}

@@ -177,7 +177,7 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
                           totalRequiredCredits: parseInt(e.target.value) || 0,
                         }))
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                       required
                     />
                   </div>
@@ -197,7 +197,7 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
                           thesisCourseCredits: parseInt(e.target.value) || 10,
                         }))
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                     />
                   </div>
                 </div>
@@ -218,7 +218,7 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
                         minimumPercentage: parseFloat(e.target.value) || 0.9,
                       }))
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     Percentage of non-thesis credits required (0.9 = 90%)
@@ -256,7 +256,7 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
                     }))
                   }
                   placeholder="e.g., 2019 Curriculum, Updated 2021"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 />
               </div>
 
@@ -271,7 +271,7 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
                     setFormData((prev) => ({ ...prev, notes: e.target.value }))
                   }
                   placeholder="Additional notes or special considerations..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 />
               </div>
             </form>

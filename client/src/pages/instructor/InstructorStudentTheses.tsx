@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { thesisService, registrationFormService } from '../../services/api';
@@ -14,6 +15,7 @@ type FilterTab = 'all' | 'needs-signature' | 'in-progress' | 'phase1-submitted' 
 
 export default function InstructorStudentTheses() {
   useAuth();
+  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
 
   const [theses, setTheses] = useState<Thesis[]>([]);
@@ -31,11 +33,12 @@ export default function InstructorStudentTheses() {
       const thesesData = await thesisService.getInstructorStudents(currentPeriod?.id);
       setTheses(thesesData);
 
-      // Fetch signature statuses for all theses
-      const statusPromises = thesesData.map(thesis =>
-        registrationFormService.getSignatureStatus(thesis.registrationId)
-          .then(status => ({ registrationId: thesis.registrationId, status }))
-          .catch(() => ({ registrationId: thesis.registrationId, status: null }))
+      // Fetch signature statuses for all theses that have registrationId
+      const thesesWithRegistration = thesesData.filter(thesis => thesis.registrationId);
+      const statusPromises = thesesWithRegistration.map(thesis =>
+        registrationFormService.getSignatureStatus(thesis.registrationId!)
+          .then(status => ({ registrationId: thesis.registrationId!, status }))
+          .catch(() => ({ registrationId: thesis.registrationId!, status: null }))
       );
 
       const statuses = await Promise.all(statusPromises);
@@ -59,7 +62,7 @@ export default function InstructorStudentTheses() {
 
   // Filter theses based on tab
   const filteredTheses = theses.filter(thesis => {
-    const signatureStatus = signatureStatuses[thesis.registrationId];
+    const signatureStatus = thesis.registrationId ? signatureStatuses[thesis.registrationId] : undefined;
 
     switch (filterTab) {
       case 'needs-signature':
@@ -81,6 +84,7 @@ export default function InstructorStudentTheses() {
   const stats = {
     total: theses.length,
     needsSignature: theses.filter(t => {
+      if (!t.registrationId) return false;
       const status = signatureStatuses[t.registrationId];
       return status && !status.instructorSigned;
     }).length,
@@ -96,6 +100,10 @@ export default function InstructorStudentTheses() {
   const handleViewDetails = (thesis: Thesis) => {
     setSelectedThesis(thesis);
     setIsDetailModalOpen(true);
+  };
+
+  const handleEditInfo = (thesis: Thesis) => {
+    navigate(`/thesis/${thesis.id}/edit`);
   };
 
   const handleSignForm = (thesis: Thesis) => {
@@ -253,10 +261,11 @@ export default function InstructorStudentTheses() {
                 <InstructorThesisCard
                   key={thesis.id}
                   thesis={thesis}
-                  signatureStatus={signatureStatuses[thesis.registrationId]}
+                  signatureStatus={thesis.registrationId ? signatureStatuses[thesis.registrationId] : undefined}
                   phase1Deadline={currentPeriod?.phase1Deadline}
                   phase2Deadline={currentPeriod?.phase2Deadline}
                   onViewDetails={handleViewDetails}
+                  onEditInfo={handleEditInfo}
                   onSignForm={handleSignForm}
                   onDownloadForm={handleDownloadForm}
                 />
@@ -267,7 +276,7 @@ export default function InstructorStudentTheses() {
       </div>
 
       {/* Signature Modal */}
-      {selectedThesis && (
+      {selectedThesis && selectedThesis.registrationId && (
         <InstructorSignatureModal
           isOpen={isSignatureModalOpen}
           onClose={() => {
