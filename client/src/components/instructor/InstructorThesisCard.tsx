@@ -1,5 +1,5 @@
 import { Thesis } from '../../types';
-import { User, Users, FileText, CheckCircle, Clock, AlertCircle, Download } from 'lucide-react';
+import { User, Users, FileText, CheckCircle, Clock, AlertCircle, Download, Edit } from 'lucide-react';
 import Button from '../common/Button';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -15,6 +15,7 @@ interface InstructorThesisCardProps {
   phase1Deadline?: Date | string | null;
   phase2Deadline?: Date | string | null;
   onViewDetails: (thesis: Thesis) => void;
+  onEditInfo: (thesis: Thesis) => void;
   onSignForm: (thesis: Thesis) => void;
   onDownloadForm: (registrationId: string) => void;
 }
@@ -25,6 +26,7 @@ export default function InstructorThesisCard({
   phase1Deadline,
   phase2Deadline,
   onViewDetails,
+  onEditInfo,
   onSignForm,
   onDownloadForm,
 }: InstructorThesisCardProps) {
@@ -188,6 +190,15 @@ export default function InstructorThesisCard({
           >
             View Details
           </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onEditInfo(thesis)}
+            className="flex items-center gap-1.5"
+          >
+            <Edit className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Edit</span>
+          </Button>
           {!signatureStatus?.instructorSigned && (
             <Button
               size="sm"
@@ -197,11 +208,11 @@ export default function InstructorThesisCard({
               Sign Form
             </Button>
           )}
-          {signatureStatus?.bothSigned && (
+          {signatureStatus?.bothSigned && thesis.registrationId && (
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => onDownloadForm(thesis.registrationId)}
+              onClick={() => onDownloadForm(thesis.registrationId!)}
               className="flex items-center gap-1.5"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.5} />

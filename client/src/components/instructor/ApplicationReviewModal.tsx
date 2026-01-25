@@ -162,7 +162,7 @@ export default function ApplicationReviewModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent transition-shadow text-sm resize-none"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] transition-shadow text-sm resize-none"
               placeholder="Add any notes or feedback for the student..."
             />
             <p className="text-xs text-gray-500 mt-2">

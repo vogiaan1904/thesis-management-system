@@ -757,6 +757,19 @@ export const thesisService = {
     toast.success("Contact information updated successfully!");
     return response.data;
   },
+
+  // New: Update thesis info (title, goals, requirements, contact info)
+  async updateThesisInfo(
+    thesisId: string,
+    data: import("../types").UpdateThesisInfoData,
+  ): Promise<Thesis> {
+    const response = await apiClient.patch<Thesis>(
+      `/thesis/${thesisId}/info`,
+      data,
+    );
+    toast.success("Thesis information updated successfully!");
+    return response.data;
+  },
 };
 
 // Document Generation Service

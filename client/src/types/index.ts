@@ -366,22 +366,33 @@ export interface Thesis {
   periodId: string;
   instructorId: string;
 
+  // Registration ID (for signature operations)
+  registrationId?: string;
+
   // Student 1 (primary) - REQUIRED
-  student1Id: string;
+  student1Id: string; // Database UUID
+  student1UserId: string; // Actual student ID (e.g., ITCSIU22999)
   student1Name: string;
   student1PersonalEmail?: string | null;
   student1Phone?: string | null;
 
   // Student 2 (optional for team projects)
-  student2Id?: string | null;
+  student2Id?: string | null; // Database UUID
+  student2UserId?: string | null; // Actual student ID
   student2Name?: string | null;
   student2PersonalEmail?: string | null;
   student2Phone?: string | null;
 
+  // Legacy team member fields (for backwards compatibility)
+  teamMemberId?: string | null;
+  teamMemberName?: string | null;
+
   // Project details
   thesisTitle: string;
+  customTitle?: string | null;
   goals: string;
   agreedRequirements?: string | null;
+  notes?: string | null;
 
   // Status
   status: ThesisStatus;
@@ -391,8 +402,10 @@ export interface Thesis {
   instructorEmail?: string | null;
   extraInstructors?: ExtraInstructor[] | null;
 
-  // Relations (CHANGED: multiple registrations, no topicId)
+  // Relations
   registrations?: ThesisApplication[];
+  // Single registration relation (for my-thesis and instructor views)
+  registration?: ThesisRegistration;
   submissions?: ThesisSubmission[];
 
   // Period relation
@@ -477,16 +490,18 @@ export interface SubmissionFormData {
 // Manual thesis creation (instructor-created)
 export interface CreateManualThesisData {
   periodId: string;
-  student1Id: string;
+  student1Id: string; // Database UUID
+  student1UserId?: string; // Actual student ID (optional, auto-fetched from student record)
   student1Name: string;
   student1PersonalEmail?: string;
   student1Phone?: string;
-  student2Id?: string;
+  student2Id?: string; // Database UUID
+  student2UserId?: string; // Actual student ID (optional, auto-fetched from student record)
   student2Name?: string;
   student2PersonalEmail?: string;
   student2Phone?: string;
   thesisTitle: string;
-  goals: string;
+  goals?: string; // Optional
   agreedRequirements?: string;
   extraInstructors?: ExtraInstructor[];
 }
@@ -495,6 +510,19 @@ export interface CreateManualThesisData {
 export interface StudentContactData {
   personalEmail: string;
   phone: string;
+}
+
+// Thesis info update (for both students and instructors)
+export interface UpdateThesisInfoData {
+  thesisTitle?: string;
+  goals?: string;
+  agreedRequirements?: string;
+  // Student 1 contact info
+  student1PersonalEmail?: string;
+  student1Phone?: string;
+  // Student 2 contact info (if exists)
+  student2PersonalEmail?: string;
+  student2Phone?: string;
 }
 
 // Thesis statistics
