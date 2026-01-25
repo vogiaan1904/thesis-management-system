@@ -725,8 +725,10 @@ async function main() {
     },
     update: {},
     create: {
-      studentId: student4.id,
-      topicId: topic2.id,
+      student: { connect: { id: student4.id } },
+      topic: { connect: { id: topic2.id } },
+      period: { connect: { id: period252.id } },
+      registrationType: 'PRE_THESIS_APPLICATION',
       status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
       motivationLetter:
         'Tôi có kinh nghiệm với React và muốn phát triển thêm kỹ năng backend.',
@@ -742,8 +744,10 @@ async function main() {
     },
     update: {},
     create: {
-      studentId: student3.id,
-      topicId: topic3.id,
+      student: { connect: { id: student3.id } },
+      topic: { connect: { id: topic3.id } },
+      period: { connect: { id: period252.id } },
+      registrationType: 'PRE_THESIS_APPLICATION',
       status: RegistrationStatus.PENDING_INSTRUCTOR_REVIEW,
       motivationLetter: 'Tôi quan tâm đến IoT và muốn áp dụng vào thực tế.',
     },
@@ -756,8 +760,10 @@ async function main() {
     },
     update: {},
     create: {
-      studentId: student3.id,
-      topicId: topic5.id,
+      student: { connect: { id: student3.id } },
+      topic: { connect: { id: topic5.id } },
+      period: { connect: { id: period252.id } },
+      registrationType: 'PRE_THESIS_APPLICATION',
       status: RegistrationStatus.INSTRUCTOR_DENIED,
       motivationLetter: 'Tôi muốn làm đề tài về AI.',
       instructorComment:
@@ -773,8 +779,10 @@ async function main() {
     },
     update: {},
     create: {
-      studentId: student2.id,
-      topicId: topic251_1.id,
+      student: { connect: { id: student2.id } },
+      topic: { connect: { id: topic251_1.id } },
+      period: { connect: { id: period251.id } },
+      registrationType: 'PRE_THESIS_APPLICATION',
       status: RegistrationStatus.VERIFIED,
       instructorComment: 'Chấp nhận',
       reviewedBy: instructor1.id,
@@ -788,18 +796,33 @@ async function main() {
 
   // ============ THESES ============
   console.log('[SEED] Creating theses...');
-
-  // Note: ITCSIU22241 (VO GIA AN) will create thesis after OAuth registration
-
+  // Thesis is now linked directly to students, period, and instructor
   const thesis2 = await prisma.thesis.upsert({
-    where: { registrationId: reg5.id },
+    where: { id: 'thesis-student2-hk12526' },
     update: {},
     create: {
-      registrationId: reg5.id,
+      id: 'thesis-student2-hk12526',
+      period: { connect: { id: period251.id } },
+      instructor: { connect: { id: instructor1.id } },
+      student1: { connect: { id: student2.id } },
+      // Denormalized fields for display
+      student1UserId: student2.userId,
+      student1Name: student2.fullName,
+      thesisTitle: 'Hệ thống quản lý đăng ký đề tài luận văn',
+      goals: 'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
       status: ThesisStatus.COMPLETED,
       phase1SubmittedAt: new Date('2024-11-10'),
       phase2SubmittedAt: new Date('2024-12-20'),
       completedAt: new Date('2024-12-28'),
+    },
+  });
+
+  // Link the existing registration to this thesis
+  await prisma.registration.update({
+    where: { id: reg5.id },
+    data: {
+      thesis: { connect: { id: thesis2.id } },
+      registrationType: 'THESIS_REGISTRATION',
     },
   });
 

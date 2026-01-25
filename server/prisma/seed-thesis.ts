@@ -5,36 +5,13 @@ const prisma = new PrismaClient();
 async function seedTheses() {
   console.log('Creating theses for verified registrations...');
 
-  // Find all VERIFIED registrations that don't have a thesis yet
-  const verifiedWithoutThesis = await prisma.registration.findMany({
-    where: {
-      status: 'VERIFIED',
-      thesis: null,
-    },
-    select: { id: true, verifiedAt: true },
-  });
+  // NEW SCHEMA: This seed file is not compatible with the new dual-course workflow
+  // The new workflow doesn't auto-create theses from registrations
+  // Instead, instructors manually create theses for the THESIS course
 
-  console.log(
-    `Found ${verifiedWithoutThesis.length} registrations without thesis`,
-  );
-
-  let created = 0;
-  for (const reg of verifiedWithoutThesis) {
-    try {
-      await prisma.thesis.create({
-        data: {
-          registrationId: reg.id,
-          status: 'IN_PROGRESS',
-          createdAt: reg.verifiedAt || new Date(),
-        },
-      });
-      created++;
-    } catch (error) {
-      console.error(`Failed to create thesis for registration ${reg.id}:`, error);
-    }
-  }
-
-  console.log(`Created ${created} thesis records`);
+  console.log('NOTE: This seed file is deprecated for the new dual-course workflow.');
+  console.log('Theses are now created manually by instructors via the /thesis/create-manual endpoint.');
+  console.log('Skipping thesis auto-creation.');
 }
 
 seedTheses()

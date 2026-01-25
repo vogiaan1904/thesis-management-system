@@ -489,12 +489,10 @@ export class PeriodsService {
       );
     }
 
-    // Check if all theses are completed
+    // Check if all theses are completed (NEW SCHEMA: Use periodId directly)
     const incompleteTheses = await this.prisma.thesis.count({
       where: {
-        registration: {
-          topic: { periodId: id },
-        },
+        periodId: id,
         status: { not: 'COMPLETED' },
       },
     });

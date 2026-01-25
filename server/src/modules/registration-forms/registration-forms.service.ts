@@ -163,6 +163,7 @@ export class RegistrationFormsService {
     registrationId: string,
   ): Promise<{ buffer: Buffer; fileName: string; mimeType: string }> {
     // Fetch registration data
+    console.debug('Fetching registration:', registrationId);
     const registration = await this.prisma.registration.findUnique({
       where: { id: registrationId },
       include: {

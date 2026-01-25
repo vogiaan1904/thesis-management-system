@@ -12,6 +12,7 @@ import { LoggerMiddleware } from './common/middlewares/logger.middleware';
 import { MinioModule } from './infra/minio/minio.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
+import { CourseEnrollmentsModule } from './modules/course-enrollments/course-enrollments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PeriodsModule } from './modules/periods/periods.module';
 import { RegistrationFormsModule } from './modules/registration-forms/registration-forms.module';
@@ -21,6 +22,7 @@ import { ThesisModule } from './modules/thesis/thesis.module';
 import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
 import { TopicsModule } from './modules/topics/topics.module';
 import { VerificationModule } from './modules/verification/verification.module';
+import { VerificationDiscrepanciesModule } from './modules/verification-discrepancies/verification-discrepancies.module';
 import { PrismaModule } from './infra/prisma/prisma.module';
 import { SharedModule } from './shared.module';
 import { AppConfigService } from './shared/services/config.service';
@@ -68,6 +70,8 @@ import { AppConfigService } from './shared/services/config.service';
     ReportsModule,
     ThesisModule,
     RegistrationFormsModule,
+    CourseEnrollmentsModule,
+    VerificationDiscrepanciesModule,
   ],
   controllers: [AppController],
   providers: [
