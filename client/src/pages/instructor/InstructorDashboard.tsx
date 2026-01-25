@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService, topicService } from '../../services/api';
@@ -19,6 +20,7 @@ import {
   RefreshCw,
   ClipboardList,
   BookOpen,
+  UserPlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -27,6 +29,7 @@ type ApplicationSubTab = 'pending' | 'all';
 
 export default function InstructorDashboard() {
   useAuth();
+  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
 
   // Tab state
@@ -156,15 +159,25 @@ export default function InstructorDashboard() {
             <span>Refresh</span>
           </Button>
           {mainTab === 'topics' && (
-            <Button
-              onClick={handleCreateTopic}
-              className="flex items-center space-x-1"
-              disabled={!canManageTopics}
-              title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.5} />
-              <span>Add Topic</span>
-            </Button>
+            <>
+              <Button
+                onClick={handleCreateTopic}
+                className="flex items-center space-x-1"
+                disabled={!canManageTopics}
+                title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
+              >
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
+                <span>Add Pre-Thesis Topic</span>
+              </Button>
+              <Button
+                onClick={() => navigate('/instructor/create-thesis')}
+                variant="outline"
+                className="flex items-center space-x-1"
+              >
+                <UserPlus className="h-4 w-4" strokeWidth={1.5} />
+                <span>Create Thesis Project</span>
+              </Button>
+            </>
           )}
         </div>
       </div>

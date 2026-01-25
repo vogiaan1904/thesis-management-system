@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FileText, User, BookOpen, ArrowLeft, Calendar } from 'lucide-react';
+import { FileText, User, BookOpen, ArrowLeft, Calendar, Mail, Phone, Edit, AlertTriangle } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
 import { usePeriod } from '../../contexts/PeriodContext';
 import ThesisProgressCard from '../../components/thesis/ThesisProgressCard';
@@ -82,6 +82,63 @@ export default function MyThesis() {
 
       {/* Progress Card */}
       <ThesisProgressCard thesis={thesis} />
+
+      {/* Contact Information Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-gray-900">Your Contact Information</h2>
+            <Link
+              to={`/student/thesis/${thesis.id}/edit-contact`}
+              className="flex items-center space-x-1 text-sm text-[#7C2946] hover:text-[#5a1f33]"
+            >
+              <Edit className="h-4 w-4" strokeWidth={1.5} />
+              <span>Edit</span>
+            </Link>
+          </div>
+        </CardHeader>
+        <CardBody>
+          {!thesis.student1PersonalEmail || !thesis.student1Phone ? (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+              <div className="flex items-start space-x-3">
+                <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                <div>
+                  <p className="text-sm font-medium text-amber-800 mb-1">
+                    Contact information not provided
+                  </p>
+                  <p className="text-xs text-amber-700 mb-3">
+                    Please add your personal email and phone number to complete your thesis
+                    registration.
+                  </p>
+                  <Link
+                    to={`/student/thesis/${thesis.id}/edit-contact`}
+                    className="inline-flex items-center px-3 py-1.5 bg-amber-600 text-white text-xs rounded-md hover:bg-amber-700 transition-colors"
+                  >
+                    Add Contact Information
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-start space-x-3">
+                <Mail className="h-4 w-4 text-gray-400 mt-0.5" strokeWidth={1.5} />
+                <div>
+                  <p className="text-xs text-gray-600">Personal Email</p>
+                  <p className="text-sm text-gray-900">{thesis.student1PersonalEmail}</p>
+                </div>
+              </div>
+              <div className="flex items-start space-x-3">
+                <Phone className="h-4 w-4 text-gray-400 mt-0.5" strokeWidth={1.5} />
+                <div>
+                  <p className="text-xs text-gray-600">Phone Number</p>
+                  <p className="text-sm text-gray-900">{thesis.student1Phone}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardBody>
+      </Card>
 
       {/* Registration Form & Signatures */}
       {thesis.registration?.id && (

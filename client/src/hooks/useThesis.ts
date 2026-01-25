@@ -1,18 +1,24 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { thesisService } from '../services/api';
-import { ThesisStatus } from '../types';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { thesisService } from "../services/api";
+import {
+  ThesisStatus,
+  CreateManualThesisData,
+  StudentContactData,
+} from "../types";
 
 // Query keys
 export const thesisKeys = {
-  all: ['thesis'] as const,
-  myThesis: (periodId?: string) => [...thesisKeys.all, 'my-thesis', periodId] as const,
-  byId: (id: string) => [...thesisKeys.all, 'detail', id] as const,
+  all: ["thesis"] as const,
+  myThesis: (periodId?: string) =>
+    [...thesisKeys.all, "my-thesis", periodId] as const,
+  byId: (id: string) => [...thesisKeys.all, "detail", id] as const,
   submissions: (thesisId: string, phase?: number) =>
-    [...thesisKeys.all, 'submissions', thesisId, phase] as const,
+    [...thesisKeys.all, "submissions", thesisId, phase] as const,
   instructorStudents: (periodId?: string, status?: ThesisStatus) =>
-    [...thesisKeys.all, 'instructor-students', periodId, status] as const,
-  adminAll: (filters?: object) => [...thesisKeys.all, 'admin', filters] as const,
-  stats: (periodId: string) => [...thesisKeys.all, 'stats', periodId] as const,
+    [...thesisKeys.all, "instructor-students", periodId, status] as const,
+  adminAll: (filters?: object) =>
+    [...thesisKeys.all, "admin", filters] as const,
+  stats: (periodId: string) => [...thesisKeys.all, "stats", periodId] as const,
 };
 
 /**
@@ -68,7 +74,9 @@ export function useUploadReport() {
     }) => thesisService.uploadReport(thesisId, { file, phase, description }),
     onSuccess: (_, variables) => {
       // Invalidate thesis and submissions queries
-      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(variables.thesisId) });
+      queryClient.invalidateQueries({
+        queryKey: thesisKeys.byId(variables.thesisId),
+      });
       queryClient.invalidateQueries({
         queryKey: thesisKeys.submissions(variables.thesisId),
       });
@@ -104,7 +112,9 @@ export function useAddRepository() {
         description,
       }),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(variables.thesisId) });
+      queryClient.invalidateQueries({
+        queryKey: thesisKeys.byId(variables.thesisId),
+      });
       queryClient.invalidateQueries({
         queryKey: thesisKeys.submissions(variables.thesisId),
       });
@@ -120,10 +130,17 @@ export function useDeleteSubmission() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ thesisId, submissionId }: { thesisId: string; submissionId: string }) =>
-      thesisService.deleteSubmission(thesisId, submissionId),
+    mutationFn: ({
+      thesisId,
+      submissionId,
+    }: {
+      thesisId: string;
+      submissionId: string;
+    }) => thesisService.deleteSubmission(thesisId, submissionId),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(variables.thesisId) });
+      queryClient.invalidateQueries({
+        queryKey: thesisKeys.byId(variables.thesisId),
+      });
       queryClient.invalidateQueries({
         queryKey: thesisKeys.submissions(variables.thesisId),
       });
@@ -147,7 +164,9 @@ export function useUpdateThesis() {
       data: { notes?: string; customTitle?: string };
     }) => thesisService.updateThesis(thesisId, data),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(variables.thesisId) });
+      queryClient.invalidateQueries({
+        queryKey: thesisKeys.byId(variables.thesisId),
+      });
       queryClient.invalidateQueries({ queryKey: thesisKeys.myThesis() });
     },
   });
@@ -156,7 +175,10 @@ export function useUpdateThesis() {
 /**
  * Hook to get instructor's students' theses
  */
-export function useInstructorStudents(periodId?: string, status?: ThesisStatus) {
+export function useInstructorStudents(
+  periodId?: string,
+  status?: ThesisStatus,
+) {
   return useQuery({
     queryKey: thesisKeys.instructorStudents(periodId, status),
     queryFn: () => thesisService.getInstructorStudents(periodId, status),
@@ -208,3 +230,44 @@ export function useThesisStats(periodId: string) {
   });
 }
 
+/**
+ * Hook to create thesis manually (instructor-created)
+ */
+export function useCreateManualThesis() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateManualThesisData) =>
+      thesisService.createManual(data),
+    onSuccess: () => {
+      // Invalidate instructor students and registrations
+      queryClient.invalidateQueries({
+        queryKey: thesisKeys.instructorStudents(),
+      });
+      queryClient.invalidateQueries({ queryKey: ["registrations"] });
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+    },
+  });
+}
+
+/**
+ * Hook to update student contact information
+ */
+export function useUpdateStudentContact() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      thesisId,
+      data,
+    }: {
+      thesisId: string;
+      data: StudentContactData;
+    }) => thesisService.updateStudentContact(thesisId, data),
+    onSuccess: (_, { thesisId }) => {
+      // Invalidate specific thesis and my thesis
+      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
+      queryClient.invalidateQueries({ queryKey: thesisKeys.myThesis() });
+    },
+  });
+}

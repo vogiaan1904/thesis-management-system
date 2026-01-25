@@ -11,6 +11,9 @@ import {
   Briefcase,
   LogOut,
   PenTool,
+  Upload,
+  AlertTriangle,
+  FilePlus,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -71,6 +74,11 @@ export default function Sidebar() {
             icon: GraduationCap,
           },
           {
+            path: "/instructor/create-thesis",
+            label: "Create Thesis",
+            icon: FilePlus,
+          },
+          {
             path: "/instructor/topics",
             label: "Semester Topics",
             icon: BookOpen,
@@ -89,6 +97,16 @@ export default function Sidebar() {
             path: "/admin/batch-requirements",
             label: "Batch Credit Requirements",
             icon: GraduationCap,
+          },
+          {
+            path: "/admin/course-enrollments",
+            label: "Course Enrollments",
+            icon: Upload,
+          },
+          {
+            path: "/admin/verification-discrepancies",
+            label: "Discrepancies",
+            icon: AlertTriangle,
           },
         ];
       default:
