@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Patch,
   Delete,
   Body,
@@ -29,6 +30,8 @@ import { ThesisService } from './thesis.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { UpdateThesisDto } from './dto/update-thesis.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
+import { CreateManualThesisDto } from './dto/create-manual-thesis.dto';
+import { UpdateStudentContactDto } from './dto/update-student-contact.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
@@ -155,6 +158,18 @@ export class ThesisController {
     return this.thesisService.updateThesis(thesisId, studentId, dto);
   }
 
+  @Put(':id/student-contact')
+  @Roles(UserRole.STUDENT)
+  @ApiOperation({ summary: 'Update student contact information (personal email and phone)' })
+  @ApiResponse({ status: 200, description: 'Contact information updated successfully' })
+  async updateStudentContact(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @CurrentUser('id') studentId: string,
+    @Body() dto: UpdateStudentContactDto,
+  ) {
+    return this.thesisService.updateStudentContact(thesisId, studentId, dto);
+  }
+
   // ============ FILE DOWNLOAD ============
 
   @Get('files/:submissionId')
@@ -192,6 +207,17 @@ export class ThesisController {
   }
 
   // ============ INSTRUCTOR ENDPOINTS ============
+
+  @Post('create-manual')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Create thesis manually (for THESIS course)' })
+  @ApiResponse({ status: 201, description: 'Thesis created successfully with auto-generated registrations' })
+  async createManual(
+    @Body() dto: CreateManualThesisDto,
+    @CurrentUser('id') instructorId: string,
+  ) {
+    return this.thesisService.createManual(dto, instructorId);
+  }
 
   @Get('instructor/students')
   @Roles(UserRole.INSTRUCTOR)

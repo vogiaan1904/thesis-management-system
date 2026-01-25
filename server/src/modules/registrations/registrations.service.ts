@@ -5,7 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PeriodStatus, RegistrationStatus, TopicStatus } from '@prisma/client';
+import {
+  PeriodStatus,
+  RegistrationStatus,
+  RegistrationType,
+  TopicStatus,
+} from '@prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AppConfigService } from '../../shared/services/config.service';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
@@ -152,6 +157,8 @@ export class RegistrationsService {
       data: {
         studentId: studentId,
         topicId: applyDto.topicId,
+        periodId: topic.periodId,
+        registrationType: RegistrationType.PRE_THESIS_APPLICATION,
         transcriptUrl: applyDto.transcriptUrl,
         motivationLetter: applyDto.motivationLetter,
         // Thesis project details
@@ -506,9 +513,14 @@ export class RegistrationsService {
   async getAllRegistrations(filterDto?: RegistrationFilterDto) {
     const where: any = {};
 
-    // Filter by period through topic relation
+    // Filter by period
     if (filterDto?.periodId) {
-      where.topic = { periodId: filterDto.periodId };
+      where.periodId = filterDto.periodId;
+    }
+
+    // Filter by registration type
+    if (filterDto?.registrationType) {
+      where.registrationType = filterDto.registrationType;
     }
 
     if (filterDto?.status) {

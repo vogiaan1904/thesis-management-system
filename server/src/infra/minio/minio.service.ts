@@ -13,6 +13,7 @@ export class MinioService implements OnModuleInit {
     TRANSCRIPTS: 'thesis-transcripts',
     REPORTS: 'thesis-reports',
     VERIFICATION_FILES: 'verification-files',
+    ENROLLMENT_FILES: 'enrollment-files',
   };
 
   constructor(@Inject(MINIO_TOKEN) private readonly client: Minio.Client) {}

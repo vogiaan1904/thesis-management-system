@@ -113,7 +113,7 @@ export class AppConfigService {
     return {
       secret: this.get('SESSION_SECRET') || this.jwtConfig.secret, // Fallback to JWT secret
       resave: false,
-      saveUninitialized: false,
+      saveUninitialized: true, // Must be true for OAuth state to be saved
       cookie: {
         secure: this.isProd, // Use secure cookies in production
         httpOnly: true,

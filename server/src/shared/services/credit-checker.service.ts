@@ -89,8 +89,8 @@ export class CreditCheckerService {
     // Parse student ID to extract batch year, major, and program
     const info = parseStudentId(studentId);
 
-    if (!info || !info.year) {
-      const message = `Cannot parse student ID: ${studentId}`;
+    if (!info.isValid || !info.batchYear) {
+      const message = info.errorMessage || `Cannot parse student ID: ${studentId}`;
       this.logger.error(message);
       return {
         success: false,
@@ -98,8 +98,7 @@ export class CreditCheckerService {
       };
     }
 
-    // Convert year to full batch year (e.g., "20" -> 2020)
-    const batchYear = 2000 + parseInt(info.year, 10);
+    const batchYear = info.batchYear;
 
     this.logger.log(
       `Verifying credits for ${studentId}: ${claimedCredits} credits, batch ${batchYear}, major ${info.majorCode}, program ${info.programCode}`,
