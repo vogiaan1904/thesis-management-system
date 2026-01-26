@@ -325,7 +325,7 @@ export default function SemesterManagement() {
       {/* Semester List */}
       <div className="space-y-4">
         {semesters.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+          <div className="bg-white rounded-xl shadow-sm p-12 text-center">
             <Calendar className="h-16 w-16 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">No Periods Yet</h3>
             <p className="text-gray-500 mb-6">

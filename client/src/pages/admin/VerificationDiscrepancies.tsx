@@ -14,11 +14,14 @@ import DiscrepancyFilters from '../../components/admin/DiscrepancyFilters';
 import DiscrepancyCard from '../../components/admin/DiscrepancyCard';
 import { AlertTriangle } from 'lucide-react';
 
+type StatFilterKey = 'total' | 'typeA' | 'typeB' | 'pending';
+
 export default function VerificationDiscrepancies() {
   const { currentPeriod } = usePeriod();
   const [courseType, setCourseType] = useState<CourseType>('PRE_THESIS');
   const [statusFilter, setStatusFilter] = useState<DiscrepancyStatus | undefined>(undefined);
   const [typeFilter, setTypeFilter] = useState<DiscrepancyType | undefined>(undefined);
+  const [activeStatFilter, setActiveStatFilter] = useState<StatFilterKey>('total');
 
   // Queries
   const { data: statistics } = useDiscrepancyStatistics(currentPeriod?.id);
@@ -41,6 +44,27 @@ export default function VerificationDiscrepancies() {
     await ignoreMutation.mutateAsync(id);
   };
 
+  const handleStatFilterChange = (discrepancyType?: DiscrepancyType, status?: DiscrepancyStatus) => {
+    // Determine which filter key was clicked based on the combination
+    if (discrepancyType === undefined && status === undefined) {
+      setActiveStatFilter('total');
+      setTypeFilter(undefined);
+      setStatusFilter(undefined);
+    } else if (discrepancyType === 'IN_EDUSOFT_NOT_TMS') {
+      setActiveStatFilter('typeA');
+      setTypeFilter('IN_EDUSOFT_NOT_TMS');
+      setStatusFilter(undefined);
+    } else if (discrepancyType === 'IN_TMS_NOT_EDUSOFT') {
+      setActiveStatFilter('typeB');
+      setTypeFilter('IN_TMS_NOT_EDUSOFT');
+      setStatusFilter(undefined);
+    } else if (status === 'PENDING') {
+      setActiveStatFilter('pending');
+      setStatusFilter('PENDING');
+      setTypeFilter(undefined);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Semester Selector */}
@@ -48,10 +72,14 @@ export default function VerificationDiscrepancies() {
         <SemesterSelector />
       </div>
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - CLICKABLE */}
       {statistics && (
         <div className="mb-6">
-          <DiscrepancyStatistics statistics={statistics} />
+          <DiscrepancyStatistics
+            statistics={statistics}
+            activeFilter={activeStatFilter}
+            onFilterChange={handleStatFilterChange}
+          />
         </div>
       )}
 
@@ -77,7 +105,7 @@ export default function VerificationDiscrepancies() {
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-white rounded-lg border border-gray-200 p-6">
+              <div key={i} className="bg-white rounded-lg shadow-sm p-6">
                 <div className="animate-pulse space-y-3">
                   <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                   <div className="h-4 bg-gray-200 rounded w-1/2"></div>
@@ -87,7 +115,7 @@ export default function VerificationDiscrepancies() {
             ))}
           </div>
         ) : discrepancies.length === 0 ? (
-          <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+          <div className="bg-white rounded-lg shadow-sm p-8 text-center">
             <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
             <p className="text-gray-600 text-sm">No discrepancies found.</p>
             <p className="text-gray-500 text-xs mt-1">

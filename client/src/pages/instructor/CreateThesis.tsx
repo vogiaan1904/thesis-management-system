@@ -7,6 +7,7 @@ import type { CreateManualThesisData, ExtraInstructor } from '../../types';
 import Button from '../../components/common/Button';
 import SemesterSelector from '../../components/common/SemesterSelector';
 import ExtraInstructorsForm from '../../components/instructor/ExtraInstructorsForm';
+import LongTextArea from '../../components/common/LongTextArea';
 
 // CSE Student ID format validation
 const CSE_STUDENT_ID_REGEX = /^IT[A-Z]{2}[A-Z]{2}\d{2}\d{3}$/;
@@ -175,7 +176,7 @@ export default function CreateThesis() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Semester Selector */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg shadow-sm p-6">
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Semester <span className="text-red-500">*</span>
           </label>
@@ -186,7 +187,7 @@ export default function CreateThesis() {
         </div>
 
         {/* Student 1 (Primary) */}
-        <div className="bg-white rounded-lg border border-gray-200 border-l-4 border-l-[#7C2946] p-6">
+        <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">
           <h3 className="text-sm font-medium text-gray-900 mb-4">
             Student 1 (Primary) <span className="text-red-500">*</span>
           </h3>
@@ -265,7 +266,7 @@ export default function CreateThesis() {
 
         {/* Student 2 */}
         {!enableStudent2 ? (
-          <div className="bg-white rounded-lg border border-gray-200 border-dashed p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-dashed border-gray-300 p-6">
             <button
               type="button"
               onClick={() => setEnableStudent2(true)}
@@ -279,7 +280,7 @@ export default function CreateThesis() {
             </p>
           </div>
         ) : (
-          <div className="bg-white rounded-lg border border-gray-200 border-l-4 border-l-[#7C2946] p-6">
+          <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-medium text-gray-900">Student 2</h3>
               <button
@@ -373,7 +374,7 @@ export default function CreateThesis() {
         )}
 
         {/* Project Details */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg shadow-sm p-6">
           <h3 className="text-sm font-medium text-gray-900 mb-4">Project Details</h3>
 
           <div className="space-y-4">
@@ -396,38 +397,32 @@ export default function CreateThesis() {
               )}
             </div>
 
-            <div>
-              <label htmlFor="goals" className="block text-sm font-medium text-gray-700 mb-2">
-                Project Goals (Optional)
-              </label>
-              <textarea
-                id="goals"
-                value={goals}
-                onChange={(e) => setGoals(e.target.value)}
-                rows={4}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                placeholder="Describe the main objectives and goals of this thesis project"
-              />
-            </div>
+            <LongTextArea
+              id="goals"
+              label="Project Goals"
+              value={goals}
+              onChange={setGoals}
+              placeholder="Describe the main objectives and goals of this thesis project. Include the scope, research questions, and expected outcomes."
+              minRows={6}
+              maxRows={15}
+              helpText="Describe the scope, objectives, and expected outcomes of the thesis"
+            />
 
-            <div>
-              <label htmlFor="requirements" className="block text-sm font-medium text-gray-700 mb-2">
-                Agreed Requirements (Optional)
-              </label>
-              <textarea
-                id="requirements"
-                value={agreedRequirements}
-                onChange={(e) => setAgreedRequirements(e.target.value)}
-                rows={4}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                placeholder="List any specific requirements or deliverables"
-              />
-            </div>
+            <LongTextArea
+              id="requirements"
+              label="Agreed Requirements"
+              value={agreedRequirements}
+              onChange={setAgreedRequirements}
+              placeholder="List the specific requirements, deliverables, and milestones for this thesis project."
+              minRows={6}
+              maxRows={15}
+              helpText="List deliverables, technical requirements, and milestones"
+            />
           </div>
         </div>
 
         {/* Extra Instructors */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg shadow-sm p-6">
           <ExtraInstructorsForm value={extraInstructors} onChange={setExtraInstructors} />
         </div>
 

@@ -20,6 +20,8 @@ import {
   Lock,
 } from 'lucide-react';
 
+type StatusFilter = 'all' | 'active' | 'full';
+
 export default function InstructorTopics() {
   useAuth();
   const { currentPeriod } = usePeriod();
@@ -31,6 +33,7 @@ export default function InstructorTopics() {
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
   const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const handleCreateTopic = () => {
     setSelectedTopic(null);
@@ -75,6 +78,13 @@ export default function InstructorTopics() {
   const activeTopics = topics.filter(t => t.status === 'ACTIVE');
   const fullTopics = topics.filter(t => t.status === 'FULL');
 
+  // Filter topics based on selected status
+  const filteredTopics = statusFilter === 'all'
+    ? topics
+    : statusFilter === 'active'
+      ? activeTopics
+      : fullTopics;
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -101,20 +111,41 @@ export default function InstructorTopics() {
         </div>
       </div>
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - CLICKABLE */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{topics.length}</div>
-          <div className="text-sm text-gray-600">Total Topics</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{activeTopics.length}</div>
-          <div className="text-sm text-green-600">Active Topics</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{fullTopics.length}</div>
-          <div className="text-sm text-red-600">Full Topics</div>
-        </div>
+        <button
+          onClick={() => setStatusFilter('all')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'all'
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{topics.length}</div>
+          <div className="text-xs text-gray-600 mt-1">Total Topics</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('active')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'active'
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{activeTopics.length}</div>
+          <div className="text-xs text-green-600 mt-1">Active Topics</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('full')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'full'
+              ? 'bg-red-50'
+              : 'bg-white hover:bg-red-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{fullTopics.length}</div>
+          <div className="text-xs text-red-600 mt-1">Full Topics</div>
+        </button>
       </div>
 
       {/* Topics List */}
@@ -123,7 +154,7 @@ export default function InstructorTopics() {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
         </div>
       ) : topics.length === 0 ? (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12">
+        <div className="bg-white rounded-lg shadow-sm p-12">
           <div className="text-center">
             <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
             <p className="text-gray-600 mb-4">
@@ -137,9 +168,18 @@ export default function InstructorTopics() {
             )}
           </div>
         </div>
+      ) : filteredTopics.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-sm p-12">
+          <div className="text-center">
+            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-gray-600">
+              No {statusFilter === 'active' ? 'active' : 'full'} topics found.
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="space-y-3">
-          {topics.map((topic) => {
+          {filteredTopics.map((topic) => {
             const registrationProgress = topic.maxStudents > 0 
               ? (topic.currentStudents / topic.maxStudents) * 100 
               : 0;
@@ -161,7 +201,7 @@ export default function InstructorTopics() {
             return (
               <div 
                 key={topic.id} 
-                className="bg-white rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all duration-200"
+                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200"
               >
                 <div className="p-5">
                   {/* Top Row: Code, Type, Status, Actions */}

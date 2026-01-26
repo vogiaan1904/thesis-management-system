@@ -20,7 +20,7 @@ export default function DiscrepancyFilters({
   onDiscrepancyTypeChange,
 }: DiscrepancyFiltersProps) {
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4">
+    <div className="bg-white rounded-lg shadow-sm p-4">
       <div className="flex items-center space-x-2 mb-4">
         <Filter className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
         <h3 className="text-sm font-medium text-gray-900">Filters</h3>
