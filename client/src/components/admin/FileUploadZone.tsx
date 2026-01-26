@@ -100,7 +100,7 @@ export default function FileUploadZone({
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6">
+    <div className="bg-white rounded-lg shadow-sm p-6">
       <h3 className="text-sm font-medium text-gray-900 mb-4">Upload Excel File</h3>
 
       {/* Upload Zone */}

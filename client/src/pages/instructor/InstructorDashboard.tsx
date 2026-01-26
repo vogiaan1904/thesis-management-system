@@ -182,30 +182,67 @@ export default function InstructorDashboard() {
         </div>
       </div>
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - CLICKABLE */}
       <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{topics.length}</div>
-          <div className="text-sm text-gray-600">Topics</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{pendingApplications.length}</div>
-          <div className="text-sm text-yellow-600">Pending</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{acceptedApplications.length}</div>
-          <div className="text-sm text-green-600">Accepted</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{deniedApplications.length}</div>
-          <div className="text-sm text-red-600">Denied</div>
-        </div>
+        <button
+          onClick={() => setMainTab('topics')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'topics'
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{topics.length}</div>
+          <div className="text-xs text-gray-600 mt-1">Topics</div>
+        </button>
+        <button
+          onClick={() => {
+            setMainTab('applications');
+            setApplicationSubTab('pending');
+          }}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'applications' && applicationSubTab === 'pending'
+              ? 'bg-yellow-50'
+              : 'bg-white hover:bg-yellow-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingApplications.length}</div>
+          <div className="text-xs text-yellow-600 mt-1">Pending</div>
+        </button>
+        <button
+          onClick={() => {
+            setMainTab('applications');
+            setApplicationSubTab('all');
+          }}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'applications' && applicationSubTab === 'all' && acceptedApplications.length > 0
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{acceptedApplications.length}</div>
+          <div className="text-xs text-green-600 mt-1">Accepted</div>
+        </button>
+        <button
+          onClick={() => {
+            setMainTab('applications');
+            setApplicationSubTab('all');
+          }}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'applications' && applicationSubTab === 'all' && deniedApplications.length > 0 && acceptedApplications.length === 0
+              ? 'bg-red-50'
+              : 'bg-white hover:bg-red-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{deniedApplications.length}</div>
+          <div className="text-xs text-red-600 mt-1">Denied</div>
+        </button>
       </div>
 
       {/* Main Tabs */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+      <div className="bg-white rounded-lg shadow-sm">
         {/* Tab Headers */}
-        <div className="border-b border-gray-200">
+        <div className="border-b border-gray-100">
           <nav className="flex -mb-px">
             <button
               onClick={() => setMainTab('applications')}
@@ -433,7 +470,7 @@ export default function InstructorDashboard() {
                   {topics.map((topic) => (
                     <div
                       key={topic.id}
-                      className="border border-gray-200 rounded-lg p-4 hover:border-[#7C2946]/30 transition-colors"
+                      className="bg-white shadow-sm rounded-lg p-4 hover:shadow-md transition-shadow"
                     >
                       <div className="flex justify-between items-start mb-3">
                         <div className="flex items-center space-x-2">
@@ -471,7 +508,7 @@ export default function InstructorDashboard() {
                               <MoreVertical className="h-5 w-5 text-gray-500" />
                             </button>
                             {openDropdownId === topic.id && (
-                              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg py-1 z-50">
                                 <button
                                   onClick={() => handleEditTopic(topic)}
                                   className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"

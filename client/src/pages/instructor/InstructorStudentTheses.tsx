@@ -80,7 +80,7 @@ export default function InstructorStudentTheses() {
     }
   });
 
-  // Calculate statistics
+  // Calculate statistics - count exact status matches only
   const stats = {
     total: theses.length,
     needsSignature: theses.filter(t => {
@@ -88,13 +88,22 @@ export default function InstructorStudentTheses() {
       const status = signatureStatuses[t.registrationId];
       return status && !status.instructorSigned;
     }).length,
-    phase1Submitted: theses.filter(t =>
-      t.status === 'PHASE1_SUBMITTED' || t.status === 'PHASE2_SUBMITTED' || t.status === 'COMPLETED'
-    ).length,
-    phase2Submitted: theses.filter(t =>
-      t.status === 'PHASE2_SUBMITTED' || t.status === 'COMPLETED'
-    ).length,
+    phase1Submitted: theses.filter(t => t.status === 'PHASE1_SUBMITTED').length,
+    phase2Submitted: theses.filter(t => t.status === 'PHASE2_SUBMITTED').length,
     completed: theses.filter(t => t.status === 'COMPLETED').length,
+  };
+
+  // User-friendly labels for filter tabs
+  const getFilterLabel = (tab: FilterTab): string => {
+    const labels: Record<FilterTab, string> = {
+      'all': 'this semester',
+      'needs-signature': 'Needs Signature',
+      'in-progress': 'In Progress',
+      'phase1-submitted': 'Phase 1 Done',
+      'phase2-submitted': 'Phase 2 Done',
+      'completed': 'Completed'
+    };
+    return labels[tab];
   };
 
   const handleViewDetails = (thesis: Thesis) => {
@@ -140,106 +149,67 @@ export default function InstructorStudentTheses() {
         </div>
       </div>
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - CLICKABLE */}
       <div className="grid grid-cols-5 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.total}</div>
-          <div className="text-sm text-gray-600">Total Students</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.needsSignature}</div>
-          <div className="text-sm text-amber-600">Needs Signature</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.phase1Submitted}</div>
-          <div className="text-sm text-blue-600">Phase 1 Done</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.phase2Submitted}</div>
-          <div className="text-sm text-purple-600">Phase 2 Done</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{stats.completed}</div>
-          <div className="text-sm text-green-600">Completed</div>
-        </div>
+        <button
+          onClick={() => setFilterTab('all')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'all'
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.total}</div>
+          <div className="text-xs text-gray-600 mt-1">Total Students</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('needs-signature')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'needs-signature'
+              ? 'bg-amber-50'
+              : 'bg-white hover:bg-amber-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.needsSignature}</div>
+          <div className="text-xs text-amber-600 mt-1">Needs Signature</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('phase1-submitted')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'phase1-submitted'
+              ? 'bg-blue-50'
+              : 'bg-white hover:bg-blue-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.phase1Submitted}</div>
+          <div className="text-xs text-blue-600 mt-1">Phase 1 Done</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('phase2-submitted')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'phase2-submitted'
+              ? 'bg-purple-50'
+              : 'bg-white hover:bg-purple-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.phase2Submitted}</div>
+          <div className="text-xs text-purple-600 mt-1">Phase 2 Done</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('completed')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'completed'
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.completed}</div>
+          <div className="text-xs text-green-600 mt-1">Completed</div>
+        </button>
       </div>
 
       {/* Content Card */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        {/* Filter Tabs */}
-        <div className="border-b border-gray-200 px-4">
-          <nav className="flex space-x-4 overflow-x-auto">
-            <button
-              onClick={() => setFilterTab('all')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                filterTab === 'all'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              All Students
-              <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-                {theses.length}
-              </span>
-            </button>
-            <button
-              onClick={() => setFilterTab('needs-signature')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                filterTab === 'needs-signature'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Needs Signature
-              {stats.needsSignature > 0 && (
-                <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-semibold">
-                  {stats.needsSignature}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setFilterTab('in-progress')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                filterTab === 'in-progress'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              In Progress
-            </button>
-            <button
-              onClick={() => setFilterTab('phase1-submitted')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                filterTab === 'phase1-submitted'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Phase 1 Submitted
-            </button>
-            <button
-              onClick={() => setFilterTab('phase2-submitted')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                filterTab === 'phase2-submitted'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Phase 2 Submitted
-            </button>
-            <button
-              onClick={() => setFilterTab('completed')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                filterTab === 'completed'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Completed
-            </button>
-          </nav>
-        </div>
-
+      <div className="bg-white rounded-lg shadow-sm">
         {/* Content */}
         <div className="p-4">
           {loading ? (
@@ -252,7 +222,7 @@ export default function InstructorStudentTheses() {
               <p className="text-gray-600">
                 {filterTab === 'all'
                   ? 'No student theses found for this semester.'
-                  : `No theses in "${filterTab.replace(/-/g, ' ')}" status.`}
+                  : `No theses in ${getFilterLabel(filterTab)} status.`}
               </p>
             </div>
           ) : (

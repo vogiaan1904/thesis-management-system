@@ -93,7 +93,7 @@ export default function CourseEnrollments() {
       <div className="mb-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Upload History</h2>
         {batchesLoading ? (
-          <div className="bg-white rounded-lg border border-gray-200 p-8">
+          <div className="bg-white rounded-lg shadow-sm p-8">
             <div className="animate-pulse space-y-4">
               <div className="h-4 bg-gray-200 rounded w-3/4"></div>
               <div className="h-4 bg-gray-200 rounded w-1/2"></div>
@@ -113,7 +113,7 @@ export default function CourseEnrollments() {
       <div>
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Current Enrollments</h2>
         {enrollmentsLoading ? (
-          <div className="bg-white rounded-lg border border-gray-200 p-8">
+          <div className="bg-white rounded-lg shadow-sm p-8">
             <div className="animate-pulse space-y-4">
               <div className="h-4 bg-gray-200 rounded w-3/4"></div>
               <div className="h-4 bg-gray-200 rounded w-1/2"></div>

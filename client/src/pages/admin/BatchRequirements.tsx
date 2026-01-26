@@ -84,7 +84,7 @@ const BatchRequirements: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
         <div className="flex items-center space-x-4">
           <div className="flex-1 max-w-md">
             <div className="relative">
@@ -140,7 +140,7 @@ const BatchRequirements: React.FC = () => {
       </div>
 
       {/* Requirements Table */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center">
             <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-[#7C2946]"></div>

@@ -47,7 +47,7 @@ export default function DiscrepancyCard({
 
   return (
     <>
-      <div className="bg-white rounded-lg border border-gray-200 border-l-4 border-l-[#7C2946] p-6 hover:shadow-md transition-shadow">
+      <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6 hover:shadow-md transition-shadow">
         <div className="flex items-start justify-between">
           <div className="flex items-start space-x-3">
             {getIcon()}

@@ -12,7 +12,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 
-type FilterTab = 'pending' | 'all';
+type FilterTab = 'all' | 'pending' | 'accepted' | 'denied' | 'verified';
 
 export default function InstructorApplications() {
   useAuth();
@@ -47,7 +47,10 @@ export default function InstructorApplications() {
   }, [currentPeriod?.id]);
 
   const acceptedApplications = allApplications.filter(
-    (a) => a.status === 'INSTRUCTOR_ACCEPTED' || a.status === 'VERIFIED'
+    (a) => a.status === 'INSTRUCTOR_ACCEPTED'
+  );
+  const verifiedApplications = allApplications.filter(
+    (a) => a.status === 'VERIFIED'
   );
   const deniedApplications = allApplications.filter(
     (a) => a.status === 'INSTRUCTOR_DENIED'
@@ -64,7 +67,17 @@ export default function InstructorApplications() {
     fetchData();
   };
 
-  const displayedApplications = filterTab === 'pending' ? pendingApplications : allApplications;
+  // Filter applications based on selected tab
+  const displayedApplications =
+    filterTab === 'all'
+      ? allApplications
+      : filterTab === 'pending'
+      ? pendingApplications
+      : filterTab === 'accepted'
+      ? acceptedApplications
+      : filterTab === 'denied'
+      ? deniedApplications
+      : verifiedApplications;
 
   return (
     <div className="space-y-4">
@@ -83,62 +96,67 @@ export default function InstructorApplications() {
         </div>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{pendingApplications.length}</div>
-          <div className="text-sm text-yellow-600">Pending</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{acceptedApplications.length}</div>
-          <div className="text-sm text-green-600">Accepted</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{deniedApplications.length}</div>
-          <div className="text-sm text-red-600">Denied</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{allApplications.length}</div>
-          <div className="text-sm text-gray-600">Total</div>
-        </div>
+      {/* Statistics Cards - CLICKABLE */}
+      <div className="grid grid-cols-5 gap-4">
+        <button
+          onClick={() => setFilterTab('all')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'all'
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{allApplications.length}</div>
+          <div className="text-xs text-gray-600 mt-1">Total</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('pending')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'pending'
+              ? 'bg-yellow-50'
+              : 'bg-white hover:bg-yellow-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingApplications.length}</div>
+          <div className="text-xs text-yellow-600 mt-1">Pending</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('accepted')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'accepted'
+              ? 'bg-blue-50'
+              : 'bg-white hover:bg-blue-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{acceptedApplications.length}</div>
+          <div className="text-xs text-blue-600 mt-1">Accepted</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('verified')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'verified'
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{verifiedApplications.length}</div>
+          <div className="text-xs text-green-600 mt-1">Verified</div>
+        </button>
+        <button
+          onClick={() => setFilterTab('denied')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            filterTab === 'denied'
+              ? 'bg-red-50'
+              : 'bg-white hover:bg-red-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{deniedApplications.length}</div>
+          <div className="text-xs text-red-600 mt-1">Denied</div>
+        </button>
       </div>
 
       {/* Content Card */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        {/* Filter Tabs */}
-        <div className="border-b border-gray-200 px-4">
-          <nav className="flex space-x-4">
-            <button
-              onClick={() => setFilterTab('pending')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-                filterTab === 'pending'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Pending Review
-              {pendingApplications.length > 0 && (
-                <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800 font-semibold">
-                  {pendingApplications.length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setFilterTab('all')}
-              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-                filterTab === 'all'
-                  ? 'border-[#7C2946] text-[#7C2946]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              All Applications
-              <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-                {allApplications.length}
-              </span>
-            </button>
-          </nav>
-        </div>
-
+      <div className="bg-white rounded-lg shadow-sm">
         {/* Content */}
         <div className="p-4">
           {loading ? (
@@ -151,37 +169,14 @@ export default function InstructorApplications() {
               <p className="text-gray-600">
                 {filterTab === 'pending'
                   ? 'No pending applications to review.'
+                  : filterTab === 'accepted'
+                  ? 'No accepted applications yet.'
+                  : filterTab === 'verified'
+                  ? 'No verified applications yet.'
+                  : filterTab === 'denied'
+                  ? 'No denied applications yet.'
                   : 'No applications received yet.'}
               </p>
-            </div>
-          ) : filterTab === 'pending' ? (
-            <div className="space-y-3">
-              {pendingApplications.map((app) => (
-                <div
-                  key={app.id}
-                  className="border border-yellow-200 bg-yellow-50 rounded-lg p-4"
-                >
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="font-semibold text-gray-900">
-                        {app.student?.fullName}
-                      </h3>
-                      <p className="text-sm text-gray-600">
-                        Student ID: {app.student?.userId}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        Topic: {app.topic?.titleVn}
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Applied: {new Date(app.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                    <Button onClick={() => handleReviewClick(app)} size="sm">
-                      Review
-                    </Button>
-                  </div>
-                </div>
-              ))}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -200,10 +195,15 @@ export default function InstructorApplications() {
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Date
                     </th>
+                    {filterTab === 'pending' && (
+                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {allApplications.map((app) => (
+                  {displayedApplications.map((app) => (
                     <tr key={app.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div>
@@ -226,6 +226,13 @@ export default function InstructorApplications() {
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
                         {new Date(app.createdAt).toLocaleDateString()}
                       </td>
+                      {filterTab === 'pending' && (
+                        <td className="px-4 py-3 whitespace-nowrap text-right">
+                          <Button onClick={() => handleReviewClick(app)} size="sm">
+                            Review
+                          </Button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

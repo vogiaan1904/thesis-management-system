@@ -57,7 +57,7 @@ export default function Sidebar() {
     switch (user.role) {
       case "student":
         return [
-          { path: "/student", label: "My Applications", icon: BookOpen },
+          { path: "/student", label: "My Applications", icon: ClipboardList },
           { path: "/student/topics", label: "Browse Topics", icon: BookOpen },
           { path: "/student/my-thesis", label: "My Thesis", icon: PenTool },
         ];

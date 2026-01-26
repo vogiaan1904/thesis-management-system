@@ -12,6 +12,7 @@ import { useThesisById, useUpdateThesisInfo } from "../../hooks/useThesis";
 import { useAuth } from "../../contexts/AuthContext";
 import type { UpdateThesisInfoData } from "../../types";
 import Button from "../../components/common/Button";
+import LongTextArea from "../../components/common/LongTextArea";
 
 export default function EditThesisInfo() {
   const navigate = useNavigate();
@@ -180,7 +181,7 @@ export default function EditThesisInfo() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Students Information & Contact */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg shadow-sm p-6">
           <h3 className="text-sm font-medium text-gray-900 mb-4">Students</h3>
 
           {/* Student 1 */}
@@ -421,11 +422,11 @@ export default function EditThesisInfo() {
         </div>
 
         {/* Project Details */}
-        <div className="bg-white rounded-lg border border-gray-200 border-l-4 border-l-[#7C2946] p-6">
+        <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">
           <div className="flex items-center space-x-2 mb-4">
             <FileText className="h-5 w-5 text-[#7C2946]" strokeWidth={1.5} />
             <h3 className="text-sm font-medium text-gray-900">
-              Project Details
+              Thesis Details
             </h3>
           </div>
 
@@ -456,40 +457,28 @@ export default function EditThesisInfo() {
             </div>
 
             {/* Goals */}
-            <div>
-              <label
-                htmlFor="goals"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Project Goals
-              </label>
-              <textarea
-                id="goals"
-                value={goals}
-                onChange={(e) => setGoals(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                placeholder="Describe the main objectives and goals of this thesis project"
-              />
-            </div>
+            <LongTextArea
+              id="goals"
+              label="Goals and Objectives"
+              value={goals}
+              onChange={setGoals}
+              placeholder="Describe the main objectives and goals of this thesis project. Include the scope, research questions, and expected outcomes."
+              minRows={6}
+              maxRows={15}
+              helpText="Describe the scope, objectives, and expected outcomes of the thesis"
+            />
 
             {/* Agreed Requirements */}
-            <div>
-              <label
-                htmlFor="agreedRequirements"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Agreed Requirements
-              </label>
-              <textarea
-                id="agreedRequirements"
-                value={agreedRequirements}
-                onChange={(e) => setAgreedRequirements(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                placeholder="List any specific requirements or deliverables"
-              />
-            </div>
+            <LongTextArea
+              id="agreedRequirements"
+              label="Requirements"
+              value={agreedRequirements}
+              onChange={setAgreedRequirements}
+              placeholder="List the specific requirements, deliverables, and milestones for this thesis project."
+              minRows={6}
+              maxRows={15}
+              helpText="List deliverables, technical requirements, and milestones"
+            />
           </div>
         </div>
 
