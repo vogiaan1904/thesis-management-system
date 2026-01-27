@@ -7,16 +7,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
-import { UpdateThesisDto } from './dto/update-thesis.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
-import { CreateManualThesisDto } from './dto/create-manual-thesis.dto';
-import { UpdateStudentContactDto } from './dto/update-student-contact.dto';
+import { CreateThesisDto } from './dto/create-thesis.dto';
+import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
 import {
   ThesisStatus,
   SubmissionType,
   RegistrationStatus,
   RegistrationType,
   Thesis,
+  UserRole,
 } from '@prisma/client';
 import { parseStudentId } from '../../shared/utils/student-id-parser';
 
@@ -166,11 +166,11 @@ export class ThesisService {
   }
 
   /**
-   * Create thesis manually (instructor-created for THESIS course)
+   * Create thesis (instructor-created)
    * Auto-creates Registration records for verification
    */
-  async createManual(
-    dto: CreateManualThesisDto,
+  async createThesis(
+    dto: CreateThesisDto,
     instructorId: string,
   ): Promise<any> {
     // 1. Lookup students by their student ID strings to get UUIDs
@@ -252,43 +252,60 @@ export class ThesisService {
   }
 
   /**
-   * Update student contact information
+   * Update thesis information
+   * Both students (members of the thesis) and the main instructor can update all thesis fields
    * @param userUuid - The user's UUID (User.id), not the student ID string
    */
-  async updateStudentContact(
+  async updateThesisInfo(
     thesisId: string,
     userUuid: string,
-    dto: UpdateStudentContactDto,
+    userRole: UserRole,
+    dto: UpdateThesisInfoDto,
   ): Promise<any> {
-    // 1. Find thesis and verify student
+    // 1. Find thesis with instructor info
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
+      include: {
+        instructor: true,
+      },
     });
 
     if (!thesis) {
       throw new NotFoundException('Thesis not found');
     }
 
-    // 2. Determine which student fields to update (compare by UUID)
-    let updateData = {};
+    // 2. Check permissions - students or instructor of this thesis
+    const isInstructor = thesis.instructorId === userUuid;
+    const isStudent1 = thesis.student1Id === userUuid;
+    const isStudent2 = thesis.student2Id === userUuid;
+    const isThesisMember = isInstructor || isStudent1 || isStudent2;
 
-    console.debug(thesis.student1Id, thesis.student2Id, userUuid);
-
-    if (thesis.student1Id === userUuid) {
-      updateData = {
-        student1PersonalEmail: dto.personalEmail,
-        student1Phone: dto.phone,
-      };
-    } else if (thesis.student2Id === userUuid) {
-      updateData = {
-        student2PersonalEmail: dto.personalEmail,
-        student2Phone: dto.phone,
-      };
-    } else {
-      throw new ForbiddenException('You are not a member of this thesis');
+    if (!isThesisMember) {
+      throw new ForbiddenException('You can only update theses you are a member of');
     }
 
-    // 3. Update thesis
+    // 3. Build update data - all members can update all fields
+    const updateData: any = {};
+
+    // Thesis details (all members can update)
+    if (dto.thesisTitle !== undefined) updateData.thesisTitle = dto.thesisTitle;
+    if (dto.goals !== undefined) updateData.goals = dto.goals;
+    if (dto.agreedRequirements !== undefined) updateData.agreedRequirements = dto.agreedRequirements;
+    if (dto.notes !== undefined) updateData.notes = dto.notes;
+    if (dto.extraInstructors !== undefined) updateData.extraInstructors = dto.extraInstructors;
+
+    // Student contact info (all members can update)
+    if (dto.student1PersonalEmail !== undefined) updateData.student1PersonalEmail = dto.student1PersonalEmail;
+    if (dto.student1Phone !== undefined) updateData.student1Phone = dto.student1Phone;
+    if (dto.student2PersonalEmail !== undefined) updateData.student2PersonalEmail = dto.student2PersonalEmail;
+    if (dto.student2Phone !== undefined) updateData.student2Phone = dto.student2Phone;
+
+    // 4. Validate that there's something to update
+    if (Object.keys(updateData).length === 0) {
+      throw new BadRequestException('No valid fields to update');
+    }
+
+    // 5. Update thesis
     return this.prisma.thesis.update({
       where: { id: thesisId },
       data: updateData,
@@ -534,36 +551,6 @@ export class ThesisService {
     return { message: 'Submission deleted successfully' };
   }
 
-  /**
-   * Update thesis notes/title
-   * @param userUuid - The user's UUID (User.id), not the student ID string
-   */
-  async updateThesis(
-    thesisId: string,
-    userUuid: string,
-    dto: UpdateThesisDto,
-  ) {
-    const thesis = await this.prisma.thesis.findUnique({
-      where: { id: thesisId },
-    });
-
-    if (!thesis) {
-      throw new NotFoundException('Thesis not found');
-    }
-
-    // Check if student is either student1 or student2 (by UUID)
-    const isStudent1 = thesis.student1Id === userUuid;
-    const isStudent2 = thesis.student2Id === userUuid;
-
-    if (!isStudent1 && !isStudent2) {
-      throw new ForbiddenException('You can only update your own thesis');
-    }
-
-    return this.prisma.thesis.update({
-      where: { id: thesisId },
-      data: dto,
-    });
-  }
 
   /**
    * Get all theses for instructor's students
