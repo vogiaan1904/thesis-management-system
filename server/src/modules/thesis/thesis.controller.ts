@@ -2,7 +2,6 @@ import {
   Controller,
   Get,
   Post,
-  Put,
   Patch,
   Delete,
   Body,
@@ -28,10 +27,9 @@ import {
 } from '@nestjs/swagger';
 import { ThesisService } from './thesis.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
-import { UpdateThesisDto } from './dto/update-thesis.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
-import { CreateManualThesisDto } from './dto/create-manual-thesis.dto';
-import { UpdateStudentContactDto } from './dto/update-student-contact.dto';
+import { CreateThesisDto } from './dto/create-thesis.dto';
+import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
@@ -146,28 +144,17 @@ export class ThesisController {
     );
   }
 
-  @Patch(':id')
-  @Roles(UserRole.STUDENT)
-  @ApiOperation({ summary: 'Update thesis notes/title' })
-  @ApiResponse({ status: 200, description: 'Thesis updated successfully' })
-  async updateThesis(
+  @Patch(':id/info')
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Update thesis information (students can update their contact info, instructors can update all fields)' })
+  @ApiResponse({ status: 200, description: 'Thesis information updated successfully' })
+  async updateThesisInfo(
     @Param('id', ParseUUIDPipe) thesisId: string,
-    @CurrentUser('id') studentId: string,
-    @Body() dto: UpdateThesisDto,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') userRole: UserRole,
+    @Body() dto: UpdateThesisInfoDto,
   ) {
-    return this.thesisService.updateThesis(thesisId, studentId, dto);
-  }
-
-  @Put(':id/student-contact')
-  @Roles(UserRole.STUDENT)
-  @ApiOperation({ summary: 'Update student contact information (personal email and phone)' })
-  @ApiResponse({ status: 200, description: 'Contact information updated successfully' })
-  async updateStudentContact(
-    @Param('id', ParseUUIDPipe) thesisId: string,
-    @CurrentUser('id') studentId: string,
-    @Body() dto: UpdateStudentContactDto,
-  ) {
-    return this.thesisService.updateStudentContact(thesisId, studentId, dto);
+    return this.thesisService.updateThesisInfo(thesisId, userId, userRole, dto);
   }
 
   // ============ FILE DOWNLOAD ============
@@ -208,15 +195,15 @@ export class ThesisController {
 
   // ============ INSTRUCTOR ENDPOINTS ============
 
-  @Post('create-manual')
+  @Post()
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Create thesis manually (for THESIS course)' })
+  @ApiOperation({ summary: 'Create thesis (instructor creates thesis for students)' })
   @ApiResponse({ status: 201, description: 'Thesis created successfully with auto-generated registrations' })
-  async createManual(
-    @Body() dto: CreateManualThesisDto,
+  async createThesis(
+    @Body() dto: CreateThesisDto,
     @CurrentUser('id') instructorId: string,
   ) {
-    return this.thesisService.createManual(dto, instructorId);
+    return this.thesisService.createThesis(dto, instructorId);
   }
 
   @Get('instructor/students')

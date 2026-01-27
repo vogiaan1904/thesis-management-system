@@ -464,9 +464,44 @@ semesterId: string
 
 ## 8. Thesis Endpoints
 
-### 8.1 Get My Thesis
+### 8.1 Create Thesis
 
-**GET** `/thesis/my`
+**POST** `/thesis`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string",
+  "student1Id": "string",        // Student ID (e.g., ITCSIU22999)
+  "student1Name": "string",
+  "student2Id": "string (optional)",
+  "student2Name": "string (optional)",
+  "thesisTitle": "string",
+  "goals": "string (optional)",
+  "agreedRequirements": "string (optional)",
+  "extraInstructors": "array (optional)"
+}
+```
+
+**Response (201):**
+
+```json
+{
+  "id": "string",
+  "thesisTitle": "string",
+  "student1": { "userId": "string", "fullName": "string" },
+  "student2": { "userId": "string", "fullName": "string" } | null,
+  "instructor": { "userId": "string", "fullName": "string" },
+  "registrations": []
+}
+```
+
+### 8.2 Get My Thesis
+
+**GET** `/thesis/my-thesis`
 
 **Headers:** `Authorization: Bearer <token>` (Student only)
 
@@ -476,9 +511,37 @@ semesterId: string
 semesterId: string (optional)
 ```
 
-### 8.2 Submit Report
+### 8.3 Update Thesis Information
 
-**POST** `/thesis/:thesisId/submissions/report`
+**PATCH** `/thesis/:id/info`
+
+**Headers:** `Authorization: Bearer <token>` (Student or Instructor - must be a member of the thesis)
+
+**Request Body:**
+
+```json
+{
+  // All thesis members (students and main instructor) can update all fields:
+  "thesisTitle": "string (optional)",
+  "goals": "string (optional)",
+  "agreedRequirements": "string (optional)",
+  "notes": "string (optional)",
+  "extraInstructors": "array (optional)",
+  "student1PersonalEmail": "string (optional)",
+  "student1Phone": "string (optional)",
+  "student2PersonalEmail": "string (optional)",
+  "student2Phone": "string (optional)"
+}
+```
+
+**Authorization Rules:**
+- **Thesis members** (student1, student2, or main instructor) can update ALL fields
+- Users who are NOT members of the thesis will receive 403 Forbidden
+- At least one field must be provided in the request body
+
+### 8.4 Submit Report
+
+**POST** `/thesis/:id/submit`
 
 **Headers:**
 
@@ -488,29 +551,42 @@ semesterId: string (optional)
 **Request Body (Form Data):**
 
 ```
-file: PDF or DOCX file (max 50MB)
+file: PDF or DOCX file (max 50MB, required for REPORT type)
+type: "REPORT" | "REPOSITORY"
 phase: 1 | 2
+repositoryUrl: string (required for REPOSITORY type)
+repositoryName: string (optional)
 description: string (optional)
 ```
 
-### 8.3 Add Repository
+### 8.5 Get Submissions
 
-**POST** `/thesis/:thesisId/submissions/repository`
+**GET** `/thesis/:id/submissions`
 
-**Headers:** `Authorization: Bearer <token>` (Student only)
+**Headers:** `Authorization: Bearer <token>`
 
-**Request Body:**
+**Query Parameters:**
 
-```json
-{
-  "repositoryUrl": "string", // GitHub/GitLab URL
-  "repositoryName": "string", // Repository name
-  "phase": "number", // 1 or 2
-  "description": "string (optional)"
-}
+```
+phase: 1 | 2 (optional)
 ```
 
-### 8.4 Get Student Theses (Instructor)
+**Response (200):**
+
+```json
+[
+  {
+    "id": "string",
+    "type": "REPORT" | "REPOSITORY",
+    "phase": 1 | 2,
+    "fileName": "string",
+    "repositoryUrl": "string",
+    "submittedAt": "string (ISO 8601)"
+  }
+]
+```
+
+### 8.6 Get Student Theses (Instructor)
 
 **GET** `/thesis/instructor/students`
 
@@ -523,15 +599,25 @@ semesterId: string (optional)
 status: "IN_PROGRESS" | "PHASE1_SUBMITTED" | "PHASE2_SUBMITTED" | "COMPLETED" (optional)
 ```
 
-### 8.5 Get All Theses (Admin)
+### 8.7 Get All Theses (Admin)
 
-**GET** `/thesis`
+**GET** `/thesis/admin/all`
 
 **Headers:** `Authorization: Bearer <token>` (Admin only)
 
-### 8.6 Mark Thesis Completed
+**Query Parameters:**
 
-**POST** `/thesis/:thesisId/complete`
+```
+periodId: string (optional)
+status: "IN_PROGRESS" | "PHASE1_SUBMITTED" | "PHASE2_SUBMITTED" | "COMPLETED" (optional)
+search: string (optional)
+page: number (optional)
+limit: number (optional)
+```
+
+### 8.8 Mark Thesis Completed
+
+**POST** `/thesis/admin/:id/complete`
 
 **Headers:** `Authorization: Bearer <token>` (Admin only)
 

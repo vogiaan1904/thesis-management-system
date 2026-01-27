@@ -1,7 +1,7 @@
 import { IsString, IsOptional, IsArray, IsNotEmpty, ValidateIf } from 'class-validator';
 import { IsStudentId } from '../../../common/validators/is-student-id.validator';
 
-export class CreateManualThesisDto {
+export class CreateThesisDto {
   @IsString()
   @IsNotEmpty()
   periodId: string;
@@ -30,7 +30,7 @@ export class CreateManualThesisDto {
   thesisTitle: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   goals: string;
 
   @IsString()

@@ -797,11 +797,16 @@ async function main() {
   // ============ THESES ============
   console.log('[SEED] Creating theses...');
   // Thesis is now linked directly to students, period, and instructor
+  // Use unique constraint (periodId, student1Id) for upsert instead of manual id
   const thesis2 = await prisma.thesis.upsert({
-    where: { id: 'thesis-student2-hk12526' },
+    where: {
+      periodId_student1Id: {
+        periodId: period251.id,
+        student1Id: student2.id,
+      },
+    },
     update: {},
     create: {
-      id: 'thesis-student2-hk12526',
       period: { connect: { id: period251.id } },
       instructor: { connect: { id: instructor1.id } },
       student1: { connect: { id: student2.id } },
@@ -831,55 +836,47 @@ async function main() {
   // ============ THESIS SUBMISSIONS ============
   console.log('[SEED] Creating thesis submissions...');
 
-  // Submission for thesis 2 (completed thesis)
-  await prisma.thesisSubmission.upsert({
-    where: { id: 'submission-thesis2-phase1-report' },
-    update: {},
-    create: {
-      id: 'submission-thesis2-phase1-report',
-      thesisId: thesis2.id,
-      type: SubmissionType.REPORT,
-      phase: 1,
-      fileName: 'BaoCao_GiaiDoan1.pdf',
-      filePath: '/uploads/thesis/baocao-gd1.pdf',
-      fileSize: 2500000,
-      mimeType: 'application/pdf',
-      description:
-        'Báo cáo giai đoạn 1 - Phân tích yêu cầu và thiết kế hệ thống',
-      submittedAt: new Date('2024-11-10'),
-    },
+  // Delete existing submissions for this thesis to allow re-seeding
+  await prisma.thesisSubmission.deleteMany({
+    where: { thesisId: thesis2.id },
   });
 
-  await prisma.thesisSubmission.upsert({
-    where: { id: 'submission-thesis2-phase1-repo' },
-    update: {},
-    create: {
-      id: 'submission-thesis2-phase1-repo',
-      thesisId: thesis2.id,
-      type: SubmissionType.REPOSITORY,
-      phase: 1,
-      repositoryUrl: 'https://github.com/student2/thesis-management-system',
-      repositoryName: 'Thesis Management System',
-      description: 'Source code của hệ thống',
-      submittedAt: new Date('2024-11-12'),
-    },
-  });
-
-  await prisma.thesisSubmission.upsert({
-    where: { id: 'submission-thesis2-phase2-report' },
-    update: {},
-    create: {
-      id: 'submission-thesis2-phase2-report',
-      thesisId: thesis2.id,
-      type: SubmissionType.REPORT,
-      phase: 2,
-      fileName: 'BaoCao_CuoiKy.pdf',
-      filePath: '/uploads/thesis/baocao-final.pdf',
-      fileSize: 5000000,
-      mimeType: 'application/pdf',
-      description: 'Báo cáo cuối kỳ hoàn chỉnh',
-      submittedAt: new Date('2024-12-20'),
-    },
+  // Create submissions for thesis 2 (completed thesis)
+  await prisma.thesisSubmission.createMany({
+    data: [
+      {
+        thesisId: thesis2.id,
+        type: SubmissionType.REPORT,
+        phase: 1,
+        fileName: 'BaoCao_GiaiDoan1.pdf',
+        filePath: '/uploads/thesis/baocao-gd1.pdf',
+        fileSize: 2500000,
+        mimeType: 'application/pdf',
+        description:
+          'Báo cáo giai đoạn 1 - Phân tích yêu cầu và thiết kế hệ thống',
+        submittedAt: new Date('2024-11-10'),
+      },
+      {
+        thesisId: thesis2.id,
+        type: SubmissionType.REPOSITORY,
+        phase: 1,
+        repositoryUrl: 'https://github.com/student2/thesis-management-system',
+        repositoryName: 'Thesis Management System',
+        description: 'Source code của hệ thống',
+        submittedAt: new Date('2024-11-12'),
+      },
+      {
+        thesisId: thesis2.id,
+        type: SubmissionType.REPORT,
+        phase: 2,
+        fileName: 'BaoCao_CuoiKy.pdf',
+        filePath: '/uploads/thesis/baocao-final.pdf',
+        fileSize: 5000000,
+        mimeType: 'application/pdf',
+        description: 'Báo cáo cuối kỳ hoàn chỉnh',
+        submittedAt: new Date('2024-12-20'),
+      },
+    ],
   });
 
   console.log('[SEED] Created 3 thesis submissions');

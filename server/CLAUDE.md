@@ -398,15 +398,40 @@ minimumCredits = Math.ceil(
 
 ### 6. Thesis Module
 
-**Purpose**: Manage thesis execution after verification
+**Purpose**: Manage thesis execution and student-instructor collaboration
 
 **Key Features**:
 
-- Auto-creation from verified registrations (idempotent)
+- Instructor-created theses (always created by instructors, not auto-generated)
 - Report file uploads (PDF/DOCX, max 50MB)
 - Repository link submissions (GitHub/GitLab)
 - Phase management with deadline enforcement
 - Status transitions based on submission completeness
+- Flexible thesis information updates (students update contact info, instructors update all fields)
+
+**Creation Methods**:
+
+```typescript
+// Instructor creates thesis directly
+POST /thesis
+  - Creates thesis with student assignments
+  - Auto-generates registration records
+  - Sets instructor as supervisor
+```
+
+**Update Permissions**:
+
+```typescript
+// PATCH /thesis/:id/info
+// All thesis members (student1, student2, main instructor) can update:
+  - All thesis fields (title, goals, requirements, notes)
+  - All student contact information (both student1 and student2)
+  - Extra instructors
+
+// Authorization:
+  - User must be a member of the thesis (student1, student2, or main instructor)
+  - Users not in the thesis receive 403 Forbidden
+```
 
 **Phase Logic**:
 
@@ -543,11 +568,12 @@ downloadFormWithSignatures() → DOCX with embedded PNG signatures
 - Strict mode: Verification fails if no requirement found for student's batch/major/program
 - Wildcard support: Requirements with `program = '*'` apply to all programs in that major
 
-**Thesis Auto-Creation**:
+**Thesis Creation**:
 
-- Triggered when registration becomes VERIFIED (after credit validation)
-- Copies thesis project details from registration
-- Idempotent (won't create duplicates)
+- Always created by instructors via `POST /thesis`
+- Instructors assign students and define thesis scope
+- Auto-generates registration records for tracking
+- No automatic creation from verification (instructor-driven workflow)
 
 **Archive Requirements**:
 
