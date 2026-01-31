@@ -33,10 +33,7 @@ export class ThesisService {
   async getMyThesis(userUuid: string, periodId?: string) {
     // Find thesis where student is either student1 or student2 (by UUID)
     const whereClause: any = {
-      OR: [
-        { student1Id: userUuid },
-        { student2Id: userUuid },
-      ],
+      OR: [{ student1Id: userUuid }, { student2Id: userUuid }],
     };
 
     // Filter by period if provided
@@ -169,10 +166,7 @@ export class ThesisService {
    * Create thesis (instructor-created)
    * Auto-creates Registration records for verification
    */
-  async createThesis(
-    dto: CreateThesisDto,
-    instructorId: string,
-  ): Promise<any> {
+  async createThesis(dto: CreateThesisDto, instructorId: string): Promise<any> {
     // 1. Lookup students by their student ID strings to get UUIDs
     const studentUserIds = [dto.student1Id, dto.student2Id].filter(
       Boolean,
@@ -221,20 +215,20 @@ export class ThesisService {
     // Registration for student 1 (using UUID)
     registrations.push({
       periodId: dto.periodId,
-      studentId: student1.id, // UUID - correct!
+      studentId: student1.id,
       thesisId: thesis.id,
       registrationType: RegistrationType.THESIS_REGISTRATION,
-      status: RegistrationStatus.PENDING_INSTRUCTOR_REVIEW,
+      status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
     });
 
     // Registration for student 2 (if exists, using UUID)
     if (student2) {
       registrations.push({
         periodId: dto.periodId,
-        studentId: student2.id, // UUID - correct!
+        studentId: student2.id,
         thesisId: thesis.id,
         registrationType: RegistrationType.THESIS_REGISTRATION,
-        status: RegistrationStatus.PENDING_INSTRUCTOR_REVIEW,
+        status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
       });
     }
 
@@ -281,7 +275,9 @@ export class ThesisService {
     const isThesisMember = isInstructor || isStudent1 || isStudent2;
 
     if (!isThesisMember) {
-      throw new ForbiddenException('You can only update theses you are a member of');
+      throw new ForbiddenException(
+        'You can only update theses you are a member of',
+      );
     }
 
     // 3. Build update data - all members can update all fields
@@ -290,15 +286,21 @@ export class ThesisService {
     // Thesis details (all members can update)
     if (dto.thesisTitle !== undefined) updateData.thesisTitle = dto.thesisTitle;
     if (dto.goals !== undefined) updateData.goals = dto.goals;
-    if (dto.agreedRequirements !== undefined) updateData.agreedRequirements = dto.agreedRequirements;
+    if (dto.agreedRequirements !== undefined)
+      updateData.agreedRequirements = dto.agreedRequirements;
     if (dto.notes !== undefined) updateData.notes = dto.notes;
-    if (dto.extraInstructors !== undefined) updateData.extraInstructors = dto.extraInstructors;
+    if (dto.extraInstructors !== undefined)
+      updateData.extraInstructors = dto.extraInstructors;
 
     // Student contact info (all members can update)
-    if (dto.student1PersonalEmail !== undefined) updateData.student1PersonalEmail = dto.student1PersonalEmail;
-    if (dto.student1Phone !== undefined) updateData.student1Phone = dto.student1Phone;
-    if (dto.student2PersonalEmail !== undefined) updateData.student2PersonalEmail = dto.student2PersonalEmail;
-    if (dto.student2Phone !== undefined) updateData.student2Phone = dto.student2Phone;
+    if (dto.student1PersonalEmail !== undefined)
+      updateData.student1PersonalEmail = dto.student1PersonalEmail;
+    if (dto.student1Phone !== undefined)
+      updateData.student1Phone = dto.student1Phone;
+    if (dto.student2PersonalEmail !== undefined)
+      updateData.student2PersonalEmail = dto.student2PersonalEmail;
+    if (dto.student2Phone !== undefined)
+      updateData.student2Phone = dto.student2Phone;
 
     // 4. Validate that there's something to update
     if (Object.keys(updateData).length === 0) {
@@ -550,7 +552,6 @@ export class ThesisService {
 
     return { message: 'Submission deleted successfully' };
   }
-
 
   /**
    * Get all theses for instructor's students

@@ -419,7 +419,6 @@ export class RegistrationFormsService {
       studentEmail: registration.student.email,
       major: registration.student.major || 'N/A',
       program: registration.student.program || 'N/A',
-      topicCode: registration.topic.topicCode,
       topicTitle: registration.topic.titleVn,
       thesisTitle: registration.thesisTitle || registration.topic.titleVn,
       thesisGoals: registration.thesisGoals || '',

@@ -782,8 +782,8 @@ async function main() {
       student: { connect: { id: student2.id } },
       topic: { connect: { id: topic251_1.id } },
       period: { connect: { id: period251.id } },
-      registrationType: 'PRE_THESIS_APPLICATION',
-      status: RegistrationStatus.VERIFIED,
+      registrationType: 'THESIS_REGISTRATION',
+      status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
       instructorComment: 'Chấp nhận',
       reviewedBy: instructor1.id,
       reviewedAt: new Date('2024-09-10'),
@@ -827,7 +827,6 @@ async function main() {
     where: { id: reg5.id },
     data: {
       thesis: { connect: { id: thesis2.id } },
-      registrationType: 'THESIS_REGISTRATION',
     },
   });
 
