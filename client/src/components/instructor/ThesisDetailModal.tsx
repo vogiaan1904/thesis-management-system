@@ -1,6 +1,6 @@
-import { Thesis } from '../../types';
+import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import Modal from '../common/Modal';
-import { User, Users, FileText, Calendar, CheckCircle, XCircle, Download, ExternalLink, Mail, Phone, BookOpen } from 'lucide-react';
+import { User, Users, FileText, Calendar, CheckCircle, XCircle, Download, ExternalLink, Mail, Phone, BookOpen, Circle } from 'lucide-react';
 import Button from '../common/Button';
 import { format } from 'date-fns';
 import CollapsibleText from '../common/CollapsibleText';
@@ -11,6 +11,8 @@ interface ThesisDetailModalProps {
   thesis: Thesis;
   phase1Deadline?: Date | string | null;
   phase2Deadline?: Date | string | null;
+  signatureStatus?: RegistrationFormSignatureStatus;
+  onDownloadForm?: (registrationId: string) => void;
 }
 
 export default function ThesisDetailModal({
@@ -19,6 +21,8 @@ export default function ThesisDetailModal({
   thesis,
   phase1Deadline,
   phase2Deadline,
+  signatureStatus,
+  onDownloadForm,
 }: ThesisDetailModalProps) {
   // Group submissions by phase
   const phase1Submissions = thesis.submissions?.filter(s => s.phase === 1) || [];
@@ -246,6 +250,63 @@ export default function ThesisDetailModal({
               </div>
             </div>
           </div>
+
+          {/* Registration Form & Signatures */}
+          {thesis.registrationId && (
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Registration Form</h4>
+              <div className="space-y-2">
+                {/* Student signature status */}
+                <div className="flex items-center gap-2">
+                  {signatureStatus?.studentSigned ? (
+                    <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
+                  ) : (
+                    <Circle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                  )}
+                  <span className="text-xs text-gray-700">
+                    Student Signature
+                    {signatureStatus?.studentSignedAt && (
+                      <span className="text-gray-500 ml-1">
+                        ({new Date(signatureStatus.studentSignedAt).toLocaleDateString()})
+                      </span>
+                    )}
+                  </span>
+                </div>
+                {/* Instructor signature status */}
+                <div className="flex items-center gap-2">
+                  {signatureStatus?.instructorSigned ? (
+                    <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
+                  ) : (
+                    <Circle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                  )}
+                  <span className="text-xs text-gray-700">
+                    Instructor Signature
+                    {signatureStatus?.instructorSignedAt && (
+                      <span className="text-gray-500 ml-1">
+                        ({new Date(signatureStatus.instructorSignedAt).toLocaleDateString()})
+                      </span>
+                    )}
+                  </span>
+                </div>
+                {/* Both signed message */}
+                {signatureStatus?.bothSigned && (
+                  <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded text-xs text-green-700">
+                    Both signatures collected
+                  </div>
+                )}
+                {/* Download button */}
+                {signatureStatus?.bothSigned && onDownloadForm && (
+                  <button
+                    onClick={() => onDownloadForm(thesis.registrationId!)}
+                    className="w-full mt-2 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-normal bg-[#7C2946] text-white rounded-md hover:bg-[#5a1d33] transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Download Signed Form</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* RIGHT COLUMN - Goals & Requirements (Wide, for paragraphs) */}
