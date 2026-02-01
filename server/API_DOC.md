@@ -16,21 +16,62 @@ Authorization: Bearer <access_token>
 
 ---
 
-## BREAKING CHANGES (v2.0)
+## BREAKING CHANGES (v2.0) - IMPLEMENTATION COMPLETE ✅
 
 > **Important**: This version introduces complete separation of Pre-Thesis and Thesis workflows.
 > All endpoint paths have been renamed for clarity.
 
+### Implementation Status
+
+**✅ COMPLETED** - The pre-thesis/thesis separation has been fully implemented:
+- Database schema migrated
+- All modules created/updated
+- API endpoints functional
+- Documentation updated
+
 ### Summary of Changes
 
-| Old Endpoint | New Endpoint | Notes |
-|--------------|--------------|-------|
-| `/topics/*` | `/pre-thesis-topics/*` | Topics are now pre-thesis only |
-| `/topic-templates/*` | `/pre-thesis-topic-templates/*` | Templates renamed |
-| `/registrations/*` | `/pre-thesis-applications/*` | For pre-thesis applications |
-| `/registration-forms/*` | `/pre-thesis-application-forms/*` | Signature forms |
-| `/verification/upload` | `/course-enrollments/upload` | Unified enrollment upload |
-| - | `/thesis-enrollments/*` | NEW: Thesis enrollment verification |
+| Old Endpoint | New Endpoint | Status | Notes |
+|--------------|--------------|--------|-------|
+| `/topics/*` | `/pre-thesis-topics/*` | ✅ Complete | Topics are now pre-thesis only |
+| `/topic-templates/*` | `/pre-thesis-topic-templates/*` | ✅ Complete | Templates renamed |
+| `/registrations/*` | `/pre-thesis-applications/*` | ✅ Complete | For pre-thesis applications |
+| `/registration-forms/*` | `/pre-thesis-application-forms/*` | ✅ Complete | Signature forms |
+| `/verification/upload` | `/course-enrollments/upload` | ✅ Complete | Supports both PRE_THESIS and THESIS |
+| - | `/thesis-enrollments/*` | ✅ Complete | NEW: Thesis enrollment verification |
+| `/thesis/*` | `/thesis/*` | ✅ Updated | Now creates ThesisEnrollment records |
+| `/periods/*` | `/periods/*` | ✅ Updated | Statistics support new models |
+
+### Architecture Changes
+
+**Pre-Thesis Flow (Student-Initiated):**
+```
+1. Browse PreThesisTopics
+2. Submit PreThesisApplication
+3. Instructor reviews → INSTRUCTOR_ACCEPTED/DENIED
+4. Admin verifies against EDUSoft (PRE_THESIS course) → VERIFIED
+5. Complete pre-thesis course
+```
+
+**Thesis Flow (Instructor-Initiated):**
+```
+1. Instructor creates Thesis (assigns students)
+2. System creates ThesisEnrollment records → PENDING_VERIFICATION
+3. Admin verifies against EDUSoft (THESIS course) → VERIFIED
+4. Students execute thesis (submissions, defense)
+5. Thesis marked COMPLETED
+```
+
+### Data Model Separation
+
+| Concept | Pre-Thesis | Thesis |
+|---------|-----------|--------|
+| **Topic Browsing** | PreThesisTopic | No topics (instructor creates directly) |
+| **Student Action** | Apply (PreThesisApplication) | None (assigned by instructor) |
+| **Instructor Action** | Review applications | Create thesis & assign students |
+| **Verification Record** | PreThesisApplication (status: VERIFIED) | ThesisEnrollment (status: VERIFIED) |
+| **Status Enum** | PreThesisApplicationStatus | ThesisEnrollmentStatus |
+| **EDUSoft Course** | PRE_THESIS | THESIS |
 
 ---
 
@@ -810,15 +851,14 @@ periodId: string (required)
 
 ---
 
-## 9. Course Enrollments Endpoints (RENAMED)
+## 9. Course Enrollments Endpoints (UPDATED)
 
-> **Changed from**: `/verification/*`
-> **Changed to**: `/course-enrollments/*`
-> **Purpose**: Upload and manage EDUSoft enrollment data for both pre-thesis and thesis
+> **Purpose**: Separate verification endpoints for pre-thesis and thesis EDUSoft enrollment data.
+> **Important**: Pre-thesis and Thesis are **completely separate workflows** with NO relation between them.
 
-### 9.1 Upload EDUSoft Excel
+### 9.1 Upload EDUSoft Excel for Pre-Thesis Verification
 
-**POST** `/course-enrollments/upload`
+**POST** `/course-enrollments/pre-thesis/upload`
 
 **Headers:**
 - `Authorization: Bearer <token>` (Admin only)
@@ -829,10 +869,34 @@ periodId: string (required)
 ```
 file: Excel file (.xlsx, .xls)
 periodId: string
-courseType: "PRE_THESIS" | "THESIS"
 ```
 
-**Expected Excel Format:**
+**What it does:**
+- Verifies `PreThesisApplication` records with status `INSTRUCTOR_ACCEPTED`
+- Updates status to `VERIFIED`, `NOT_ENROLLED_EDUSOFT`, or `INVALID_CREDITS`
+- **NO thesis creation** - pre-thesis is a standalone workflow
+
+### 9.2 Upload EDUSoft Excel for Thesis Verification
+
+**POST** `/course-enrollments/thesis/upload`
+
+**Headers:**
+- `Authorization: Bearer <token>` (Admin only)
+- `Content-Type: multipart/form-data`
+
+**Request Body (Form Data):**
+
+```
+file: Excel file (.xlsx, .xls)
+periodId: string
+```
+
+**What it does:**
+- Verifies `ThesisEnrollment` records with status `PENDING_VERIFICATION`
+- Updates status to `VERIFIED`, `NOT_ENROLLED_EDUSOFT`, or `INVALID_CREDITS`
+- Thesis already exists (created by instructor via `POST /thesis`)
+
+**Expected Excel Format (same for both endpoints):**
 
 | No. | Student ID | Full name | Date of birth | Class | Credits |
 |-----|------------|-----------|---------------|-------|---------|
@@ -843,12 +907,11 @@ courseType: "PRE_THESIS" | "THESIS"
 ```json
 {
   "batchId": "string",
-  "message": "Excel file uploaded successfully. Processing started.",
-  "courseType": "PRE_THESIS" | "THESIS"
+  "message": "Excel file uploaded successfully. Processing started."
 }
 ```
 
-### 9.2 Get Enrollment Batches
+### 9.3 Get Enrollment Batches
 
 **GET** `/course-enrollments/batches`
 
@@ -881,7 +944,7 @@ courseType: "PRE_THESIS" | "THESIS" (optional)
 ]
 ```
 
-### 9.3 Get Enrollments from Batch
+### 9.4 Get Enrollments from Batch
 
 **GET** `/course-enrollments`
 
@@ -895,28 +958,13 @@ courseType: "PRE_THESIS" | "THESIS" (optional)
 batchId: string (optional)
 ```
 
-### 9.4 Reprocess Batch
+### 9.5 Reprocess Batch
 
 **POST** `/course-enrollments/batches/:id/reprocess`
 
 **Headers:** `Authorization: Bearer <token>` (Admin only)
 
-### 9.5 Trigger Verification
-
-**POST** `/course-enrollments/verify`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Request Body:**
-
-```json
-{
-  "periodId": "string",
-  "courseType": "PRE_THESIS" | "THESIS"
-}
-```
-
-> **Note**: This endpoint triggers verification of all pending applications (for PRE_THESIS) or enrollments (for THESIS) against the uploaded EDUSoft data.
+> **Note**: Reprocesses an existing batch. The verification is automatically triggered when uploading via `/pre-thesis/upload` or `/thesis/upload`.
 
 ---
 
@@ -1235,8 +1283,9 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 // Registration Forms → Pre-Thesis Application Forms
 '/registration-forms/:id/...' → '/pre-thesis-application-forms/:id/...'
 
-// Verification → Course Enrollments
-'/verification/upload' → '/course-enrollments/upload'
+// Verification → Course Enrollments (SEPARATE ENDPOINTS)
+'/verification/upload' → '/course-enrollments/pre-thesis/upload' (for PRE_THESIS)
+'/verification/upload' → '/course-enrollments/thesis/upload' (for THESIS)
 '/verification/batches' → '/course-enrollments/batches'
 
 // Thesis Endpoints (mostly same, minor changes)
@@ -1255,15 +1304,13 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 ### Request Body Changes
 
 ```javascript
-// Course Enrollment Upload - NEW courseType field
-// OLD
+// Course Enrollment Upload - NOW SEPARATE ENDPOINTS (no courseType in body)
+// Use /course-enrollments/pre-thesis/upload for pre-thesis verification
+// Use /course-enrollments/thesis/upload for thesis verification
 { periodId: '...', file: ... }
-
-// NEW
-{ periodId: '...', courseType: 'PRE_THESIS' | 'THESIS', file: ... }
 ```
 
 ---
 
-_Last Updated: January 31, 2026_
-_API Version: 2.0_
+_Last Updated: February 1, 2026_
+_API Version: 2.1_

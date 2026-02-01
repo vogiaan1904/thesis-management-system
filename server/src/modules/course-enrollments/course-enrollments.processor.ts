@@ -13,7 +13,9 @@ export class CourseEnrollmentsProcessor {
 
   @Process('process-enrollment-excel')
   async handleProcessExcel(job: Job<{ batchId: string; fileUrl: string }>) {
-    this.logger.log(`Processing enrollment Excel for batch ${job.data.batchId}`);
+    this.logger.log(
+      `Processing enrollment Excel for batch ${job.data.batchId}`,
+    );
 
     try {
       await this.courseEnrollmentsService.processEnrollmentExcel(

@@ -4,6 +4,7 @@ import { MinioService } from '../../infra/minio/minio.service';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { CourseType, BatchStatus } from '@prisma/client';
+import { CreditCheckerService } from '../../shared/services/credit-checker.service';
 import * as XLSX from 'xlsx';
 
 const BUCKETS = {
@@ -17,6 +18,7 @@ export class CourseEnrollmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly minioService: MinioService,
+    private readonly creditChecker: CreditCheckerService,
     @InjectQueue('enrollment-queue') private readonly enrollmentQueue: Queue,
   ) {}
 
@@ -153,6 +155,13 @@ export class CourseEnrollmentsService {
 
       this.logger.log(`Batch ${batchId} processed successfully`);
 
+      // Perform verification based on course type
+      if (batch.courseType === CourseType.PRE_THESIS) {
+        await this.verifyPreThesisApplications(batch.periodId, enrollments);
+      } else if (batch.courseType === CourseType.THESIS) {
+        await this.verifyThesisEnrollments(batch.periodId, enrollments);
+      }
+
       // Trigger verification discrepancy detection
       const { VerificationDiscrepanciesService } = await import(
         '../verification-discrepancies/verification-discrepancies.service'
@@ -172,6 +181,244 @@ export class CourseEnrollmentsService {
 
       throw error;
     }
+  }
+
+  /**
+   * Verify PreThesisApplications against EDUSoft enrollment data
+   */
+  private async verifyPreThesisApplications(
+    periodId: string,
+    enrollments: Array<{
+      studentId: string;
+      studentName: string;
+      credits: number;
+      major: string;
+      program: string;
+    }>,
+  ): Promise<void> {
+    this.logger.log(`Verifying PRE_THESIS applications for period ${periodId}`);
+
+    // Create a Map for O(1) lookups
+    const enrollmentMap = new Map(enrollments.map((e) => [e.studentId, e]));
+
+    // Get all INSTRUCTOR_ACCEPTED pre-thesis applications
+    const applications = await this.prisma.preThesisApplication.findMany({
+      where: {
+        periodId,
+        status: 'INSTRUCTOR_ACCEPTED' as any,
+      },
+      include: {
+        student: true,
+      },
+    });
+
+    this.logger.log(
+      `Found ${applications.length} INSTRUCTOR_ACCEPTED applications to verify`,
+    );
+
+    let verified = 0;
+    let notEnrolled = 0;
+    let invalidCredits = 0;
+
+    // Verify each application
+    for (const application of applications) {
+      const enrollment = enrollmentMap.get(application.student.userId);
+
+      if (!enrollment) {
+        // Student not found in EDUSoft
+        await this.prisma.preThesisApplication.update({
+          where: { id: application.id },
+          data: {
+            status: 'NOT_ENROLLED_EDUSOFT' as any,
+            adminComment: 'Student not found in EDUSoft enrollment data',
+            verifiedAt: new Date(),
+          },
+        });
+        notEnrolled++;
+        this.logger.log(
+          `Student ${application.student.userId} NOT_ENROLLED_EDUSOFT`,
+        );
+      } else {
+        // Student found in EDUSoft - verify credits
+        const creditsVerified = enrollment.credits;
+
+        // Use CreditCheckerService to validate
+        try {
+          const validation = await this.creditChecker.verifyStudentCredits(
+            application.student.userId,
+            creditsVerified,
+          );
+
+          if (validation.success) {
+            await this.prisma.preThesisApplication.update({
+              where: { id: application.id },
+              data: {
+                status: 'VERIFIED' as any,
+                creditsVerified,
+                verifiedAt: new Date(),
+              },
+            });
+            verified++;
+            this.logger.log(
+              `Student ${application.student.userId} VERIFIED (${creditsVerified} credits)`,
+            );
+            // Note: Pre-thesis and Thesis are SEPARATE workflows
+            // NO thesis creation here - pre-thesis verification is complete
+          } else {
+            await this.prisma.preThesisApplication.update({
+              where: { id: application.id },
+              data: {
+                status: 'INVALID_CREDITS' as any,
+                creditsVerified,
+                adminComment: validation.reason,
+                verifiedAt: new Date(),
+              },
+            });
+            invalidCredits++;
+            this.logger.warn(
+              `Student ${application.student.userId} INVALID_CREDITS: ${validation.reason}`,
+            );
+          }
+        } catch (error) {
+          this.logger.error(
+            `Credit validation error for ${application.student.userId}:`,
+            error,
+          );
+          await this.prisma.preThesisApplication.update({
+            where: { id: application.id },
+            data: {
+              status: 'INVALID_CREDITS' as any,
+              creditsVerified,
+              adminComment: `Credit validation error: ${error.message}`,
+              verifiedAt: new Date(),
+            },
+          });
+          invalidCredits++;
+        }
+      }
+    }
+
+    this.logger.log(
+      `PRE_THESIS verification complete: ${verified} verified, ${invalidCredits} invalid credits, ${notEnrolled} not enrolled`,
+    );
+  }
+
+  /**
+   * Verify ThesisEnrollments against EDUSoft enrollment data
+   */
+  private async verifyThesisEnrollments(
+    periodId: string,
+    enrollments: Array<{
+      studentId: string;
+      studentName: string;
+      credits: number;
+      major: string;
+      program: string;
+    }>,
+  ): Promise<void> {
+    this.logger.log(`Verifying THESIS enrollments for period ${periodId}`);
+
+    // Create a Map for O(1) lookups
+    const enrollmentMap = new Map(enrollments.map((e) => [e.studentId, e]));
+
+    // Get all PENDING_VERIFICATION thesis enrollments
+    const thesisEnrollments = await this.prisma.thesisEnrollment.findMany({
+      where: {
+        periodId,
+        status: 'PENDING_VERIFICATION' as any,
+      },
+      include: {
+        student: true,
+      },
+    });
+
+    this.logger.log(
+      `Found ${thesisEnrollments.length} PENDING_VERIFICATION thesis enrollments to verify`,
+    );
+
+    let verified = 0;
+    let notEnrolled = 0;
+    let invalidCredits = 0;
+
+    // Verify each thesis enrollment
+    for (const thesisEnrollment of thesisEnrollments) {
+      const enrollment = enrollmentMap.get(thesisEnrollment.student.userId);
+
+      if (!enrollment) {
+        // Student not found in EDUSoft
+        await this.prisma.thesisEnrollment.update({
+          where: { id: thesisEnrollment.id },
+          data: {
+            status: 'NOT_ENROLLED_EDUSOFT' as any,
+            adminComment: 'Student not found in EDUSoft enrollment data',
+            verifiedAt: new Date(),
+          },
+        });
+        notEnrolled++;
+        this.logger.log(
+          `Student ${thesisEnrollment.student.userId} NOT_ENROLLED_EDUSOFT`,
+        );
+      } else {
+        // Student found in EDUSoft - verify credits
+        const creditsVerified = enrollment.credits;
+
+        // Use CreditCheckerService to validate
+        try {
+          const validation = await this.creditChecker.verifyStudentCredits(
+            thesisEnrollment.student.userId,
+            creditsVerified,
+          );
+
+          if (validation.success) {
+            await this.prisma.thesisEnrollment.update({
+              where: { id: thesisEnrollment.id },
+              data: {
+                status: 'VERIFIED' as any,
+                creditsVerified,
+                verifiedAt: new Date(),
+              },
+            });
+            verified++;
+            this.logger.log(
+              `Student ${thesisEnrollment.student.userId} VERIFIED (${creditsVerified} credits)`,
+            );
+          } else {
+            await this.prisma.thesisEnrollment.update({
+              where: { id: thesisEnrollment.id },
+              data: {
+                status: 'INVALID_CREDITS' as any,
+                creditsVerified,
+                adminComment: validation.reason,
+                verifiedAt: new Date(),
+              },
+            });
+            invalidCredits++;
+            this.logger.warn(
+              `Student ${thesisEnrollment.student.userId} INVALID_CREDITS: ${validation.reason}`,
+            );
+          }
+        } catch (error) {
+          this.logger.error(
+            `Credit validation error for ${thesisEnrollment.student.userId}:`,
+            error,
+          );
+          await this.prisma.thesisEnrollment.update({
+            where: { id: thesisEnrollment.id },
+            data: {
+              status: 'INVALID_CREDITS' as any,
+              creditsVerified,
+              adminComment: `Credit validation error: ${error.message}`,
+              verifiedAt: new Date(),
+            },
+          });
+          invalidCredits++;
+        }
+      }
+    }
+
+    this.logger.log(
+      `THESIS verification complete: ${verified} verified, ${invalidCredits} invalid credits, ${notEnrolled} not enrolled`,
+    );
   }
 
   async findAllBatches(filters: { periodId?: string; courseType?: string }) {

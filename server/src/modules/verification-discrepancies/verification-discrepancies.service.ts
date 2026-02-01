@@ -2,8 +2,6 @@ import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import {
   CourseType,
-  RegistrationType,
-  RegistrationStatus,
   DiscrepancyType,
   DiscrepancyStatus,
 } from '@prisma/client';
@@ -28,30 +26,39 @@ export class VerificationDiscrepanciesService {
 
     const { periodId, courseType, enrollments } = batch;
 
-    // Get TMS registrations for this period and course type
-    const registrationType =
-      courseType === CourseType.PRE_THESIS
-        ? RegistrationType.PRE_THESIS_APPLICATION
-        : RegistrationType.THESIS_REGISTRATION;
+    // Get TMS applications/enrollments based on course type
+    let tmsRecords: Array<{ studentId: string; studentName: string; id: string }> = [];
 
-    const registrations = await this.prisma.registration.findMany({
-      where: {
-        periodId,
-        registrationType,
-      },
-      include: {
-        student: true,
-      },
-    });
+    if (courseType === CourseType.PRE_THESIS) {
+      const applications = await this.prisma.preThesisApplication.findMany({
+        where: { periodId },
+        include: { student: true },
+      });
+      tmsRecords = applications.map(app => ({
+        studentId: app.student.userId,
+        studentName: app.student.fullName,
+        id: app.id,
+      }));
+    } else if (courseType === CourseType.THESIS) {
+      const thesisEnrollments = await this.prisma.thesisEnrollment.findMany({
+        where: { periodId },
+        include: { student: true },
+      });
+      tmsRecords = thesisEnrollments.map(te => ({
+        studentId: te.student.userId,
+        studentName: te.student.fullName,
+        id: te.id,
+      }));
+    }
 
     this.logger.log(
-      `Found ${enrollments.length} enrollments and ${registrations.length} registrations`,
+      `Found ${enrollments.length} enrollments and ${tmsRecords.length} TMS records`,
     );
 
     // Convert to Maps for efficient lookup
     const edusoftStudents = new Map(enrollments.map((e) => [e.studentId, e]));
     const tmsStudents = new Map(
-      registrations.map((r) => [r.student.userId, r]),
+      tmsRecords.map((r) => [r.studentId, r]),
     );
 
     const discrepanciesToCreate = [];
@@ -73,7 +80,7 @@ export class VerificationDiscrepanciesService {
     }
 
     // Case B: Students in TMS but NOT in EDUSoft
-    for (const [studentId, registration] of tmsStudents) {
+    for (const [studentId, record] of tmsStudents) {
       if (!edusoftStudents.has(studentId)) {
         discrepanciesToCreate.push({
           periodId,
@@ -81,19 +88,29 @@ export class VerificationDiscrepanciesService {
           batchId,
           discrepancyType: DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT,
           studentId,
-          studentName: registration.student.fullName,
-          relatedEntityId: registration.id,
+          studentName: record.studentName,
+          relatedEntityId: record.id,
           status: DiscrepancyStatus.PENDING,
         });
 
-        // Auto-flag registration as NOT_ENROLLED_EDUSOFT
-        await this.prisma.registration.update({
-          where: { id: registration.id },
-          data: {
-            status: RegistrationStatus.NOT_ENROLLED_EDUSOFT,
-            adminComment: 'Student not found in EDUSoft enrollment data',
-          },
-        });
+        // Auto-flag based on course type
+        if (courseType === CourseType.PRE_THESIS) {
+          await this.prisma.preThesisApplication.update({
+            where: { id: record.id },
+            data: {
+              status: 'NOT_ENROLLED_EDUSOFT' as any,
+              adminComment: 'Student not found in EDUSoft enrollment data',
+            },
+          });
+        } else if (courseType === CourseType.THESIS) {
+          await this.prisma.thesisEnrollment.update({
+            where: { id: record.id },
+            data: {
+              status: 'NOT_ENROLLED_EDUSOFT' as any,
+              adminComment: 'Student not found in EDUSoft enrollment data',
+            },
+          });
+        }
       }
     }
 

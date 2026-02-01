@@ -1,10 +1,11 @@
-import { IsString, IsEnum } from 'class-validator';
-import { CourseType } from '@prisma/client';
+import { IsString } from 'class-validator';
 
-export class UploadExcelDto {
+export class UploadPreThesisExcelDto {
   @IsString()
   periodId: string;
+}
 
-  @IsEnum(CourseType)
-  courseType: CourseType;
+export class UploadThesisExcelDto {
+  @IsString()
+  periodId: string;
 }

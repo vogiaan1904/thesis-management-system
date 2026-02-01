@@ -15,14 +15,15 @@ import { BatchRequirementsModule } from './modules/batch-requirements/batch-requ
 import { CourseEnrollmentsModule } from './modules/course-enrollments/course-enrollments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PeriodsModule } from './modules/periods/periods.module';
-import { RegistrationFormsModule } from './modules/registration-forms/registration-forms.module';
-import { RegistrationsModule } from './modules/registrations/registrations.module';
+import { PreThesisApplicationsModule } from './modules/pre-thesis-applications/pre-thesis-applications.module';
+import { PreThesisApplicationFormsModule } from './modules/pre-thesis-application-forms/pre-thesis-application-forms.module';
+import { ThesisRegistrationFormsModule } from './modules/thesis-registration-forms/thesis-registration-forms.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ThesisModule } from './modules/thesis/thesis.module';
-import { TopicTemplatesModule } from './modules/topic-templates/topic-templates.module';
-import { TopicsModule } from './modules/topics/topics.module';
-import { VerificationModule } from './modules/verification/verification.module';
+import { PreThesisTopicTemplatesModule } from './modules/pre-thesis-topic-templates/topic-templates.module';
+import { PreThesisTopicsModule } from './modules/pre-thesis-topics/pre-thesis-topics.module';
 import { VerificationDiscrepanciesModule } from './modules/verification-discrepancies/verification-discrepancies.module';
+import { ThesisEnrollmentsModule } from './modules/thesis-enrollments/thesis-enrollments.module';
 import { PrismaModule } from './infra/prisma/prisma.module';
 import { SharedModule } from './shared.module';
 import { AppConfigService } from './shared/services/config.service';
@@ -61,17 +62,18 @@ import { AppConfigService } from './shared/services/config.service';
     // Feature modules
     AuthModule,
     PeriodsModule,
-    TopicTemplatesModule,
-    TopicsModule,
-    RegistrationsModule,
-    VerificationModule,
+    PreThesisTopicTemplatesModule,
+    PreThesisTopicsModule,
+    PreThesisApplicationsModule,
+    PreThesisApplicationFormsModule,
     BatchRequirementsModule,
     NotificationsModule,
     ReportsModule,
     ThesisModule,
-    RegistrationFormsModule,
+    ThesisRegistrationFormsModule,
     CourseEnrollmentsModule,
     VerificationDiscrepanciesModule,
+    ThesisEnrollmentsModule,
   ],
   controllers: [AppController],
   providers: [

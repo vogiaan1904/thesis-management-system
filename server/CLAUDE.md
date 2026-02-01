@@ -27,13 +27,28 @@
 
 ## System Overview
 
-A comprehensive CSE-HCMIU specific thesis registration management system with three main phases:
+A comprehensive CSE-HCMIU specific thesis management system with **two separate workflows**:
 
-1. **Registration Phase**: Students apply for topics with thesis project details, instructors review applications
-2. **Verification Phase**: Admin verifies against EDUSoft enrollment data using batch-specific credit requirements
-3. **Execution Phase**: Students submit thesis deliverables (preliminary & final reports)
+### Pre-Thesis Workflow (Student-Initiated)
+Students browse topics, apply, and get verified for the pre-thesis course:
+
+1. **Topic Planning**: Instructors create PreThesisTopics from templates
+2. **Application Phase**: Students browse topics and submit PreThesisApplications
+3. **Review Phase**: Instructors review applications (ACCEPT/DENY)
+4. **Verification Phase**: Admin verifies accepted applications against EDUSoft enrollment for PRE_THESIS course
+5. **Completion**: Students complete pre-thesis course
+
+### Thesis Workflow (Instructor-Initiated)
+Instructors create theses and assign students for the actual thesis:
+
+1. **Thesis Creation**: Instructor creates Thesis and assigns students (no topic browsing)
+2. **Enrollment Verification**: System creates ThesisEnrollment records, admin verifies against EDUSoft enrollment for THESIS course
+3. **Execution Phase**: Students submit deliverables (reports, repository)
+4. **Defense & Completion**: Students defend and complete thesis
 
 **System Scope**: CSE-HCMIU specific system for CSE majors only (IT, CS, DS, CE, NE)
+
+**Key Architectural Change (v2.0)**: Complete separation of pre-thesis and thesis into separate data models and workflows. Pre-thesis uses topics and student applications; thesis is instructor-created with direct student assignment.
 
 ### Tech Stack
 
@@ -60,18 +75,19 @@ server/
 │   └── seed.ts                # Demo data seeding
 ├── src/
 │   ├── modules/
-│   │   ├── auth/              # Authentication & authorization
-│   │   ├── periods/           # Period lifecycle management
-│   │   ├── topics/            # Topic CRUD & templates
-│   │   ├── topic-templates/   # Topic template management
-│   │   ├── registrations/     # Application & review flow
-│   │   ├── registration-forms/# ✨ Digital signature & DOCX form generation
-│   │   ├── verification/      # EDUSoft batch verification
-│   │   ├── batch-requirements/# ✨ Credit requirement management per batch/major/program
-│   │   ├── thesis/            # Thesis execution module
-│   │   ├── documents/         # DOCX document generation
-│   │   ├── notifications/     # Email notifications
-│   │   └── reports/           # Reporting & analytics
+│   │   ├── auth/                          # Authentication & authorization
+│   │   ├── periods/                       # Period lifecycle management
+│   │   ├── pre-thesis-topics/             # ✅ Pre-thesis topic CRUD
+│   │   ├── pre-thesis-topic-templates/    # ✅ Pre-thesis topic templates
+│   │   ├── pre-thesis-applications/       # ✅ Student application & review flow
+│   │   ├── thesis/                        # ✅ Thesis creation & execution
+│   │   ├── thesis-enrollments/            # ✅ Thesis enrollment verification
+│   │   ├── thesis-registration-forms/     # ✅ Digital signature & DOCX forms for thesis
+│   │   ├── course-enrollments/            # ✅ EDUSoft verification (PRE_THESIS & THESIS)
+│   │   ├── batch-requirements/            # Credit requirement management
+│   │   ├── documents/                     # DOCX document generation
+│   │   ├── notifications/                 # Email notifications
+│   │   └── reports/                       # Reporting & analytics
 │   ├── infra/
 │   │   ├── prisma/            # Prisma service (global)
 │   │   └── minio/             # MinIO object storage service
@@ -81,25 +97,37 @@ server/
 └── uploads/                   # File storage (transcripts, reports)
 ```
 
-### Module Dependencies
+### Module Dependencies (v2.0)
 
 ```
 AuthModule (global) → JwtStrategy, RolesGuard
 PrismaModule (global) → PrismaService
 MinioModule (global) → MinIO Client for object storage
-SemestersModule → Semester lifecycle (PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED)
-TopicsModule → Topic templates & semester instances
-RegistrationsModule → Student applications & instructor reviews
-RegistrationFormsModule → ✨ Digital signatures & signed DOCX form generation
-VerificationModule → Excel upload & batch verification
-BatchRequirementsModule → ✨ Credit requirement configuration per batch/major/program
-ThesisModule → Auto-creation & submission management
+
+# Period Management
+PeriodsModule → Period lifecycle (PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED)
+
+# Pre-Thesis Workflow (NO signatures needed)
+PreThesisTopicsModule → Topic CRUD for pre-thesis course
+PreThesisTopicTemplatesModule → Template management & topic cloning
+PreThesisApplicationsModule → Student applications & instructor reviews
+
+# Thesis Workflow
+ThesisModule → Thesis creation by instructor, student assignment
+ThesisEnrollmentsModule → Enrollment verification for thesis students
+ThesisRegistrationFormsModule → ✨ Digital signatures & signed DOCX forms for thesis
+
+# Shared Services
+CourseEnrollmentsModule → Excel upload & verification for BOTH pre-thesis and thesis
+BatchRequirementsModule → Credit requirement configuration per batch/major/program
 DocumentsModule → DOCX generation from templates
+NotificationsModule → Email notifications
+ReportsModule → Analytics and reporting
 ```
 
 ---
 
-## Database Schema
+## Database Schema (v2.0 - Separated Pre-Thesis & Thesis)
 
 ### Core Models Overview
 
@@ -107,56 +135,105 @@ DocumentsModule → DOCX generation from templates
 
 - **Purpose**: Students and instructors with role-based access
 - **Key Fields**: `userId` (Student/Instructor ID), `role`, `major`, `program`
-- **Relations**: `registrations[]`, `topics[]`, `topicTemplates[]`
+- **Relations**: `preThesisApplications[]`, `preThesisTopics[]`, `thesesAsInstructor[]`, `thesesAsStudent1[]`, `thesesAsStudent2[]`, `thesisEnrollments[]`
 
-#### Semester
+#### Period
 
 - **Purpose**: Academic periods with lifecycle management
 - **Status Flow**: `PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED`
-- **Key Fields**: `code` (HK251), `status`, `registrationStartDate`, `phase1Deadline`, `phase2Deadline`
-- **Rules**: Only one active semester, ARCHIVED is terminal state
+- **Key Fields**: `code` (HK22525), `status`, `registrationStartDate`, `phase1Deadline`, `phase2Deadline`
+- **Rules**: Only one active period, ARCHIVED is terminal state
 
-#### Topic
+---
 
-- **Purpose**: Thesis topics with slot management
-- **Key Fields**: `topicCode`, `titleVn`, `maxStudents`, `currentStudents`, `extraInstructors`
+### Pre-Thesis Models (Student-Initiated Workflow)
+
+#### PreThesisTopicTemplate
+
+- **Purpose**: Reusable topic templates for instructors
+- **Key Fields**: `title`, `description`, `topicType`, `phase1Requirements`, `phase2Requirements`, `prerequisites`, `references`, `extraInstructors`, `programTypes`, `defaultMaxStudents`
+- **Relations**: `derivedTopics[]` (PreThesisTopics created from this template)
+
+#### PreThesisTopic
+
+- **Purpose**: Pre-thesis course topics that students can browse and apply to
+- **Key Fields**: `topicCode`, `title`, `maxStudents`, `currentStudents`, `programTypes`
 - **Status**: `ACTIVE | INACTIVE | FULL`
-- **Relations**: `registrations[]`, `template`, `instructor`
+- **Relations**: `period`, `instructor`, `template` (optional), `applications[]`
+- **Business Rule**: Slots increment/decrement based on accepted/withdrawn applications
 
-#### Registration
+#### PreThesisApplication
 
-- **Purpose**: Student applications with thesis project details
+- **Purpose**: Student applications for pre-thesis topics
 - **Status Flow**:
 
 ```
-PENDING_INSTRUCTOR_REVIEW → INSTRUCTOR_ACCEPTED → VERIFIED (creates Thesis)
+PENDING_INSTRUCTOR_REVIEW → INSTRUCTOR_ACCEPTED → VERIFIED
                          → INSTRUCTOR_DENIED
                          → INVALID_CREDITS | NOT_ENROLLED_EDUSOFT | ADMIN_REVOKED
 ```
 
-- **Key Fields**: `thesisTitle`, `thesisGoals`, `thesisRequirements`, `teamMember2Id`, `creditsClaimed`, `creditsVerified`
-- **Business Rule**: One accepted registration per student per semester
+- **Key Fields**: `thesisTitle`, `thesisGoals`, `thesisRequirements`, `teamMember2Id`, `creditsClaimed`, `creditsVerified`, `transcriptUrl`, `motivationLetter`
+- **Business Rule**: One accepted application per student per period
+- **Relations**: `student`, `topic`, `period`
+- **Note**: No signature forms for pre-thesis (signatures only required for thesis)
 
-#### BatchCreditRequirement ✨
+---
 
-- **Purpose**: Store credit requirements for different student batches, majors, and programs
-- **Key Fields**: `batchYear`, `major`, `program`, `totalRequiredCredits`, `thesisCourseCredits`, `minimumPercentage`
-- **Unique Constraint**: `(batchYear, major, program)` - one requirement per batch/major/program combination
-- **Wildcard Support**: Use `program = '*'` for requirements that apply to all programs in a major
-- **Credit Formula**: `minimumCredits = (totalRequiredCredits - thesisCourseCredits) × minimumPercentage`
+### Thesis Models (Instructor-Initiated Workflow)
 
 #### Thesis
 
-- **Purpose**: Thesis execution tracking
-- **Status Flow**: `IN_PROGRESS → PHASE1_SUBMITTED → PHASE2_SUBMITTED → COMPLETED`
-- **Auto-Creation**: Created when registration becomes VERIFIED
-- **Key Fields**: `thesisTitle`, `goals`, `agreedRequirements`, `teamMemberId`
+- **Purpose**: Actual thesis project execution
+- **Creation**: Instructor manually creates thesis and assigns students (no topic browsing)
+- **Status Flow**: `IN_PROGRESS → PHASE1_SUBMITTED → PHASE2_SUBMITTED → COMPLETED | DROPPED`
+- **Key Fields**:
+  - `thesisTitle`, `goals`, `agreedRequirements`, `extraInstructors`, `notes`
+  - `student1Id`, `student1UserId`, `student1Name`, `student1PersonalEmail`, `student1Phone` (REQUIRED)
+  - `student2Id`, `student2UserId`, `student2Name`, `student2PersonalEmail`, `student2Phone` (OPTIONAL)
+- **Relations**: `period`, `instructor`, `student1`, `student2`, `enrollments[]`, `submissions[]`
+- **Unique Constraint**: `(periodId, student1Id)` - one thesis per student per period
+
+#### ThesisEnrollment ✨ NEW
+
+- **Purpose**: Enrollment verification records for thesis students (replaces Registration for thesis phase)
+- **Creation**: Auto-created when instructor creates a thesis (one per student assigned)
+- **Status Flow**:
+
+```
+PENDING_VERIFICATION → VERIFIED
+                     → NOT_ENROLLED_EDUSOFT
+                     → INVALID_CREDITS
+                     → ADMIN_REVOKED
+```
+
+- **Key Fields**: `creditsVerified`, `adminComment`, `verifiedBy`, `verifiedAt`
+- **Relations**: `student`, `thesis`, `period`
+- **Business Rule**: Admin verifies students are enrolled in THESIS course in EDUSoft
 
 #### ThesisSubmission
 
-- **Purpose**: Report files and repository links
+- **Purpose**: Report files and repository links for thesis deliverables
 - **Types**: `REPORT` (file upload) or `REPOSITORY` (GitHub/GitLab link)
 - **Phases**: 1 (preliminary) or 2 (final)
+- **Relations**: `thesis`
+
+---
+
+### Shared Models
+
+#### BatchCreditRequirement
+
+- **Purpose**: Credit requirements for different student batches, majors
+- **Key Fields**: `batchYear`, `major`, `totalRequiredCredits`, `thesisCourseCredits`, `minimumPercentage`
+- **Unique Constraint**: `(batchYear, major)`
+- **Credit Formula**: `minimumCredits = (totalRequiredCredits - thesisCourseCredits) × minimumPercentage`
+
+#### CourseEnrollment (formerly in VerificationBatch)
+
+- **Purpose**: EDUSoft enrollment data for verification
+- **Course Types**: `PRE_THESIS` (for PreThesisApplications) | `THESIS` (for ThesisEnrollments)
+- **Verification**: Matches TMS records against EDUSoft enrollment data
 
 ---
 
@@ -218,24 +295,24 @@ extraInstructors: Array<{
 }>
 ```
 
-### 3. Registrations Module
+### 3. Pre-Thesis Applications Module
 
-**Purpose**: Handle student applications with thesis project details
+**Purpose**: Handle student applications for pre-thesis topics
 
 **Key Features**:
 
-- Students apply with specific thesis project (not just motivation)
+- Students apply with specific thesis project details (not just motivation)
 - Instructor reviews actual project details when accepting
-- One accepted registration per student per semester
-- Auto-thesis creation on verification
+- One accepted application per student per period
+- Auto-thesis creation on verification (via Course Enrollments module)
 
 **Critical Review Flow**:
 
 ```typescript
 // When instructor accepts
 await prisma.$transaction([
-  // 1. Check no existing accepted registration for semester
-  // 2. Update registration status to INSTRUCTOR_ACCEPTED
+  // 1. Check no existing accepted application for period
+  // 2. Update application status to INSTRUCTOR_ACCEPTED
   // 3. Increment topic slot count
   // 4. Mark topic FULL if slots exhausted
 ]);
@@ -248,61 +325,54 @@ await prisma.$transaction([
 - `thesisRequirements` (optional agreed deliverables)
 - `teamMember2Id/Name` (optional for group projects)
 
-### 4. Verification Module
+### 4. Course Enrollments Module (Verification)
 
-**Purpose**: Batch verify registrations against EDUSoft enrollment data
+**Purpose**: Separate verification endpoints for pre-thesis applications AND thesis enrollments against EDUSoft enrollment data. Pre-thesis and Thesis are **completely separate workflows** with NO relation between them.
 
 **Storage Architecture**:
 
-- Excel files uploaded to MinIO bucket: `verification-files`
-- Path structure: `{periodCode}/{timestamp}_{originalFilename}.xlsx`
-- Files processed asynchronously by Bull Queue
+- Excel files uploaded to MinIO bucket: `enrollment-files`
+- Path structure: `{periodId}/{courseType}/{timestamp}_{originalFilename}.xlsx`
+- Files processed asynchronously by Bull Queue (`enrollment-queue`)
 - Supports reprocessing from stored MinIO files
 
 **Verification Flow**:
 
 ```typescript
-// Step 1: Upload Excel to MinIO
-await minioService.uploadFile(BUCKETS.VERIFICATION_FILES, objectName, fileBuffer);
+// PRE-THESIS VERIFICATION (separate endpoint)
+POST /course-enrollments/pre-thesis/upload
+Body: { periodId, file: Excel }
+// Verifies PreThesisApplication records → VERIFIED or NOT_ENROLLED_EDUSOFT
+// NO thesis creation - pre-thesis is a standalone workflow
 
-// Step 2: Queue processing job
-await verificationQueue.add('verify-excel', { batchId, filePath: objectName });
-
-// Step 3: Processor downloads from MinIO and parses
-const fileBuffer = await minioService.downloadFile(BUCKETS.VERIFICATION_FILES, filePath);
-const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
-
-// Step 4: Verify each registration
-for (const registration of INSTRUCTOR_ACCEPTED) {
-  const edusoftRecord = findStudentInExcel(registration.student.userId);
-
-  if (!edusoftRecord) {
-    status = NOT_ENROLLED_EDUSOFT;
-  } else {
-    // Use CreditCheckerService to validate against batch requirements
-    const validation = await creditChecker.verifyStudentCredits(
-      registration.student.userId,
-      edusoftRecord.credits,
-    );
-
-    if (validation.success) {
-      status = VERIFIED; // Triggers thesis creation!
-    } else {
-      status = INVALID_CREDITS;
-    }
-  }
-}
+// THESIS VERIFICATION (separate endpoint)
+POST /course-enrollments/thesis/upload
+Body: { periodId, file: Excel }
+// Verifies ThesisEnrollment records → VERIFIED or NOT_ENROLLED_EDUSOFT
+// Thesis already exists (created by instructor)
 ```
 
 **Key Features**:
 
-- Memory-based file upload (no disk storage in source code)
+- **Separate endpoints** for pre-thesis and thesis verification
+- Memory-based file upload (no disk storage)
 - MinIO object storage for persistence
 - Reprocessing capability via stored files
 - Async processing with Bull Queue
-- Metadata tracking (uploader, period, original filename)
+- CreditCheckerService for credit validation
+- **NO relation between pre-thesis and thesis** - they are independent workflows
 
-**Auto-Thesis Creation**: When status becomes VERIFIED, automatically creates Thesis with project details from registration.
+**API Endpoints**:
+
+```typescript
+POST   /course-enrollments/pre-thesis/upload      // Upload Excel for PRE_THESIS verification (Admin only)
+POST   /course-enrollments/thesis/upload          // Upload Excel for THESIS verification (Admin only)
+GET    /course-enrollments/batches                // List all batches (Admin only)
+GET    /course-enrollments                        // List all enrollments (Admin only)
+POST   /course-enrollments/batches/:id/reprocess  // Reprocess batch (Admin only)
+```
+
+**Important**: Pre-thesis verification only updates `PreThesisApplication` status. Thesis verification only updates `ThesisEnrollment` status. There is NO automatic thesis creation from pre-thesis applications.
 
 ### 5. Batch Requirements Module ✨
 
@@ -458,9 +528,11 @@ POST /thesis
 - Syntax: `{placeholder}` for variables, `{#array}...{/array}` for loops
 - Auto-generated filenames: `DangKyDeTai_{studentId}_{topicCode}.docx`
 
-### 8. Registration Forms Module ✨
+### 8. Thesis Registration Forms Module ✨
 
-**Purpose**: Manage digital signatures and generate signed topic registration forms
+**Purpose**: Manage digital signatures and generate signed topic registration forms **for thesis only** (NOT for pre-thesis applications)
+
+**Note**: Pre-thesis workflow does NOT require signatures. Students apply → Instructor accepts → Admin verifies. Signatures are only collected during the thesis phase.
 
 **Key Features**:
 
@@ -472,31 +544,43 @@ POST /thesis
 
 **Storage Architecture**:
 
-- Signatures stored in MinIO bucket: `registration-forms`
-- Path structure: `{registrationId}/signatures/{student|instructor}-signature.png`
+- Signatures stored in MinIO bucket: `thesis-registration-forms`
+- Path structure: `{thesisId}/signatures/{student1|student2|instructor}-signature.png`
 - Metadata includes: signature type, signer ID, timestamp
 - Database tracks signature paths and signing timestamps
 
 **API Endpoints**:
 
 ```typescript
-POST   /registration-forms/:id/student-signature     // Upload student signature (Student only)
-POST   /registration-forms/:id/instructor-signature  // Upload instructor signature (Instructor only)
-GET    /registration-forms/:id/status                // Check signature status (All roles)
-GET    /registration-forms/:id/download/base         // Download form without signatures (All roles)
-GET    /registration-forms/:id/download/signed       // Download form with signatures (All roles)
-DELETE /registration-forms/:id/student-signature     // Delete student signature (Student only)
-DELETE /registration-forms/:id/instructor-signature  // Delete instructor signature (Instructor only)
+// Student 1 signature (required)
+POST   /thesis-registration-forms/:thesisId/student1-signature     // Upload student 1 signature
+DELETE /thesis-registration-forms/:thesisId/student1-signature     // Delete student 1 signature
+
+// Student 2 signature (only for team projects)
+POST   /thesis-registration-forms/:thesisId/student2-signature     // Upload student 2 signature
+DELETE /thesis-registration-forms/:thesisId/student2-signature     // Delete student 2 signature
+
+// Instructor signature (required)
+POST   /thesis-registration-forms/:thesisId/instructor-signature   // Upload instructor signature
+DELETE /thesis-registration-forms/:thesisId/instructor-signature   // Delete instructor signature
+
+// Status and download
+GET    /thesis-registration-forms/:thesisId/status                 // Check signature status
+GET    /thesis-registration-forms/:thesisId/download/base          // Download form without signatures
+GET    /thesis-registration-forms/:thesisId/download/signed        // Download form with signatures
 ```
 
 **Signature Flow**:
 
 ```typescript
-1. Registration status must be INSTRUCTOR_ACCEPTED or VERIFIED
-2. Student uploads PNG signature → Stored in MinIO
-3. Instructor uploads PNG signature → Stored in MinIO
-4. On download, system generates DOCX with embedded signatures
-5. Filename suffix indicates signature state: unsigned, signed_student, signed_instructor, signed_both
+1. Thesis must exist (created by instructor)
+2. Student 1 uploads PNG signature → Stored in MinIO
+3. Student 2 uploads PNG signature (if team project) → Stored in MinIO
+4. Instructor uploads PNG signature → Stored in MinIO
+5. On download, system generates DOCX with embedded signatures
+6. allSigned = true when all required signatures collected:
+   - Solo project: student1 + instructor
+   - Team project: student1 + student2 + instructor
 ```
 
 **Document Generation Logic**:
@@ -515,19 +599,22 @@ downloadFormWithSignatures() → DOCX with embedded PNG signatures
 
 **Authorization Rules**:
 
-- Students: Can sign/delete own signatures only
-- Instructors: Can sign/delete signatures for topics they own
+- Students: Can sign/delete own signatures only (for their thesis)
+- Instructors: Can sign/delete signatures for theses they supervise
 - Admin: Can view/download all forms (cannot sign)
 
-**Database Model (RegistrationForm)**:
+**Database Model (ThesisTopicRegistrationForm)**:
 
 ```typescript
 {
-  registrationId: string (unique, 1:1 with Registration)
-  studentSignaturePath: string? (MinIO object path)
-  studentSignedAt: DateTime?
+  thesisId: string (unique, 1:1 with Thesis)
+  student1SignaturePath: string? (MinIO object path)
+  student1SignedAt: DateTime?
+  student2SignaturePath: string? (MinIO object path, for team projects)
+  student2SignedAt: DateTime?
   instructorSignaturePath: string? (MinIO object path)
   instructorSignedAt: DateTime?
+  allSigned: boolean (true when all required signatures collected)
 }
 ```
 
@@ -765,9 +852,9 @@ npm run db:reset
 ## Critical Notes
 
 1. **Period vs Semester**: Use `periodRef` for Period relation, `semester` for legacy string
-2. **Thesis Creation**: Automatic in verification processor after credit validation, idempotent
+2. **Thesis Creation**: Instructor-initiated ONLY via `POST /thesis` - NO automatic creation from pre-thesis applications
 3. **Status Transitions**: Never skip states in defined flows
-4. **File Storage**: All files in MinIO (no `/uploads` directory); verification Excel, signatures, reports all stored in respective buckets ✨
+4. **File Storage**: All files in MinIO (no `/uploads` directory); enrollment Excel, signatures, reports all stored in respective buckets ✨
 5. **Template Cloning**: Must preserve extraInstructors field
 6. **Archive Validation**: All theses COMPLETED before semester archiving
 7. **One Acceptance Rule**: Enforced during instructor review process
@@ -775,10 +862,11 @@ npm run db:reset
 9. **Student ID Parsing**: Supports new majors CE (ITICE) and NE (ITINE) ✨
 10. **Credit Formula**: `(totalRequiredCredits - thesisCourseCredits) × minimumPercentage` ✨
 11. **MinIO Configuration**: Ensure `MINIO_SECRET_KEY=minioadmin123` matches docker-compose.dev.yml ✨
-12. **Signature Storage**: PNG only, max 2MB, stored in MinIO with metadata ✨
-13. **Form Generation**: DOCX generated on-demand with signatures embedded, not pre-cached ✨
-14. **Verification Files**: Excel uploaded to MinIO `verification-files` bucket; reprocessable from storage ✨
+12. **Signature Storage**: PNG only, max 2MB, stored in MinIO with metadata (thesis only, NOT pre-thesis) ✨
+13. **Form Generation**: DOCX generated on-demand with signatures embedded, not pre-cached (thesis only) ✨
+14. **Enrollment Files**: Excel uploaded to MinIO `enrollment-files` bucket via CourseEnrollmentsModule; supports both PRE_THESIS and THESIS course types ✨
 15. **Memory Upload**: Controller uses memory storage; files go directly to MinIO without filesystem writes ✨
+16. **Unified Verification**: CourseEnrollmentsModule handles verification for BOTH pre-thesis applications AND thesis enrollments ✨
 
 ---
 
