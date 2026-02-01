@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod, getPeriodStatusLabel } from '../../contexts/PeriodContext';
@@ -8,24 +9,36 @@ import SemesterSelector from '../../components/common/SemesterSelector';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import { FileText, Clock, ArrowRight, GraduationCap } from 'lucide-react';
 
+type StatusFilter = 'all' | 'pending' | 'accepted';
+
 export default function StudentDashboard() {
   useAuth();
   const { currentPeriod } = usePeriod();
-  
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+
   // Use React Query hook for applications - automatically caches and deduplicates
   const { data: applications = [], isLoading: loading } = useMyApplications(currentPeriod?.id);
-  
+
   // Get current thesis
   const { data: thesis } = useMyThesis(currentPeriod?.id);
 
-  const pendingCount = applications.filter(
+  const pendingApplications = applications.filter(
     (a) => a.status === 'PENDING_INSTRUCTOR_REVIEW'
-  ).length;
-  const acceptedCount = applications.filter(
+  );
+  const pendingCount = pendingApplications.length;
+  const acceptedApplications = applications.filter(
     (a) =>
       a.status === 'INSTRUCTOR_ACCEPTED' ||
       a.status === 'VERIFIED'
-  ).length;
+  );
+  const acceptedCount = acceptedApplications.length;
+
+  // Filter applications based on selected filter
+  const filteredApplications = statusFilter === 'all'
+    ? applications
+    : statusFilter === 'pending'
+      ? pendingApplications
+      : acceptedApplications;
 
   // Get max applications allowed
   const maxApplications = currentPeriod?.maxApplicationsPerStudent ?? 3;
@@ -41,7 +54,7 @@ export default function StudentDashboard() {
 
       {/* Semester Info Bar */}
       {currentPeriod && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
+        <div className="bg-white rounded-lg shadow-sm px-6 py-3">
           <div className="flex items-center space-x-4 text-sm">
             <div className="flex items-center space-x-1.5">
               <Clock className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
@@ -67,20 +80,41 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - CLICKABLE */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{applications.length}</div>
-          <div className="text-sm text-gray-600">Total</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{pendingCount}</div>
-          <div className="text-sm text-yellow-600">Pending</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{acceptedCount}</div>
-          <div className="text-sm text-green-600">Accepted</div>
-        </div>
+        <button
+          onClick={() => setStatusFilter('all')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'all'
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{applications.length}</div>
+          <div className="text-xs text-gray-600 mt-1">Total</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('pending')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'pending'
+              ? 'bg-yellow-50'
+              : 'bg-white hover:bg-yellow-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingCount}</div>
+          <div className="text-xs text-yellow-600 mt-1">Pending</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('accepted')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'accepted'
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{acceptedCount}</div>
+          <div className="text-xs text-green-600 mt-1">Accepted</div>
+        </button>
       </div>
 
       {/* Active Thesis Card */}
@@ -132,9 +166,19 @@ export default function StudentDashboard() {
 
       <Card>
         <CardHeader>
-          <h2 className="text-xl font-semibold text-gray-900">
-            My Applications
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900">
+              {statusFilter === 'all' ? 'My Applications' : statusFilter === 'pending' ? 'Pending Applications' : 'Accepted Applications'}
+            </h2>
+            {statusFilter !== 'all' && (
+              <button
+                onClick={() => setStatusFilter('all')}
+                className="text-sm text-[#7C2946] hover:underline"
+              >
+                Show all
+              </button>
+            )}
+          </div>
         </CardHeader>
         <CardBody>
           {loading ? (
@@ -155,12 +199,19 @@ export default function StudentDashboard() {
                 Browse available topics
               </Link>
             </div>
+          ) : filteredApplications.length === 0 ? (
+            <div className="text-center py-8">
+              <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" strokeWidth={1.5} />
+              <p className="text-gray-600">
+                No {statusFilter === 'pending' ? 'pending' : 'accepted'} applications.
+              </p>
+            </div>
           ) : (
             <div className="space-y-4">
-              {applications.map((app) => (
+              {filteredApplications.map((app) => (
                 <div
                   key={app.id}
-                  className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                  className="bg-white shadow-sm rounded-lg p-4 hover:shadow-md transition-shadow"
                 >
                   <div className="flex justify-between items-start">
                     <div>

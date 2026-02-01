@@ -219,7 +219,7 @@ export default function RegistrationFormSignatures({
                     <div className="flex space-x-2">
                       <button
                         onClick={() => setIsSigningMode(true)}
-                        className="text-sm text-blue-600 hover:text-blue-700 flex items-center"
+                        className="text-sm text-[#7C2946] hover:text-[#5a1d33] flex items-center"
                       >
                         <Edit3 className="w-4 h-4 mr-1" strokeWidth={1.5} />
                         Re-sign

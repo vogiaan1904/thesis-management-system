@@ -307,9 +307,9 @@ export default function TopicFormModal({
 
             {/* Template Selector - Only show when creating new topic */}
             {!isEditing && templates.length > 0 && (
-              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <div className="bg-amber-50 rounded-lg p-4 border border-amber-200">
                 <div className="flex items-center space-x-3 mb-3">
-                  <BookTemplate className="h-5 w-5 text-blue-500" />
+                  <BookTemplate className="h-5 w-5 text-amber-600" />
                   <label className="block text-sm font-medium text-gray-700">
                     Use Existing Template (Optional)
                   </label>
@@ -326,7 +326,7 @@ export default function TopicFormModal({
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-blue-700 mt-2">
+                <p className="text-xs text-amber-700 mt-2">
                   Select a template to pre-fill the form with its content. You can still customize any field after selecting a template.
                 </p>
               </div>

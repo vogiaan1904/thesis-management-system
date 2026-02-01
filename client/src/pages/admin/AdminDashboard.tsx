@@ -27,6 +27,7 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'All Statuses' },
   { value: 'INSTRUCTOR_ACCEPTED', label: 'Instructor Accepted' },
   { value: 'VERIFIED', label: 'Verified' },
+  { value: 'INVALID_CREDITS', label: 'Invalid Credits' },
   { value: 'NOT_ENROLLED_EDUSOFT', label: 'Not Enrolled EDUSoft' },
   { value: 'ADMIN_REVOKED', label: 'Department Revoked' },
 ];
@@ -196,11 +197,9 @@ export default function AdminDashboard() {
       total: applications.length,
       accepted: applications.filter((a) => a.status === 'INSTRUCTOR_ACCEPTED').length,
       verified: applications.filter((a) => a.status === 'VERIFIED').length,
-      invalid: applications.filter((a) =>
-        a.status === 'INVALID_CREDITS' ||
-        a.status === 'NOT_ENROLLED_EDUSOFT' ||
-        a.status === 'ADMIN_REVOKED'
-      ).length,
+      invalidCredits: applications.filter((a) => a.status === 'INVALID_CREDITS').length,
+      notEnrolled: applications.filter((a) => a.status === 'NOT_ENROLLED_EDUSOFT').length,
+      revoked: applications.filter((a) => a.status === 'ADMIN_REVOKED').length,
     };
     return stats;
   };
@@ -273,24 +272,74 @@ export default function AdminDashboard() {
         </Button>
       </div>
 
-      {/* Statistics Cards - STICKY */}
-      <div className="flex-shrink-0 grid grid-cols-4 gap-4 mb-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
+      {/* Statistics Cards - STICKY & CLICKABLE */}
+      <div className="flex-shrink-0 grid grid-cols-6 gap-4 mb-4">
+        <button
+          onClick={() => setStatusFilter('')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === ''
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
           <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.total}</div>
           <div className="text-xs text-gray-600 mt-1">Total</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
+        </button>
+        <button
+          onClick={() => setStatusFilter('INSTRUCTOR_ACCEPTED')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'INSTRUCTOR_ACCEPTED'
+              ? 'bg-blue-50'
+              : 'bg-white hover:bg-blue-50/50'
+          }`}
+        >
           <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.accepted}</div>
-          <div className="text-xs text-yellow-600 mt-1">Accepted</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
+          <div className="text-xs text-blue-600 mt-1">Accepted</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('VERIFIED')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'VERIFIED'
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
           <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.verified}</div>
           <div className="text-xs text-green-600 mt-1">Verified</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4 text-center">
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.invalid}</div>
-          <div className="text-xs text-red-600 mt-1">Invalid</div>
-        </div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('INVALID_CREDITS')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'INVALID_CREDITS'
+              ? 'bg-red-50'
+              : 'bg-white hover:bg-red-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.invalidCredits}</div>
+          <div className="text-xs text-red-600 mt-1">Invalid Credits</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'NOT_ENROLLED_EDUSOFT'
+              ? 'bg-orange-50'
+              : 'bg-white hover:bg-orange-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.notEnrolled}</div>
+          <div className="text-xs text-orange-600 mt-1">Not Enrolled</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('ADMIN_REVOKED')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'ADMIN_REVOKED'
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.revoked}</div>
+          <div className="text-xs text-gray-600 mt-1">Revoked</div>
+        </button>
       </div>
 
       {/* Results Count and Pagination - Above Table */}
@@ -345,7 +394,7 @@ export default function AdminDashboard() {
       )}
 
       {/* Table Container - SCROLLABLE */}
-      <div className="flex-1 bg-white rounded-lg border border-gray-200 overflow-hidden flex flex-col min-h-0">
+      <div className="flex-1 bg-white rounded-lg shadow-sm overflow-hidden flex flex-col min-h-0">
         {loading ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
@@ -439,7 +488,7 @@ export default function AdminDashboard() {
                         {/* Dropdown Menu */}
                         {openMenuId === app.id && (
                           <div 
-                            className={`absolute right-0 bg-white rounded-lg shadow-xl border border-gray-200 py-1.5 min-w-[180px] z-[9999] ${
+                            className={`absolute right-0 bg-white rounded-lg shadow-xl py-1.5 min-w-[180px] z-[9999] ${
                               isNearBottom(startIndex + index) ? 'bottom-full mb-2' : 'top-full mt-2'
                             }`}
                           >

@@ -628,6 +628,46 @@ Visual indicators based on deadline proximity:
 - **System Scope**: CSE-HCMIU specific for CSE majors only
 - **Focus States**: DISABLED globally via `index.css`
 
+### Color Usage Guidelines
+
+**Focus States (ALL inputs/textareas/selects)**:
+```tsx
+focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]
+```
+
+**NEVER use `focus:border-transparent`** - this causes borders to disappear on focus.
+
+**Color Semantics**:
+| Color | Usage | Example Classes |
+|-------|-------|-----------------|
+| **Primary Red (#7C2946)** | Buttons, links, interactive elements, card accents | `bg-[#7C2946]`, `text-[#7C2946]`, `border-l-[#7C2946]` |
+| **Amber (amber-50/200/700/900)** | Informational sections, tips, notices | `bg-amber-50 border-amber-200`, `text-amber-800` |
+| **Blue (blue-50/100/800)** | Status indicators only (PLANNING, PROCESSING, pending states) | `bg-blue-100 text-blue-800` |
+| **Green** | Success states, completed actions | `bg-green-100 text-green-800` |
+| **Red (red-50/600)** | Errors, warnings, required field indicators | `bg-red-50`, `text-red-600` |
+| **Yellow/Amber** | Warning banners (registration closed, deadline approaching) | `bg-yellow-50 border-yellow-200` |
+
+**Links**: Always use primary red, not blue
+```tsx
+// Correct
+<a className="text-[#7C2946] hover:text-[#5a1d33] hover:underline">Link</a>
+
+// Incorrect - don't use blue for links
+<a className="text-blue-600 hover:underline">Link</a>
+```
+
+**Informational Sections**: Use amber, not blue
+```tsx
+// Correct
+<div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+  <Info className="h-5 w-5 text-amber-600" />
+  <div className="text-sm text-amber-800">...</div>
+</div>
+
+// Incorrect - blue should only be for status badges
+<div className="bg-blue-50 border border-blue-200 rounded-lg p-4">...</div>
+```
+
 ### Icon Standards
 
 All icons use `strokeWidth={1.5}` for professional appearance:
@@ -652,22 +692,118 @@ All icons use `strokeWidth={1.5}` for professional appearance:
 </button>
 ```
 
-### Statistics Display Pattern
+### Shadow-First Card Styling (Updated Jan 2026)
 
-Centered cards with large gray numbers and colored labels:
+**Design Principle**: Cards sitting directly on the gray-50 background use **shadow only** (no border) for a cleaner, modern look.
 
+**Pattern Replacements**:
+| Element | Old Pattern | New Pattern |
+|---------|-------------|-------------|
+| Cards on background | `border border-gray-200` | `shadow-sm` |
+| Statistics cards | `border border-gray-200 p-6` | `shadow-sm p-6` |
+| Left accent cards | `border border-gray-200 border-l-4` | `shadow-sm border-l-4` |
+| Internal dividers | `border-b border-gray-200` | `border-b border-gray-100` |
+| Dropdowns/floating | `border border-gray-200 shadow-lg` | `shadow-lg` |
+
+**Examples**:
 ```tsx
+// Card on background
+<div className="bg-white rounded-lg shadow-sm p-6">...</div>
+
+// Card with left accent
+<div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">...</div>
+
+// Interactive card with hover
+<div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow p-6">...</div>
+
+// Dropdown menu
+<div className="absolute bg-white rounded-lg shadow-lg py-2 z-50">...</div>
+```
+
+**What to Keep as Borders**:
+- **Input fields**: Keep borders for form inputs (`border border-gray-300`)
+- **Internal dividers**: Use lighter `border-gray-100` for section separators inside cards
+- **Table dividers**: Keep `divide-y divide-gray-200` for table rows
+- **Status badges**: Keep borders for inline badge elements
+
+### Clickable Statistics Cards Pattern (Updated Jan 2026)
+
+Statistics cards are **clickable navigation elements** that filter content. When selected, the card background changes to match its label color. **NO BORDERS** are shown - selection is indicated by background color only.
+
+**Design Pattern**:
+- **Default state**: White background (`bg-white`)
+- **Selected state**: Colored background matching label (NO ring/border)
+- **Hover state**: Light tint of the label color
+- **Consistent sizing**: `p-4` padding, `text-2xl` for number, `text-xs` for label, `mt-1` spacing
+
+**Color Mapping for Selected States**:
+| Label Color | Selected Background | Hover Background |
+|-------------|---------------------|------------------|
+| `text-gray-600` | `bg-gray-100` | `hover:bg-gray-50` |
+| `text-yellow-600` | `bg-yellow-50` | `hover:bg-yellow-50/50` |
+| `text-green-600` | `bg-green-50` | `hover:bg-green-50/50` |
+| `text-red-600` | `bg-red-50` | `hover:bg-red-50/50` |
+| `text-amber-600` | `bg-amber-50` | `hover:bg-amber-50/50` |
+| `text-blue-600` | `bg-blue-50` | `hover:bg-blue-50/50` |
+| `text-purple-600` | `bg-purple-50` | `hover:bg-purple-50/50` |
+| `text-[#7C2946]` | `bg-[#7C2946]/10` | `hover:bg-[#7C2946]/5` |
+
+**Implementation Example**:
+```tsx
+const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'full'>('all');
+
 <div className="grid grid-cols-3 gap-4">
-  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">
-      {value}
+  <button
+    onClick={() => setStatusFilter('all')}
+    className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+      statusFilter === 'all'
+        ? 'bg-gray-100'
+        : 'bg-white hover:bg-gray-50'
+    }`}
+  >
+    <div className="text-2xl font-semibold text-gray-900 tabular-nums">
+      {totalCount}
     </div>
-    <div className="text-sm text-green-600">Active</div>
-  </div>
+    <div className="text-xs text-gray-600 mt-1">Total</div>
+  </button>
+
+  <button
+    onClick={() => setStatusFilter('active')}
+    className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+      statusFilter === 'active'
+        ? 'bg-green-50'
+        : 'bg-white hover:bg-green-50/50'
+    }`}
+  >
+    <div className="text-2xl font-semibold text-gray-900 tabular-nums">
+      {activeCount}
+    </div>
+    <div className="text-xs text-green-600 mt-1">Active</div>
+  </button>
 </div>
 ```
 
-**Key Rule**: Numbers are ALWAYS gray. Color only on labels.
+**Key Rules**:
+1. Numbers are ALWAYS `text-gray-900` (never colored)
+2. Labels use semantic colors matching the status
+3. **NO BORDERS/RINGS** - selection indicated by background color only
+4. Always use `p-4` padding (NOT p-6)
+5. Always use `text-2xl` for numbers (NOT text-3xl)
+6. Always use `text-xs mt-1` for labels (NOT text-sm mb-2)
+7. Always include `transition-all hover:shadow-md` for smooth interactions
+8. Use `tabular-nums` for consistent number widths
+
+**Pages Using This Pattern**:
+- `AdminDashboard.tsx` - Filters registrations by status (reference implementation)
+- `StudentDashboard.tsx` - Filters applications by status
+- `InstructorDashboard.tsx` - Switches between topics/applications tabs
+- `InstructorApplications.tsx` - Filters by pending/all (NO tab navigation below)
+- `InstructorStudentTheses.tsx` - Filters by thesis phase/status (NO tab navigation below)
+- `InstructorTopics.tsx` - Filters topics by active/full status
+- `MyTopics.tsx` - Filters templates by active/used status
+- `DiscrepancyStatistics.tsx` - Filters discrepancies by type/status
+
+**Important**: When statistics cards serve as the primary navigation (like in InstructorApplications and InstructorStudentTheses), DO NOT include redundant tab navigation below them. The cards themselves are the tabs.
 
 ### Layout Patterns
 
@@ -688,7 +824,7 @@ Centered cards with large gray numbers and colored labels:
   <div className="grid grid-cols-3 gap-4 mb-6">...</div>
 
   {/* Main Content */}
-  <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+  <div className="bg-white rounded-lg shadow-sm p-6">
     {/* Content */}
   </div>
 </div>
@@ -699,7 +835,7 @@ Centered cards with large gray numbers and colored labels:
 ```tsx
 <div className="space-y-4">
   {items.map((item) => (
-    <div className="bg-white rounded-lg border border-gray-200 border-l-4 border-l-[#7C2946] p-6 hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6 hover:shadow-md transition-shadow">
       {/* Card content */}
     </div>
   ))}
@@ -724,6 +860,58 @@ Centered cards with large gray numbers and colored labels:
 - **Extra Instructors Form**: Reusable component with dynamic field rendering
 - **Template Selection**: Dropdown to pre-fill forms from existing templates
 
+#### Thesis Display Consistency
+
+**CRITICAL RULE**: Thesis information display must be consistent across student and instructor views.
+
+**Standard Layout Pattern** (based on `MyThesis.tsx`):
+
+1. **Student Information**:
+   ```tsx
+   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+     {/* Student 1 Card */}
+     <div className="bg-gray-50 rounded-lg p-4">
+       <div className="flex items-center space-x-2 mb-3">
+         <User className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
+         <span className="text-xs font-medium text-gray-500 uppercase">Student 1 (Primary)</span>
+       </div>
+       <p className="text-sm font-medium text-gray-900">{student1Name}</p>
+       <p className="text-xs text-gray-600 mb-2">{student1UserId}</p>
+       <div className="space-y-1">
+         <div className="flex items-center space-x-2 text-xs">
+           <Mail className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+           <span>{email || 'No email provided'}</span>
+         </div>
+         <div className="flex items-center space-x-2 text-xs">
+           <Phone className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+           <span>{phone || 'No phone provided'}</span>
+         </div>
+       </div>
+     </div>
+     {/* Student 2 Card (if exists) - same pattern */}
+   </div>
+   ```
+
+2. **Field Usage**:
+   - Always use `student1UserId` and `student2UserId` for display (NOT database UUIDs)
+   - Use `student1Name`, `student2Name` for names
+   - Include contact info: `student1PersonalEmail`, `student1Phone`, etc.
+   - Show "No email provided" / "No phone provided" with italic gray text when missing
+
+3. **Components that MUST follow this pattern**:
+   - `pages/student/MyThesis.tsx` (reference implementation)
+   - `components/instructor/ThesisDetailModal.tsx` (instructor view)
+   - `components/instructor/InstructorThesisCard.tsx` (card view)
+   - Any future thesis display components
+
+4. **Visual Hierarchy**:
+   - Gray background cards (`bg-gray-50`) for student info sections
+   - Small icons with brand color (`text-[#7C2946]`)
+   - Uppercase labels for section headers
+   - Consistent spacing: `space-y-1` for contact items, `mb-3` for header spacing
+
+**Why This Matters**: Students and instructors must see thesis information in a familiar, consistent format. This reduces cognitive load and ensures all parties have the same understanding of project details.
+
 ---
 
 ## Development Workflow
@@ -733,7 +921,7 @@ Centered cards with large gray numbers and colored labels:
 ```
 src/
 ├── components/
-│   ├── common/          # Reusable UI (Button, Dropdown, Sidebar, SignatureCanvas)
+│   ├── common/          # Reusable UI (Button, Dropdown, Sidebar, SignatureCanvas, LongTextArea, CollapsibleText)
 │   ├── topics/          # Topic components (DetailModal, FormModal)
 │   ├── thesis/          # Thesis components (StatusCard, SubmissionUpload)
 │   ├── student/         # Student-specific (ApplicationModal, RegistrationFormSignatures)
@@ -746,20 +934,23 @@ src/
 │       ├── InstructorSignatureModal.tsx    # ✨ Signature workflow modal
 │       └── ThesisDetailModal.tsx           # ✨ Full thesis details
 ├── contexts/            # Auth, Semester, Notification contexts
-├── pages/               # Page components (admin/, instructor/, student/)
+├── pages/               # Page components (admin/, instructor/, student/, common/)
 │   ├── admin/
 │   │   ├── AdminDashboard.tsx
 │   │   ├── SemesterManagement.tsx
 │   │   └── BatchRequirements.tsx
+│   ├── common/
+│   │   └── EditThesisInfo.tsx           # ✨ Shared thesis editing page
 │   ├── instructor/
 │   │   ├── InstructorApplications.tsx
 │   │   ├── InstructorStudentTheses.tsx  # ✨ Student thesis tracking
 │   │   ├── InstructorTopics.tsx
+│   │   ├── CreateThesis.tsx             # Manual thesis creation
 │   │   └── MyTopics.tsx (templates)
 │   └── student/
 │       ├── StudentDashboard.tsx
 │       ├── TopicBrowser.tsx
-│       └── MyThesis.tsx
+│       └── MyThesis.tsx                 # ✨ Updated with Thesis Topic Overview
 ├── services/            # API services (auth, topics, applications, thesis)
 ├── types/               # TypeScript definitions
 ├── utils/               # Utilities (topicAvailability.ts)
@@ -811,7 +1002,213 @@ npm run lint         # Linting
 ---
 
 **System Status**: Production-ready with thesis execution, batch requirements management, digital signature support, and instructor thesis tracking
-**Last Updated**: January 22, 2026
+**Last Updated**: January 26, 2026
+
+---
+
+## Recent Updates (January 26, 2026)
+
+### UI Standardization - Statistics Cards and Navigation
+
+**Overview:**
+Standardized clickable statistics cards across all pages for consistent user experience. Removed redundant navigation tabs when statistics cards serve as the primary filter mechanism.
+
+**Changes Made:**
+
+1. **Statistics Card Styling Standardization**
+   - All cards now use `p-4` padding (was inconsistent p-6)
+   - Numbers use `text-2xl` (was text-3xl)
+   - Labels use `text-xs mt-1` (was text-sm mb-2)
+   - **Removed all ring/border indicators** - selection shown by background color only
+   - Selected state uses colored background only (e.g., `bg-yellow-50`, `bg-gray-100`)
+   - All styling now matches AdminDashboard.tsx (reference implementation)
+
+2. **Navigation Simplification**
+   - **InstructorApplications.tsx**: Removed redundant tab navigation below statistics cards
+   - **InstructorStudentTheses.tsx**: Removed redundant tab navigation below statistics cards
+   - Statistics cards now serve as the sole navigation/filter mechanism
+   - Cleaner, less cluttered UI with single interaction pattern
+
+3. **Files Updated**:
+   - `pages/instructor/InstructorApplications.tsx`
+   - `pages/instructor/InstructorStudentTheses.tsx`
+   - `pages/instructor/InstructorDashboard.tsx`
+   - `pages/instructor/InstructorTopics.tsx`
+   - `pages/student/StudentDashboard.tsx`
+   - `CLAUDE.md` - Updated UI/UX guidelines
+
+**Design Rationale:**
+- Consistent sizing creates visual hierarchy and balance
+- Removing ring borders reduces visual noise
+- Background-only selection is cleaner and more modern
+- Single navigation pattern (cards only) reduces cognitive load
+- All pages now feel cohesive as part of the same system
+
+---
+
+## Recent Updates (January 26, 2026)
+
+### ✨ Long-Form Text Handling Components
+
+**Overview:**
+Added reusable components for handling long-form text fields like Goals and Requirements, which can contain multiple paragraphs of content.
+
+**New Components:**
+
+1. **LongTextArea** (`components/common/LongTextArea.tsx`)
+   - Auto-resizing textarea for long-form content input
+   - Character and word count display
+   - Configurable min/max rows (default: 6-20 rows)
+   - Help text and error state support
+   - Used in: `CreateThesis.tsx`, `EditThesisInfo.tsx`
+
+   ```tsx
+   <LongTextArea
+     id="goals"
+     label="Project Goals"
+     value={goals}
+     onChange={setGoals}
+     placeholder="Describe the main objectives..."
+     minRows={6}
+     maxRows={15}
+     helpText="Describe the scope and objectives"
+   />
+   ```
+
+2. **CollapsibleText** (`components/common/CollapsibleText.tsx`)
+   - Display long text with expand/collapse functionality
+   - Truncates to specified number of lines (default: 3)
+   - Smooth expand/collapse animation
+   - Preserves whitespace and line breaks
+   - Used in: `ThesisDetailModal.tsx`
+
+   ```tsx
+   <CollapsibleText
+     text={thesis.goals}
+     maxLines={4}
+     expandLabel="Show full goals"
+     collapseLabel="Show less"
+   />
+   ```
+
+3. **FormattedLongText** (exported from `CollapsibleText.tsx`)
+   - Simple read-only display for long text
+   - Preserves formatting (whitespace, line breaks)
+   - Empty state handling
+
+**Updated Files:**
+- `pages/instructor/CreateThesis.tsx` - Uses LongTextArea for Goals and Requirements
+- `pages/common/EditThesisInfo.tsx` - Uses LongTextArea for Goals and Requirements
+- `components/instructor/ThesisDetailModal.tsx` - Uses CollapsibleText for displaying Goals and Requirements
+- `components/instructor/InstructorThesisCard.tsx` - Added truncated Goals preview with Target icon
+
+**Best Practices for Long Text Fields:**
+- Use `LongTextArea` for input (6+ rows minimum)
+- Use `CollapsibleText` for display in modals/detail views
+- Use `line-clamp-2` or `line-clamp-3` for card previews
+- Always preserve whitespace with `whitespace-pre-wrap`
+- Show word/character count during editing
+
+---
+
+### ✨ Shadow-First Card Styling Update
+
+**Overview:**
+Updated all UI cards and containers to use shadow-based styling instead of borders for a cleaner, modern look similar to professional dashboard designs.
+
+**Changes Made:**
+- Replaced `border border-gray-200` with `shadow-sm` on all cards sitting on gray-50 background
+- Updated internal dividers from `border-gray-200` to `border-gray-100` (lighter)
+- Removed borders from dropdown menus (kept `shadow-lg` only)
+- Left accent borders (`border-l-4 border-l-[#7C2946]`) preserved for visual hierarchy
+
+**Files Updated (30+ files):**
+- Core components: `Card.tsx`, `Dropdown.tsx`, `SemesterSelector.tsx`
+- Dashboard pages: `StudentDashboard.tsx`, `InstructorDashboard.tsx`, `AdminDashboard.tsx`
+- All page files with statistics cards, form containers, and list items
+- Component files: `InstructorThesisCard.tsx`, `DiscrepancyCard.tsx`, `ThesisProgressCard.tsx`, etc.
+
+**Design Guidelines Added:**
+- New "Shadow-First Card Styling" section in UI/UX Guidelines
+- Pattern replacements table for easy reference
+- Examples for common card types
+
+---
+
+## Recent Updates (January 25, 2026)
+
+### ✨ Thesis Information Editing Module
+
+**New Features:**
+- Unified thesis information editing page for students and instructors
+- Combined "Thesis Topic Overview" card showing topic details, students, and contact info
+- Edit button on instructor thesis cards for direct access to edit page
+- Goals field made optional in thesis creation form
+- Professional UI with consolidated student information and contact details in a single section
+- Implicit field optionality (no "(Optional)" text, only required fields show red asterisk)
+- Non-editable fields (student names, IDs) styled as disabled inputs with visual cues (gray background, lighter text, cursor-not-allowed)
+- Professional focus states: inputs maintain border on focus with ring effect (`focus:border-[#7C2946]` instead of `focus:border-transparent`)
+
+**New Files:**
+- `pages/common/EditThesisInfo.tsx` - Shared thesis editing page (students & instructors)
+
+**Removed Files:**
+- `pages/student/EditThesisContact.tsx` - Replaced by EditThesisInfo
+
+**Updated Files:**
+- `pages/student/MyThesis.tsx` - Combined Topic Info and Contact Info into "Thesis Topic Overview" card, fixed student ID display
+- `pages/instructor/CreateThesis.tsx` - Made "Project Goals" field optional, fixed focus border styles
+- `pages/instructor/InstructorStudentTheses.tsx` - Added Edit Info button and navigation
+- `components/instructor/InstructorThesisCard.tsx` - Added Edit button with navigation callback
+- `components/instructor/InstructorSignatureModal.tsx` - Added registrationId validation
+- `App.tsx` - Changed route from `/student/thesis/:id/edit-contact` to `/thesis/:id/edit`
+- `types/index.ts` - Added UpdateThesisInfoData type, made goals optional in CreateManualThesisData, added student1UserId/student2UserId fields to Thesis interface
+- `services/api.ts` - Added updateThesisInfo method
+- `hooks/useThesis.ts` - Added useUpdateThesisInfo hook
+- `pages/common/EditThesisInfo.tsx` - Fixed to display student1UserId/student2UserId instead of database UUIDs, fixed focus border styles
+
+**API Changes:**
+- New endpoint: `PATCH /thesis/:id/info` - Update thesis title, goals, requirements, and contact info
+
+**Type Changes:**
+```typescript
+// New type for thesis info updates
+interface UpdateThesisInfoData {
+  thesisTitle?: string;
+  goals?: string;
+  agreedRequirements?: string;
+  student1PersonalEmail?: string;
+  student1Phone?: string;
+  student2PersonalEmail?: string;
+  student2Phone?: string;
+}
+
+// Goals is now optional in CreateManualThesisData
+interface CreateManualThesisData {
+  // ...
+  goals?: string; // Changed from required to optional
+  // ...
+}
+
+// Thesis type additions
+interface Thesis {
+  // ...
+  registrationId?: string; // For signature operations
+  registration?: ThesisRegistration; // Single registration relation
+
+  // Student ID fields - IMPORTANT distinction
+  student1Id: string; // Database UUID (internal use)
+  student1UserId: string; // Actual student ID displayed to users (e.g., ITCSIU22999)
+  student2Id?: string | null; // Database UUID (internal use)
+  student2UserId?: string | null; // Actual student ID displayed to users
+
+  teamMemberId?: string | null; // Legacy field
+  teamMemberName?: string | null; // Legacy field
+  customTitle?: string | null;
+  notes?: string | null;
+  // ...
+}
+```
 
 ---
 

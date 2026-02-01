@@ -21,7 +21,18 @@ import {
   UpdateBatchRequirementDto,
   FilterBatchRequirementsDto,
   BatchRequirementLookupDto,
+  CreateManualThesisData,
+  StudentContactData,
 } from "../types";
+import type {
+  CourseType,
+  CourseEnrollment,
+  EnrollmentBatch,
+  VerificationDiscrepancy,
+  DiscrepancyType,
+  DiscrepancyStatus,
+  DiscrepancyStatistics,
+} from "../types/enrollment";
 
 // API Configuration
 const API_BASE_URL =
@@ -726,6 +737,39 @@ export const thesisService = {
     );
     return response.data;
   },
+
+  // New: Manual thesis creation (instructor-created)
+  async createManual(data: CreateManualThesisData): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>("/thesis", data);
+    toast.success("Thesis project created successfully!");
+    return response.data;
+  },
+
+  // New: Update student contact information
+  async updateStudentContact(
+    thesisId: string,
+    data: StudentContactData,
+  ): Promise<Thesis> {
+    const response = await apiClient.put<Thesis>(
+      `/thesis/${thesisId}/student-contact`,
+      data,
+    );
+    toast.success("Contact information updated successfully!");
+    return response.data;
+  },
+
+  // New: Update thesis info (title, goals, requirements, contact info)
+  async updateThesisInfo(
+    thesisId: string,
+    data: import("../types").UpdateThesisInfoData,
+  ): Promise<Thesis> {
+    const response = await apiClient.patch<Thesis>(
+      `/thesis/${thesisId}/info`,
+      data,
+    );
+    toast.success("Thesis information updated successfully!");
+    return response.data;
+  },
 };
 
 // Document Generation Service
@@ -1011,6 +1055,113 @@ export const batchRequirementService = {
   async delete(id: string): Promise<void> {
     await apiClient.delete(`/batch-requirements/${id}`);
     toast.success("Batch requirement deleted successfully!");
+  },
+};
+
+// Course Enrollments APIs
+export const courseEnrollmentService = {
+  async uploadExcel(
+    periodId: string,
+    courseType: CourseType,
+    file: File,
+  ): Promise<EnrollmentBatch> {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("periodId", periodId);
+    formData.append("courseType", courseType);
+
+    const response = await apiClient.post<EnrollmentBatch>(
+      "/course-enrollments/upload",
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+      },
+    );
+    toast.success("Excel file uploaded successfully!");
+    return response.data;
+  },
+
+  async getBatches(
+    periodId?: string,
+    courseType?: CourseType,
+  ): Promise<EnrollmentBatch[]> {
+    const response = await apiClient.get<EnrollmentBatch[]>(
+      "/course-enrollments/batches",
+      {
+        params: { periodId, courseType },
+      },
+    );
+    return response.data;
+  },
+
+  async getEnrollments(
+    periodId?: string,
+    courseType?: CourseType,
+    batchId?: string,
+  ): Promise<CourseEnrollment[]> {
+    const response = await apiClient.get<CourseEnrollment[]>(
+      "/course-enrollments",
+      {
+        params: { periodId, courseType, batchId },
+      },
+    );
+    return response.data;
+  },
+
+  async reprocessBatch(batchId: string): Promise<EnrollmentBatch> {
+    const response = await apiClient.post<EnrollmentBatch>(
+      `/course-enrollments/batches/${batchId}/reprocess`,
+    );
+    toast.success("Batch reprocessing started!");
+    return response.data;
+  },
+};
+
+// Verification Discrepancies APIs
+export const verificationDiscrepancyService = {
+  async getAll(filters?: {
+    periodId?: string;
+    courseType?: CourseType;
+    status?: DiscrepancyStatus;
+    discrepancyType?: DiscrepancyType;
+  }): Promise<VerificationDiscrepancy[]> {
+    const response = await apiClient.get<VerificationDiscrepancy[]>(
+      "/verification-discrepancies",
+      { params: filters },
+    );
+    return response.data;
+  },
+
+  async getStatistics(periodId: string): Promise<DiscrepancyStatistics> {
+    const response = await apiClient.get<DiscrepancyStatistics>(
+      "/verification-discrepancies/statistics",
+      {
+        params: { periodId },
+      },
+    );
+    return response.data;
+  },
+
+  async resolve(
+    id: string,
+    resolution: string,
+  ): Promise<VerificationDiscrepancy> {
+    const response = await apiClient.put<VerificationDiscrepancy>(
+      `/verification-discrepancies/${id}/resolve`,
+      {
+        resolution,
+      },
+    );
+    toast.success("Discrepancy resolved successfully!");
+    return response.data;
+  },
+
+  async ignore(id: string): Promise<VerificationDiscrepancy> {
+    const response = await apiClient.put<VerificationDiscrepancy>(
+      `/verification-discrepancies/${id}/ignore`,
+    );
+    toast.success("Discrepancy ignored!");
+    return response.data;
   },
 };
 
