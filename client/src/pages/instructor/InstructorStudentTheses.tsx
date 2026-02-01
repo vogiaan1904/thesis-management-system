@@ -270,6 +270,8 @@ export default function InstructorStudentTheses() {
           thesis={selectedThesis}
           phase1Deadline={currentPeriod?.phase1Deadline}
           phase2Deadline={currentPeriod?.phase2Deadline}
+          signatureStatus={selectedThesis.registrationId ? signatureStatuses[selectedThesis.registrationId] : undefined}
+          onDownloadForm={handleDownloadForm}
         />
       )}
     </div>

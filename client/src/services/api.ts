@@ -740,7 +740,7 @@ export const thesisService = {
 
   // New: Manual thesis creation (instructor-created)
   async createManual(data: CreateManualThesisData): Promise<Thesis> {
-    const response = await apiClient.post<Thesis>("/thesis/create-manual", data);
+    const response = await apiClient.post<Thesis>("/thesis", data);
     toast.success("Thesis project created successfully!");
     return response.data;
   },

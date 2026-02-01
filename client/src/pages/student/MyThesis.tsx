@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText, User, Users, BookOpen, ArrowLeft, Calendar, Mail, Phone, Edit, AlertTriangle } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { useAuth } from '../../contexts/AuthContext';
 import ThesisProgressCard from '../../components/thesis/ThesisProgressCard';
 import ThesisDeadlineBanner from '../../components/thesis/ThesisDeadlineBanner';
 import SubmissionForm from '../../components/thesis/SubmissionForm';
@@ -11,7 +13,42 @@ import { Card, CardHeader, CardBody } from '../../components/common/Card';
 
 export default function MyThesis() {
   const { currentPeriod } = usePeriod();
+  const { user } = useAuth();
   const { data: thesis, isLoading, refetch } = useMyThesis(currentPeriod?.id);
+
+  // Extract the current student's registration from the registrations array
+  // For team theses, the API returns `registrations` (array) instead of `registration` (single)
+  // We find the registration that belongs to the current logged-in student
+  const currentStudentRegistration = useMemo(() => {
+    // First check if single registration exists (legacy/single-student flow)
+    if (thesis?.registration) {
+      return thesis.registration;
+    }
+
+    // For team theses, find the current student's registration from the array
+    if (thesis?.registrations && thesis.registrations.length > 0 && user?.id) {
+      // Find registration matching the current user's database ID
+      const found = thesis.registrations.find(reg => reg.studentId === user.id);
+      if (found) {
+        return {
+          id: found.id,
+          status: found.status,
+          student: found.student,
+          topic: found.topic,
+        };
+      }
+      // Fallback: use the first registration if no match found
+      const first = thesis.registrations[0];
+      return {
+        id: first.id,
+        status: first.status,
+        student: first.student,
+        topic: first.topic,
+      };
+    }
+
+    return null;
+  }, [thesis?.registration, thesis?.registrations, user?.id]);
 
   if (isLoading) {
     return (
@@ -44,9 +81,10 @@ export default function MyThesis() {
     );
   }
 
+  // Use thesis.period directly for deadlines (always available from API response)
   const deadlines = {
-    phase1Deadline: thesis.registration?.topic?.periodRef?.phase1Deadline,
-    phase2Deadline: thesis.registration?.topic?.periodRef?.phase2Deadline,
+    phase1Deadline: thesis.period?.phase1Deadline,
+    phase2Deadline: thesis.period?.phase2Deadline,
   };
 
   const phase1Submissions = thesis.submissions?.filter((s) => s.phase === 1) || [];
@@ -267,11 +305,31 @@ export default function MyThesis() {
       </Card>
 
       {/* Registration Form & Signatures */}
-      {thesis.registration?.id && (
+      {currentStudentRegistration?.id ? (
         <RegistrationFormSignatures
-          registrationId={thesis.registration.id}
-          registrationStatus={thesis.registration.status}
+          registrationId={currentStudentRegistration.id}
+          registrationStatus={currentStudentRegistration.status || 'VERIFIED'}
         />
+      ) : (
+        <Card>
+          <CardBody>
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+              <div className="flex items-start space-x-3">
+                <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+                <div>
+                  <p className="text-sm font-medium text-amber-800">
+                    Registration Form Not Available
+                  </p>
+                  <p className="text-xs text-amber-700 mt-1">
+                    The registration form and signature functionality is not available for this thesis.
+                    This may be because the thesis registration has not been properly linked.
+                    Please contact your instructor or admin for assistance.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
       )}
 
       {/* Phase Sections */}
