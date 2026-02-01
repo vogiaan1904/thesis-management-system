@@ -3,6 +3,7 @@ import { BullModule } from '@nestjs/bull';
 import { CourseEnrollmentsController } from './course-enrollments.controller';
 import { CourseEnrollmentsService } from './course-enrollments.service';
 import { CourseEnrollmentsProcessor } from './course-enrollments.processor';
+import { CreditCheckerService } from '../../shared/services/credit-checker.service';
 
 @Module({
   imports: [
@@ -11,7 +12,11 @@ import { CourseEnrollmentsProcessor } from './course-enrollments.processor';
     }),
   ],
   controllers: [CourseEnrollmentsController],
-  providers: [CourseEnrollmentsService, CourseEnrollmentsProcessor],
+  providers: [
+    CourseEnrollmentsService,
+    CourseEnrollmentsProcessor,
+    CreditCheckerService,
+  ],
   exports: [CourseEnrollmentsService],
 })
 export class CourseEnrollmentsModule {}

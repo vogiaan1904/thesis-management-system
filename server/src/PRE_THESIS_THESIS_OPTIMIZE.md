@@ -21,7 +21,7 @@ This document outlines the complete separation of Pre-Thesis and Thesis workflow
 
 #### Pre-Thesis Flow (Student-Initiated)
 ```
-Student → Browse Topics → Apply → Instructor Review → Admin Verification → DONE
+Student → Browse Topics → Apply → Instructor Accept/Deny → Admin Verification → DONE
 ```
 - Students browse **Pre-Thesis Topics**
 - Students submit **Pre-Thesis Applications**
@@ -51,7 +51,6 @@ Instructor → Create Thesis → System Creates Enrollments → Admin Verificati
 | `TopicTemplate` | `PreThesisTopicTemplate` | Templates for pre-thesis topics |
 | `Registration` (PRE_THESIS) | `PreThesisApplication` | Student applications for pre-thesis topics |
 | `Registration` (THESIS) | `ThesisEnrollment` | Verification records for thesis students |
-| `RegistrationForm` | `PreThesisApplicationForm` | Signature forms for pre-thesis applications |
 
 ### Removed Items
 
@@ -169,8 +168,6 @@ model PreThesisApplication {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  applicationForm PreThesisApplicationForm?
-
   @@unique([studentId, topicId])
   @@index([studentId])
   @@index([periodId])
@@ -178,24 +175,6 @@ model PreThesisApplication {
   @@index([status])
   @@index([periodId, status])
   @@map("pre_thesis_applications")
-}
-
-model PreThesisApplicationForm {
-  id            String               @id @default(uuid())
-  applicationId String               @unique
-  application   PreThesisApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-
-  studentSignaturePath    String?
-  instructorSignaturePath String?
-  studentSignedAt         DateTime?
-  instructorSignedAt      DateTime?
-  allSigned               Boolean @default(false)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([applicationId])
-  @@map("pre_thesis_application_forms")
 }
 
 // ============ THESIS MODELS ============
@@ -303,9 +282,9 @@ model Thesis {
 | `topics/` | `pre-thesis-topics/` | Pre-thesis topic management |
 | `topic-templates/` | `pre-thesis-topic-templates/` | Pre-thesis topic templates |
 | `registrations/` | `pre-thesis-applications/` | Student applications for pre-thesis |
-| `registration-forms/` | `pre-thesis-application-forms/` | Signature forms |
 | `thesis/` | `thesis/` | Thesis management (keep name) |
 | - (new) | `thesis-enrollments/` | Thesis enrollment verification |
+| - (new) | `thesis-registration-forms/` | Signature forms for thesis |
 
 ### Service Methods Renaming
 
@@ -374,16 +353,6 @@ ThesisEnrollmentsService.verifyBatch()
 | `POST /registrations/:id/review` | `POST /pre-thesis-applications/:id/review` |
 | `GET /registrations` | `GET /pre-thesis-applications` |
 
-### Pre-Thesis Application Forms
-
-| Current | New |
-|---------|-----|
-| `POST /registration-forms/:id/student-signature` | `POST /pre-thesis-application-forms/:id/student-signature` |
-| `POST /registration-forms/:id/instructor-signature` | `POST /pre-thesis-application-forms/:id/instructor-signature` |
-| `GET /registration-forms/:id/status` | `GET /pre-thesis-application-forms/:id/status` |
-| `GET /registration-forms/:id/download/base` | `GET /pre-thesis-application-forms/:id/download/base` |
-| `GET /registration-forms/:id/download/signed` | `GET /pre-thesis-application-forms/:id/download/signed` |
-
 ### Thesis (Updated)
 
 | Current | New/Updated |
@@ -444,15 +413,14 @@ Body: { periodId, courseType: "THESIS", file: Excel }
 ### Phase 1: Create New Tables (Non-Breaking)
 1. Create new `pre_thesis_topics` table
 2. Create new `pre_thesis_applications` table
-3. Create new `pre_thesis_application_forms` table
-4. Create new `thesis_enrollments` table
+3. Create new `thesis_enrollments` table
+4. Create new `thesis_topic_registration_forms` table (for thesis signatures)
 5. Keep old tables for now
 
 ### Phase 2: Data Migration
 1. Migrate Topic → PreThesisTopic
 2. Migrate Registration (PRE_THESIS_APPLICATION) → PreThesisApplication
 3. Migrate Registration (THESIS_REGISTRATION) → ThesisEnrollment
-4. Migrate RegistrationForm → PreThesisApplicationForm
 
 ### Phase 3: Update Application Code
 1. Update all services to use new models
@@ -463,7 +431,7 @@ Body: { periodId, courseType: "THESIS", file: Excel }
 1. Drop old `topics` table
 2. Drop old `topic_templates` table
 3. Drop old `registrations` table
-4. Drop old `registration_forms` table
+4. Drop old `registration_forms` table (if exists - migrate data to `thesis_topic_registration_forms` first)
 
 ---
 
@@ -489,8 +457,8 @@ Body: { periodId, courseType: "THESIS", file: Excel }
 - [ ] Create `pre-thesis-topics` module
 - [ ] Create `pre-thesis-topic-templates` module
 - [ ] Create `pre-thesis-applications` module
-- [ ] Create `pre-thesis-application-forms` module
 - [ ] Create `thesis-enrollments` module
+- [ ] Create `thesis-registration-forms` module (signatures for thesis only)
 - [ ] Update `thesis` module
 - [ ] Update `course-enrollments` module for both course types
 
@@ -505,7 +473,7 @@ Body: { periodId, courseType: "THESIS", file: Excel }
 - [ ] Test pre-thesis application flow end-to-end
 - [ ] Test thesis creation and enrollment flow
 - [ ] Test verification for both course types
-- [ ] Test signature workflow for pre-thesis applications
+- [ ] Test signature workflow for thesis
 
 ---
 

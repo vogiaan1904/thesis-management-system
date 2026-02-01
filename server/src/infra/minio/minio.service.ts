@@ -9,7 +9,8 @@ export class MinioService implements OnModuleInit {
 
   // Bucket names as public constants
   public readonly BUCKETS = {
-    REGISTRATION_FORMS: 'registration-forms',
+    REGISTRATION_FORMS: 'registration-forms', // Legacy - for pre-thesis (deprecated)
+    THESIS_REGISTRATION_FORMS: 'thesis-registration-forms', // For thesis signature forms
     TRANSCRIPTS: 'thesis-transcripts',
     REPORTS: 'thesis-reports',
     VERIFICATION_FILES: 'verification-files',

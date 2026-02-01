@@ -18,9 +18,6 @@ enum UserRole {
 }
 
 enum TopicType {
-  DCLV
-  DACN
-  DAMHKTMT
   LVTN
   DATN
 }
@@ -29,16 +26,6 @@ enum TopicStatus {
   ACTIVE
   INACTIVE
   FULL
-}
-
-enum RegistrationStatus {
-  PENDING_INSTRUCTOR_REVIEW
-  INSTRUCTOR_ACCEPTED
-  INSTRUCTOR_DENIED
-  VERIFIED
-  INVALID_CREDITS
-  NOT_ENROLLED_EDUSOFT
-  ADMIN_REVOKED
 }
 
 // Period lifecycle status (Đợt đồ án)
@@ -71,12 +58,6 @@ enum CourseType {
   THESIS // Implementation project phase
 }
 
-// Registration type to distinguish applications vs assignments
-enum RegistrationType {
-  PRE_THESIS_APPLICATION // Student applies to topic (no thesis created)
-  THESIS_REGISTRATION // Instructor creates thesis (auto-creates registration)
-}
-
 // Batch processing status for Excel uploads
 enum BatchStatus {
   PENDING // Queued for processing
@@ -98,6 +79,28 @@ enum DiscrepancyStatus {
   IGNORED // Admin marked as not important
 }
 
+// ============ NEW ENUMS FOR SEPARATION ============
+
+// Pre-thesis application status
+enum PreThesisApplicationStatus {
+  PENDING_INSTRUCTOR_REVIEW
+  INSTRUCTOR_ACCEPTED
+  INSTRUCTOR_DENIED
+  VERIFIED
+  INVALID_CREDITS
+  NOT_ENROLLED_EDUSOFT
+  ADMIN_REVOKED
+}
+
+// Thesis enrollment status (for admin verification)
+enum ThesisEnrollmentStatus {
+  PENDING_VERIFICATION // Waiting for admin to verify
+  VERIFIED // Student confirmed enrolled in EDUSoft
+  NOT_ENROLLED_EDUSOFT // Student not found in EDUSoft
+  INVALID_CREDITS // Student doesn't meet credit requirements
+  ADMIN_REVOKED // Admin manually revoked
+}
+
 // ============ MODELS ============
 
 model User {
@@ -116,15 +119,18 @@ model User {
   authProvider   String?   @default("local") // "local" | "microsoft"
   lastOAuthLogin DateTime?
 
-  // Existing relations
-  registrations  Registration[]
-  topics         Topic[]         @relation("InstructorTopics")
-  topicTemplates TopicTemplate[] @relation("InstructorTemplates")
+  // PRE-THESIS RELATIONS
+  preThesisTopics         PreThesisTopic[]         @relation("InstructorPreThesisTopics")
+  preThesisTopicTemplates PreThesisTopicTemplate[] @relation("InstructorPreThesisTemplates")
+  preThesisApplications   PreThesisApplication[]   @relation("StudentPreThesisApplications")
 
-  // NEW RELATIONS for thesis separation
-  thesesAsInstructor        Thesis[]                  @relation("InstructorTheses")
-  thesesAsStudent1          Thesis[]                  @relation("ThesisStudent1")
-  thesesAsStudent2          Thesis[]                  @relation("ThesisStudent2")
+  // THESIS RELATIONS
+  thesesAsInstructor Thesis[]           @relation("InstructorTheses")
+  thesesAsStudent1   Thesis[]           @relation("ThesisStudent1")
+  thesesAsStudent2   Thesis[]           @relation("ThesisStudent2")
+  thesisEnrollments  ThesisEnrollment[] @relation("StudentThesisEnrollments")
+
+  // COURSE ENROLLMENT RELATIONS
   uploadedEnrollmentBatches EnrollmentBatch[]
   resolvedDiscrepancies     VerificationDiscrepancy[]
 
@@ -157,16 +163,21 @@ model Period {
   maxApplicationsPerStudent Int     @default(3)
   isCurrent                 Boolean @default(false) // Only one period can be current at a time
 
-  // Existing relations
-  topics              Topic[]
-  verificationBatches VerificationBatch[]
+  // PRE-THESIS RELATIONS
+  preThesisTopics       PreThesisTopic[]
+  preThesisApplications PreThesisApplication[]
 
-  // NEW RELATIONS for course enrollment tracking
+  // THESIS RELATIONS
+  theses            Thesis[]
+  thesisEnrollments ThesisEnrollment[]
+
+  // COURSE ENROLLMENT RELATIONS
   courseEnrollments         CourseEnrollment[]
   enrollmentBatches         EnrollmentBatch[]
   verificationDiscrepancies VerificationDiscrepancy[]
-  theses                    Thesis[] // NEW: Theses now linked to periods
-  registrations             Registration[] // NEW: Add explicit relation
+
+  // LEGACY (keep for backwards compatibility during migration)
+  verificationBatches VerificationBatch[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -174,10 +185,11 @@ model Period {
   @@map("periods")
 }
 
-model TopicTemplate {
+// ============ PRE-THESIS MODELS ============
+
+model PreThesisTopicTemplate {
   id                 String    @id @default(uuid())
-  titleVn            String    @db.Text
-  titleEn            String?   @db.Text
+  title              String    @db.Text
   description        String    @db.Text
   topicType          TopicType
   phase1Requirements String?   @db.Text
@@ -191,45 +203,43 @@ model TopicTemplate {
 
   // Relations
   instructorId  String
-  instructor    User    @relation("InstructorTemplates", fields: [instructorId], references: [id])
-  derivedTopics Topic[] @relation("TemplateToTopic")
+  instructor    User             @relation("InstructorPreThesisTemplates", fields: [instructorId], references: [id])
+  derivedTopics PreThesisTopic[] @relation("TemplateToPreThesisTopic")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@map("topic_templates")
+  @@map("pre_thesis_topic_templates")
 }
 
-model Topic {
+model PreThesisTopic {
   id                 String      @id @default(uuid())
   topicCode          String      @unique // Format: HK251-DCLV-010
-  semester           String // Legacy field - kept for backward compatibility
+  periodId           String
+  period             Period      @relation(fields: [periodId], references: [id], onDelete: Cascade)
   topicType          TopicType
-  titleVn            String      @db.Text
-  titleEn            String?     @db.Text
+  title              String      @db.Text
   description        String      @db.Text
   phase1Requirements String?     @db.Text
   phase2Requirements String?     @db.Text
   maxStudents        Int         @default(1)
   currentStudents    Int         @default(0)
-  programTypes       String[] // ['CQ', 'CN', 'B2']
+  programTypes       String[]
   prerequisites      String?     @db.Text
   references         Json? // Array of { text: string; url?: string }
-  extraInstructors   Json? // Array of { name, title, email, phone, company, position, university, department, specialization }
+  extraInstructors   Json? // Array of instructor objects
   status             TopicStatus @default(ACTIVE)
-
-  // Period relation
-  periodId  String?
-  periodRef Period? @relation(fields: [periodId], references: [id])
 
   // Template reference (optional)
   templateId String?
-  template   TopicTemplate? @relation("TemplateToTopic", fields: [templateId], references: [id])
+  template   PreThesisTopicTemplate? @relation("TemplateToPreThesisTopic", fields: [templateId], references: [id])
 
-  // Existing relations
-  instructorId  String
-  instructor    User           @relation("InstructorTopics", fields: [instructorId], references: [id])
-  registrations Registration[]
+  // Instructor relation
+  instructorId String
+  instructor   User   @relation("InstructorPreThesisTopics", fields: [instructorId], references: [id])
+
+  // Applications
+  applications PreThesisApplication[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -238,196 +248,81 @@ model Topic {
   @@index([instructorId])
   @@index([periodId, status])
   @@index([periodId, topicType])
-  @@map("topics")
+  @@map("pre_thesis_topics")
 }
 
-model Registration {
-  id        String @id @default(uuid())
+model PreThesisApplication {
+  id        String         @id @default(uuid())
   studentId String
-  student   User   @relation(fields: [studentId], references: [id])
+  student   User           @relation("StudentPreThesisApplications", fields: [studentId], references: [id])
   periodId  String
-  period    Period @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  period    Period         @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  topicId   String
+  topic     PreThesisTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
 
-  // NOW OPTIONAL - one of these will be set
-  topicId  String? // For pre-thesis applications
-  topic    Topic?  @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  thesisId String? // For thesis registrations (NEW)
-  thesis   Thesis? @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  status PreThesisApplicationStatus @default(PENDING_INSTRUCTOR_REVIEW)
 
-  // NEW FIELD
-  registrationType RegistrationType @default(PRE_THESIS_APPLICATION)
+  // Application details
+  thesisTitle        String? @db.Text
+  thesisGoals        String? @db.Text
+  thesisRequirements String? @db.Text
+  teamMember2Id      String?
+  teamMember2Name    String?
 
-  status RegistrationStatus @default(PENDING_INSTRUCTOR_REVIEW)
+  // Supporting documents
+  transcriptUrl    String?
+  motivationLetter String? @db.Text
 
-  // Project details (optional for thesis registrations created by instructor)
-  thesisTitle        String? @db.Text // Specific thesis title
-  thesisGoals        String? @db.Text // Goals & objectives
-  thesisRequirements String? @db.Text // Agreed requirements
-  teamMember2Id      String? // Optional second student ID
-  teamMember2Name    String? // Optional second student name
-
-  // Other fields remain the same
-  transcriptUrl     String?
-  motivationLetter  String?   @db.Text
+  // Review tracking
   instructorComment String?   @db.Text
   adminComment      String?   @db.Text
-  reviewedBy        String? // Instructor ID who reviewed
+  reviewedBy        String?
   reviewedAt        DateTime?
-  verifiedBy        String? // Admin staff ID
+  verifiedBy        String?
   verifiedAt        DateTime?
-  creditsClaimed    Int? // Student's self-reported credits (from application)
-  creditsVerified   Int? // Actual credits from EDUSoft Excel
+
+  // Credit tracking
+  creditsClaimed  Int?
+  creditsVerified Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  registrationForm RegistrationForm?
-
-  @@unique([studentId, topicId]) // Keep existing constraint
+  @@unique([studentId, topicId])
   @@index([studentId])
   @@index([periodId])
   @@index([topicId])
-  @@index([thesisId]) // NEW INDEX
-  @@index([periodId, registrationType]) // NEW INDEX
   @@index([status])
   @@index([periodId, status])
-  @@map("registrations")
+  @@map("pre_thesis_applications")
 }
 
-model RegistrationForm {
-  id             String       @id @default(uuid())
-  registrationId String       @unique
-  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+model ThesisTopicRegistrationForm {
+  id       String @id @default(uuid())
+  thesisId String @unique
+  thesis   Thesis @relation(fields: [thesisId], references: [id], onDelete: Cascade)
 
-  // File paths
-  studentSignaturePath    String? // Student's signature image (PNG)
-  instructorSignaturePath String? // Instructor's signature image (PNG)
+  // Signature files (MinIO paths)
+  student1SignaturePath   String?
+  student2SignaturePath   String?
+  instructorSignaturePath String?
 
   // Signature timestamps
-  studentSignedAt    DateTime?
+  student1SignedAt   DateTime?
+  student2SignedAt   DateTime?
   instructorSignedAt DateTime?
 
-  // Signature tracking
+  // Status tracking
   allSigned Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([registrationId])
-  @@map("registration_forms")
+  @@index([thesisId])
+  @@map("thesis_topic_registration_forms")
 }
 
-model VerificationBatch {
-  id         String  @id @default(uuid())
-  period     String // Legacy field - kept for backward compatibility
-  fileName   String
-  filePath   String // Full path for reprocessing
-  uploadedBy String
-  results    Json // { total: number; verified: number; invalid: number; notEnrolled: number }
-  errors     String? @db.Text
-
-  // Period relation
-  periodId  String?
-  periodRef Period? @relation(fields: [periodId], references: [id])
-
-  createdAt DateTime @default(now())
-
-  @@index([periodId])
-  @@map("verification_batches")
-}
-
-model BatchCreditRequirement {
-  id                   String  @id @default(uuid())
-  batchYear            Int // 2020, 2021, 2022, etc.
-  major                String // IT, CS, DS, CE, NE
-  totalRequiredCredits Int // Total credits needed for graduation (e.g., 120)
-  thesisCourseCredits  Int     @default(10) // Thesis course credits (uniform at 10)
-  minimumPercentage    Float   @default(0.9) // Percentage requirement (90% = 0.9)
-  curriculumVersion    String? // e.g., "Curriculum 2020", "Revised 2022"
-  notes                String? @db.Text
-
-  createdBy String? // Admin who created this requirement
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([batchYear, major])
-  @@index([batchYear])
-  @@index([major])
-  @@map("batch_credit_requirements")
-}
-
-// ============ COURSE ENROLLMENT MODELS ============
-
-// Course enrollment data from EDUSoft Excel
-model CourseEnrollment {
-  id          String          @id @default(uuid())
-  periodId    String
-  period      Period          @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  courseType  CourseType
-  studentId   String // EDUSoft student ID
-  studentName String
-  credits     Int
-  major       String // IT, CS, DS, CE, NE
-  program     String // IU, WE, PT, CQ, CN, B2, SN, VH, TX
-  batchId     String
-  batch       EnrollmentBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  createdAt   DateTime        @default(now())
-
-  @@index([periodId, courseType])
-  @@index([studentId])
-  @@index([batchId])
-  @@map("course_enrollments")
-}
-
-// Excel upload batch tracking
-model EnrollmentBatch {
-  id            String      @id @default(uuid())
-  periodId      String
-  period        Period      @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  courseType    CourseType
-  fileName      String
-  fileUrl       String // MinIO path
-  uploadedBy    String
-  uploader      User        @relation(fields: [uploadedBy], references: [id])
-  uploadedAt    DateTime    @default(now())
-  totalStudents Int
-  processedAt   DateTime?
-  status        BatchStatus @default(PENDING)
-
-  enrollments   CourseEnrollment[]
-  discrepancies VerificationDiscrepancy[]
-
-  @@index([periodId, courseType])
-  @@map("enrollment_batches")
-}
-
-// Verification discrepancies between TMS and EDUSoft
-model VerificationDiscrepancy {
-  id              String            @id @default(uuid())
-  periodId        String
-  period          Period            @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  courseType      CourseType
-  batchId         String
-  batch           EnrollmentBatch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  discrepancyType DiscrepancyType
-  studentId       String
-  studentName     String
-  relatedEntityId String? // Registration ID or Thesis ID
-  status          DiscrepancyStatus @default(PENDING)
-  resolution      String?           @db.Text
-  resolvedBy      String?
-  resolver        User?             @relation(fields: [resolvedBy], references: [id])
-  resolvedAt      DateTime?
-  createdAt       DateTime          @default(now())
-
-  @@index([periodId, courseType])
-  @@index([status])
-  @@index([discrepancyType])
-  @@index([periodId, status])
-  @@map("verification_discrepancies")
-}
-
-// ============ THESIS EXECUTION MODELS ============
+// ============ THESIS MODELS ============
 
 model Thesis {
   id           String @id @default(uuid())
@@ -437,42 +332,38 @@ model Thesis {
   instructor   User   @relation("InstructorTheses", fields: [instructorId], references: [id])
 
   // Student 1 (primary) - REQUIRED
-  // Foreign key references User.id (UUID) for referential integrity
   student1Id            String
   student1              User    @relation("ThesisStudent1", fields: [student1Id], references: [id])
-  // Denormalized fields for display (immutable student ID + snapshot of name)
-  student1UserId        String  // "ITCSIU22241" - immutable, safe to denormalize
+  student1UserId        String // Denormalized student ID (ITCSIU22241)
   student1Name          String
   student1PersonalEmail String?
   student1Phone         String?
 
   // Student 2 (optional for team projects)
-  // Foreign key references User.id (UUID) for referential integrity
   student2Id            String?
   student2              User?   @relation("ThesisStudent2", fields: [student2Id], references: [id])
-  // Denormalized fields for display
-  student2UserId        String? // "ITCSIU22242" - immutable, safe to denormalize
+  student2UserId        String? // Denormalized student ID
   student2Name          String?
   student2PersonalEmail String?
   student2Phone         String?
+
+  // Thesis topic registration form
+  thesisTopicRegistrationForm ThesisTopicRegistrationForm?
 
   // Project details
   thesisTitle        String  @db.Text
   goals              String  @db.Text
   agreedRequirements String? @db.Text
+  notes              String? @db.Text
 
-  // Instructors
+  // Extra instructors
   extraInstructors Json? // Array of ExtraInstructor objects
 
-  status ThesisStatus
+  status ThesisStatus @default(IN_PROGRESS)
 
-  // Relations - CHANGED: now has multiple registrations instead of single registrationId
-  registrations Registration[] // Multiple registrations (one per student)
-  submissions   ThesisSubmission[]
-
-  // Custom fields for student tracking
-  customTitle String? @db.Text
-  notes       String? @db.Text
+  // Relations
+  enrollments ThesisEnrollment[] // Enrollment records for verification
+  submissions ThesisSubmission[]
 
   // Phase timestamps
   phase1SubmittedAt DateTime?
@@ -482,16 +373,45 @@ model Thesis {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([periodId, student1Id]) // Now uses UUID
+  @@unique([periodId, student1Id])
   @@index([student1Id])
   @@index([student2Id])
-  @@index([student1UserId]) // For lookups by student ID string
+  @@index([student1UserId])
   @@index([student2UserId])
   @@index([periodId])
   @@index([instructorId])
   @@index([status])
   @@index([periodId, status])
   @@map("theses")
+}
+
+model ThesisEnrollment {
+  id        String @id @default(uuid())
+  studentId String
+  student   User   @relation("StudentThesisEnrollments", fields: [studentId], references: [id])
+  periodId  String
+  period    Period @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  thesisId  String
+  thesis    Thesis @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+
+  status ThesisEnrollmentStatus @default(PENDING_VERIFICATION)
+
+  // Verification details
+  adminComment    String?   @db.Text
+  verifiedBy      String?
+  verifiedAt      DateTime?
+  creditsVerified Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, thesisId])
+  @@index([studentId])
+  @@index([periodId])
+  @@index([thesisId])
+  @@index([status])
+  @@index([periodId, status])
+  @@map("thesis_enrollments")
 }
 
 model ThesisSubmission {
@@ -521,4 +441,115 @@ model ThesisSubmission {
   @@index([thesisId])
   @@index([phase])
   @@map("thesis_submissions")
+}
+
+// ============ COURSE ENROLLMENT MODELS ============
+
+model CourseEnrollment {
+  id          String          @id @default(uuid())
+  periodId    String
+  period      Period          @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  courseType  CourseType
+  studentId   String // EDUSoft student ID
+  studentName String
+  credits     Int
+  major       String // IT, CS, DS, CE, NE
+  program     String // IU, WE, PT, CQ, CN, B2, SN, VH, TX
+  batchId     String
+  batch       EnrollmentBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+
+  @@index([periodId, courseType])
+  @@index([studentId])
+  @@index([batchId])
+  @@map("course_enrollments")
+}
+
+model EnrollmentBatch {
+  id            String      @id @default(uuid())
+  periodId      String
+  period        Period      @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  courseType    CourseType
+  fileName      String
+  fileUrl       String // MinIO path
+  uploadedBy    String
+  uploader      User        @relation(fields: [uploadedBy], references: [id])
+  uploadedAt    DateTime    @default(now())
+  totalStudents Int
+  processedAt   DateTime?
+  status        BatchStatus @default(PENDING)
+
+  enrollments   CourseEnrollment[]
+  discrepancies VerificationDiscrepancy[]
+
+  @@index([periodId, courseType])
+  @@map("enrollment_batches")
+}
+
+model VerificationDiscrepancy {
+  id              String            @id @default(uuid())
+  periodId        String
+  period          Period            @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  courseType      CourseType
+  batchId         String
+  batch           EnrollmentBatch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  discrepancyType DiscrepancyType
+  studentId       String
+  studentName     String
+  relatedEntityId String? // Application ID or Enrollment ID
+  status          DiscrepancyStatus @default(PENDING)
+  resolution      String?           @db.Text
+  resolvedBy      String?
+  resolver        User?             @relation(fields: [resolvedBy], references: [id])
+  resolvedAt      DateTime?
+  createdAt       DateTime          @default(now())
+
+  @@index([periodId, courseType])
+  @@index([status])
+  @@index([discrepancyType])
+  @@index([periodId, status])
+  @@map("verification_discrepancies")
+}
+
+// ============ BATCH CREDIT REQUIREMENTS ============
+
+model BatchCreditRequirement {
+  id                   String  @id @default(uuid())
+  batchYear            Int // 2020, 2021, 2022, etc.
+  major                String // IT, CS, DS, CE, NE
+  totalRequiredCredits Int // Total credits needed for graduation (e.g., 120)
+  thesisCourseCredits  Int     @default(10) // Thesis course credits (uniform at 10)
+  minimumPercentage    Float   @default(0.9) // Percentage requirement (90% = 0.9)
+  curriculumVersion    String? // e.g., "Curriculum 2020", "Revised 2022"
+  notes                String? @db.Text
+
+  createdBy String? // Admin who created this requirement
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([batchYear, major])
+  @@index([batchYear])
+  @@index([major])
+  @@map("batch_credit_requirements")
+}
+
+// ============ LEGACY MODELS (keep for backwards compatibility) ============
+
+model VerificationBatch {
+  id         String  @id @default(uuid())
+  period     String // Legacy field
+  fileName   String
+  filePath   String // Full path for reprocessing
+  uploadedBy String
+  results    Json // { total: number; verified: number; invalid: number; notEnrolled: number }
+  errors     String? @db.Text
+
+  // Period relation
+  periodId  String?
+  periodRef Period? @relation(fields: [periodId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([periodId])
+  @@map("verification_batches")
 }

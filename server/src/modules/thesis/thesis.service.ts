@@ -13,8 +13,7 @@ import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
 import {
   ThesisStatus,
   SubmissionType,
-  RegistrationStatus,
-  RegistrationType,
+  ThesisEnrollmentStatus,
   Thesis,
   UserRole,
 } from '@prisma/client';
@@ -82,10 +81,9 @@ export class ThesisService {
             phase2Deadline: true,
           },
         },
-        registrations: {
+        enrollments: {
           include: {
             student: true,
-            topic: true,
           },
         },
         submissions: {
@@ -143,10 +141,9 @@ export class ThesisService {
             phase2Deadline: true,
           },
         },
-        registrations: {
+        enrollments: {
           include: {
             student: true,
-            topic: true,
           },
         },
         submissions: {
@@ -209,35 +206,33 @@ export class ThesisService {
       },
     });
 
-    // 3. Auto-create Registration(s) with UUID references
-    const registrations = [];
+    // 3. Auto-create ThesisEnrollment(s) with UUID references for admin verification
+    const enrollments = [];
 
-    // Registration for student 1 (using UUID)
-    registrations.push({
+    // ThesisEnrollment for student 1 (using UUID)
+    enrollments.push({
       periodId: dto.periodId,
       studentId: student1.id,
       thesisId: thesis.id,
-      registrationType: RegistrationType.THESIS_REGISTRATION,
-      status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
     });
 
-    // Registration for student 2 (if exists, using UUID)
+    // ThesisEnrollment for student 2 (if exists, using UUID)
     if (student2) {
-      registrations.push({
+      enrollments.push({
         periodId: dto.periodId,
         studentId: student2.id,
         thesisId: thesis.id,
-        registrationType: RegistrationType.THESIS_REGISTRATION,
-        status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
+        status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
       });
     }
 
-    await this.prisma.registration.createMany({ data: registrations });
+    await this.prisma.thesisEnrollment.createMany({ data: enrollments });
 
     return this.prisma.thesis.findUnique({
       where: { id: thesis.id },
       include: {
-        registrations: true,
+        enrollments: true,
         instructor: {
           select: { id: true, fullName: true, email: true },
         },
@@ -610,10 +605,9 @@ export class ThesisService {
             name: true,
           },
         },
-        registrations: {
+        enrollments: {
           include: {
             student: true,
-            topic: true,
           },
         },
         submissions: {
@@ -697,10 +691,9 @@ export class ThesisService {
               name: true,
             },
           },
-          registrations: {
+          enrollments: {
             include: {
               student: true,
-              topic: true,
             },
           },
           submissions: {
@@ -783,96 +776,4 @@ export class ThesisService {
     };
   }
 
-  /**
-   * Create thesis for a verified registration (called after verification)
-   * CRITICAL: Only creates thesis for THESIS_REGISTRATION type
-   */
-  async createThesisForRegistration(
-    registrationId: string,
-  ): Promise<Thesis | null> {
-    const registration = await this.prisma.registration.findUnique({
-      where: { id: registrationId },
-      include: {
-        student: true,
-        topic: {
-          include: {
-            instructor: true,
-            periodRef: true,
-          },
-        },
-      },
-    });
-
-    if (!registration) {
-      throw new NotFoundException(`Registration ${registrationId} not found`);
-    }
-
-    // CRITICAL: Don't create thesis for PRE_THESIS_APPLICATION
-    if (
-      registration.registrationType === RegistrationType.PRE_THESIS_APPLICATION
-    ) {
-      this.logger.warn(
-        `Skipping thesis creation for PRE_THESIS_APPLICATION registration ${registrationId}`,
-      );
-      return null;
-    }
-
-    // Check if thesis already exists (idempotency)
-    const existingThesis = await this.prisma.thesis.findFirst({
-      where: {
-        registrations: {
-          some: {
-            id: registrationId,
-          },
-        },
-      },
-    });
-
-    if (existingThesis) {
-      this.logger.log(
-        `Thesis already exists for registration ${registrationId}`,
-      );
-      return existingThesis;
-    }
-
-    // For THESIS_REGISTRATION, thesis should already exist (created manually)
-    // This path should rarely execute
-    this.logger.log(`Creating thesis for registration ${registrationId}`);
-
-    // Since thesis might not exist yet, create it with data from registration
-    // Registration.studentId is already a UUID (User.id)
-    const thesis = await this.prisma.thesis.create({
-      data: {
-        periodId: registration.topic.periodId,
-        instructorId: registration.topic.instructorId,
-        // UUID for FK
-        student1Id: registration.studentId,
-        // Denormalized fields
-        student1UserId: registration.student.userId,
-        student1Name: registration.student.fullName,
-        thesisTitle: registration.thesisTitle,
-        goals: registration.thesisGoals,
-        agreedRequirements: registration.thesisRequirements,
-        status: ThesisStatus.IN_PROGRESS,
-      },
-      include: {
-        registrations: true,
-        instructor: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-          },
-        },
-      },
-    });
-
-    // Link the registration to this thesis
-    await this.prisma.registration.update({
-      where: { id: registrationId },
-      data: { thesisId: thesis.id },
-    });
-
-    return thesis;
-  }
 }

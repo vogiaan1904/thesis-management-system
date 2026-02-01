@@ -73,7 +73,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -108,7 +108,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -133,39 +133,26 @@ export class PeriodsService {
       };
     }
 
-    // Fetch registration stats for all periods in a single query
+    // Fetch application stats for all periods in a single query
     const periodIds = periods.map((p) => p.id);
 
-    // Get registration counts per period (only if we have periods)
-    let periodRegCounts: Record<string, number> = {};
+    // Get application counts per period (only if we have periods)
+    let periodAppCounts: Record<string, number> = {};
 
     if (periodIds.length > 0) {
-      // Get registration counts per period
-      const registrationCountsByPeriod = await this.prisma.registration.groupBy(
-        {
-          by: ['topicId'],
+      // Get application counts directly per period (no need to go through topics)
+      const applicationCountsByPeriod =
+        await this.prisma.preThesisApplication.groupBy({
+          by: ['periodId'],
           where: {
-            topic: {
-              periodId: { in: periodIds },
-            },
+            periodId: { in: periodIds },
           },
           _count: true,
-        },
-      );
+        });
 
-      // Get topic to period mapping
-      const topicPeriodMap = await this.prisma.topic.findMany({
-        where: { periodId: { in: periodIds } },
-        select: { id: true, periodId: true },
-      });
-
-      // Build a map of period -> registration count
-      for (const topic of topicPeriodMap) {
-        const regCount =
-          registrationCountsByPeriod.find((r) => r.topicId === topic.id)
-            ?._count || 0;
-        periodRegCounts[topic.periodId!] =
-          (periodRegCounts[topic.periodId!] || 0) + regCount;
+      // Build a map of period -> application count
+      for (const appCount of applicationCountsByPeriod) {
+        periodAppCounts[appCount.periodId] = appCount._count;
       }
     }
 
@@ -173,8 +160,8 @@ export class PeriodsService {
     const periodsWithStats = periods.map((period) => ({
       ...period,
       stats: {
-        totalTopics: period._count?.topics || 0,
-        totalRegistrations: periodRegCounts[period.id] || 0,
+        totalTopics: period._count?.preThesisTopics || 0,
+        totalApplications: periodAppCounts[period.id] || 0,
       },
     }));
 
@@ -196,7 +183,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -210,7 +197,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -230,7 +217,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -308,7 +295,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -338,7 +325,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -357,7 +344,7 @@ export class PeriodsService {
   ) {
     if (targetStatus === 'REGISTRATION') {
       // Validate that there are topics and dates are set
-      const topicCount = await this.prisma.topic.count({
+      const topicCount = await this.prisma.preThesisTopic.count({
         where: { periodId: period.id },
       });
 
@@ -374,7 +361,7 @@ export class PeriodsService {
       }
 
       // Check for inactive topics
-      const inactiveTopics = await this.prisma.topic.count({
+      const inactiveTopics = await this.prisma.preThesisTopic.count({
         where: {
           periodId: period.id,
           status: 'INACTIVE',
@@ -390,9 +377,9 @@ export class PeriodsService {
 
     if (targetStatus === 'REVIEW') {
       // Just a warning - don't block
-      const pendingReviews = await this.prisma.registration.count({
+      const pendingReviews = await this.prisma.preThesisApplication.count({
         where: {
-          topic: { periodId: period.id },
+          periodId: period.id,
           status: 'PENDING_INSTRUCTOR_REVIEW',
         },
       });
@@ -406,17 +393,17 @@ export class PeriodsService {
     }
 
     if (targetStatus === 'VERIFICATION') {
-      // Check that review phase has some accepted registrations
-      const acceptedCount = await this.prisma.registration.count({
+      // Check that review phase has some accepted applications
+      const acceptedCount = await this.prisma.preThesisApplication.count({
         where: {
-          topic: { periodId: period.id },
+          periodId: period.id,
           status: 'INSTRUCTOR_ACCEPTED',
         },
       });
 
       if (acceptedCount === 0) {
         throw new BadRequestException(
-          'Cannot start verification: No accepted registrations found',
+          'Cannot start verification: No accepted applications found',
         );
       }
     }
@@ -510,7 +497,7 @@ export class PeriodsService {
       include: {
         _count: {
           select: {
-            topics: true,
+            preThesisTopics: true,
             verificationBatches: true,
           },
         },
@@ -528,7 +515,7 @@ export class PeriodsService {
       );
     }
 
-    const topicCount = await this.prisma.topic.count({
+    const topicCount = await this.prisma.preThesisTopic.count({
       where: { periodId: id },
     });
 
@@ -548,27 +535,39 @@ export class PeriodsService {
   async getStats(id: string) {
     const period = await this.findOne(id);
 
-    const [topicStats, registrationStats] = await Promise.all([
-      this.prisma.topic.groupBy({
+    const [topicStats, applicationStats, enrollmentStats] = await Promise.all([
+      this.prisma.preThesisTopic.groupBy({
         by: ['status'],
         where: { periodId: id },
         _count: { status: true },
       }),
-      this.prisma.registration.groupBy({
+      this.prisma.preThesisApplication.groupBy({
         by: ['status'],
-        where: { topic: { periodId: id } },
+        where: { periodId: id },
+        _count: { status: true },
+      }),
+      this.prisma.thesisEnrollment.groupBy({
+        by: ['status'],
+        where: { periodId: id },
         _count: { status: true },
       }),
     ]);
 
     const totalTopics = topicStats.reduce((sum, s) => sum + s._count.status, 0);
-    const totalRegistrations = registrationStats.reduce(
+    const totalApplications = applicationStats.reduce(
+      (sum, s) => sum + s._count.status,
+      0,
+    );
+    const totalEnrollments = enrollmentStats.reduce(
       (sum, s) => sum + s._count.status,
       0,
     );
 
-    const getRegCount = (status: string) =>
-      registrationStats.find((s) => s.status === status)?._count.status || 0;
+    const getAppCount = (status: string) =>
+      applicationStats.find((s) => s.status === status)?._count.status || 0;
+
+    const getEnrollmentCount = (status: string) =>
+      enrollmentStats.find((s) => s.status === status)?._count.status || 0;
 
     return {
       period,
@@ -581,15 +580,21 @@ export class PeriodsService {
           inactive:
             topicStats.find((s) => s.status === 'INACTIVE')?._count.status || 0,
         },
-        registrations: {
-          total: totalRegistrations,
-          pending: getRegCount('PENDING_INSTRUCTOR_REVIEW'),
-          accepted: getRegCount('INSTRUCTOR_ACCEPTED'),
-          denied: getRegCount('INSTRUCTOR_DENIED'),
-          verified: getRegCount('VERIFIED'),
-          invalidCredits: getRegCount('INVALID_CREDITS'),
-          notEnrolled: getRegCount('NOT_ENROLLED_EDUSOFT'),
-          revoked: getRegCount('ADMIN_REVOKED'),
+        applications: {
+          total: totalApplications,
+          pending: getAppCount('PENDING_INSTRUCTOR_REVIEW'),
+          accepted: getAppCount('INSTRUCTOR_ACCEPTED'),
+          denied: getAppCount('INSTRUCTOR_DENIED'),
+          verified: getAppCount('VERIFIED'),
+          invalidCredits: getAppCount('INVALID_CREDITS'),
+          notEnrolled: getAppCount('NOT_ENROLLED_EDUSOFT'),
+          revoked: getAppCount('ADMIN_REVOKED'),
+        },
+        enrollments: {
+          total: totalEnrollments,
+          active: getEnrollmentCount('ACTIVE'),
+          completed: getEnrollmentCount('COMPLETED'),
+          dropped: getEnrollmentCount('DROPPED'),
         },
       },
     };

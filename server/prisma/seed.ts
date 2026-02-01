@@ -5,7 +5,8 @@ import {
   TopicType,
   TopicStatus,
   PeriodStatus,
-  RegistrationStatus,
+  PreThesisApplicationStatus,
+  ThesisEnrollmentStatus,
   ThesisStatus,
   SubmissionType,
 } from '@prisma/client';
@@ -365,17 +366,6 @@ async function main() {
     },
   });
 
-  // HK253 - Summer semester (PLANNING)
-  const hk253_planningStart = new Date(now);
-  hk253_planningStart.setDate(now.getDate() + 14);
-
-  const hk253_planningEnd = new Date(hk253_planningStart);
-  hk253_planningEnd.setMonth(hk253_planningStart.getMonth() + 1);
-  hk253_planningEnd.setDate(0);
-
-  const hk253_regStart = new Date(hk253_planningEnd);
-  hk253_regStart.setDate(hk253_regStart.getDate() + 15);
-
   // HK261 - Future semester (PLANNING) - starts in 1 month
   const hk261_planningStart = new Date(now);
   hk261_planningStart.setMonth(now.getMonth() + 1);
@@ -409,13 +399,13 @@ async function main() {
   });
 
   console.log(
-    '[SEED] Created 11 periods (6 historical EXECUTION, 1 current REGISTRATION, 4 future PLANNING)',
+    '[SEED] Created 7 periods (4 historical EXECUTION, 1 current REGISTRATION, 2 future PLANNING)',
   );
 
-  // ============ TOPIC TEMPLATES ============
-  console.log('[SEED] Creating topic templates...');
+  // ============ PRE-THESIS TOPIC TEMPLATES ============
+  console.log('[SEED] Creating pre-thesis topic templates...');
 
-  const template1 = await prisma.topicTemplate.upsert({
+  const template1 = await prisma.preThesisTopicTemplate.upsert({
     where: { id: 'template-ml-research' },
     update: {},
     create: {
@@ -447,7 +437,7 @@ async function main() {
     },
   });
 
-  const template2 = await prisma.topicTemplate.upsert({
+  const template2 = await prisma.preThesisTopicTemplate.upsert({
     where: { id: 'template-web-system' },
     update: {},
     create: {
@@ -472,7 +462,7 @@ async function main() {
     },
   });
 
-  const template3 = await prisma.topicTemplate.upsert({
+  const template3 = await prisma.preThesisTopicTemplate.upsert({
     where: { id: 'template-iot-system' },
     update: {},
     create: {
@@ -503,7 +493,7 @@ async function main() {
     },
   });
 
-  const template4 = await prisma.topicTemplate.upsert({
+  const template4 = await prisma.preThesisTopicTemplate.upsert({
     where: { id: 'template-mobile-app' },
     update: {},
     create: {
@@ -532,7 +522,7 @@ async function main() {
     },
   });
 
-  const template5 = await prisma.topicTemplate.upsert({
+  const template5 = await prisma.preThesisTopicTemplate.upsert({
     where: { id: 'template-ai-healthcare' },
     update: {},
     create: {
@@ -559,20 +549,19 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 5 topic templates');
+  console.log('[SEED] Created 5 pre-thesis topic templates');
 
-  // ============ TOPICS ============
-  console.log('[SEED] Creating topics...');
+  // ============ PRE-THESIS TOPICS ============
+  console.log('[SEED] Creating pre-thesis topics...');
 
-  // Topic derived from template 1 (ML Research) - Available for ITCSIU22241 to register via OAuth
-  const topic1 = await prisma.topic.upsert({
+  // Topic derived from template 1 (ML Research) - Available for ITCSIU22241 to apply via OAuth
+  const topic1 = await prisma.preThesisTopic.upsert({
     where: { topicCode: 'HK22526-LVTN-001' },
     update: {},
     create: {
       topicCode: 'HK22526-LVTN-001',
-      semester: 'HK22526',
-      periodRef: { connect: { id: period252.id } },
-      template: { connect: { id: template1.id } },
+      periodId: period252.id,
+      templateId: template1.id,
       topicType: TopicType.LVTN,
       titleVn:
         'Nghiên cứu và ứng dụng Machine Learning trong phân tích dữ liệu',
@@ -586,18 +575,17 @@ async function main() {
       currentStudents: 0,
       programTypes: ['CQ', 'CN'],
       status: TopicStatus.ACTIVE,
-      instructor: { connect: { id: instructor1.id } },
+      instructorId: instructor1.id,
     },
   });
 
-  const topic2 = await prisma.topic.upsert({
+  const topic2 = await prisma.preThesisTopic.upsert({
     where: { topicCode: 'HK22526-DATN-001' },
     update: {},
     create: {
       topicCode: 'HK22526-DATN-001',
-      semester: 'HK22526',
-      periodRef: { connect: { id: period252.id } },
-      template: { connect: { id: template2.id } },
+      periodId: period252.id,
+      templateId: template2.id,
       topicType: TopicType.DATN,
       titleVn: 'Xây dựng hệ thống web quản lý doanh nghiệp',
       titleEn: 'Enterprise Web Management System Development',
@@ -610,18 +598,17 @@ async function main() {
       currentStudents: 1, // Student4 accepted
       programTypes: ['CQ', 'CN', 'B2'],
       status: TopicStatus.ACTIVE,
-      instructor: { connect: { id: instructor1.id } },
+      instructorId: instructor1.id,
     },
   });
 
-  const topic3 = await prisma.topic.upsert({
+  const topic3 = await prisma.preThesisTopic.upsert({
     where: { topicCode: 'HK22526-DACN-001' },
     update: {},
     create: {
       topicCode: 'HK22526-DACN-001',
-      semester: 'HK22526',
-      periodRef: { connect: { id: period252.id } },
-      template: { connect: { id: template3.id } },
+      periodId: period252.id,
+      templateId: template3.id,
       topicType: TopicType.DACN,
       titleVn: 'Hệ thống IoT giám sát môi trường thông minh',
       titleEn: 'Smart Environmental Monitoring IoT System',
@@ -634,18 +621,17 @@ async function main() {
       currentStudents: 0,
       programTypes: ['CQ', 'CN'],
       status: TopicStatus.ACTIVE,
-      instructor: { connect: { id: instructor1.id } },
+      instructorId: instructor1.id,
     },
   });
 
-  const topic4 = await prisma.topic.upsert({
+  const topic4 = await prisma.preThesisTopic.upsert({
     where: { topicCode: 'HK22526-DCLV-001' },
     update: {},
     create: {
       topicCode: 'HK22526-DCLV-001',
-      semester: 'HK22526',
-      periodRef: { connect: { id: period252.id } },
-      template: { connect: { id: template4.id } },
+      periodId: period252.id,
+      templateId: template4.id,
       topicType: TopicType.DCLV,
       titleVn: 'Phát triển ứng dụng di động đa nền tảng',
       titleEn: 'Cross-Platform Mobile Application Development',
@@ -658,18 +644,17 @@ async function main() {
       currentStudents: 0,
       programTypes: ['CQ', 'CN', 'B2'],
       status: TopicStatus.ACTIVE,
-      instructor: { connect: { id: instructor1.id } },
+      instructorId: instructor1.id,
     },
   });
 
-  const topic5 = await prisma.topic.upsert({
+  const topic5 = await prisma.preThesisTopic.upsert({
     where: { topicCode: 'HK22526-LVTN-002' },
     update: {},
     create: {
       topicCode: 'HK22526-LVTN-002',
-      semester: 'HK22526',
-      periodRef: { connect: { id: period252.id } },
-      template: { connect: { id: template5.id } },
+      periodId: period252.id,
+      templateId: template5.id,
       topicType: TopicType.LVTN,
       titleVn: 'Ứng dụng AI trong chẩn đoán y tế',
       titleEn: 'AI Application in Medical Diagnosis',
@@ -682,54 +667,32 @@ async function main() {
       currentStudents: 0,
       programTypes: ['CQ'],
       status: TopicStatus.ACTIVE,
-      instructor: { connect: { id: instructor2.id } },
+      instructorId: instructor2.id,
     },
   });
 
-  const topic251_1 = await prisma.topic.upsert({
-    where: { topicCode: 'HK12526-LVTN-001' },
-    update: {},
-    create: {
-      topicCode: 'HK12526-LVTN-001',
-      semester: 'HK12526',
-      periodRef: { connect: { id: period251.id } },
-      topicType: TopicType.LVTN,
-      titleVn: 'Hệ thống quản lý đăng ký đề tài luận văn',
-      titleEn: 'Thesis Registration Management System',
-      description:
-        'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
-      maxStudents: 2,
-      currentStudents: 1,
-      programTypes: ['CQ', 'CN'],
-      status: TopicStatus.FULL,
-      instructor: { connect: { id: instructor1.id } },
-    },
-  });
+  console.log('[SEED] Created 5 pre-thesis topics for current period');
 
-  console.log('[SEED] Created 6 topics');
+  // ============ PRE-THESIS APPLICATIONS ============
+  console.log('[SEED] Creating pre-thesis applications...');
 
-  // ============ REGISTRATIONS ============
-  console.log('[SEED] Creating registrations...');
+  // Note: ITCSIU22241 (VO GIA AN) will apply via Microsoft OAuth - not seeded here
 
-  // Note: ITCSIU22241 (VO GIA AN) will register via Microsoft OAuth - not seeded here
-
-  // Registration Summary:
-  // - Student2 (ITITIU20002): HK12526 topic (VERIFIED) - Has completed thesis
+  // Application Summary:
   // - Student3 (ITITIU21003): HK22526 topic3 (PENDING), HK22526 topic5 (DENIED)
   // - Student4 (ITITIU21004): HK22526 topic2 (ACCEPTED)
 
   // Student4 applies to topic2 (HK22526) and gets accepted
-  const reg2 = await prisma.registration.upsert({
+  const app1 = await prisma.preThesisApplication.upsert({
     where: {
       studentId_topicId: { studentId: student4.id, topicId: topic2.id },
     },
     update: {},
     create: {
-      student: { connect: { id: student4.id } },
-      topic: { connect: { id: topic2.id } },
-      period: { connect: { id: period252.id } },
-      registrationType: 'PRE_THESIS_APPLICATION',
-      status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
+      studentId: student4.id,
+      topicId: topic2.id,
+      periodId: period252.id,
+      status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
       motivationLetter:
         'Tôi có kinh nghiệm với React và muốn phát triển thêm kỹ năng backend.',
       instructorComment: 'Sinh viên có portfolio tốt, chấp nhận.',
@@ -738,33 +701,32 @@ async function main() {
     },
   });
 
-  const reg3 = await prisma.registration.upsert({
+  // Student3 applies to topic3 (HK22526) - still pending review
+  const app2 = await prisma.preThesisApplication.upsert({
     where: {
       studentId_topicId: { studentId: student3.id, topicId: topic3.id },
     },
     update: {},
     create: {
-      student: { connect: { id: student3.id } },
-      topic: { connect: { id: topic3.id } },
-      period: { connect: { id: period252.id } },
-      registrationType: 'PRE_THESIS_APPLICATION',
-      status: RegistrationStatus.PENDING_INSTRUCTOR_REVIEW,
+      studentId: student3.id,
+      topicId: topic3.id,
+      periodId: period252.id,
+      status: PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW,
       motivationLetter: 'Tôi quan tâm đến IoT và muốn áp dụng vào thực tế.',
     },
   });
 
   // Student3 applies to topic5 (HK22526) but gets denied
-  const reg4 = await prisma.registration.upsert({
+  const app3 = await prisma.preThesisApplication.upsert({
     where: {
       studentId_topicId: { studentId: student3.id, topicId: topic5.id },
     },
     update: {},
     create: {
-      student: { connect: { id: student3.id } },
-      topic: { connect: { id: topic5.id } },
-      period: { connect: { id: period252.id } },
-      registrationType: 'PRE_THESIS_APPLICATION',
-      status: RegistrationStatus.INSTRUCTOR_DENIED,
+      studentId: student3.id,
+      topicId: topic5.id,
+      periodId: period252.id,
+      status: PreThesisApplicationStatus.INSTRUCTOR_DENIED,
       motivationLetter: 'Tôi muốn làm đề tài về AI.',
       instructorComment:
         'Sinh viên chưa hoàn thành môn Deep Learning, prerequisite bắt buộc.',
@@ -773,32 +735,13 @@ async function main() {
     },
   });
 
-  const reg5 = await prisma.registration.upsert({
-    where: {
-      studentId_topicId: { studentId: student2.id, topicId: topic251_1.id },
-    },
-    update: {},
-    create: {
-      student: { connect: { id: student2.id } },
-      topic: { connect: { id: topic251_1.id } },
-      period: { connect: { id: period251.id } },
-      registrationType: 'THESIS_REGISTRATION',
-      status: RegistrationStatus.INSTRUCTOR_ACCEPTED,
-      instructorComment: 'Chấp nhận',
-      reviewedBy: instructor1.id,
-      reviewedAt: new Date('2024-09-10'),
-      verifiedBy: admin.id,
-      verifiedAt: new Date('2024-09-20'),
-    },
-  });
-
-  console.log('[SEED] Created 4 registrations');
+  console.log('[SEED] Created 3 pre-thesis applications');
 
   // ============ THESES ============
   console.log('[SEED] Creating theses...');
-  // Thesis is now linked directly to students, period, and instructor
-  // Use unique constraint (periodId, student1Id) for upsert instead of manual id
-  const thesis2 = await prisma.thesis.upsert({
+
+  // Student2 completed thesis in HK12526 period
+  const thesis1 = await prisma.thesis.upsert({
     where: {
       periodId_student1Id: {
         periodId: period251.id,
@@ -807,10 +750,9 @@ async function main() {
     },
     update: {},
     create: {
-      period: { connect: { id: period251.id } },
-      instructor: { connect: { id: instructor1.id } },
-      student1: { connect: { id: student2.id } },
-      // Denormalized fields for display
+      periodId: period251.id,
+      instructorId: instructor1.id,
+      student1Id: student2.id,
       student1UserId: student2.userId,
       student1Name: student2.fullName,
       thesisTitle: 'Hệ thống quản lý đăng ký đề tài luận văn',
@@ -822,29 +764,46 @@ async function main() {
     },
   });
 
-  // Link the existing registration to this thesis
-  await prisma.registration.update({
-    where: { id: reg5.id },
-    data: {
-      thesis: { connect: { id: thesis2.id } },
+  console.log('[SEED] Created 1 thesis');
+
+  // ============ THESIS ENROLLMENTS ============
+  console.log('[SEED] Creating thesis enrollments...');
+
+  // Create enrollment record for student2's thesis (verified)
+  const enrollment1 = await prisma.thesisEnrollment.upsert({
+    where: {
+      studentId_thesisId: {
+        studentId: student2.id,
+        thesisId: thesis1.id,
+      },
+    },
+    update: {},
+    create: {
+      studentId: student2.id,
+      thesisId: thesis1.id,
+      periodId: period251.id,
+      status: ThesisEnrollmentStatus.VERIFIED,
+      verifiedBy: admin.id,
+      verifiedAt: new Date('2024-09-20'),
+      creditsVerified: 108,
     },
   });
 
-  console.log('[SEED] Created 1 thesis');
+  console.log('[SEED] Created 1 thesis enrollment');
 
   // ============ THESIS SUBMISSIONS ============
   console.log('[SEED] Creating thesis submissions...');
 
   // Delete existing submissions for this thesis to allow re-seeding
   await prisma.thesisSubmission.deleteMany({
-    where: { thesisId: thesis2.id },
+    where: { thesisId: thesis1.id },
   });
 
-  // Create submissions for thesis 2 (completed thesis)
+  // Create submissions for thesis1 (completed thesis)
   await prisma.thesisSubmission.createMany({
     data: [
       {
-        thesisId: thesis2.id,
+        thesisId: thesis1.id,
         type: SubmissionType.REPORT,
         phase: 1,
         fileName: 'BaoCao_GiaiDoan1.pdf',
@@ -856,7 +815,7 @@ async function main() {
         submittedAt: new Date('2024-11-10'),
       },
       {
-        thesisId: thesis2.id,
+        thesisId: thesis1.id,
         type: SubmissionType.REPOSITORY,
         phase: 1,
         repositoryUrl: 'https://github.com/student2/thesis-management-system',
@@ -865,7 +824,7 @@ async function main() {
         submittedAt: new Date('2024-11-12'),
       },
       {
-        thesisId: thesis2.id,
+        thesisId: thesis1.id,
         type: SubmissionType.REPORT,
         phase: 2,
         fileName: 'BaoCao_CuoiKy.pdf',

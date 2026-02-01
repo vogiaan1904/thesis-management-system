@@ -15,9 +15,12 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { UserRole, User } from '@prisma/client';
+import { UserRole, User, CourseType } from '@prisma/client';
 import { CourseEnrollmentsService } from './course-enrollments.service';
-import { UploadExcelDto } from './dto/upload-excel.dto';
+import {
+  UploadPreThesisExcelDto,
+  UploadThesisExcelDto,
+} from './dto/upload-excel.dto';
 
 @Controller('course-enrollments')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -27,7 +30,11 @@ export class CourseEnrollmentsController {
     private readonly courseEnrollmentsService: CourseEnrollmentsService,
   ) {}
 
-  @Post('upload')
+  /**
+   * Upload EDUSoft Excel for PRE_THESIS course verification
+   * Verifies PreThesisApplication records against enrollment data
+   */
+  @Post('pre-thesis/upload')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
@@ -45,9 +52,9 @@ export class CourseEnrollmentsController {
       },
     }),
   )
-  async uploadExcel(
+  async uploadPreThesisExcel(
     @UploadedFile() file: Express.Multer.File,
-    @Body() dto: UploadExcelDto,
+    @Body() dto: UploadPreThesisExcelDto,
     @CurrentUser() user: User,
   ) {
     if (!file) {
@@ -57,7 +64,46 @@ export class CourseEnrollmentsController {
     return this.courseEnrollmentsService.uploadExcel(
       file,
       dto.periodId,
-      dto.courseType,
+      CourseType.PRE_THESIS,
+      user.id,
+    );
+  }
+
+  /**
+   * Upload EDUSoft Excel for THESIS course verification
+   * Verifies ThesisEnrollment records against enrollment data
+   */
+  @Post('thesis/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+      fileFilter: (req, file, cb) => {
+        if (
+          !file.originalname.match(/\.(xlsx|xls)$/) ||
+          !file.mimetype.includes('spreadsheet')
+        ) {
+          return cb(
+            new BadRequestException('Only Excel files are allowed'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  async uploadThesisExcel(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() dto: UploadThesisExcelDto,
+    @CurrentUser() user: User,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Excel file is required');
+    }
+
+    return this.courseEnrollmentsService.uploadExcel(
+      file,
+      dto.periodId,
+      CourseType.THESIS,
       user.id,
     );
   }
