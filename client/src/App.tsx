@@ -11,13 +11,17 @@ import AuthCallback from "./pages/AuthCallback";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import TopicBrowser from "./pages/student/TopicBrowser";
 import MyThesis from "./pages/student/MyThesis";
+import EditThesisInfo from "./pages/common/EditThesisInfo";
 import InstructorApplications from "./pages/instructor/InstructorApplications";
 import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
 import InstructorTopics from "./pages/instructor/InstructorTopics";
 import MyTopics from "./pages/instructor/MyTopics";
+import CreateThesis from "./pages/instructor/CreateThesis";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import SemesterManagement from "./pages/admin/SemesterManagement";
 import BatchRequirements from "./pages/admin/BatchRequirements";
+import CourseEnrollments from "./pages/admin/CourseEnrollments";
+import VerificationDiscrepancies from "./pages/admin/VerificationDiscrepancies";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -102,6 +106,17 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      {/* Common Thesis Edit Route - accessible by students and instructors */}
+      <Route
+        path="/thesis/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={["student", "instructor"]}>
+            <Layout>
+              <EditThesisInfo />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Instructor Routes */}
       <Route
@@ -148,6 +163,16 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/instructor/create-thesis"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <CreateThesis />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Admin Routes */}
       <Route
@@ -176,6 +201,26 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <BatchRequirements />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/course-enrollments"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <CourseEnrollments />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/verification-discrepancies"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <VerificationDiscrepancies />
             </Layout>
           </ProtectedRoute>
         }

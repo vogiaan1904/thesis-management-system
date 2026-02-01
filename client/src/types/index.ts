@@ -28,6 +28,9 @@ export interface Admin extends User {
   role: "admin";
 }
 
+// Registration Type (Pre-Thesis vs Thesis)
+export type RegistrationType = 'PRE_THESIS_APPLICATION' | 'THESIS_REGISTRATION';
+
 // Registration Status Types
 export type RegistrationStatus =
   | "PENDING_INSTRUCTOR_REVIEW"
@@ -226,6 +229,10 @@ export interface PaginatedResponse<T> {
 // Application/Registration Types (matching server response)
 export interface ThesisApplication {
   id: string;
+
+  // NEW: Registration type (Pre-Thesis vs Thesis)
+  registrationType: RegistrationType;
+
   status: RegistrationStatus;
   transcriptUrl?: string | null;
   motivationLetter?: string | null;
@@ -235,7 +242,7 @@ export interface ThesisApplication {
   reviewedAt?: string | Date | null;
   verifiedBy?: string | null;
   verifiedAt?: string | Date | null;
-  // Thesis project details
+  // Thesis project details (optional for thesis registrations)
   thesisTitle?: string | null;
   thesisGoals?: string | null;
   thesisRequirements?: string | null;
@@ -250,7 +257,9 @@ export interface ThesisApplication {
     major?: string | null;
     program?: string | null;
   };
-  topicId: string;
+
+  // NEW: topicId is now optional (null for thesis registrations)
+  topicId?: string | null;
   topic?: {
     id: string;
     titleVn: string;
@@ -263,6 +272,11 @@ export interface ThesisApplication {
       email: string;
     };
   };
+
+  // NEW: thesisId for thesis registrations
+  thesisId?: string | null;
+  thesis?: Thesis;
+
   createdAt: string | Date;
   updatedAt: string | Date;
 }
@@ -349,20 +363,54 @@ export type SubmissionType = "REPORT" | "REPOSITORY";
 // Thesis entity
 export interface Thesis {
   id: string;
-  status: ThesisStatus;
-  customTitle?: string | null;
-  notes?: string | null;
+  periodId: string;
+  instructorId: string;
 
-  // Thesis project details (from registration)
-  thesisTitle?: string | null;
-  goals?: string | null;
-  agreedRequirements?: string | null;
+  // Registration ID (for signature operations)
+  registrationId?: string;
+
+  // Student 1 (primary) - REQUIRED
+  student1Id: string; // Database UUID
+  student1UserId: string; // Actual student ID (e.g., ITCSIU22241)
+  student1Name: string;
+  student1PersonalEmail?: string | null;
+  student1Phone?: string | null;
+
+  // Student 2 (optional for team projects)
+  student2Id?: string | null; // Database UUID
+  student2UserId?: string | null; // Actual student ID
+  student2Name?: string | null;
+  student2PersonalEmail?: string | null;
+  student2Phone?: string | null;
+
+  // Legacy team member fields (for backwards compatibility)
   teamMemberId?: string | null;
   teamMemberName?: string | null;
 
-  registrationId: string;
+  // Project details
+  thesisTitle: string;
+  customTitle?: string | null;
+  goals: string;
+  agreedRequirements?: string | null;
+  notes?: string | null;
+
+  // Status
+  status: ThesisStatus;
+
+  // Instructors
+  instructorName?: string | null;
+  instructorEmail?: string | null;
+  extraInstructors?: ExtraInstructor[] | null;
+
+  // Relations
+  registrations?: ThesisApplication[];
+  // Single registration relation (for my-thesis and instructor views)
   registration?: ThesisRegistration;
   submissions?: ThesisSubmission[];
+
+  // Period relation
+  period?: Period;
+  instructor?: User;
 
   phase1SubmittedAt?: string | Date | null;
   phase2SubmittedAt?: string | Date | null;
@@ -437,6 +485,44 @@ export interface SubmissionFormData {
   repositoryUrl?: string;
   repositoryName?: string;
   description?: string;
+}
+
+// Manual thesis creation (instructor-created)
+export interface CreateManualThesisData {
+  periodId: string;
+  student1Id: string; // Database UUID
+  student1UserId?: string; // Actual student ID (optional, auto-fetched from student record)
+  student1Name: string;
+  student1PersonalEmail?: string;
+  student1Phone?: string;
+  student2Id?: string; // Database UUID
+  student2UserId?: string; // Actual student ID (optional, auto-fetched from student record)
+  student2Name?: string;
+  student2PersonalEmail?: string;
+  student2Phone?: string;
+  thesisTitle: string;
+  goals?: string; // Optional
+  agreedRequirements?: string;
+  extraInstructors?: ExtraInstructor[];
+}
+
+// Student contact information update
+export interface StudentContactData {
+  personalEmail: string;
+  phone: string;
+}
+
+// Thesis info update (for both students and instructors)
+export interface UpdateThesisInfoData {
+  thesisTitle?: string;
+  goals?: string;
+  agreedRequirements?: string;
+  // Student 1 contact info
+  student1PersonalEmail?: string;
+  student1Phone?: string;
+  // Student 2 contact info (if exists)
+  student2PersonalEmail?: string;
+  student2Phone?: string;
 }
 
 // Thesis statistics

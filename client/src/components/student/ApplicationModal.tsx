@@ -150,18 +150,18 @@ export default function ApplicationModal({
           <p className="text-gray-900">{topic.instructor.fullName}</p>
           <a
             href={`mailto:${topic.instructor.email}`}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-[#7C2946] hover:text-[#5a1d33] hover:underline"
           >
             {topic.instructor.email}
           </a>
         </div>
 
         {/* Thesis Project Details Section */}
-        <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-          <h3 className="text-sm font-semibold text-blue-900 mb-3">
+        <div className="bg-amber-50 border border-amber-200 rounded-md p-4">
+          <h3 className="text-sm font-semibold text-amber-900 mb-3">
             Thesis Project Details (Discussed with Instructor)
           </h3>
-          <p className="text-xs text-blue-700 mb-4">
+          <p className="text-xs text-amber-700 mb-4">
             Please fill in the specific thesis project details that you have discussed and agreed upon with the instructor.
           </p>
 
