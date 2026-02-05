@@ -306,6 +306,15 @@ extraInstructors: Array<{
 - One accepted application per student per period
 - Auto-thesis creation on verification (via Course Enrollments module)
 
+**API Design**:
+
+- **Unified instructor endpoint**: `GET /pre-thesis-applications/instructor/applications` with query filters
+- Supports filtering by `status` and `periodId`
+- **Paginated response**: Uses `page` and `limit` query parameters (inherits from `PaginationDto`)
+- Returns data in `{ data: [], meta: { total, page, limit, totalPages } }` format
+- Replaces separate endpoints for pending reviews and accepted students
+- More flexible and maintainable than multiple specialized endpoints
+
 **Critical Review Flow**:
 
 ```typescript
@@ -744,6 +753,74 @@ npm run prisma:generate
 
 ### Code Patterns
 
+**Pagination Pattern** ✨:
+
+Use the reusable pagination utilities from `src/common/utils/pagination.util.ts`:
+
+```typescript
+// 1. Import the utilities
+import {
+  createPaginationMeta,
+  getPaginationParams,
+} from '../../common/utils/pagination.util';
+
+// 2. In your service method:
+async findAll(filterDto?: MyFilterDto) {
+  const where = { /* your where conditions */ };
+
+  // Get skip and take values from pagination params
+  const { skip, take } = getPaginationParams(filterDto);
+
+  // Execute query and count in parallel
+  const [data, total] = await Promise.all([
+    this.prisma.myModel.findMany({
+      where,
+      skip,
+      take,
+      include: { /* your includes */ },
+      orderBy: { createdAt: 'desc' },
+    }),
+    this.prisma.myModel.count({ where }),
+  ]);
+
+  // Return standardized paginated response
+  return {
+    data,
+    meta: createPaginationMeta(total, filterDto),
+  };
+}
+```
+
+**Available Pagination Utilities**:
+
+- `getPaginationParams(dto)` - Returns `{ skip, take }` from pagination DTO
+- `createPaginationMeta(total, dto)` - Creates standardized meta object
+- `paginate(model, options, dto)` - Full pagination helper for simple queries
+
+**Paginated Response Format**:
+
+```typescript
+{
+  data: T[],
+  meta: {
+    total: number,      // Total items matching filter
+    page: number,       // Current page (1-based)
+    limit: number,      // Items per page
+    totalPages: number  // Total pages available
+  }
+}
+```
+
+**Filter DTOs must extend PaginationDto**:
+
+```typescript
+export class MyFilterDto extends PaginationDto {
+  @IsOptional()
+  @IsString()
+  status?: string;
+}
+```
+
 **Transaction Usage**:
 
 ```typescript
@@ -867,6 +944,7 @@ npm run db:reset
 14. **Enrollment Files**: Excel uploaded to MinIO `enrollment-files` bucket via CourseEnrollmentsModule; supports both PRE_THESIS and THESIS course types ✨
 15. **Memory Upload**: Controller uses memory storage; files go directly to MinIO without filesystem writes ✨
 16. **Unified Verification**: CourseEnrollmentsModule handles verification for BOTH pre-thesis applications AND thesis enrollments ✨
+17. **Pagination**: Always use `getPaginationParams()` and `createPaginationMeta()` from `common/utils/pagination.util.ts` for consistent paginated responses ✨
 
 ---
 

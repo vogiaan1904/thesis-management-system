@@ -1,5 +1,5 @@
 import React from 'react';
-import { RegistrationStatus } from '../../types';
+import { RegistrationStatus, ThesisEnrollmentStatus } from '../../types';
 import {
   Clock,
   CheckCircle,
@@ -9,16 +9,21 @@ import {
 } from 'lucide-react';
 
 interface StatusBadgeProps {
-  status: RegistrationStatus;
+  status: RegistrationStatus | ThesisEnrollmentStatus;
   size?: 'sm' | 'md' | 'lg';
 }
 
 const statusConfig: Record<
-  RegistrationStatus,
+  RegistrationStatus | ThesisEnrollmentStatus,
   { label: string; color: string; icon: React.ReactNode }
 > = {
   PENDING_INSTRUCTOR_REVIEW: {
     label: 'Pending Review',
+    color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+    icon: <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />,
+  },
+  PENDING_VERIFICATION: {
+    label: 'Pending Verification',
     color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
     icon: <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },

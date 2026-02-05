@@ -948,8 +948,8 @@ src/
 │   │   ├── CreateThesis.tsx             # Manual thesis creation
 │   │   └── MyTopics.tsx (templates)
 │   └── student/
-│       ├── StudentDashboard.tsx
-│       ├── TopicBrowser.tsx
+│       ├── MyPreThesis.tsx              # Renamed from StudentDashboard.tsx
+│       ├── BrowsePreThesisTopics.tsx    # Renamed from TopicBrowser.tsx
 │       └── MyThesis.tsx                 # ✨ Updated with Thesis Topic Overview
 ├── services/            # API services (auth, topics, applications, thesis)
 ├── types/               # TypeScript definitions
@@ -1002,7 +1002,94 @@ npm run lint         # Linting
 ---
 
 **System Status**: Production-ready with thesis execution, batch requirements management, digital signature support, and instructor thesis tracking
-**Last Updated**: January 26, 2026
+**Last Updated**: February 5, 2026
+
+---
+
+## Recent Updates (February 5, 2026)
+
+### Pre-Thesis Applications API Update
+
+**Overview:**
+Updated the `applicationService` and related hooks to use the new Pre-Thesis Applications API endpoints as per the v2.0 API documentation.
+
+**API Endpoint Changes:**
+
+| Old Endpoint | New Endpoint | Notes |
+|--------------|--------------|-------|
+| `/pre-thesis-applications/my-applications` | `/pre-thesis-applications/my` | Student's own applications |
+| `/pre-thesis-applications/pending-reviews` | `/pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW` | Instructor pending reviews |
+| `/pre-thesis-applications/my-students` | `/pre-thesis-applications/instructor/applications` | Instructor's all applications |
+| `/pre-thesis-applications/review` | `/pre-thesis-applications/:id/review` | Review with action (ACCEPT/DENY) |
+| `updateStatus` for ADMIN_REVOKED | `/pre-thesis-applications/:id/revoke` | Admin revoke endpoint |
+
+**Updated Service Methods (`services/api.ts`):**
+
+```typescript
+applicationService = {
+  // Admin - get all applications
+  getAll(filters?): Promise<PaginatedResponse<ThesisApplication>>
+
+  // Student - get own applications
+  getByStudent(periodId?): Promise<ThesisApplication[]>
+
+  // Instructor - get applications with filters
+  getInstructorApplications(filters?): Promise<PaginatedResponse<ThesisApplication>>
+
+  // Instructor - convenience methods
+  getPendingReviews(periodId?): Promise<ThesisApplication[]>
+  getMyStudents(periodId?): Promise<ThesisApplication[]>
+
+  // Student - create application
+  create(data): Promise<ThesisApplication>
+
+  // Instructor - review application
+  updateStatus(applicationId, status, comment?): Promise<ThesisApplication>
+
+  // Admin - revoke application (NEW)
+  revoke(id, comment?): Promise<ThesisApplication>
+
+  // Student - withdraw application
+  withdraw(id): Promise<void>
+
+  // Admin - delete application
+  delete(id): Promise<void>
+}
+```
+
+**Updated Hooks (`hooks/useApplications.ts`):**
+
+```typescript
+// Student hooks
+useMyApplications(periodId?) // GET /pre-thesis-applications/my
+useCreateApplication() // POST /pre-thesis-applications/apply
+useWithdrawApplication() // DELETE /pre-thesis-applications/:id
+
+// Instructor hooks
+useInstructorApplications(filters?) // GET /pre-thesis-applications/instructor/applications
+usePendingReviews(periodId?) // Filters by PENDING_INSTRUCTOR_REVIEW status
+useMyStudents(periodId?) // All instructor applications
+useUpdateApplicationStatus() // POST /pre-thesis-applications/:id/review
+
+// Admin hooks
+useAllApplications(filters?) // GET /pre-thesis-applications
+useRevokeApplication() // POST /pre-thesis-applications/:id/revoke (NEW)
+useDeleteApplication() // DELETE /pre-thesis-applications/:id
+```
+
+**Files Updated:**
+- `services/api.ts` - Updated applicationService endpoints
+- `hooks/useApplications.ts` - Updated hooks with periodId support
+- `pages/instructor/InstructorApplications.tsx` - Pass periodId to API calls
+- `pages/instructor/InstructorDashboard.tsx` - Pass periodId to API calls
+- `components/admin/RevokeModal.tsx` - Use new revoke endpoint
+- `CLAUDE.md` - Document API changes
+
+**Key Changes:**
+1. All instructor application fetches now support optional `periodId` parameter
+2. Review endpoint changed from `POST /review` with registrationId in body to `POST /:id/review`
+3. Admin revoke uses dedicated endpoint instead of updateStatus
+4. Hooks cache keys now include periodId for proper invalidation
 
 ---
 

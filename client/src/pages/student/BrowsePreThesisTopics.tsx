@@ -24,7 +24,7 @@ import {
   Info,
 } from 'lucide-react';
 
-export default function TopicBrowser() {
+export default function BrowsePreThesisTopics() {
   const { currentPeriod, isRegistrationOpen } = usePeriod();
   const [filteredTopics, setFilteredTopics] = useState<ThesisTopic[]>([]);
   const [searchTerm, setSearchTerm] = useState('');

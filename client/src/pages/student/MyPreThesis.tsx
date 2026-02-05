@@ -11,7 +11,7 @@ import { FileText, Clock, ArrowRight, GraduationCap } from 'lucide-react';
 
 type StatusFilter = 'all' | 'pending' | 'accepted';
 
-export default function StudentDashboard() {
+export default function MyPreThesis() {
   useAuth();
   const { currentPeriod } = usePeriod();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -168,7 +168,7 @@ export default function StudentDashboard() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-gray-900">
-              {statusFilter === 'all' ? 'My Applications' : statusFilter === 'pending' ? 'Pending Applications' : 'Accepted Applications'}
+              {statusFilter === 'all' ? 'My Pre-Thesis Applications' : statusFilter === 'pending' ? 'Pending Applications' : 'Accepted Applications'}
             </h2>
             {statusFilter !== 'all' && (
               <button

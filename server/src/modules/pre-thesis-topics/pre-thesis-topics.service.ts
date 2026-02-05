@@ -6,6 +6,10 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import {
+  createPaginationMeta,
+  getPaginationParams,
+} from '../../common/utils/pagination.util';
 import { CreatePreThesisTopicDto } from './dto/create-topic.dto';
 import { UpdatePreThesisTopicDto } from './dto/update-topic.dto';
 import { PreThesisTopicFilterDto } from './dto/topic-filter.dto';
@@ -84,8 +88,7 @@ export class PreThesisTopicsService {
   }
 
   async findAll(filterDto: PreThesisTopicFilterDto) {
-    const { page, limit, semester, topicType, status, search, programType } =
-      filterDto;
+    const { topicType, status, search, programType } = filterDto;
     const periodId = (filterDto as any).periodId;
 
     const where: Prisma.PreThesisTopicWhereInput = {};
@@ -116,11 +119,13 @@ export class PreThesisTopicsService {
       ];
     }
 
+    const { skip, take } = getPaginationParams(filterDto);
+
     const [topics, total] = await Promise.all([
       this.prisma.preThesisTopic.findMany({
         where,
-        skip: filterDto.skip,
-        take: limit,
+        skip,
+        take,
         include: {
           instructor: {
             select: {
@@ -161,12 +166,7 @@ export class PreThesisTopicsService {
 
     return {
       data: topics,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: createPaginationMeta(total, filterDto),
     };
   }
 

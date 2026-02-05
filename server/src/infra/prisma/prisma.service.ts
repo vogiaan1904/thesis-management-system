@@ -24,9 +24,9 @@ export class PrismaService
 
     // Delete in reverse order of dependencies
     await this.$transaction([
-      this.registration.deleteMany(),
+      this.preThesisApplication.deleteMany(),
       this.verificationBatch.deleteMany(),
-      this.topic.deleteMany(),
+      this.preThesisTopic.deleteMany(),
       this.user.deleteMany(),
     ]);
   }

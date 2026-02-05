@@ -63,7 +63,8 @@ export default function CourseEnrollments() {
             <p className="font-medium mb-1">Course Enrollment Tracking</p>
             <ul className="list-disc list-inside space-y-1 text-xs">
               <li>Upload Excel files exported from EDUSoft to track course enrollments</li>
-              <li>System will automatically verify enrollments against TMS registrations</li>
+              <li><strong>PRE_THESIS</strong>: Verifies Pre-Thesis Applications against pre-thesis course enrollment</li>
+              <li><strong>THESIS</strong>: Verifies Thesis Enrollments against thesis course enrollment</li>
               <li>
                 Any discrepancies will be flagged for review in the Verification Discrepancies
                 page

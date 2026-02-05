@@ -60,7 +60,7 @@ export class PreThesisApplicationsController {
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
-  @Get('my-applications')
+  @Get('student')
   @ApiOperation({ summary: "Get student's pre-thesis applications" })
   @ApiResponse({
     status: 200,
@@ -109,25 +109,27 @@ export class PreThesisApplicationsController {
     @Param('id') id: string,
     @Body() updateDto: UpdateApplicationDto,
   ) {
-    return this.applicationsService.updateApplication(
-      studentId,
-      id,
-      updateDto,
-    );
+    return this.applicationsService.updateApplication(studentId, id, updateDto);
   }
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.INSTRUCTOR)
-  @Get('pending-reviews')
+  @Get('instructor')
   @ApiOperation({
-    summary: 'Get pending applications for review (Instructor only)',
+    summary: 'Get applications for instructor (filter by status, period)',
   })
   @ApiResponse({
     status: 200,
-    description: 'Pending applications retrieved successfully',
+    description: 'Applications retrieved successfully',
   })
-  getPendingReviews(@CurrentUser('id') instructorId: string) {
-    return this.applicationsService.getPendingReviews(instructorId);
+  getInstructorApplications(
+    @CurrentUser('id') instructorId: string,
+    @Query() filterDto: ApplicationFilterDto,
+  ) {
+    return this.applicationsService.getInstructorApplications(
+      instructorId,
+      filterDto,
+    );
   }
 
   @UseGuards(RolesGuard)
@@ -147,18 +149,6 @@ export class PreThesisApplicationsController {
     @Body() reviewDto: ReviewApplicationDto,
   ) {
     return this.applicationsService.reviewApplication(instructorId, reviewDto);
-  }
-
-  @UseGuards(RolesGuard)
-  @Roles(UserRole.INSTRUCTOR)
-  @Get('my-students')
-  @ApiOperation({ summary: 'Get accepted students (Instructor only)' })
-  @ApiResponse({
-    status: 200,
-    description: 'Accepted students retrieved successfully',
-  })
-  getMyStudents(@CurrentUser('id') instructorId: string) {
-    return this.applicationsService.getMyStudents(instructorId);
   }
 
   @UseGuards(RolesGuard)

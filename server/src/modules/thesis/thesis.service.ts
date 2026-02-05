@@ -6,6 +6,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import {
+  createPaginationMeta,
+  getPaginationParams,
+} from '../../common/utils/pagination.util';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
 import { CreateThesisDto } from './dto/create-thesis.dto';
@@ -651,11 +655,13 @@ export class ThesisService {
       ];
     }
 
+    const { skip, take } = getPaginationParams(filterDto);
+
     const [theses, total] = await Promise.all([
       this.prisma.thesis.findMany({
         where: whereClause,
-        skip: filterDto?.skip,
-        take: filterDto?.limit,
+        skip,
+        take,
         include: {
           student1: {
             select: {
@@ -707,12 +713,7 @@ export class ThesisService {
 
     return {
       data: theses,
-      meta: {
-        total,
-        page: filterDto?.page || 1,
-        limit: filterDto?.limit || 10,
-        totalPages: Math.ceil(total / (filterDto?.limit || 10)),
-      },
+      meta: createPaginationMeta(total, filterDto),
     };
   }
 

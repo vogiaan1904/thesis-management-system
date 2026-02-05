@@ -262,8 +262,7 @@ export interface ThesisApplication {
   topicId?: string | null;
   topic?: {
     id: string;
-    titleVn: string;
-    titleEn?: string | null;
+    title: string;
     topicCode?: string;
     description?: string;
     instructor?: {
@@ -588,4 +587,62 @@ export interface RegistrationFormSignatureStatus {
   studentSignedAt?: string | Date | null;
   instructorSignedAt?: string | Date | null;
   bothSigned: boolean;
+}
+
+// ============ THESIS ENROLLMENT TYPES ============
+
+// Thesis Enrollment Status (for thesis course verification)
+export type ThesisEnrollmentStatus =
+  | "PENDING_VERIFICATION"
+  | "VERIFIED"
+  | "NOT_ENROLLED_EDUSOFT"
+  | "INVALID_CREDITS"
+  | "ADMIN_REVOKED";
+
+// Thesis Enrollment (created when instructor creates thesis)
+export interface ThesisEnrollment {
+  id: string;
+  thesisId: string;
+  studentId: string;
+  periodId: string;
+
+  // Relations
+  student?: {
+    id: string;
+    userId: string;
+    fullName: string;
+    email: string;
+    major?: string | null;
+    program?: string | null;
+  };
+  thesis?: Thesis;
+  period?: Period;
+
+  // Verification fields
+  status: ThesisEnrollmentStatus;
+  creditsVerified?: number | null;
+  verifiedBy?: string | null;
+  verifiedAt?: string | Date | null;
+  adminComment?: string | null;
+
+  createdAt: string | Date;
+  updatedAt: string | Date;
+}
+
+// Thesis Enrollment Filters
+export interface ThesisEnrollmentFilters {
+  periodId?: string;
+  status?: ThesisEnrollmentStatus;
+  page?: number;
+  limit?: number;
+}
+
+// Thesis Enrollment Statistics
+export interface ThesisEnrollmentStats {
+  total: number;
+  pendingVerification: number;
+  verified: number;
+  notEnrolled: number;
+  invalidCredits: number;
+  revoked: number;
 }

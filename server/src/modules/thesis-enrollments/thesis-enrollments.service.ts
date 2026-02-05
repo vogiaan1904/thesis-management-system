@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { ThesisEnrollmentStatus } from '@prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import {
+  createPaginationMeta,
+  getPaginationParams,
+} from '../../common/utils/pagination.util';
 import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
 import { EnrollmentFilterDto } from './dto/enrollment-filter.dto';
 import { BatchVerifyDto } from './dto/batch-verify.dto';
@@ -32,11 +36,13 @@ export class ThesisEnrollmentsService {
       where.studentId = filters.studentId;
     }
 
+    const { skip, take } = getPaginationParams(filters);
+
     const [enrollments, total] = await Promise.all([
       this.prisma.thesisEnrollment.findMany({
         where,
-        skip: filters?.skip,
-        take: filters?.limit,
+        skip,
+        take,
         include: {
           student: {
             select: {
@@ -80,12 +86,7 @@ export class ThesisEnrollmentsService {
 
     return {
       data: enrollments,
-      meta: {
-        total,
-        page: filters?.page || 1,
-        limit: filters?.limit || 10,
-        totalPages: Math.ceil(total / (filters?.limit || 10)),
-      },
+      meta: createPaginationMeta(total, filters),
     };
   }
 

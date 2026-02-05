@@ -12,6 +12,10 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AppConfigService } from '../../shared/services/config.service';
+import {
+  createPaginationMeta,
+  getPaginationParams,
+} from '../../common/utils/pagination.util';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
 import { ApplicationFilterDto } from './dto/application-filter.dto';
 import {
@@ -381,63 +385,57 @@ export class PreThesisApplicationsService {
     });
   }
 
-  async getPendingReviews(instructorId: string) {
-    return this.prisma.preThesisApplication.findMany({
-      where: {
-        topic: {
-          instructorId,
-        },
-        status: PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW,
+  async getInstructorApplications(
+    instructorId: string,
+    filterDto?: ApplicationFilterDto,
+  ) {
+    const where: any = {
+      topic: {
+        instructorId,
       },
-      include: {
-        student: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            program: true,
-            major: true,
-          },
-        },
-        topic: true,
-      },
-      orderBy: {
-        createdAt: 'asc',
-      },
-    });
-  }
+    };
 
-  async getMyStudents(instructorId: string) {
-    return this.prisma.preThesisApplication.findMany({
-      where: {
-        topic: {
-          instructorId,
-        },
-        status: {
-          in: [
-            PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
-            PreThesisApplicationStatus.VERIFIED,
-          ],
-        },
-      },
-      include: {
-        student: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            program: true,
-            major: true,
+    // Filter by status if provided
+    if (filterDto?.status) {
+      where.status = filterDto.status;
+    }
+
+    // Filter by period if provided
+    if (filterDto?.periodId) {
+      where.periodId = filterDto.periodId;
+    }
+
+    const { skip, take } = getPaginationParams(filterDto);
+
+    const [applications, total] = await Promise.all([
+      this.prisma.preThesisApplication.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          student: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+              program: true,
+              major: true,
+            },
           },
+          topic: true,
         },
-        topic: true,
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+      this.prisma.preThesisApplication.count({ where }),
+    ]);
+
+    return {
+      data: applications,
+      meta: createPaginationMeta(total, filterDto),
+    };
   }
 
   async withdrawApplication(studentId: string, applicationId: string) {
@@ -541,11 +539,13 @@ export class PreThesisApplicationsService {
       };
     }
 
+    const { skip, take } = getPaginationParams(filterDto);
+
     const [applications, total] = await Promise.all([
       this.prisma.preThesisApplication.findMany({
         where,
-        skip: filterDto?.skip,
-        take: filterDto?.limit,
+        skip,
+        take,
         include: {
           student: {
             select: {
@@ -579,12 +579,7 @@ export class PreThesisApplicationsService {
 
     return {
       data: applications,
-      meta: {
-        total,
-        page: filterDto?.page || 1,
-        limit: filterDto?.limit || 10,
-        totalPages: Math.ceil(total / (filterDto?.limit || 10)),
-      },
+      meta: createPaginationMeta(total, filterDto),
     };
   }
 }

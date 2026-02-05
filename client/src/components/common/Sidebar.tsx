@@ -57,15 +57,15 @@ export default function Sidebar() {
     switch (user.role) {
       case "student":
         return [
-          { path: "/student", label: "My Applications", icon: ClipboardList },
-          { path: "/student/topics", label: "Browse Topics", icon: BookOpen },
+          { path: "/student", label: "My Pre-Thesis", icon: ClipboardList },
+          { path: "/student/topics", label: "Browse Pre-Thesis Topics", icon: BookOpen },
           { path: "/student/my-thesis", label: "My Thesis", icon: PenTool },
         ];
       case "instructor":
         return [
           {
             path: "/instructor/applications",
-            label: "Applications",
+            label: "Pre-Thesis Applications",
             icon: ClipboardList,
           },
           {
@@ -80,18 +80,19 @@ export default function Sidebar() {
           },
           {
             path: "/instructor/topics",
-            label: "Semester Topics",
+            label: "Pre-Thesis Topics",
             icon: BookOpen,
           },
           {
             path: "/instructor/templates",
-            label: "My Topics",
+            label: "Pre-Thesis Templates",
             icon: BookTemplate,
           },
         ];
       case "admin":
         return [
-          { path: "/admin", label: "Registrations", icon: BookOpen },
+          { path: "/admin", label: "Pre-Thesis Applications", icon: ClipboardList },
+          { path: "/admin/thesis-enrollments", label: "Thesis Enrollments", icon: GraduationCap },
           { path: "/admin/semesters", label: "Periods", icon: Calendar },
           {
             path: "/admin/batch-requirements",
