@@ -1,0 +1,420 @@
+import { useState, useEffect } from 'react';
+import { ThesisEnrollment, ThesisEnrollmentStatus } from '../../types';
+import StatusBadge from '../../components/common/StatusBadge';
+import Button from '../../components/common/Button';
+import SemesterSelector from '../../components/common/SemesterSelector';
+import ConfirmModal from '../../components/common/ConfirmModal';
+import { usePeriod } from '../../contexts/PeriodContext';
+import {
+  Search,
+  CheckCircle,
+  XCircle,
+  RefreshCw,
+} from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { useThesisEnrollments, useThesisEnrollmentStats, useVerifyThesisEnrollment, useRevokeThesisEnrollment } from '../../hooks';
+
+
+export default function ThesisEnrollments() {
+  const { currentPeriod } = usePeriod();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ThesisEnrollmentStatus | ''>('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage] = useState(20);
+
+  // Modals
+  const [verifyModalOpen, setVerifyModalOpen] = useState(false);
+  const [revokeModalOpen, setRevokeModalOpen] = useState(false);
+  const [selectedEnrollment, setSelectedEnrollment] = useState<ThesisEnrollment | null>(null);
+  const [verifyStatus, setVerifyStatus] = useState<'VERIFIED' | 'NOT_ENROLLED_EDUSOFT' | 'INVALID_CREDITS'>('VERIFIED');
+  const [creditsVerified, setCreditsVerified] = useState<number | ''>('');
+  const [comment, setComment] = useState('');
+
+  // Fetch enrollments
+  const { data: enrollments = [], isLoading, refetch } = useThesisEnrollments({
+    periodId: currentPeriod?.id,
+    status: statusFilter || undefined,
+  });
+
+  // Fetch statistics
+  const { data: stats } = useThesisEnrollmentStats(currentPeriod?.id);
+
+  // Mutations
+  const verifyMutation = useVerifyThesisEnrollment();
+  const revokeMutation = useRevokeThesisEnrollment();
+
+  // Filter enrollments by search
+  const filteredEnrollments = enrollments.filter((enrollment) => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      enrollment.student?.userId.toLowerCase().includes(query) ||
+      enrollment.student?.fullName.toLowerCase().includes(query) ||
+      enrollment.thesis?.thesisTitle?.toLowerCase().includes(query)
+    );
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredEnrollments.length / rowsPerPage);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const paginatedEnrollments = filteredEnrollments.slice(startIndex, endIndex);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
+
+  const handleVerify = async () => {
+    if (!selectedEnrollment) return;
+    try {
+      await verifyMutation.mutateAsync({
+        id: selectedEnrollment.id,
+        status: verifyStatus,
+        creditsVerified: creditsVerified ? Number(creditsVerified) : undefined,
+        comment: comment || undefined,
+      });
+      toast.success(`Enrollment ${verifyStatus === 'VERIFIED' ? 'verified' : 'updated'} successfully`);
+      setVerifyModalOpen(false);
+      setSelectedEnrollment(null);
+      setComment('');
+      setCreditsVerified('');
+      refetch();
+    } catch (error) {
+      toast.error('Failed to verify enrollment');
+    }
+  };
+
+  const handleRevoke = async () => {
+    if (!selectedEnrollment) return;
+    try {
+      await revokeMutation.mutateAsync({
+        id: selectedEnrollment.id,
+        comment: comment || undefined,
+      });
+      toast.success('Enrollment revoked successfully');
+      setRevokeModalOpen(false);
+      setSelectedEnrollment(null);
+      setComment('');
+      refetch();
+    } catch (error) {
+      toast.error('Failed to revoke enrollment');
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Semester Selector and Refresh */}
+      <div className="flex items-center justify-between mb-6">
+        <SemesterSelector showAll />
+        <Button
+          onClick={() => refetch()}
+          variant="secondary"
+        >
+          <RefreshCw className="h-4 w-4 mr-2" strokeWidth={1.5} />
+          Refresh
+        </Button>
+      </div>
+
+      {/* Statistics Cards - Clickable Filters */}
+      <div className="grid grid-cols-6 gap-4 mb-6">
+        <button
+          onClick={() => setStatusFilter('')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === ''
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.total || 0}</div>
+          <div className="text-xs text-gray-600 mt-1">Total</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('PENDING_VERIFICATION')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'PENDING_VERIFICATION'
+              ? 'bg-yellow-50'
+              : 'bg-white hover:bg-yellow-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.pendingVerification || 0}</div>
+          <div className="text-xs text-yellow-600 mt-1">Pending</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('VERIFIED')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'VERIFIED'
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.verified || 0}</div>
+          <div className="text-xs text-green-600 mt-1">Verified</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'NOT_ENROLLED_EDUSOFT'
+              ? 'bg-red-50'
+              : 'bg-white hover:bg-red-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.notEnrolled || 0}</div>
+          <div className="text-xs text-red-600 mt-1">Not Enrolled</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('INVALID_CREDITS')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'INVALID_CREDITS'
+              ? 'bg-orange-50'
+              : 'bg-white hover:bg-orange-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.invalidCredits || 0}</div>
+          <div className="text-xs text-orange-600 mt-1">Invalid Credits</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('ADMIN_REVOKED')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'ADMIN_REVOKED'
+              ? 'bg-gray-50'
+              : 'bg-white hover:bg-gray-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.revoked || 0}</div>
+          <div className="text-xs text-gray-600 mt-1">Revoked</div>
+        </button>
+      </div>
+
+      {/* Search Bar */}
+      <div className="bg-white rounded-lg shadow-sm p-4 mb-4">
+        <div className="flex items-center space-x-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
+            <input
+              type="text"
+              placeholder="Search by student name, ID, or thesis title..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Results Count and Pagination */}
+      {!isLoading && filteredEnrollments.length > 0 && (
+        <div className="flex items-center justify-between mb-4">
+          <div className="text-sm text-gray-600">
+            Results: <span className="font-medium text-gray-900">{startIndex + 1}</span> - <span className="font-medium text-gray-900">{Math.min(endIndex, filteredEnrollments.length)}</span> of <span className="font-medium text-gray-900">{filteredEnrollments.length}</span>
+          </div>
+          {totalPages > 1 && (
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <span className="text-sm text-gray-600">
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Table */}
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
+          </div>
+        ) : filteredEnrollments.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500">No thesis enrollments found</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-100">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Thesis Title</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Instructor</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verified Date</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {paginatedEnrollments.map((enrollment) => (
+                  <tr key={enrollment.id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="px-6 py-4">
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">{enrollment.student?.fullName}</div>
+                        <div className="text-xs text-gray-500">{enrollment.student?.userId}</div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900 max-w-md truncate">
+                        {enrollment.thesis?.thesisTitle || 'No title'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900">
+                        {/* Instructor info would be in enrollment.thesis.instructor */}
+                        {enrollment.thesis ? 'Instructor' : 'N/A'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <StatusBadge status={enrollment.status} />
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-500">
+                      {enrollment.verifiedAt
+                        ? new Date(enrollment.verifiedAt).toLocaleDateString()
+                        : '-'}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-end space-x-2">
+                        {enrollment.status === 'PENDING_VERIFICATION' && (
+                          <Button
+                            onClick={() => {
+                              setSelectedEnrollment(enrollment);
+                              setVerifyStatus('VERIFIED');
+                              setVerifyModalOpen(true);
+                            }}
+                            size="sm"
+                          >
+                            <CheckCircle className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
+                            Verify
+                          </Button>
+                        )}
+                        {enrollment.status === 'VERIFIED' && (
+                          <Button
+                            onClick={() => {
+                              setSelectedEnrollment(enrollment);
+                              setRevokeModalOpen(true);
+                            }}
+                            variant="secondary"
+                            size="sm"
+                          >
+                            <XCircle className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
+                            Revoke
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Verify Modal */}
+      <ConfirmModal
+        isOpen={verifyModalOpen}
+        onClose={() => {
+          setVerifyModalOpen(false);
+          setSelectedEnrollment(null);
+          setComment('');
+          setCreditsVerified('');
+        }}
+        onConfirm={handleVerify}
+        title="Verify Thesis Enrollment"
+        message={
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Student: <span className="font-medium text-gray-900">{selectedEnrollment?.student?.fullName}</span> ({selectedEnrollment?.student?.userId})
+            </p>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Verification Status <span className="text-red-600">*</span>
+              </label>
+              <select
+                value={verifyStatus}
+                onChange={(e) => setVerifyStatus(e.target.value as any)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              >
+                <option value="VERIFIED">Verified</option>
+                <option value="NOT_ENROLLED_EDUSOFT">Not Enrolled in EDUSoft</option>
+                <option value="INVALID_CREDITS">Invalid Credits</option>
+              </select>
+            </div>
+            {verifyStatus === 'VERIFIED' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Credits Verified
+                </label>
+                <input
+                  type="number"
+                  value={creditsVerified}
+                  onChange={(e) => setCreditsVerified(e.target.value ? Number(e.target.value) : '')}
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+                  placeholder="Enter credits verified"
+                />
+              </div>
+            )}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Comment
+              </label>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+                placeholder="Optional comment..."
+              />
+            </div>
+          </div>
+        }
+        confirmText="Confirm"
+        
+      />
+
+      {/* Revoke Modal */}
+      <ConfirmModal
+        isOpen={revokeModalOpen}
+        onClose={() => {
+          setRevokeModalOpen(false);
+          setSelectedEnrollment(null);
+          setComment('');
+        }}
+        onConfirm={handleRevoke}
+        title="Revoke Thesis Enrollment"
+        message={
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Are you sure you want to revoke the enrollment for <span className="font-medium text-gray-900">{selectedEnrollment?.student?.fullName}</span>?
+            </p>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Reason for Revocation
+              </label>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+                placeholder="Explain why this enrollment is being revoked..."
+              />
+            </div>
+          </div>
+        }
+        confirmText="Revoke"
+        
+      />
+    </div>
+  );
+}

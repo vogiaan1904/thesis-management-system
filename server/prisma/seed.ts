@@ -410,9 +410,7 @@ async function main() {
     update: {},
     create: {
       id: 'template-ml-research',
-      titleVn:
-        'Nghiên cứu và ứng dụng Machine Learning trong phân tích dữ liệu',
-      titleEn: 'Machine Learning Research and Application in Data Analysis',
+      title: 'Machine Learning Research and Application in Data Analysis',
       description:
         'Nghiên cứu các thuật toán Machine Learning tiên tiến và ứng dụng vào bài toán phân tích dữ liệu thực tế. Sinh viên sẽ được hướng dẫn từ lý thuyết đến thực hành với các bộ dữ liệu thực tế.',
       topicType: TopicType.LVTN,
@@ -442,8 +440,7 @@ async function main() {
     update: {},
     create: {
       id: 'template-web-system',
-      titleVn: 'Xây dựng hệ thống web quản lý doanh nghiệp',
-      titleEn: 'Enterprise Web Management System Development',
+      title: 'Enterprise Web Management System Development',
       description:
         'Thiết kế và phát triển hệ thống web quản lý doanh nghiệp với các tính năng: quản lý nhân sự, quản lý dự án, báo cáo thống kê. Sử dụng công nghệ React/NestJS/PostgreSQL.',
       topicType: TopicType.DATN,
@@ -467,11 +464,10 @@ async function main() {
     update: {},
     create: {
       id: 'template-iot-system',
-      titleVn: 'Hệ thống IoT giám sát môi trường thông minh',
-      titleEn: 'Smart Environmental Monitoring IoT System',
+      title: 'Smart Environmental Monitoring IoT System',
       description:
         'Thiết kế và triển khai hệ thống IoT để giám sát các thông số môi trường như nhiệt độ, độ ẩm, chất lượng không khí. Sử dụng ESP32, MQTT, và dashboard realtime.',
-      topicType: TopicType.DACN,
+      topicType: TopicType.DATN,
       phase1Requirements:
         '- Thiết kế kiến trúc hệ thống\n- Lựa chọn cảm biến và thiết bị\n- Prototype ban đầu',
       phase2Requirements:
@@ -498,11 +494,10 @@ async function main() {
     update: {},
     create: {
       id: 'template-mobile-app',
-      titleVn: 'Phát triển ứng dụng di động đa nền tảng',
-      titleEn: 'Cross-Platform Mobile Application Development',
+      title: 'Cross-Platform Mobile Application Development',
       description:
         'Xây dựng ứng dụng di động chạy trên cả iOS và Android sử dụng React Native hoặc Flutter. Tích hợp backend API và các tính năng như push notification, authentication.',
-      topicType: TopicType.DCLV,
+      topicType: TopicType.LVTN,
       phase1Requirements:
         '- Phân tích yêu cầu và thiết kế UI/UX\n- Thiết kế API backend\n- Setup development environment',
       phase2Requirements:
@@ -527,8 +522,7 @@ async function main() {
     update: {},
     create: {
       id: 'template-ai-healthcare',
-      titleVn: 'Ứng dụng AI trong chẩn đoán y tế',
-      titleEn: 'AI Application in Medical Diagnosis',
+      title: 'AI Application in Medical Diagnosis',
       description:
         'Nghiên cứu và phát triển hệ thống AI hỗ trợ chẩn đoán bệnh từ hình ảnh y tế (X-ray, CT scan). Sử dụng deep learning và computer vision.',
       topicType: TopicType.LVTN,
@@ -563,9 +557,7 @@ async function main() {
       periodId: period252.id,
       templateId: template1.id,
       topicType: TopicType.LVTN,
-      titleVn:
-        'Nghiên cứu và ứng dụng Machine Learning trong phân tích dữ liệu',
-      titleEn: 'Machine Learning Research and Application in Data Analysis',
+      title: 'Machine Learning Research and Application in Data Analysis',
       description: template1.description,
       phase1Requirements: template1.phase1Requirements,
       phase2Requirements: template1.phase2Requirements,
@@ -587,8 +579,7 @@ async function main() {
       periodId: period252.id,
       templateId: template2.id,
       topicType: TopicType.DATN,
-      titleVn: 'Xây dựng hệ thống web quản lý doanh nghiệp',
-      titleEn: 'Enterprise Web Management System Development',
+      title: 'Enterprise Web Management System Development',
       description: template2.description,
       phase1Requirements: template2.phase1Requirements,
       phase2Requirements: template2.phase2Requirements,
@@ -609,9 +600,8 @@ async function main() {
       topicCode: 'HK22526-DACN-001',
       periodId: period252.id,
       templateId: template3.id,
-      topicType: TopicType.DACN,
-      titleVn: 'Hệ thống IoT giám sát môi trường thông minh',
-      titleEn: 'Smart Environmental Monitoring IoT System',
+      topicType: TopicType.DATN,
+      title: 'Smart Environmental Monitoring IoT System',
       description: template3.description,
       phase1Requirements: template3.phase1Requirements,
       phase2Requirements: template3.phase2Requirements,
@@ -632,9 +622,8 @@ async function main() {
       topicCode: 'HK22526-DCLV-001',
       periodId: period252.id,
       templateId: template4.id,
-      topicType: TopicType.DCLV,
-      titleVn: 'Phát triển ứng dụng di động đa nền tảng',
-      titleEn: 'Cross-Platform Mobile Application Development',
+      topicType: TopicType.LVTN,
+      title: 'Cross-Platform Mobile Application Development',
       description: template4.description,
       phase1Requirements: template4.phase1Requirements,
       phase2Requirements: template4.phase2Requirements,
@@ -656,8 +645,7 @@ async function main() {
       periodId: period252.id,
       templateId: template5.id,
       topicType: TopicType.LVTN,
-      titleVn: 'Ứng dụng AI trong chẩn đoán y tế',
-      titleEn: 'AI Application in Medical Diagnosis',
+      title: 'AI Application in Medical Diagnosis',
       description: template5.description,
       phase1Requirements: template5.phase1Requirements,
       phase2Requirements: template5.phase2Requirements,
@@ -756,7 +744,8 @@ async function main() {
       student1UserId: student2.userId,
       student1Name: student2.fullName,
       thesisTitle: 'Hệ thống quản lý đăng ký đề tài luận văn',
-      goals: 'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
+      goals:
+        'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
       status: ThesisStatus.COMPLETED,
       phase1SubmittedAt: new Date('2024-11-10'),
       phase2SubmittedAt: new Date('2024-12-20'),

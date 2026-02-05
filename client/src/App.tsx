@@ -8,8 +8,8 @@ import ErrorBoundary from "./components/common/ErrorBoundary";
 import Layout from "./components/common/Layout";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
-import StudentDashboard from "./pages/student/StudentDashboard";
-import TopicBrowser from "./pages/student/TopicBrowser";
+import MyPreThesis from "./pages/student/MyPreThesis";
+import BrowsePreThesisTopics from "./pages/student/BrowsePreThesisTopics";
 import MyThesis from "./pages/student/MyThesis";
 import EditThesisInfo from "./pages/common/EditThesisInfo";
 import InstructorApplications from "./pages/instructor/InstructorApplications";
@@ -18,6 +18,7 @@ import InstructorTopics from "./pages/instructor/InstructorTopics";
 import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
 import SemesterManagement from "./pages/admin/SemesterManagement";
 import BatchRequirements from "./pages/admin/BatchRequirements";
 import CourseEnrollments from "./pages/admin/CourseEnrollments";
@@ -81,7 +82,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
-              <StudentDashboard />
+              <MyPreThesis />
             </Layout>
           </ProtectedRoute>
         }
@@ -91,7 +92,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
-              <TopicBrowser />
+              <BrowsePreThesisTopics />
             </Layout>
           </ProtectedRoute>
         }
@@ -181,6 +182,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <AdminDashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/thesis-enrollments"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <ThesisEnrollments />
             </Layout>
           </ProtectedRoute>
         }

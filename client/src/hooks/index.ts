@@ -6,3 +6,4 @@ export * from "./usePeriods";
 export * from "./useSemesters"; // Backward compatibility
 export * from "./useThesis";
 export * from "./useBatchRequirements";
+export * from "./useThesisEnrollments";

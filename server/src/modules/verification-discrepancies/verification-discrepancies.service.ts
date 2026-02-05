@@ -1,10 +1,6 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import {
-  CourseType,
-  DiscrepancyType,
-  DiscrepancyStatus,
-} from '@prisma/client';
+import { CourseType, DiscrepancyType, DiscrepancyStatus } from '@prisma/client';
 
 @Injectable()
 export class VerificationDiscrepanciesService {
@@ -27,14 +23,18 @@ export class VerificationDiscrepanciesService {
     const { periodId, courseType, enrollments } = batch;
 
     // Get TMS applications/enrollments based on course type
-    let tmsRecords: Array<{ studentId: string; studentName: string; id: string }> = [];
+    let tmsRecords: Array<{
+      studentId: string;
+      studentName: string;
+      id: string;
+    }> = [];
 
     if (courseType === CourseType.PRE_THESIS) {
       const applications = await this.prisma.preThesisApplication.findMany({
         where: { periodId },
         include: { student: true },
       });
-      tmsRecords = applications.map(app => ({
+      tmsRecords = applications.map((app) => ({
         studentId: app.student.userId,
         studentName: app.student.fullName,
         id: app.id,
@@ -44,7 +44,7 @@ export class VerificationDiscrepanciesService {
         where: { periodId },
         include: { student: true },
       });
-      tmsRecords = thesisEnrollments.map(te => ({
+      tmsRecords = thesisEnrollments.map((te) => ({
         studentId: te.student.userId,
         studentName: te.student.fullName,
         id: te.id,
@@ -57,9 +57,7 @@ export class VerificationDiscrepanciesService {
 
     // Convert to Maps for efficient lookup
     const edusoftStudents = new Map(enrollments.map((e) => [e.studentId, e]));
-    const tmsStudents = new Map(
-      tmsRecords.map((r) => [r.studentId, r]),
-    );
+    const tmsStudents = new Map(tmsRecords.map((r) => [r.studentId, r]));
 
     const discrepanciesToCreate = [];
 

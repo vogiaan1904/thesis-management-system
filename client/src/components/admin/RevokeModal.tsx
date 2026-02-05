@@ -32,11 +32,7 @@ export default function RevokeModal({
     setLoading(true);
 
     try {
-      await applicationService.updateStatus(
-        application.id,
-        'ADMIN_REVOKED',
-        reason
-      );
+      await applicationService.revoke(application.id, reason);
       setSuccess(true);
       setTimeout(() => {
         onClose();

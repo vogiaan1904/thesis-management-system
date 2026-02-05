@@ -397,37 +397,70 @@ topicType: "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN" (optional)
 periodId: string (optional)
 ```
 
-### 5.3 Get Pending Applications (Instructor)
+### 5.3 Get Instructor Applications
 
-**GET** `/pre-thesis-applications/instructor/pending`
+**GET** `/pre-thesis-applications/instructor/applications`
 
 **Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+**Query Parameters:**
+
+```
+status: "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED" | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" (optional)
+periodId: string (optional)
+page: number (optional, default: 1)
+limit: number (optional, default: 10, max: 100)
+```
+
+**Use Cases:**
+
+```javascript
+// Get pending applications for review (first page)
+GET /pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW
+
+// Get accepted/verified students with pagination
+GET /pre-thesis-applications/instructor/applications?status=INSTRUCTOR_ACCEPTED&page=2&limit=20
+
+// Get all applications for a specific period
+GET /pre-thesis-applications/instructor/applications?periodId=abc123&page=1&limit=50
+
+// Get all applications (no filters, default pagination)
+GET /pre-thesis-applications/instructor/applications
+```
 
 **Response (200):**
 
 ```json
-[
-  {
-    "id": "string",
-    "student": {
-      "userId": "string",
-      "fullName": "string",
-      "email": "string",
-      "major": "string",
-      "program": "string"
-    },
-    "topic": {
+{
+  "data": [
+    {
       "id": "string",
-      "topicCode": "string",
-      "titleVn": "string"
-    },
-    "status": "PENDING_INSTRUCTOR_REVIEW",
-    "thesisTitle": "string",
-    "thesisGoals": "string",
-    "motivationLetter": "string | null",
-    "createdAt": "string (ISO 8601)"
+      "student": {
+        "userId": "string",
+        "fullName": "string",
+        "email": "string",
+        "major": "string",
+        "program": "string"
+      },
+      "topic": {
+        "id": "string",
+        "topicCode": "string",
+        "titleVn": "string"
+      },
+      "status": "PENDING_INSTRUCTOR_REVIEW",
+      "thesisTitle": "string",
+      "thesisGoals": "string",
+      "motivationLetter": "string | null",
+      "createdAt": "string (ISO 8601)"
+    }
+  ],
+  "meta": {
+    "total": "number",
+    "page": "number",
+    "limit": "number",
+    "totalPages": "number"
   }
-]
+}
 ```
 
 ### 5.4 Review Application
@@ -1276,7 +1309,8 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 // Registrations → Pre-Thesis Applications
 '/registrations/apply' → '/pre-thesis-applications/apply'
 '/registrations/my' → '/pre-thesis-applications/my'
-'/registrations/instructor/pending' → '/pre-thesis-applications/instructor/pending'
+'/registrations/instructor/pending' → '/pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW'
+'/registrations/instructor/my-students' → '/pre-thesis-applications/instructor/applications?status=INSTRUCTOR_ACCEPTED'
 '/registrations/:id/review' → '/pre-thesis-applications/:id/review'
 '/registrations' → '/pre-thesis-applications'
 

@@ -28,10 +28,11 @@ export default function InstructorApplications() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      const periodId = currentPeriod?.id;
       // Fetch both pending reviews and all applications in parallel
       const [pendingData, allData] = await Promise.all([
-        applicationService.getPendingReviews(),
-        applicationService.getMyStudents(),
+        applicationService.getPendingReviews(periodId),
+        applicationService.getMyStudents(periodId),
       ]);
       setPendingApplications(pendingData);
       setAllApplications(allData);
@@ -217,7 +218,7 @@ export default function InstructorApplications() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="text-sm text-gray-900 max-w-xs truncate">
-                          {app.topic?.titleVn}
+                          {app.topic?.title}
                         </div>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">

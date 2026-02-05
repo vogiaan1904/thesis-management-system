@@ -51,9 +51,10 @@ export default function InstructorDashboard() {
 
   const fetchData = async () => {
     try {
+      const periodId = currentPeriod?.id;
       const [appsData, topicsData] = await Promise.all([
-        applicationService.getPendingReviews(),
-        topicService.getByInstructor(currentPeriod?.id),
+        applicationService.getPendingReviews(periodId),
+        topicService.getByInstructor(periodId),
       ]);
       setApplications(appsData);
       setTopics(topicsData);

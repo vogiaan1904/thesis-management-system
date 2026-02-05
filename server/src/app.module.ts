@@ -16,7 +16,6 @@ import { CourseEnrollmentsModule } from './modules/course-enrollments/course-enr
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PeriodsModule } from './modules/periods/periods.module';
 import { PreThesisApplicationsModule } from './modules/pre-thesis-applications/pre-thesis-applications.module';
-import { PreThesisApplicationFormsModule } from './modules/pre-thesis-application-forms/pre-thesis-application-forms.module';
 import { ThesisRegistrationFormsModule } from './modules/thesis-registration-forms/thesis-registration-forms.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ThesisModule } from './modules/thesis/thesis.module';
@@ -65,7 +64,6 @@ import { AppConfigService } from './shared/services/config.service';
     PreThesisTopicTemplatesModule,
     PreThesisTopicsModule,
     PreThesisApplicationsModule,
-    PreThesisApplicationFormsModule,
     BatchRequirementsModule,
     NotificationsModule,
     ReportsModule,
