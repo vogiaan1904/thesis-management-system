@@ -103,7 +103,7 @@ export default function InstructorApplications() {
           onClick={() => setFilterTab('all')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'all'
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -114,7 +114,7 @@ export default function InstructorApplications() {
           onClick={() => setFilterTab('pending')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'pending'
-              ? 'bg-yellow-50'
+              ? 'bg-yellow-100'
               : 'bg-white hover:bg-yellow-50/50'
           }`}
         >
@@ -125,7 +125,7 @@ export default function InstructorApplications() {
           onClick={() => setFilterTab('accepted')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'accepted'
-              ? 'bg-blue-50'
+              ? 'bg-blue-100'
               : 'bg-white hover:bg-blue-50/50'
           }`}
         >
@@ -136,7 +136,7 @@ export default function InstructorApplications() {
           onClick={() => setFilterTab('verified')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'verified'
-              ? 'bg-green-50'
+              ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
@@ -147,7 +147,7 @@ export default function InstructorApplications() {
           onClick={() => setFilterTab('denied')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'denied'
-              ? 'bg-red-50'
+              ? 'bg-red-100'
               : 'bg-white hover:bg-red-50/50'
           }`}
         >

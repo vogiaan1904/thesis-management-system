@@ -155,7 +155,7 @@ export default function InstructorStudentTheses() {
           onClick={() => setFilterTab('all')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'all'
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -166,7 +166,7 @@ export default function InstructorStudentTheses() {
           onClick={() => setFilterTab('needs-signature')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'needs-signature'
-              ? 'bg-amber-50'
+              ? 'bg-amber-100'
               : 'bg-white hover:bg-amber-50/50'
           }`}
         >
@@ -177,7 +177,7 @@ export default function InstructorStudentTheses() {
           onClick={() => setFilterTab('phase1-submitted')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'phase1-submitted'
-              ? 'bg-blue-50'
+              ? 'bg-blue-100'
               : 'bg-white hover:bg-blue-50/50'
           }`}
         >
@@ -188,7 +188,7 @@ export default function InstructorStudentTheses() {
           onClick={() => setFilterTab('phase2-submitted')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'phase2-submitted'
-              ? 'bg-purple-50'
+              ? 'bg-purple-100'
               : 'bg-white hover:bg-purple-50/50'
           }`}
         >
@@ -199,7 +199,7 @@ export default function InstructorStudentTheses() {
           onClick={() => setFilterTab('completed')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             filterTab === 'completed'
-              ? 'bg-green-50'
+              ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >

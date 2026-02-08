@@ -140,13 +140,8 @@ export default function MyThesis() {
             {/* Thesis Project Title */}
             <div>
               <h3 className="text-lg font-medium text-gray-900">
-                {thesis.thesisTitle || thesis.registration?.topic?.titleVn}
+                {thesis.thesisTitle || thesis.registration?.topic?.title}
               </h3>
-              {thesis.registration?.topic?.titleEn && (
-                <p className="text-gray-600 italic">
-                  {thesis.registration.topic.titleEn}
-                </p>
-              )}
             </div>
 
             {/* Project Details */}

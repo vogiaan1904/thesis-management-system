@@ -62,7 +62,7 @@ export default function InstructorThesisCard({
               <FileText className="h-5 w-5 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
               <div className="flex-1 min-w-0">
                 <h3 className="text-base font-semibold text-gray-900 line-clamp-2 mb-1">
-                  {thesis.thesisTitle || thesis.registration?.topic?.titleVn || 'Untitled'}
+                  {thesis.thesisTitle || thesis.registration?.topic?.title || 'Untitled'}
                 </h3>
                 {/* Goals preview - truncated */}
                 {thesis.goals && (

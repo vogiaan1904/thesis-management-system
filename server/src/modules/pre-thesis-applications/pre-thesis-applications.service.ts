@@ -162,14 +162,7 @@ export class PreThesisApplicationsService {
         studentId: studentId,
         topicId: applyDto.topicId,
         periodId: topic.periodId,
-        transcriptUrl: applyDto.transcriptUrl,
         motivationLetter: applyDto.motivationLetter,
-        // Thesis project details
-        thesisTitle: applyDto.thesisTitle,
-        thesisGoals: applyDto.thesisGoals,
-        thesisRequirements: applyDto.thesisRequirements,
-        teamMember2Id: applyDto.teamMember2Id,
-        teamMember2Name: applyDto.teamMember2Name,
         status: PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW,
       },
       include: {

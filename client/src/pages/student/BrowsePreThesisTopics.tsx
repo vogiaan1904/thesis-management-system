@@ -46,8 +46,7 @@ export default function BrowsePreThesisTopics() {
       const search = searchTerm.toLowerCase();
       filtered = filtered.filter(
         (t) =>
-          t.titleVn?.toLowerCase().includes(search) ||
-          t.titleEn?.toLowerCase().includes(search) ||
+          t.title?.toLowerCase().includes(search) ||
           t.description?.toLowerCase().includes(search) ||
           t.instructor?.fullName?.toLowerCase().includes(search) ||
           t.topicCode?.toLowerCase().includes(search)
@@ -198,14 +197,9 @@ export default function BrowsePreThesisTopics() {
                         </div>
 
                         {/* Title */}
-                        <h3 className="text-lg text-gray-900 mb-1 line-clamp-2 leading-snug">
-                          {topic.titleVn}
+                        <h3 className="text-lg text-gray-900 mb-2 line-clamp-2 leading-snug">
+                          {topic.title}
                         </h3>
-                        {topic.titleEn && (
-                          <p className="text-sm text-gray-500 italic mb-2 line-clamp-1">
-                            {topic.titleEn}
-                          </p>
-                        )}
 
                         {/* Description */}
                         {topic.description && (

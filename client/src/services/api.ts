@@ -1,8 +1,8 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
 import toast from "react-hot-toast";
 import {
-  ThesisTopic,
-  ThesisApplication,
+  PreThesisTopic,
+  PreThesisApplication,
   RegistrationStatus,
   ApplicationFormData,
   TopicFormData,
@@ -307,8 +307,8 @@ export const templateService = {
     templateId: string,
     periodId: string,
     maxStudents?: number,
-  ): Promise<ThesisTopic> {
-    const response = await apiClient.post<ThesisTopic>(
+  ): Promise<PreThesisTopic> {
+    const response = await apiClient.post<PreThesisTopic>(
       `/pre-thesis-topic-templates/${templateId}/clone`,
       {
         periodId,
@@ -346,7 +346,7 @@ export const topicService = {
     status?: string;
     page?: number;
     limit?: number;
-  }): Promise<PaginatedResponse<ThesisTopic>> {
+  }): Promise<PaginatedResponse<PreThesisTopic>> {
     const params = new URLSearchParams();
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -359,29 +359,29 @@ export const topicService = {
     if (!params.has("page")) params.append("page", "1");
     if (!params.has("limit")) params.append("limit", "100");
 
-    const response = await apiClient.get<PaginatedResponse<ThesisTopic>>(
+    const response = await apiClient.get<PaginatedResponse<PreThesisTopic>>(
       `/pre-thesis-topics?${params.toString()}`,
     );
     return response.data;
   },
 
-  async getById(id: string): Promise<ThesisTopic> {
-    const response = await apiClient.get<ThesisTopic>(
+  async getById(id: string): Promise<PreThesisTopic> {
+    const response = await apiClient.get<PreThesisTopic>(
       `/pre-thesis-topics/${id}`,
     );
     return response.data;
   },
 
-  async getByInstructor(periodId?: string): Promise<ThesisTopic[]> {
+  async getByInstructor(periodId?: string): Promise<PreThesisTopic[]> {
     const params = periodId ? `?periodId=${periodId}` : "";
-    const response = await apiClient.get<ThesisTopic[]>(
+    const response = await apiClient.get<PreThesisTopic[]>(
       `/pre-thesis-topics/my-topics${params}`,
     );
     return response.data;
   },
 
-  async create(data: TopicFormData): Promise<ThesisTopic> {
-    const response = await apiClient.post<ThesisTopic>(
+  async create(data: TopicFormData): Promise<PreThesisTopic> {
+    const response = await apiClient.post<PreThesisTopic>(
       "/pre-thesis-topics",
       data,
     );
@@ -389,8 +389,11 @@ export const topicService = {
     return response.data;
   },
 
-  async update(id: string, data: Partial<TopicFormData>): Promise<ThesisTopic> {
-    const response = await apiClient.patch<ThesisTopic>(
+  async update(
+    id: string,
+    data: Partial<TopicFormData>,
+  ): Promise<PreThesisTopic> {
+    const response = await apiClient.patch<PreThesisTopic>(
       `/pre-thesis-topics/${id}`,
       data,
     );
@@ -416,7 +419,7 @@ export const applicationService = {
     periodId?: string;
     page?: number;
     limit?: number;
-  }): Promise<PaginatedResponse<ThesisApplication>> {
+  }): Promise<PaginatedResponse<PreThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -429,9 +432,9 @@ export const applicationService = {
     if (!params.has("page")) params.append("page", "1");
     if (!params.has("limit")) params.append("limit", "100");
 
-    const response = await apiClient.get<PaginatedResponse<ThesisApplication>>(
-      `/pre-thesis-applications?${params.toString()}`,
-    );
+    const response = await apiClient.get<
+      PaginatedResponse<PreThesisApplication>
+    >(`/pre-thesis-applications?${params.toString()}`);
     return response.data;
   },
 
@@ -439,9 +442,9 @@ export const applicationService = {
    * Get student's own applications
    * GET /pre-thesis-applications/my
    */
-  async getByStudent(periodId?: string): Promise<ThesisApplication[]> {
+  async getByStudent(periodId?: string): Promise<PreThesisApplication[]> {
     const params = periodId ? `?periodId=${periodId}` : "";
-    const response = await apiClient.get<ThesisApplication[]>(
+    const response = await apiClient.get<PreThesisApplication[]>(
       `/pre-thesis-applications/student${params}`,
     );
     return response.data;
@@ -456,7 +459,7 @@ export const applicationService = {
     periodId?: string;
     page?: number;
     limit?: number;
-  }): Promise<PaginatedResponse<ThesisApplication>> {
+  }): Promise<PaginatedResponse<PreThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -469,7 +472,7 @@ export const applicationService = {
     if (!params.has("page")) params.append("page", "1");
     if (!params.has("limit")) params.append("limit", "100");
 
-    const response = await apiClient.get<PaginatedResponse<ThesisApplication>>(
+    const response = await apiClient.get<PaginatedResponse<PreThesisApplication>>(
       `/pre-thesis-applications/instructor?${params.toString()}`,
     );
     return response.data;
@@ -479,7 +482,7 @@ export const applicationService = {
    * Get pending reviews for instructor (convenience method)
    * GET /pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW
    */
-  async getPendingReviews(periodId?: string): Promise<ThesisApplication[]> {
+  async getPendingReviews(periodId?: string): Promise<PreThesisApplication[]> {
     const response = await this.getInstructorApplications({
       status: "PENDING_INSTRUCTOR_REVIEW",
       periodId,
@@ -492,7 +495,7 @@ export const applicationService = {
    * Get instructor's accepted/verified students (convenience method)
    * GET /pre-thesis-applications/instructor/applications
    */
-  async getMyStudents(periodId?: string): Promise<ThesisApplication[]> {
+  async getMyStudents(periodId?: string): Promise<PreThesisApplication[]> {
     const response = await this.getInstructorApplications({
       periodId,
       limit: 100,
@@ -503,39 +506,35 @@ export const applicationService = {
   /**
    * Apply for a pre-thesis topic
    * POST /pre-thesis-applications/apply
+   * Note: No toast here - the ApplicationModal handles success feedback with a dedicated success screen
    */
-  async create(data: ApplicationFormData): Promise<ThesisApplication> {
+  async create(data: ApplicationFormData): Promise<PreThesisApplication> {
     const payload = {
       topicId: data.topicId,
-      thesisTitle: data.thesisTitle,
-      thesisGoals: data.thesisGoals,
-      thesisRequirements: data.thesisRequirements,
-      teamMember2Id: data.teamMember2Id,
-      teamMember2Name: data.teamMember2Name,
       motivationLetter: data.motivationLetter,
     };
 
-    const response = await apiClient.post<ThesisApplication>(
+    const response = await apiClient.post<PreThesisApplication>(
       "/pre-thesis-applications/apply",
       payload,
     );
-    toast.success("Application submitted successfully!");
     return response.data;
   },
 
   /**
    * Review an application (Instructor)
-   * POST /pre-thesis-applications/:id/review
+   * POST /pre-thesis-applications/review
    */
   async updateStatus(
     applicationId: string,
     status: RegistrationStatus,
     comment?: string,
-  ): Promise<ThesisApplication> {
-    const response = await apiClient.post<ThesisApplication>(
-      `/pre-thesis-applications/${applicationId}/review`,
+  ): Promise<PreThesisApplication> {
+    const response = await apiClient.post<PreThesisApplication>(
+      `/pre-thesis-applications/review`,
       {
-        action: status === "INSTRUCTOR_ACCEPTED" ? "ACCEPT" : "DENY",
+        applicationId,
+        decision: status === "INSTRUCTOR_ACCEPTED" ? "ACCEPT" : "REJECT",
         comment,
       },
     );
@@ -546,8 +545,8 @@ export const applicationService = {
    * Revoke an application (Admin)
    * POST /pre-thesis-applications/:id/revoke
    */
-  async revoke(id: string, comment?: string): Promise<ThesisApplication> {
-    const response = await apiClient.post<ThesisApplication>(
+  async revoke(id: string, comment?: string): Promise<PreThesisApplication> {
+    const response = await apiClient.post<PreThesisApplication>(
       `/pre-thesis-applications/${id}/revoke`,
       { comment },
     );

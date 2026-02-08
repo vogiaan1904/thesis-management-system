@@ -351,7 +351,7 @@ export default function InstructorDashboard() {
                                 Student ID: {app.student?.userId}
                               </p>
                               <p className="text-sm text-gray-600">
-                                Topic: {app.topic?.titleVn}
+                                Topic: {app.topic?.title}
                               </p>
                               <p className="text-xs text-gray-500 mt-1">
                                 Applied:{' '}
@@ -418,7 +418,7 @@ export default function InstructorDashboard() {
                               </td>
                               <td className="px-4 py-3">
                                 <div className="text-sm text-gray-900 max-w-xs truncate">
-                                  {app.topic?.titleVn}
+                                  {app.topic?.title}
                                 </div>
                               </td>
                               <td className="px-4 py-3 whitespace-nowrap">
@@ -532,13 +532,8 @@ export default function InstructorDashboard() {
                       </div>
                       <div>
                         <h3 className="font-semibold text-gray-900">
-                          {topic.titleVn}
+                          {topic.title}
                         </h3>
-                        {topic.titleEn && (
-                          <p className="text-sm text-gray-500 italic">
-                            {topic.titleEn}
-                          </p>
-                        )}
                         <p className="text-sm text-gray-600 mt-2 line-clamp-2">
                           {topic.description}
                         </p>
@@ -595,7 +590,7 @@ export default function InstructorDashboard() {
         message={
           deleteConfirmTopic ? (
             <>
-              Are you sure you want to delete the topic "{deleteConfirmTopic.titleVn}"?
+              Are you sure you want to delete the topic "{deleteConfirmTopic.title}"?
               This action cannot be undone.
               {deleteConfirmTopic.currentStudents > 0 && (
                 <span className="block mt-2 text-yellow-700 font-medium">

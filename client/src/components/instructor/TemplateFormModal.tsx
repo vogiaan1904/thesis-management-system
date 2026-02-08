@@ -39,8 +39,7 @@ export default function TemplateFormModal({
 
   const [formData, setFormData] = useState<TopicTemplateFormData>({
     topicType: 'DCLV',
-    titleVn: '',
-    titleEn: '',
+    title: '',
     description: '',
     phase1Requirements: '',
     phase2Requirements: '',
@@ -58,8 +57,7 @@ export default function TemplateFormModal({
     if (template) {
       setFormData({
         topicType: template.topicType,
-        titleVn: template.titleVn,
-        titleEn: template.titleEn || '',
+        title: template.title,
         description: template.description,
         phase1Requirements: template.phase1Requirements || '',
         phase2Requirements: template.phase2Requirements || '',
@@ -72,8 +70,7 @@ export default function TemplateFormModal({
     } else {
       setFormData({
         topicType: 'DCLV',
-        titleVn: '',
-        titleEn: '',
+        title: '',
         description: '',
         phase1Requirements: '',
         phase2Requirements: '',
@@ -90,8 +87,8 @@ export default function TemplateFormModal({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.titleVn.trim()) {
-      newErrors.titleVn = 'Vietnamese title is required';
+    if (!formData.title.trim()) {
+      newErrors.title = 'Title is required';
     }
     if (!formData.description.trim()) {
       newErrors.description = 'Description is required';
@@ -202,42 +199,25 @@ export default function TemplateFormModal({
               </select>
             </div>
 
-            {/* Titles */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Vietnamese Title <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleVn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleVn: e.target.value }))
-                  }
-                  placeholder="Tiêu đề tiếng Việt"
-                  className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                    errors.titleVn ? 'border-red-300' : 'border-gray-300'
-                  }`}
-                />
-                {errors.titleVn && (
-                  <p className="mt-1 text-sm text-red-600">{errors.titleVn}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  English Title
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleEn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleEn: e.target.value }))
-                  }
-                  placeholder="English title"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                />
-              </div>
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Title <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formData.title}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, title: e.target.value }))
+                }
+                placeholder="Topic title"
+                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
+                  errors.title ? 'border-red-300' : 'border-gray-300'
+                }`}
+              />
+              {errors.title && (
+                <p className="mt-1 text-sm text-red-600">{errors.title}</p>
+              )}
             </div>
 
             {/* Description */}

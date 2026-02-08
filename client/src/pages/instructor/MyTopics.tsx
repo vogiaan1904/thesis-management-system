@@ -126,7 +126,7 @@ export default function MyTopics() {
           onClick={() => setStatusFilter('all')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'all'
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -137,7 +137,7 @@ export default function MyTopics() {
           onClick={() => setStatusFilter('active')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'active'
-              ? 'bg-green-50'
+              ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
@@ -235,14 +235,9 @@ export default function MyTopics() {
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-base font-medium text-gray-900 mb-1 line-clamp-2 leading-snug">
-                    {template.titleVn}
+                  <h3 className="text-base font-medium text-gray-900 mb-3 line-clamp-2 leading-snug">
+                    {template.title}
                   </h3>
-                  {template.titleEn && (
-                    <p className="text-sm text-gray-500 italic mb-3 line-clamp-1">
-                      {template.titleEn}
-                    </p>
-                  )}
 
                   {/* Description Preview */}
                   {template.description && (
@@ -307,7 +302,7 @@ export default function MyTopics() {
         message={
           deleteConfirmTemplate ? (
             <>
-              Are you sure you want to delete the template "{deleteConfirmTemplate.titleVn}"?
+              Are you sure you want to delete the template "{deleteConfirmTemplate.title}"?
               {deleteConfirmTemplate._count && deleteConfirmTemplate._count.derivedTopics > 0 && (
                 <span className="block mt-2 text-amber-600 font-medium">
                   Warning: This template has been used {deleteConfirmTemplate._count.derivedTopics} time(s).

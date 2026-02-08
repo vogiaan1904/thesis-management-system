@@ -10,10 +10,15 @@ import {
   GraduationCap,
   Briefcase,
   LogOut,
-  PenTool,
-  Upload,
+  FileText,
+  FileEdit,
   AlertTriangle,
   FilePlus,
+  Users,
+  Calculator,
+  Database,
+  Search,
+  BookCheck,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -57,9 +62,9 @@ export default function Sidebar() {
     switch (user.role) {
       case "student":
         return [
-          { path: "/student", label: "My Pre-Thesis", icon: ClipboardList },
-          { path: "/student/topics", label: "Browse Pre-Thesis Topics", icon: BookOpen },
-          { path: "/student/my-thesis", label: "My Thesis", icon: PenTool },
+          { path: "/student/topics", label: "Pre-Thesis Topics", icon: Search },
+          { path: "/student", label: "My Pre-Thesis", icon: FileText },
+          { path: "/student/my-thesis", label: "My Thesis", icon: FileEdit },
         ];
       case "instructor":
         return [
@@ -71,7 +76,7 @@ export default function Sidebar() {
           {
             path: "/instructor/student-theses",
             label: "Student Theses",
-            icon: GraduationCap,
+            icon: Users,
           },
           {
             path: "/instructor/create-thesis",
@@ -92,17 +97,17 @@ export default function Sidebar() {
       case "admin":
         return [
           { path: "/admin", label: "Pre-Thesis Applications", icon: ClipboardList },
-          { path: "/admin/thesis-enrollments", label: "Thesis Enrollments", icon: GraduationCap },
+          { path: "/admin/thesis-enrollments", label: "Thesis Enrollments", icon: BookCheck },
           { path: "/admin/semesters", label: "Periods", icon: Calendar },
           {
             path: "/admin/batch-requirements",
             label: "Batch Credit Requirements",
-            icon: GraduationCap,
+            icon: Calculator,
           },
           {
             path: "/admin/course-enrollments",
             label: "Course Enrollments",
-            icon: Upload,
+            icon: Database,
           },
           {
             path: "/admin/verification-discrepancies",

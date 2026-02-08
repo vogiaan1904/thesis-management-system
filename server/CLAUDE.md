@@ -164,7 +164,7 @@ ReportsModule → Analytics and reporting
 
 #### PreThesisApplication
 
-- **Purpose**: Student applications for pre-thesis topics
+- **Purpose**: Student applications for pre-thesis topics (simplified)
 - **Status Flow**:
 
 ```
@@ -173,10 +173,11 @@ PENDING_INSTRUCTOR_REVIEW → INSTRUCTOR_ACCEPTED → VERIFIED
                          → INVALID_CREDITS | NOT_ENROLLED_EDUSOFT | ADMIN_REVOKED
 ```
 
-- **Key Fields**: `thesisTitle`, `thesisGoals`, `thesisRequirements`, `teamMember2Id`, `creditsClaimed`, `creditsVerified`, `transcriptUrl`, `motivationLetter`
+- **Key Fields**: `motivationLetter`, `creditsClaimed`, `creditsVerified`, `instructorComment`, `adminComment`
 - **Business Rule**: One accepted application per student per period
 - **Relations**: `student`, `topic`, `period`
 - **Note**: No signature forms for pre-thesis (signatures only required for thesis)
+- **Note**: Thesis project details (title, goals, requirements, team members) are now defined in the Thesis model when instructor creates it
 
 ---
 
@@ -297,14 +298,14 @@ extraInstructors: Array<{
 
 ### 3. Pre-Thesis Applications Module
 
-**Purpose**: Handle student applications for pre-thesis topics
+**Purpose**: Handle student applications for pre-thesis topics (simplified workflow)
 
 **Key Features**:
 
-- Students apply with specific thesis project details (not just motivation)
-- Instructor reviews actual project details when accepting
+- Students apply with topic selection and optional motivation letter
+- Instructor reviews based on student profile and motivation
 - One accepted application per student per period
-- Auto-thesis creation on verification (via Course Enrollments module)
+- **Thesis project details defined later** when instructor creates Thesis
 
 **API Design**:
 
@@ -327,12 +328,10 @@ await prisma.$transaction([
 ]);
 ```
 
-**Required Application Fields**:
+**Application Fields**:
 
-- `thesisTitle` (specific project title)
-- `thesisGoals` (project objectives)
-- `thesisRequirements` (optional agreed deliverables)
-- `teamMember2Id/Name` (optional for group projects)
+- `topicId` (required)
+- `motivationLetter` (optional)
 
 ### 4. Course Enrollments Module (Verification)
 

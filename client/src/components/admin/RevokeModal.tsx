@@ -108,7 +108,7 @@ export default function RevokeModal({
             </div>
             <div>
               <p className="text-sm text-gray-500">Topic</p>
-              <p className="font-medium">{application.topic?.titleVn}</p>
+              <p className="font-medium">{application.topic?.title}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Instructor</p>
