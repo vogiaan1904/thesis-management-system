@@ -8,8 +8,11 @@ import {
 import {
   PeriodStatus,
   PreThesisApplicationStatus,
+  SubmissionType,
   TopicStatus,
+  UserRole,
 } from '@prisma/client';
+import { unlinkSync } from 'fs';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AppConfigService } from '../../shared/services/config.service';
 import {
@@ -23,6 +26,7 @@ import {
   ReviewDecision,
 } from './dto/review-application.dto';
 import { UpdateApplicationDto } from './dto/update-application.dto';
+import { CreatePreThesisSubmissionDto } from './dto/create-pre-thesis-submission.dto';
 import { PreThesisApplicationsGateway } from './pre-thesis-applications.gateway';
 
 @Injectable()
@@ -574,5 +578,246 @@ export class PreThesisApplicationsService {
       data: applications,
       meta: createPaginationMeta(total, filterDto),
     };
+  }
+
+  // ============ APPLICATION DETAIL ============
+
+  async getApplicationDetail(studentId: string, applicationId: string) {
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            program: true,
+            major: true,
+          },
+        },
+        topic: {
+          include: {
+            instructor: {
+              select: {
+                id: true,
+                userId: true,
+                fullName: true,
+                email: true,
+              },
+            },
+            period: true,
+          },
+        },
+        period: true,
+        submissions: {
+          orderBy: {
+            submittedAt: 'desc',
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    if (application.studentId !== studentId) {
+      throw new ForbiddenException('Not authorized to view this application');
+    }
+
+    return application;
+  }
+
+  // ============ SUBMISSION METHODS ============
+
+  async createSubmission(
+    studentId: string,
+    applicationId: string,
+    dto: CreatePreThesisSubmissionDto,
+    file?: Express.Multer.File,
+  ) {
+    // Step 1: Get application and verify ownership
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        period: true,
+        topic: true,
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    if (application.studentId !== studentId) {
+      throw new ForbiddenException('You can only submit to your own application');
+    }
+
+    // Step 2: Check application status - must be INSTRUCTOR_ACCEPTED or VERIFIED
+    const isAllowedStatus =
+      application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED ||
+      application.status === PreThesisApplicationStatus.VERIFIED;
+
+    if (!isAllowedStatus) {
+      throw new ForbiddenException(
+        'Submissions are only allowed for accepted or verified applications',
+      );
+    }
+
+    // Step 3: Check deadline if period has deadlines
+    const period = application.period;
+    if (period) {
+      const deadline =
+        dto.phase === 1 ? period.phase1Deadline : period.phase2Deadline;
+      if (deadline && new Date() > new Date(deadline)) {
+        throw new BadRequestException(`Phase ${dto.phase} deadline has passed`);
+      }
+    }
+
+    // Step 4: Validate submission data
+    if (dto.type === SubmissionType.REPORT && !file) {
+      throw new BadRequestException('File is required for REPORT submission');
+    }
+
+    if (dto.type === SubmissionType.REPOSITORY && !dto.repositoryUrl) {
+      throw new BadRequestException(
+        'Repository URL is required for REPOSITORY submission',
+      );
+    }
+
+    // Step 5: Create submission record
+    const submissionData: any = {
+      applicationId,
+      type: dto.type,
+      phase: dto.phase,
+      description: dto.description,
+    };
+
+    if (dto.type === SubmissionType.REPORT && file) {
+      submissionData.fileName = file.originalname;
+      submissionData.filePath = file.path;
+      submissionData.fileSize = file.size;
+      submissionData.mimeType = file.mimetype;
+    } else if (dto.type === SubmissionType.REPOSITORY) {
+      submissionData.repositoryUrl = dto.repositoryUrl;
+      submissionData.repositoryName = dto.repositoryName;
+    }
+
+    const submission = await this.prisma.preThesisSubmission.create({
+      data: submissionData,
+    });
+
+    return submission;
+  }
+
+  async getSubmissions(
+    userId: string,
+    userRole: UserRole,
+    applicationId: string,
+    phase?: number,
+  ) {
+    // Get application to verify access
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        topic: true,
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    // Authorization check
+    if (userRole === UserRole.STUDENT && application.studentId !== userId) {
+      throw new ForbiddenException('Not authorized to view these submissions');
+    }
+
+    if (userRole === UserRole.INSTRUCTOR && application.topic.instructorId !== userId) {
+      throw new ForbiddenException('Not authorized to view these submissions');
+    }
+
+    // Build query
+    const where: any = { applicationId };
+    if (phase) {
+      where.phase = phase;
+    }
+
+    return this.prisma.preThesisSubmission.findMany({
+      where,
+      orderBy: {
+        submittedAt: 'desc',
+      },
+    });
+  }
+
+  async getSubmissionById(submissionId: string) {
+    return this.prisma.preThesisSubmission.findUnique({
+      where: { id: submissionId },
+    });
+  }
+
+  async deleteSubmission(
+    studentId: string,
+    applicationId: string,
+    submissionId: string,
+  ) {
+    // Get application to verify ownership
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        period: true,
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    if (application.studentId !== studentId) {
+      throw new ForbiddenException('Not authorized to delete this submission');
+    }
+
+    // Get submission
+    const submission = await this.prisma.preThesisSubmission.findUnique({
+      where: { id: submissionId },
+    });
+
+    if (!submission) {
+      throw new NotFoundException('Submission not found');
+    }
+
+    if (submission.applicationId !== applicationId) {
+      throw new BadRequestException('Submission does not belong to this application');
+    }
+
+    // Check deadline
+    const period = application.period;
+    if (period) {
+      const deadline =
+        submission.phase === 1 ? period.phase1Deadline : period.phase2Deadline;
+      if (deadline && new Date() > new Date(deadline)) {
+        throw new BadRequestException(
+          `Cannot delete submission after Phase ${submission.phase} deadline`,
+        );
+      }
+    }
+
+    // Delete file from disk if exists
+    if (submission.filePath) {
+      try {
+        unlinkSync(submission.filePath);
+      } catch (error) {
+        // File might not exist, ignore error
+      }
+    }
+
+    // Delete submission record
+    await this.prisma.preThesisSubmission.delete({
+      where: { id: submissionId },
+    });
+
+    return { message: 'Submission deleted successfully' };
   }
 }

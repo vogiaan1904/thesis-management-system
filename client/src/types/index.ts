@@ -223,6 +223,37 @@ export interface PaginatedResponse<T> {
   };
 }
 
+// Pre-Thesis Submission Types
+export interface PreThesisSubmission {
+  id: string;
+  applicationId: string;
+  type: SubmissionType;
+  phase: 1 | 2;
+
+  // For REPORT type
+  fileName?: string | null;
+  filePath?: string | null;
+  fileSize?: number | null;
+  mimeType?: string | null;
+
+  // For REPOSITORY type
+  repositoryUrl?: string | null;
+  repositoryName?: string | null;
+
+  description?: string | null;
+  submittedAt: string | Date;
+}
+
+// Pre-Thesis Submission form data
+export interface PreThesisSubmissionFormData {
+  type: SubmissionType;
+  phase: 1 | 2;
+  file?: File;
+  repositoryUrl?: string;
+  repositoryName?: string;
+  description?: string;
+}
+
 // Pre-Thesis Application Types (matching server response)
 export interface PreThesisApplication {
   id: string;
@@ -255,15 +286,21 @@ export interface PreThesisApplication {
     topicCode?: string;
     title: string;
     description?: string;
+    phase1Requirements?: string | null;
+    phase2Requirements?: string | null;
     instructor?: {
       id: string;
       fullName: string;
       email: string;
     };
+    period?: Period;
   };
 
   periodId: string;
   period?: Period;
+
+  // Submissions relation
+  submissions?: PreThesisSubmission[];
 
   createdAt: string | Date;
   updatedAt: string | Date;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod, getPeriodStatusLabel } from '../../contexts/PeriodContext';
 import { useMyApplications, useMyThesis } from '../../hooks';
@@ -7,12 +7,13 @@ import { Card, CardHeader, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
 import SemesterSelector from '../../components/common/SemesterSelector';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
-import { FileText, Clock, ArrowRight, GraduationCap } from 'lucide-react';
+import { FileText, Clock, ArrowRight, GraduationCap, ChevronRight } from 'lucide-react';
 
 type StatusFilter = 'all' | 'pending' | 'accepted';
 
 export default function MyPreThesis() {
   useAuth();
+  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
@@ -209,16 +210,17 @@ export default function MyPreThesis() {
           ) : (
             <div className="space-y-4">
               {filteredApplications.map((app) => (
-                <div
+                <button
                   key={app.id}
-                  className="bg-white shadow-sm rounded-lg p-4 hover:shadow-md transition-shadow"
+                  onClick={() => navigate(`/student/pre-thesis/${app.id}`)}
+                  className="w-full text-left bg-white shadow-sm rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer group"
                 >
                   <div className="flex justify-between items-start">
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-gray-500 mb-1">
                         {app.topic?.topicCode}
                       </p>
-                      <h3 className="font-semibold text-gray-900">
+                      <h3 className="font-semibold text-gray-900 group-hover:text-[#7C2946] transition-colors">
                         {app.topic?.title}
                       </h3>
                       <p className="text-sm text-gray-600 mt-2">
@@ -228,7 +230,10 @@ export default function MyPreThesis() {
                         Applied: {new Date(app.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <StatusBadge status={app.status} />
+                    <div className="flex items-center space-x-3">
+                      <StatusBadge status={app.status} />
+                      <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-[#7C2946] transition-colors" strokeWidth={1.5} />
+                    </div>
                   </div>
                   {app.instructorComment && (
                     <div className="mt-3 p-3 bg-gray-50 rounded text-sm">
@@ -238,7 +243,7 @@ export default function MyPreThesis() {
                       <p className="text-gray-600">{app.instructorComment}</p>
                     </div>
                   )}
-                </div>
+                </button>
               ))}
             </div>
           )}

@@ -175,9 +175,20 @@ PENDING_INSTRUCTOR_REVIEW → INSTRUCTOR_ACCEPTED → VERIFIED
 
 - **Key Fields**: `motivationLetter`, `creditsClaimed`, `creditsVerified`, `instructorComment`, `adminComment`
 - **Business Rule**: One accepted application per student per period
-- **Relations**: `student`, `topic`, `period`
+- **Relations**: `student`, `topic`, `period`, `submissions[]`
 - **Note**: No signature forms for pre-thesis (signatures only required for thesis)
 - **Note**: Thesis project details (title, goals, requirements, team members) are now defined in the Thesis model when instructor creates it
+
+#### PreThesisSubmission ✨ NEW
+
+- **Purpose**: Document/report submissions for pre-thesis applications
+- **Types**: `REPORT` (PDF/DOCX file upload) or `REPOSITORY` (GitHub/GitLab link)
+- **Phases**: 1 (Phase 1 - Preliminary) or 2 (Phase 2 - Final)
+- **Key Fields**: `type`, `phase`, `fileName`, `filePath`, `fileSize`, `mimeType`, `repositoryUrl`, `repositoryName`, `description`
+- **Relations**: `application` (PreThesisApplication)
+- **Storage**: Files stored in `uploads/pre-thesis/` directory
+- **File Limits**: Max 50MB, PDF and DOCX only
+- **Deadline Enforcement**: Based on period's `phase1Deadline` and `phase2Deadline`
 
 ---
 
@@ -306,6 +317,7 @@ extraInstructors: Array<{
 - Instructor reviews based on student profile and motivation
 - One accepted application per student per period
 - **Thesis project details defined later** when instructor creates Thesis
+- **Pre-thesis submissions** for Phase 1 and Phase 2 deliverables ✨
 
 **API Design**:
 
@@ -332,6 +344,35 @@ await prisma.$transaction([
 
 - `topicId` (required)
 - `motivationLetter` (optional)
+
+**Pre-Thesis Submissions** ✨:
+
+Students with INSTRUCTOR_ACCEPTED or VERIFIED applications can submit deliverables:
+
+```typescript
+// Submission API Endpoints
+GET    /pre-thesis-applications/:id/detail               // Get application with submissions
+POST   /pre-thesis-applications/:id/submissions          // Create submission (multipart/form-data)
+GET    /pre-thesis-applications/:id/submissions          // Get all submissions for application
+DELETE /pre-thesis-applications/:id/submissions/:subId   // Delete submission (before deadline)
+GET    /pre-thesis-applications/files/:submissionId      // Download submission file
+
+// Submission types
+type: 'REPORT' | 'REPOSITORY'
+phase: 1 | 2  // Phase 1 = Preliminary, Phase 2 = Final
+
+// File upload configuration
+- Storage: ./uploads/pre-thesis/
+- Max size: 50MB
+- Allowed types: PDF, DOCX
+- Deadline enforcement based on period.phase1Deadline / phase2Deadline
+```
+
+**Submission Authorization**:
+
+- Students: Can create/delete submissions for their own applications
+- Application must be INSTRUCTOR_ACCEPTED or VERIFIED
+- Cannot delete after phase deadline passes
 
 ### 4. Course Enrollments Module (Verification)
 
