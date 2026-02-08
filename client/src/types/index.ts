@@ -29,7 +29,7 @@ export interface Admin extends User {
 }
 
 // Registration Type (Pre-Thesis vs Thesis)
-export type RegistrationType = 'PRE_THESIS_APPLICATION' | 'THESIS_REGISTRATION';
+export type RegistrationType = "PRE_THESIS_APPLICATION" | "THESIS_REGISTRATION";
 
 // Registration Status Types
 export type RegistrationStatus =
@@ -104,8 +104,7 @@ export type SemesterFormData = PeriodFormData;
 // Topic Template Types
 export interface TopicTemplate {
   id: string;
-  titleVn: string;
-  titleEn?: string | null;
+  title: string;
   description: string;
   topicType: TopicType;
   phase1Requirements?: string | null;
@@ -132,8 +131,7 @@ export interface TopicTemplate {
 }
 
 export interface TopicTemplateFormData {
-  titleVn: string;
-  titleEn?: string;
+  title: string;
   description: string;
   topicType: TopicType;
   phase1Requirements?: string;
@@ -173,13 +171,12 @@ export interface ExtraInstructor {
 }
 
 // Topic model matching server response
-export interface ThesisTopic {
+export interface PreThesisTopic {
   id: string;
   topicCode: string;
   semester: string;
   topicType: TopicType;
-  titleVn: string;
-  titleEn?: string | null;
+  title: string;
   description: string;
   phase1Requirements?: string | null;
   phase2Requirements?: string | null;
@@ -206,7 +203,7 @@ export interface ThesisTopic {
   templateId?: string | null;
   template?: {
     id: string;
-    titleVn: string;
+    title: string;
   } | null;
   _count?: {
     registrations: number;
@@ -226,15 +223,11 @@ export interface PaginatedResponse<T> {
   };
 }
 
-// Application/Registration Types (matching server response)
-export interface ThesisApplication {
+// Pre-Thesis Application Types (matching server response)
+export interface PreThesisApplication {
   id: string;
 
-  // NEW: Registration type (Pre-Thesis vs Thesis)
-  registrationType: RegistrationType;
-
   status: RegistrationStatus;
-  transcriptUrl?: string | null;
   motivationLetter?: string | null;
   instructorComment?: string | null;
   adminComment?: string | null;
@@ -242,12 +235,10 @@ export interface ThesisApplication {
   reviewedAt?: string | Date | null;
   verifiedBy?: string | null;
   verifiedAt?: string | Date | null;
-  // Thesis project details (optional for thesis registrations)
-  thesisTitle?: string | null;
-  thesisGoals?: string | null;
-  thesisRequirements?: string | null;
-  teamMember2Id?: string | null;
-  teamMember2Name?: string | null;
+  // Credit tracking
+  creditsClaimed?: number | null;
+  creditsVerified?: number | null;
+
   studentId: string;
   student?: {
     id: string;
@@ -258,12 +249,11 @@ export interface ThesisApplication {
     program?: string | null;
   };
 
-  // NEW: topicId is now optional (null for thesis registrations)
-  topicId?: string | null;
+  topicId: string;
   topic?: {
     id: string;
-    title: string;
     topicCode?: string;
+    title: string;
     description?: string;
     instructor?: {
       id: string;
@@ -272,13 +262,15 @@ export interface ThesisApplication {
     };
   };
 
-  // NEW: thesisId for thesis registrations
-  thesisId?: string | null;
-  thesis?: Thesis;
+  periodId: string;
+  period?: Period;
 
   createdAt: string | Date;
   updatedAt: string | Date;
 }
+
+// Alias for backward compatibility
+export type ThesisApplication = PreThesisApplication;
 
 export interface UploadedDocument {
   id: string;
@@ -323,13 +315,7 @@ export interface DashboardStats {
 // Form Types (matching server DTOs)
 export interface ApplicationFormData {
   topicId: string;
-  thesisTitle: string; // Required
-  thesisGoals: string; // Required
-  thesisRequirements?: string; // Optional
-  teamMember2Id?: string; // Optional
-  teamMember2Name?: string; // Optional
   motivationLetter?: string;
-  transcriptFile?: File;
 }
 
 export interface TopicFormData {
@@ -337,8 +323,7 @@ export interface TopicFormData {
   periodId: string; // Required: UUID of the Period entity
   semester?: string; // Optional: legacy field (auto-populated from Period.code)
   topicType: TopicType;
-  titleVn: string;
-  titleEn?: string;
+  title: string;
   description: string;
   phase1Requirements?: string;
   phase2Requirements?: string;
@@ -434,8 +419,7 @@ export interface ThesisRegistration {
   topic?: {
     id: string;
     topicCode: string;
-    titleVn: string;
-    titleEn?: string | null;
+    title: string;
     phase1Requirements?: string | null;
     phase2Requirements?: string | null;
     instructor?: {

@@ -144,8 +144,7 @@ All TypeScript types in `client/src/types/` match server Prisma schema.
   id: string;
   topicCode: string;               // e.g., "HK251-DCLV-010"
   topicType: 'GD1-DCLV' | 'GD1-ĐACN' | 'GD1-ĐAMHKTMT' | 'LVTN' | 'ĐATN';
-  titleVn: string;
-  titleEn?: string;
+  title: string;
 
   // Instructor + Co-advisors
   instructorId: string;
@@ -185,31 +184,35 @@ All TypeScript types in `client/src/types/` match server Prisma schema.
 }
 ```
 
-#### ThesisApplication (Enhanced with Project Details)
+#### PreThesisApplication (Simplified)
 
 ```typescript
 {
   id: string;
   studentId: string;
   topicId: string;
+  periodId: string;
   status: 'PENDING_INSTRUCTOR_REVIEW' | 'INSTRUCTOR_ACCEPTED' | 'INSTRUCTOR_DENIED'
         | 'VERIFIED' | 'INVALID_CREDITS' | 'NOT_ENROLLED_EDUSOFT' | 'ADMIN_REVOKED';
 
-  // Thesis Project Details (NEW)
-  thesisTitle?: string;            // Specific project title
-  thesisGoals?: string;            // Goals & objectives
-  thesisRequirements?: string;     // Agreed deliverables
-  teamMember2Id?: string;          // Partner for group work
-  teamMember2Name?: string;
+  // Supporting documents
+  motivationLetter?: string;       // Optional motivation letter
 
-  // Traditional fields
-  creditsClaimed?: number;
-  creditsVerified?: number;
-  motivationLetter?: string;
+  // Review tracking
   instructorComment?: string;
   adminComment?: string;
+  reviewedBy?: string;
+  reviewedAt?: Date;
+  verifiedBy?: string;
+  verifiedAt?: Date;
+
+  // Credit tracking
+  creditsClaimed?: number;
+  creditsVerified?: number;
 }
 ```
+
+**Note**: Pre-thesis applications are simplified - thesis project details (title, goals, requirements, team members) are now only defined when the instructor creates the actual Thesis record.
 
 #### Thesis & Execution
 
@@ -293,29 +296,27 @@ BatchRequirement {
 - Use templates across multiple semesters
 - Template usage statistics
 
-### 3. Enhanced Application Flow
+### 3. Pre-Thesis Application Flow (Simplified)
 
 #### Student Application Process
 
-- Discusses specific thesis project with instructor OUTSIDE system
-- Application form requires:
-  - **Thesis Project Title** (required) - Specific project, not broad topic
-  - **Goals & Objectives** (required)
-  - **Requirements** (optional) - Agreed deliverables
-  - **Team Member** (optional) - For group work
-  - Credits + Motivation (optional)
+- Student browses available pre-thesis topics
+- Applies by selecting a topic with optional motivation letter
+- Application form is simple:
+  - **Topic selection** (required)
+  - **Motivation Letter** (optional)
 
 #### Instructor Review
 
-- Reviews actual agreed-upon projects, not just motivation
-- See thesis project details, team members
+- Reviews student applications based on motivation and student profile
 - Accept/deny with comments
+- Thesis project details are defined later when instructor creates the actual Thesis
 
 #### Admin Verification
 
-- Upload EDUSoft data for batch verification
-- Export to Excel, search/filter registrations
-- Auto-creates Thesis when status becomes VERIFIED
+- Upload EDUSoft data for batch verification of pre-thesis course enrollment
+- Export to Excel, search/filter applications
+- Applications transition to VERIFIED status after verification
 
 ### 4. Thesis Execution Module
 
@@ -736,17 +737,18 @@ Statistics cards are **clickable navigation elements** that filter content. When
 - **Hover state**: Light tint of the label color
 - **Consistent sizing**: `p-4` padding, `text-2xl` for number, `text-xs` for label, `mt-1` spacing
 
-**Color Mapping for Selected States**:
+**Color Mapping for Selected States** (Updated Feb 2026 - darker backgrounds for better contrast):
 | Label Color | Selected Background | Hover Background |
 |-------------|---------------------|------------------|
-| `text-gray-600` | `bg-gray-100` | `hover:bg-gray-50` |
-| `text-yellow-600` | `bg-yellow-50` | `hover:bg-yellow-50/50` |
-| `text-green-600` | `bg-green-50` | `hover:bg-green-50/50` |
-| `text-red-600` | `bg-red-50` | `hover:bg-red-50/50` |
-| `text-amber-600` | `bg-amber-50` | `hover:bg-amber-50/50` |
-| `text-blue-600` | `bg-blue-50` | `hover:bg-blue-50/50` |
-| `text-purple-600` | `bg-purple-50` | `hover:bg-purple-50/50` |
-| `text-[#7C2946]` | `bg-[#7C2946]/10` | `hover:bg-[#7C2946]/5` |
+| `text-gray-600` | `bg-gray-200` | `hover:bg-gray-50` |
+| `text-yellow-600` | `bg-yellow-100` | `hover:bg-yellow-50/50` |
+| `text-green-600` | `bg-green-100` | `hover:bg-green-50/50` |
+| `text-red-600` | `bg-red-100` | `hover:bg-red-50/50` |
+| `text-amber-600` | `bg-amber-100` | `hover:bg-amber-50/50` |
+| `text-blue-600` | `bg-blue-100` | `hover:bg-blue-50/50` |
+| `text-purple-600` | `bg-purple-100` | `hover:bg-purple-50/50` |
+| `text-orange-600` | `bg-orange-100` | `hover:bg-orange-50/50` |
+| `text-[#7C2946]` | `bg-[#7C2946]/20` | `hover:bg-[#7C2946]/5` |
 
 **Implementation Example**:
 ```tsx
@@ -757,7 +759,7 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'full'>('all
     onClick={() => setStatusFilter('all')}
     className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
       statusFilter === 'all'
-        ? 'bg-gray-100'
+        ? 'bg-gray-200'
         : 'bg-white hover:bg-gray-50'
     }`}
   >
@@ -771,7 +773,7 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'full'>('all
     onClick={() => setStatusFilter('active')}
     className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
       statusFilter === 'active'
-        ? 'bg-green-50'
+        ? 'bg-green-100'
         : 'bg-white hover:bg-green-50/50'
     }`}
   >
@@ -1002,7 +1004,118 @@ npm run lint         # Linting
 ---
 
 **System Status**: Production-ready with thesis execution, batch requirements management, digital signature support, and instructor thesis tracking
-**Last Updated**: February 5, 2026
+**Last Updated**: February 8, 2026
+
+---
+
+## Recent Updates (February 8, 2026)
+
+### Application Review Modal UI/UX Redesign
+
+**Overview:**
+Redesigned the `ApplicationReviewModal` component to follow better UI/UX principles and maintain consistency with the system's color scheme (#7C2946).
+
+**UI/UX Improvements:**
+1. **Button Color Scheme**:
+   - **Accept Button**: Changed from green to system primary color (#7C2946) - this is the main positive action
+   - **Deny Button**: Changed from red to gray outline style - less prominent but still clear
+   - **Rationale**: Follows the principle that the primary action should use the system's primary color, while destructive actions should be clear but not overly alarming
+
+2. **Visual Hierarchy**:
+   - Added icons to section headers (User, BookOpen, FileText) for better visual scanning
+   - Added CheckCircle and XCircle icons to action buttons for improved recognition
+   - Reorganized layout to group related information together
+
+3. **Information Architecture**:
+   - Student information now shows program type when available
+   - Topic information displays topicCode for reference
+   - Empty state for motivation letter when not provided
+   - Changed "Notes for Student" to "Feedback for Student" for clarity
+
+4. **Success Screen**:
+   - Accept success now uses system color (#7C2946) instead of green
+   - Deny success uses neutral gray instead of red
+   - Maintains consistency with the overall system aesthetic
+
+5. **Layout Improvements**:
+   - Better spacing and visual separation between sections
+   - Improved contrast and readability with bg-gray-50 backgrounds
+   - Action buttons properly positioned at the bottom with clear visual separation
+
+**Design Principles Applied:**
+- **Consistency**: All colors match the system's theme
+- **Clarity**: Clear visual hierarchy guides the user through the review process
+- **Accessibility**: Sufficient contrast ratios and clear visual indicators
+- **Professional**: Muted, professional color palette throughout
+
+**File Updated:**
+- `components/instructor/ApplicationReviewModal.tsx` - Complete redesign with improved UX
+
+---
+
+### Topic Title Field Simplification
+
+**Overview:**
+Simplified topic and template models by removing separate `titleVn` and `titleEn` fields. The server now uses a single `title` field to store the topic title, simplifying the data model and UI.
+
+**Schema Changes:**
+- `PreThesisTopic`: Replaced `titleVn` and `titleEn` with single `title` field
+- `TopicTemplate`: Replaced `titleVn` and `titleEn` with single `title` field
+- `TopicFormData`: Replaced `titleVn` and `titleEn` with single `title` field
+- `TopicTemplateFormData`: Replaced `titleVn` and `titleEn` with single `title` field
+
+**Files Updated (20+ files):**
+- `types/index.ts` - Updated all type definitions
+- `components/instructor/TemplateFormModal.tsx` - Single title field
+- `components/instructor/TopicFormModal.tsx` - Single title field
+- `components/instructor/ApplicationReviewModal.tsx` - Display single title
+- `components/student/TopicDetailModal.tsx` - Display single title
+- `pages/student/BrowsePreThesisTopics.tsx` - Single title display and search
+- `pages/student/MyPreThesis.tsx` - Single title display
+- `pages/student/MyThesis.tsx` - Single title reference
+- `pages/instructor/InstructorDashboard.tsx` - Single title display
+- `pages/instructor/InstructorTopics.tsx` - Single title display
+- `pages/instructor/MyTopics.tsx` - Single title display
+- `components/instructor/InstructorThesisCard.tsx` - Single title reference
+- `components/instructor/ThesisDetailModal.tsx` - Single title reference
+- `pages/admin/AdminDashboard.tsx` - Single title search and display
+- `components/admin/RevokeModal.tsx` - Single title display
+- `CLAUDE.md` - Updated documentation
+
+**UI Changes:**
+- Removed dual title input fields (Vietnamese/English) from topic and template forms
+- Removed English title display from all topic cards and detail views
+- Simplified search to only search by single title field
+- All topic displays now show single title without language distinction
+
+---
+
+## Recent Updates (February 7, 2026)
+
+### Pre-Thesis Application Simplification
+
+**Overview:**
+Simplified the `PreThesisApplication` model by removing thesis project details. These details are now only defined when the instructor creates the actual Thesis record. This separates the pre-thesis application (simple topic selection) from the thesis execution (detailed project definition).
+
+**Schema Changes:**
+Removed from `PreThesisApplication`:
+- `thesisTitle` - Moved to Thesis model
+- `thesisGoals` - Moved to Thesis model
+- `thesisRequirements` - Moved to Thesis model
+- `teamMember2Id` - Moved to Thesis model
+- `teamMember2Name` - Moved to Thesis model
+- `transcriptUrl` - No longer needed
+
+**Files Updated:**
+- `types/index.ts` - Updated `PreThesisApplication` and `ApplicationFormData` types
+- `services/api.ts` - Simplified `applicationService.create()` payload
+- `components/student/ApplicationModal.tsx` - Removed thesis project fields from form
+- `components/instructor/ApplicationReviewModal.tsx` - Removed thesis project display
+
+**Workflow Change:**
+1. **Pre-thesis Application**: Student selects topic + optional motivation letter
+2. **Instructor Review**: Based on student profile and motivation
+3. **Thesis Creation**: Instructor creates Thesis with full project details (title, goals, requirements, students)
 
 ---
 
@@ -1017,10 +1130,10 @@ Updated the `applicationService` and related hooks to use the new Pre-Thesis App
 
 | Old Endpoint | New Endpoint | Notes |
 |--------------|--------------|-------|
-| `/pre-thesis-applications/my-applications` | `/pre-thesis-applications/my` | Student's own applications |
-| `/pre-thesis-applications/pending-reviews` | `/pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW` | Instructor pending reviews |
-| `/pre-thesis-applications/my-students` | `/pre-thesis-applications/instructor/applications` | Instructor's all applications |
-| `/pre-thesis-applications/review` | `/pre-thesis-applications/:id/review` | Review with action (ACCEPT/DENY) |
+| `/pre-thesis-applications/my-applications` | `/pre-thesis-applications/student` | Student's own applications |
+| `/pre-thesis-applications/pending-reviews` | `/pre-thesis-applications/instructor?status=PENDING_INSTRUCTOR_REVIEW` | Instructor pending reviews |
+| `/pre-thesis-applications/my-students` | `/pre-thesis-applications/instructor` | Instructor's all applications |
+| `/pre-thesis-applications/:id/review` | `/pre-thesis-applications/review` | Review with applicationId in body, decision (ACCEPT/REJECT) |
 | `updateStatus` for ADMIN_REVOKED | `/pre-thesis-applications/:id/revoke` | Admin revoke endpoint |
 
 **Updated Service Methods (`services/api.ts`):**
@@ -1043,7 +1156,8 @@ applicationService = {
   // Student - create application
   create(data): Promise<ThesisApplication>
 
-  // Instructor - review application
+  // Instructor - review application (POST /pre-thesis-applications/review)
+  // Body: { applicationId, decision: 'ACCEPT' | 'REJECT', comment? }
   updateStatus(applicationId, status, comment?): Promise<ThesisApplication>
 
   // Admin - revoke application (NEW)
@@ -1069,7 +1183,7 @@ useWithdrawApplication() // DELETE /pre-thesis-applications/:id
 useInstructorApplications(filters?) // GET /pre-thesis-applications/instructor/applications
 usePendingReviews(periodId?) // Filters by PENDING_INSTRUCTOR_REVIEW status
 useMyStudents(periodId?) // All instructor applications
-useUpdateApplicationStatus() // POST /pre-thesis-applications/:id/review
+useUpdateApplicationStatus() // POST /pre-thesis-applications/review with { applicationId, decision, comment }
 
 // Admin hooks
 useAllApplications(filters?) // GET /pre-thesis-applications

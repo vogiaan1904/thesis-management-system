@@ -360,12 +360,6 @@ topicType: "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN" (optional)
 ```json
 {
   "topicId": "string",
-  "thesisTitle": "string",
-  "thesisGoals": "string",
-  "thesisRequirements": "string (optional)",
-  "teamMember2Id": "string (optional)",
-  "teamMember2Name": "string (optional)",
-  "creditsClaimed": "number (optional)",
   "motivationLetter": "string (optional)"
 }
 ```
@@ -379,27 +373,128 @@ topicType: "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN" (optional)
   "topicId": "string",
   "periodId": "string",
   "status": "PENDING_INSTRUCTOR_REVIEW",
-  "thesisTitle": "string",
-  "thesisGoals": "string",
-  "createdAt": "string (ISO 8601)"
+  "motivationLetter": "string | null",
+  "createdAt": "string (ISO 8601)",
+  "student": {
+    "id": "string",
+    "userId": "string",
+    "fullName": "string",
+    "email": "string",
+    "program": "string"
+  },
+  "topic": {
+    "id": "string",
+    "topicCode": "string",
+    "titleVn": "string",
+    "titleEn": "string | null",
+    "instructor": {
+      "id": "string",
+      "userId": "string",
+      "fullName": "string",
+      "email": "string"
+    }
+  }
 }
 ```
 
-### 5.2 Get My Applications
+**Error Responses:**
+- **400** Registration period is closed or topic is full
+- **404** Topic not found
+- **409** Already applied to this topic
 
-**GET** `/pre-thesis-applications/my`
+### 5.2 Get Student Applications
+
+**GET** `/pre-thesis-applications/student`
 
 **Headers:** `Authorization: Bearer <token>` (Student only)
 
 **Query Parameters:**
 
 ```
+status: "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED" | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" (optional)
 periodId: string (optional)
 ```
 
-### 5.3 Get Instructor Applications
+**Response (200):**
 
-**GET** `/pre-thesis-applications/instructor/applications`
+```json
+[
+  {
+    "id": "string",
+    "studentId": "string",
+    "topicId": "string",
+    "periodId": "string",
+    "status": "PENDING_INSTRUCTOR_REVIEW",
+    "motivationLetter": "string | null",
+    "instructorComment": "string | null",
+    "createdAt": "string (ISO 8601)",
+    "reviewedAt": "string (ISO 8601) | null",
+    "topic": {
+      "id": "string",
+      "topicCode": "string",
+      "titleVn": "string",
+      "titleEn": "string | null",
+      "description": "string",
+      "instructor": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "email": "string"
+      }
+    }
+  }
+]
+```
+
+### 5.3 Update Application (Student)
+
+**PATCH** `/pre-thesis-applications/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Student only)
+
+**Request Body:**
+
+```json
+{
+  "motivationLetter": "string (optional)"
+}
+```
+
+**Notes:**
+- Can only update applications with status `PENDING_INSTRUCTOR_REVIEW`
+
+**Response (200):** Returns updated application with topic and instructor details
+
+**Error Responses:**
+- **400** Cannot update this application (already reviewed)
+- **403** Not authorized to update this application
+- **404** Application not found
+
+### 5.4 Withdraw Application (Student)
+
+**DELETE** `/pre-thesis-applications/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Student only)
+
+**Notes:**
+- Can only withdraw applications with status `PENDING_INSTRUCTOR_REVIEW` or `INSTRUCTOR_DENIED`
+
+**Response (200):**
+
+```json
+{
+  "message": "Application withdrawn successfully"
+}
+```
+
+**Error Responses:**
+- **400** Cannot withdraw this application
+- **403** Not authorized to withdraw this application
+- **404** Application not found
+
+### 5.5 Get Instructor Applications
+
+**GET** `/pre-thesis-applications/instructor`
 
 **Headers:** `Authorization: Bearer <token>` (Instructor only)
 
@@ -416,16 +511,16 @@ limit: number (optional, default: 10, max: 100)
 
 ```javascript
 // Get pending applications for review (first page)
-GET /pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW
+GET /pre-thesis-applications/instructor?status=PENDING_INSTRUCTOR_REVIEW
 
 // Get accepted/verified students with pagination
-GET /pre-thesis-applications/instructor/applications?status=INSTRUCTOR_ACCEPTED&page=2&limit=20
+GET /pre-thesis-applications/instructor?status=INSTRUCTOR_ACCEPTED&page=2&limit=20
 
 // Get all applications for a specific period
-GET /pre-thesis-applications/instructor/applications?periodId=abc123&page=1&limit=50
+GET /pre-thesis-applications/instructor?periodId=abc123&page=1&limit=50
 
 // Get all applications (no filters, default pagination)
-GET /pre-thesis-applications/instructor/applications
+GET /pre-thesis-applications/instructor
 ```
 
 **Response (200):**
@@ -435,23 +530,28 @@ GET /pre-thesis-applications/instructor/applications
   "data": [
     {
       "id": "string",
+      "studentId": "string",
+      "topicId": "string",
+      "periodId": "string",
+      "status": "PENDING_INSTRUCTOR_REVIEW",
+      "motivationLetter": "string | null",
+      "instructorComment": "string | null",
+      "createdAt": "string (ISO 8601)",
+      "reviewedAt": "string (ISO 8601) | null",
       "student": {
+        "id": "string",
         "userId": "string",
         "fullName": "string",
         "email": "string",
-        "major": "string",
-        "program": "string"
+        "program": "string",
+        "major": "string"
       },
       "topic": {
         "id": "string",
         "topicCode": "string",
-        "titleVn": "string"
-      },
-      "status": "PENDING_INSTRUCTOR_REVIEW",
-      "thesisTitle": "string",
-      "thesisGoals": "string",
-      "motivationLetter": "string | null",
-      "createdAt": "string (ISO 8601)"
+        "titleVn": "string",
+        "titleEn": "string | null"
+      }
     }
   ],
   "meta": {
@@ -463,9 +563,9 @@ GET /pre-thesis-applications/instructor/applications
 }
 ```
 
-### 5.4 Review Application
+### 5.6 Review Application (Instructor)
 
-**POST** `/pre-thesis-applications/:id/review`
+**POST** `/pre-thesis-applications/review`
 
 **Headers:** `Authorization: Bearer <token>` (Instructor only)
 
@@ -473,12 +573,25 @@ GET /pre-thesis-applications/instructor/applications
 
 ```json
 {
-  "action": "ACCEPT" | "DENY",
+  "applicationId": "string",
+  "decision": "ACCEPT" | "REJECT",
   "comment": "string (optional)"
 }
 ```
 
-### 5.5 Get All Applications (Admin)
+**Notes:**
+- Can only review applications with status `PENDING_INSTRUCTOR_REVIEW`
+- When accepting: increments topic's `currentStudents` count, may set topic status to `FULL`
+- When accepting: checks if student already has an accepted application for the same period
+
+**Response (200):** Returns updated application with student and topic details
+
+**Error Responses:**
+- **400** Application already reviewed / Topic is full / Student already has accepted application
+- **403** Not authorized to review this application
+- **404** Application not found
+
+### 5.7 Get All Applications (Admin)
 
 **GET** `/pre-thesis-applications`
 
@@ -489,19 +602,56 @@ GET /pre-thesis-applications/instructor/applications
 ```
 status: "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED" | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" (optional)
 periodId: string (optional)
+page: number (optional, default: 1)
+limit: number (optional, default: 10, max: 100)
 ```
 
-### 5.6 Revoke Application (Admin)
+**Notes:**
+- If no status filter is provided, defaults to showing only applications with statuses: `INSTRUCTOR_ACCEPTED`, `VERIFIED`, `INVALID_CREDITS`, `NOT_ENROLLED_EDUSOFT`, `ADMIN_REVOKED` (excludes pending and denied)
 
-**POST** `/pre-thesis-applications/:id/revoke`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Request Body:**
+**Response (200):**
 
 ```json
 {
-  "comment": "string (optional)"
+  "data": [
+    {
+      "id": "string",
+      "studentId": "string",
+      "topicId": "string",
+      "periodId": "string",
+      "status": "INSTRUCTOR_ACCEPTED",
+      "motivationLetter": "string | null",
+      "instructorComment": "string | null",
+      "createdAt": "string (ISO 8601)",
+      "reviewedAt": "string (ISO 8601) | null",
+      "student": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "email": "string",
+        "program": "string",
+        "major": "string"
+      },
+      "topic": {
+        "id": "string",
+        "topicCode": "string",
+        "titleVn": "string",
+        "titleEn": "string | null",
+        "instructor": {
+          "id": "string",
+          "userId": "string",
+          "fullName": "string",
+          "email": "string"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "total": "number",
+    "page": "number",
+    "limit": "number",
+    "totalPages": "number"
+  }
 }
 ```
 
@@ -1216,8 +1366,8 @@ PENDING | RESOLVED | IGNORED
 
 ```
 1. Student browses pre-thesis topics
-2. Student submits application with thesis proposal
-3. Instructor reviews and accepts/denies
+2. Student submits application with optional motivation letter
+3. Instructor reviews and accepts/rejects
 4. Admin uploads EDUSoft data (PRE_THESIS course)
 5. System verifies applications against enrollment
 6. Application status updated to VERIFIED or NOT_ENROLLED_EDUSOFT
@@ -1308,10 +1458,11 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 // Registrations → Pre-Thesis Applications
 '/registrations/apply' → '/pre-thesis-applications/apply'
-'/registrations/my' → '/pre-thesis-applications/my'
-'/registrations/instructor/pending' → '/pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW'
-'/registrations/instructor/my-students' → '/pre-thesis-applications/instructor/applications?status=INSTRUCTOR_ACCEPTED'
-'/registrations/:id/review' → '/pre-thesis-applications/:id/review'
+'/registrations/my' → '/pre-thesis-applications/student'
+'/registrations/instructor/pending' → '/pre-thesis-applications/instructor?status=PENDING_INSTRUCTOR_REVIEW'
+'/registrations/instructor/my-students' → '/pre-thesis-applications/instructor?status=INSTRUCTOR_ACCEPTED'
+'/registrations/:id/review' → '/pre-thesis-applications/review' (POST with applicationId in body)
+'/registrations/:id' → '/pre-thesis-applications/:id' (PATCH to update, DELETE to withdraw)
 '/registrations' → '/pre-thesis-applications'
 
 // Registration Forms → Pre-Thesis Application Forms
@@ -1338,6 +1489,16 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 ### Request Body Changes
 
 ```javascript
+// Pre-Thesis Application Apply - SIMPLIFIED (removed thesis fields)
+// OLD: { topicId, thesisTitle, thesisGoals, thesisRequirements, teamMember2Id, ... }
+// NEW:
+{ topicId: '...', motivationLetter: '...' }
+
+// Pre-Thesis Application Review - CHANGED ENDPOINT AND BODY
+// OLD: POST /pre-thesis-applications/:id/review with { action: 'ACCEPT' | 'DENY', comment }
+// NEW: POST /pre-thesis-applications/review with:
+{ applicationId: '...', decision: 'ACCEPT' | 'REJECT', comment: '...' }
+
 // Course Enrollment Upload - NOW SEPARATE ENDPOINTS (no courseType in body)
 // Use /course-enrollments/pre-thesis/upload for pre-thesis verification
 // Use /course-enrollments/thesis/upload for thesis verification
@@ -1346,5 +1507,5 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 ---
 
-_Last Updated: February 1, 2026_
-_API Version: 2.1_
+_Last Updated: February 8, 2026_
+_API Version: 2.2_

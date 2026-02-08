@@ -51,8 +51,7 @@ export default function TopicFormModal({
     topicCode: '',
     periodId: '',
     topicType: 'DCLV',
-    titleVn: '',
-    titleEn: '',
+    title: '',
     description: '',
     phase1Requirements: '',
     phase2Requirements: '',
@@ -76,8 +75,7 @@ export default function TopicFormModal({
         topicCode: '',
         periodId: currentPeriod?.id || '',
         topicType: 'DCLV',
-        titleVn: '',
-        titleEn: '',
+        title: '',
         description: '',
         phase1Requirements: '',
         phase2Requirements: '',
@@ -96,8 +94,7 @@ export default function TopicFormModal({
         topicCode: '', // Keep empty for instructor to fill
         periodId: currentPeriod?.id || '',
         topicType: template.topicType,
-        titleVn: template.titleVn,
-        titleEn: template.titleEn || '',
+        title: template.title,
         description: template.description,
         phase1Requirements: template.phase1Requirements || '',
         phase2Requirements: template.phase2Requirements || '',
@@ -118,8 +115,7 @@ export default function TopicFormModal({
         periodId: topic.periodId || '',
         semester: topic.semester,
         topicType: topic.topicType,
-        titleVn: topic.titleVn,
-        titleEn: topic.titleEn || '',
+        title: topic.title,
         description: topic.description,
         phase1Requirements: topic.phase1Requirements || '',
         phase2Requirements: topic.phase2Requirements || '',
@@ -135,8 +131,7 @@ export default function TopicFormModal({
         topicCode: '',
         periodId: currentPeriod?.id || '',
         topicType: 'DCLV',
-        titleVn: '',
-        titleEn: '',
+        title: '',
         description: '',
         phase1Requirements: '',
         phase2Requirements: '',
@@ -160,8 +155,8 @@ export default function TopicFormModal({
     if (!formData.periodId) {
       newErrors.semester = 'No semester selected. Please select a semester from the dropdown.';
     }
-    if (!formData.titleVn.trim()) {
-      newErrors.titleVn = 'Vietnamese title is required';
+    if (!formData.title.trim()) {
+      newErrors.title = 'Vietnamese title is required';
     }
     if (!formData.description.trim()) {
       newErrors.description = 'Description is required';
@@ -322,7 +317,7 @@ export default function TopicFormModal({
                   <option value="">Create from scratch</option>
                   {templates.map((template) => (
                     <option key={template.id} value={template.id}>
-                      {template.titleVn} ({template.topicType})
+                      {template.title} ({template.topicType})
                     </option>
                   ))}
                 </select>
@@ -377,42 +372,25 @@ export default function TopicFormModal({
               </div>
             </div>
 
-            {/* Titles */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Vietnamese Title <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleVn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleVn: e.target.value }))
-                  }
-                  placeholder="Tiêu đề tiếng Việt"
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.titleVn ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.titleVn && (
-                  <p className="mt-1 text-sm text-red-500">{errors.titleVn}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  English Title
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleEn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleEn: e.target.value }))
-                  }
-                  placeholder="English title (optional)"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                />
-              </div>
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Title <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formData.title}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, title: e.target.value }))
+                }
+                placeholder="Topic title"
+                className={`w-full px-3 py-2 border rounded-lg ${
+                  errors.title ? 'border-red-500' : 'border-gray-300'
+                }`}
+              />
+              {errors.title && (
+                <p className="mt-1 text-sm text-red-500">{errors.title}</p>
+              )}
             </div>
 
             {/* Description */}

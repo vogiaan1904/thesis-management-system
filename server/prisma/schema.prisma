@@ -262,15 +262,7 @@ model PreThesisApplication {
 
   status PreThesisApplicationStatus @default(PENDING_INSTRUCTOR_REVIEW)
 
-  // Application details
-  thesisTitle        String? @db.Text
-  thesisGoals        String? @db.Text
-  thesisRequirements String? @db.Text
-  teamMember2Id      String?
-  teamMember2Name    String?
-
   // Supporting documents
-  transcriptUrl    String?
   motivationLetter String? @db.Text
 
   // Review tracking

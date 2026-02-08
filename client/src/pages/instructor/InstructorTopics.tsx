@@ -117,7 +117,7 @@ export default function InstructorTopics() {
           onClick={() => setStatusFilter('all')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'all'
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -128,7 +128,7 @@ export default function InstructorTopics() {
           onClick={() => setStatusFilter('active')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'active'
-              ? 'bg-green-50'
+              ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
@@ -139,7 +139,7 @@ export default function InstructorTopics() {
           onClick={() => setStatusFilter('full')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'full'
-              ? 'bg-red-50'
+              ? 'bg-red-100'
               : 'bg-white hover:bg-red-50/50'
           }`}
         >
@@ -247,14 +247,9 @@ export default function InstructorTopics() {
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-base font-medium text-gray-900 mb-1 line-clamp-2 leading-snug">
-                    {topic.titleVn}
+                  <h3 className="text-base font-medium text-gray-900 mb-3 line-clamp-2 leading-snug">
+                    {topic.title}
                   </h3>
-                  {topic.titleEn && (
-                    <p className="text-sm text-gray-500 italic mb-3 line-clamp-1">
-                      {topic.titleEn}
-                    </p>
-                  )}
 
                   {/* Description Preview */}
                   {topic.description && (
@@ -337,7 +332,7 @@ export default function InstructorTopics() {
         message={
           deleteConfirmTopic ? (
             <>
-              Are you sure you want to delete the topic "{deleteConfirmTopic.titleVn}"?
+              Are you sure you want to delete the topic "{deleteConfirmTopic.title}"?
               This action cannot be undone.
               {deleteConfirmTopic.currentStudents > 0 && (
                 <span className="block mt-2 text-yellow-700 font-medium">

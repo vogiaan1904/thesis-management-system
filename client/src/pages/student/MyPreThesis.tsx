@@ -86,7 +86,7 @@ export default function MyPreThesis() {
           onClick={() => setStatusFilter('all')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'all'
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -97,7 +97,7 @@ export default function MyPreThesis() {
           onClick={() => setStatusFilter('pending')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'pending'
-              ? 'bg-yellow-50'
+              ? 'bg-yellow-100'
               : 'bg-white hover:bg-yellow-50/50'
           }`}
         >
@@ -108,7 +108,7 @@ export default function MyPreThesis() {
           onClick={() => setStatusFilter('accepted')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'accepted'
-              ? 'bg-green-50'
+              ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
@@ -139,7 +139,7 @@ export default function MyPreThesis() {
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <h3 className="font-medium text-gray-900">
-                  {thesis.customTitle || thesis.registration?.topic?.titleVn}
+                  {thesis.customTitle || thesis.registration?.topic?.title}
                 </h3>
                 <p className="text-sm text-gray-600 mt-1">
                   {thesis.registration?.topic?.topicCode} • {thesis.registration?.topic?.periodRef?.code}
@@ -214,11 +214,14 @@ export default function MyPreThesis() {
                   className="bg-white shadow-sm rounded-lg p-4 hover:shadow-md transition-shadow"
                 >
                   <div className="flex justify-between items-start">
-                    <div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-gray-500 mb-1">
+                        {app.topic?.topicCode}
+                      </p>
                       <h3 className="font-semibold text-gray-900">
-                        {app.topic?.titleVn}
+                        {app.topic?.title}
                       </h3>
-                      <p className="text-sm text-gray-600">
+                      <p className="text-sm text-gray-600 mt-2">
                         Instructor: {app.topic?.instructor?.fullName}
                       </p>
                       <p className="text-xs text-gray-500 mt-1">

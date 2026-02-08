@@ -47,13 +47,8 @@ export default function ThesisDetailModal({
           {/* Thesis Title Card */}
           <div className="bg-gray-50 rounded-lg p-4">
             <h3 className="text-base font-medium text-gray-900 leading-snug">
-              {thesis.thesisTitle || thesis.registration?.topic?.titleVn || 'Untitled'}
+              {thesis.thesisTitle || thesis.registration?.topic?.title || 'Untitled'}
             </h3>
-            {thesis.registration?.topic?.titleEn && (
-              <p className="text-gray-600 italic text-sm mt-1.5 leading-snug">
-                {thesis.registration.topic.titleEn}
-              </p>
-            )}
             {thesis.registration?.topic?.topicCode && (
               <div className="flex items-center space-x-2 mt-3 pt-3 border-t border-gray-200">
                 <BookOpen className="w-3.5 h-3.5 text-gray-400" strokeWidth={1.5} />

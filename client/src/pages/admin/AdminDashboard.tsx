@@ -87,7 +87,7 @@ export default function AdminDashboard() {
           app.student?.fullName?.toLowerCase().includes(query) ||
           app.student?.userId?.toLowerCase().includes(query) ||
           app.student?.email?.toLowerCase().includes(query) ||
-          app.topic?.titleVn?.toLowerCase().includes(query) ||
+          app.topic?.title?.toLowerCase().includes(query) ||
           app.topic?.instructor?.fullName?.toLowerCase().includes(query)
       );
     }
@@ -138,7 +138,7 @@ export default function AdminDashboard() {
 
   const handleSendEmail = (app: ThesisApplication) => {
     if (app.student?.email) {
-      window.location.href = `mailto:${app.student.email}?subject=Thesis Registration - ${app.topic?.titleVn || 'Update'}`;
+      window.location.href = `mailto:${app.student.email}?subject=Thesis Registration - ${app.topic?.title || 'Update'}`;
     }
     setOpenMenuId(null);
   };
@@ -278,7 +278,7 @@ export default function AdminDashboard() {
           onClick={() => setStatusFilter('')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === ''
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -289,7 +289,7 @@ export default function AdminDashboard() {
           onClick={() => setStatusFilter('INSTRUCTOR_ACCEPTED')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'INSTRUCTOR_ACCEPTED'
-              ? 'bg-blue-50'
+              ? 'bg-blue-100'
               : 'bg-white hover:bg-blue-50/50'
           }`}
         >
@@ -300,7 +300,7 @@ export default function AdminDashboard() {
           onClick={() => setStatusFilter('VERIFIED')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'VERIFIED'
-              ? 'bg-green-50'
+              ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
@@ -311,7 +311,7 @@ export default function AdminDashboard() {
           onClick={() => setStatusFilter('INVALID_CREDITS')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'INVALID_CREDITS'
-              ? 'bg-red-50'
+              ? 'bg-red-100'
               : 'bg-white hover:bg-red-50/50'
           }`}
         >
@@ -322,7 +322,7 @@ export default function AdminDashboard() {
           onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'NOT_ENROLLED_EDUSOFT'
-              ? 'bg-orange-50'
+              ? 'bg-orange-100'
               : 'bg-white hover:bg-orange-50/50'
           }`}
         >
@@ -333,7 +333,7 @@ export default function AdminDashboard() {
           onClick={() => setStatusFilter('ADMIN_REVOKED')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'ADMIN_REVOKED'
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -456,7 +456,7 @@ export default function AdminDashboard() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm text-gray-900 max-w-xs line-clamp-2">
-                        {app.topic?.titleVn}
+                        {app.topic?.title}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -576,7 +576,7 @@ export default function AdminDashboard() {
 
               <div className="border-t border-gray-200 pt-4">
                 <p className="text-sm text-gray-500 mb-1">Topic</p>
-                <p className="font-medium">{selectedApplication.topic?.titleVn}</p>
+                <p className="font-medium">{selectedApplication.topic?.title}</p>
               </div>
 
               <div className="border-t border-gray-200 pt-4">

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { applicationService } from '../../services/api';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { ThesisTopic } from '../../types';
+import { PreThesisTopic } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { AlertCircle, Calendar, Clock } from 'lucide-react';
@@ -9,7 +9,7 @@ import { AlertCircle, Calendar, Clock } from 'lucide-react';
 interface ApplicationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  topic: ThesisTopic;
+  topic: PreThesisTopic;
 }
 
 export default function ApplicationModal({
@@ -18,11 +18,6 @@ export default function ApplicationModal({
   topic,
 }: ApplicationModalProps) {
   const { currentPeriod, isRegistrationOpen } = usePeriod();
-  const [thesisTitle, setThesisTitle] = useState('');
-  const [thesisGoals, setThesisGoals] = useState('');
-  const [thesisRequirements, setThesisRequirements] = useState('');
-  const [teamMember2Id, setTeamMember2Id] = useState('');
-  const [teamMember2Name, setTeamMember2Name] = useState('');
   const [motivation, setMotivation] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -41,21 +36,8 @@ export default function ApplicationModal({
     setLoading(true);
 
     try {
-      // Validate thesis project fields
-      if (!thesisTitle.trim()) {
-        throw new Error('Please enter the thesis project title');
-      }
-      if (!thesisGoals.trim()) {
-        throw new Error('Please enter the thesis goals and objectives');
-      }
-
       await applicationService.create({
         topicId: topic.id,
-        thesisTitle: thesisTitle.trim(),
-        thesisGoals: thesisGoals.trim(),
-        thesisRequirements: thesisRequirements.trim() || undefined,
-        teamMember2Id: teamMember2Id.trim() || undefined,
-        teamMember2Name: teamMember2Name.trim() || undefined,
         motivationLetter: motivation || undefined,
       });
 
@@ -106,7 +88,7 @@ export default function ApplicationModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Apply for: ${topic.titleVn}`}
+      title={`Apply for: ${topic.title}`}
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -156,115 +138,12 @@ export default function ApplicationModal({
           </a>
         </div>
 
-        {/* Thesis Project Details Section */}
-        <div className="bg-amber-50 border border-amber-200 rounded-md p-4">
-          <h3 className="text-sm font-semibold text-amber-900 mb-3">
-            Thesis Project Details (Discussed with Instructor)
-          </h3>
-          <p className="text-xs text-amber-700 mb-4">
-            Please fill in the specific thesis project details that you have discussed and agreed upon with the instructor.
-          </p>
-
-          <div className="space-y-4">
-            <div>
-              <label
-                htmlFor="thesisTitle"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Thesis Project Title *
-              </label>
-              <input
-                type="text"
-                id="thesisTitle"
-                value={thesisTitle}
-                onChange={(e) => setThesisTitle(e.target.value)}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                placeholder="e.g., Smart Agriculture IoT Monitoring System"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                The specific thesis project title (not the broad topic name)
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="thesisGoals"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Thesis Goals & Objectives *
-              </label>
-              <textarea
-                id="thesisGoals"
-                value={thesisGoals}
-                onChange={(e) => setThesisGoals(e.target.value)}
-                required
-                rows={4}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                placeholder="Describe what you aim to achieve with this thesis project..."
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="thesisRequirements"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Requirements & Deliverables (Optional)
-              </label>
-              <textarea
-                id="thesisRequirements"
-                value={thesisRequirements}
-                onChange={(e) => setThesisRequirements(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                placeholder="Phase 1: ...\nPhase 2: ..."
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="teamMember2Id"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Team Member ID (Optional)
-                </label>
-                <input
-                  type="text"
-                  id="teamMember2Id"
-                  value={teamMember2Id}
-                  onChange={(e) => setTeamMember2Id(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  placeholder="e.g., 2052001"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="teamMember2Name"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Team Member Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  id="teamMember2Name"
-                  value={teamMember2Name}
-                  onChange={(e) => setTeamMember2Name(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  placeholder="e.g., Nguyen Van B"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
         <div>
           <label
             htmlFor="motivation"
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Motivation Letter (Optional)
+            Motivation Letter
           </label>
           <textarea
             id="motivation"

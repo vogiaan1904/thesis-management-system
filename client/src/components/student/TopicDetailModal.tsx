@@ -1,6 +1,6 @@
 import Modal from '../common/Modal';
 import Button from '../common/Button';
-import { ThesisTopic } from '../../types';
+import { PreThesisTopic } from '../../types';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { getTopicAvailability } from '../../utils/topicAvailability';
 import { Mail } from 'lucide-react';
@@ -8,7 +8,7 @@ import { Mail } from 'lucide-react';
 interface TopicDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
-  topic: ThesisTopic;
+  topic: PreThesisTopic;
   onApply: () => void;
 }
 
@@ -68,10 +68,7 @@ export default function TopicDetailModal({
               </span>
             )}
           </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-1">{topic.titleVn}</h2>
-          {topic.titleEn && (
-            <p className="text-sm text-gray-600 italic">{topic.titleEn}</p>
-          )}
+          <h2 className="text-xl font-bold text-gray-900">{topic.title}</h2>
         </div>
 
         {/* Instructor Information */}
