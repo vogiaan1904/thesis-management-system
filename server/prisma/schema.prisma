@@ -277,6 +277,9 @@ model PreThesisApplication {
   creditsClaimed  Int?
   creditsVerified Int?
 
+  // Submissions relation
+  submissions PreThesisSubmission[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -287,6 +290,35 @@ model PreThesisApplication {
   @@index([status])
   @@index([periodId, status])
   @@map("pre_thesis_applications")
+}
+
+// Pre-thesis submission (reports/documents for pre-thesis course)
+model PreThesisSubmission {
+  id            String         @id @default(uuid())
+  applicationId String
+  application   PreThesisApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  type  SubmissionType // REPORT or REPOSITORY
+  phase Int // 1 = Phase 1 (Preliminary), 2 = Phase 2 (Final)
+
+  // For REPORT type
+  fileName String? // Original filename
+  filePath String? // MinIO storage path
+  fileSize Int?    // In bytes
+  mimeType String? // application/pdf, application/vnd.openxmlformats...
+
+  // For REPOSITORY type
+  repositoryUrl  String? // https://github.com/user/repo
+  repositoryName String? // Display name
+
+  // Optional description
+  description String? @db.Text
+
+  submittedAt DateTime @default(now())
+
+  @@index([applicationId])
+  @@index([phase])
+  @@map("pre_thesis_submissions")
 }
 
 model ThesisTopicRegistrationForm {

@@ -306,6 +306,18 @@ BatchRequirement {
   - **Topic selection** (required)
   - **Motivation Letter** (optional)
 
+#### Pre-Thesis Detail Page (`PreThesisDetail.tsx`)
+
+- View full application details (topic, instructor, status)
+- See semester deadlines with countdown timers
+- Upload Phase 1 (preliminary) and Phase 2 (final) deliverables
+- **Submission Types**:
+  - **REPORT**: Upload PDF or DOCX file (max 50MB)
+  - **REPOSITORY**: Link to GitHub or other code repository
+- **Deadline enforcement**: Cannot submit after deadline
+- Submission history with download links
+- Delete submissions before deadline
+
 #### Instructor Review
 
 - Reviews student applications based on motivation and student profile
@@ -1005,6 +1017,92 @@ npm run lint         # Linting
 
 **System Status**: Production-ready with thesis execution, batch requirements management, digital signature support, and instructor thesis tracking
 **Last Updated**: February 8, 2026
+
+---
+
+## Recent Updates (February 9, 2026)
+
+### Pre-Thesis Submissions Module
+
+**Overview:**
+Added the ability for students to submit documents/reports (PDF/DOCX) for pre-thesis applications, similar to thesis submissions. This includes a new detail page for each pre-thesis application where students can upload deliverables.
+
+**New Features:**
+- **Pre-Thesis Detail Page**: Full application detail view with submission management
+- **File Upload**: Support for PDF and DOCX files (max 50MB)
+- **Repository Submissions**: Link to GitHub or other repository URLs
+- **Phase-based Submissions**: Submissions organized by Phase 1 (Preliminary) and Phase 2 (Final)
+- **Deadline Enforcement**: Based on period settings
+- **Clickable Application Cards**: Navigate from MyPreThesis to detail page
+
+**New Files:**
+- `pages/student/PreThesisDetail.tsx` - Pre-thesis application detail page with submissions
+
+**Updated Files:**
+- `pages/student/MyPreThesis.tsx` - Made application cards clickable
+- `App.tsx` - Added route for `/student/pre-thesis/:id`
+- `types/index.ts` - Added `PreThesisSubmission` and `PreThesisSubmissionFormData` types
+- `services/api.ts` - Added submission methods to `applicationService`
+
+**API Endpoints Added:**
+- `GET /pre-thesis-applications/:id/detail` - Get application with submissions
+- `POST /pre-thesis-applications/:id/submissions` - Create submission (multipart/form-data)
+- `GET /pre-thesis-applications/:id/submissions` - Get all submissions for application
+- `DELETE /pre-thesis-applications/:id/submissions/:submissionId` - Delete submission
+- `GET /pre-thesis-applications/files/:submissionId` - Download submission file
+
+**New Types:**
+```typescript
+interface PreThesisSubmission {
+  id: string;
+  applicationId: string;
+  type: 'REPORT' | 'REPOSITORY';
+  phase: number; // 1 = Phase 1 (Preliminary), 2 = Phase 2 (Final)
+  fileName?: string;
+  filePath?: string;
+  fileSize?: number;
+  mimeType?: string;
+  repositoryUrl?: string;
+  repositoryName?: string;
+  description?: string;
+  submittedAt: string;
+}
+
+interface PreThesisSubmissionFormData {
+  type: 'REPORT' | 'REPOSITORY';
+  phase: number;
+  file?: File;
+  repositoryUrl?: string;
+  repositoryName?: string;
+  description?: string;
+}
+```
+
+**Service Methods Added:**
+```typescript
+applicationService = {
+  // ...existing methods...
+
+  // Get application detail with submissions
+  getDetail(id): Promise<PreThesisApplication>
+
+  // Submit deliverable (report or repository)
+  submitDeliverable(applicationId, data): Promise<PreThesisSubmission>
+
+  // Get all submissions for an application
+  getSubmissions(applicationId, phase?): Promise<PreThesisSubmission[]>
+
+  // Delete a submission
+  deleteSubmission(applicationId, submissionId): Promise<void>
+
+  // Download submission file
+  downloadSubmissionFile(submissionId): Promise<Blob>
+}
+```
+
+**Database Changes:**
+- Added `PreThesisSubmission` model to Prisma schema
+- Migration: `add_pre_thesis_submissions`
 
 ---
 

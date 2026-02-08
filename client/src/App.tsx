@@ -11,6 +11,7 @@ import AuthCallback from "./pages/AuthCallback";
 import MyPreThesis from "./pages/student/MyPreThesis";
 import BrowsePreThesisTopics from "./pages/student/BrowsePreThesisTopics";
 import MyThesis from "./pages/student/MyThesis";
+import PreThesisDetail from "./pages/student/PreThesisDetail";
 import EditThesisInfo from "./pages/common/EditThesisInfo";
 import InstructorApplications from "./pages/instructor/InstructorApplications";
 import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
@@ -103,6 +104,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
               <MyThesis />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/pre-thesis/:id"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <Layout>
+              <PreThesisDetail />
             </Layout>
           </ProtectedRoute>
         }

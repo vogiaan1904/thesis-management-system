@@ -3,6 +3,8 @@ import toast from "react-hot-toast";
 import {
   PreThesisTopic,
   PreThesisApplication,
+  PreThesisSubmission,
+  PreThesisSubmissionFormData,
   RegistrationStatus,
   ApplicationFormData,
   TopicFormData,
@@ -570,6 +572,103 @@ export const applicationService = {
   async delete(id: string): Promise<void> {
     await apiClient.delete(`/pre-thesis-applications/${id}`);
     toast.success("Application deleted successfully");
+  },
+
+  /**
+   * Get application detail with submissions (Student)
+   * GET /pre-thesis-applications/:id/detail
+   */
+  async getDetail(applicationId: string): Promise<PreThesisApplication> {
+    const response = await apiClient.get<PreThesisApplication>(
+      `/pre-thesis-applications/${applicationId}/detail`,
+    );
+    return response.data;
+  },
+
+  /**
+   * Submit a pre-thesis deliverable (report or repository)
+   * POST /pre-thesis-applications/:id/submissions
+   */
+  async submitDeliverable(
+    applicationId: string,
+    data: PreThesisSubmissionFormData,
+  ): Promise<PreThesisSubmission> {
+    const formData = new FormData();
+    formData.append("type", data.type);
+    formData.append("phase", String(data.phase));
+
+    if (data.type === "REPORT" && data.file) {
+      formData.append("file", data.file);
+    } else if (data.type === "REPOSITORY") {
+      if (data.repositoryUrl) {
+        formData.append("repositoryUrl", data.repositoryUrl);
+      }
+      if (data.repositoryName) {
+        formData.append("repositoryName", data.repositoryName);
+      }
+    }
+
+    if (data.description) {
+      formData.append("description", data.description);
+    }
+
+    const response = await apiClient.post<PreThesisSubmission>(
+      `/pre-thesis-applications/${applicationId}/submissions`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      },
+    );
+    toast.success("Submission uploaded successfully!");
+    return response.data;
+  },
+
+  /**
+   * Get all submissions for an application
+   * GET /pre-thesis-applications/:id/submissions
+   */
+  async getSubmissions(
+    applicationId: string,
+    phase?: number,
+  ): Promise<PreThesisSubmission[]> {
+    const params = phase ? `?phase=${phase}` : "";
+    const response = await apiClient.get<PreThesisSubmission[]>(
+      `/pre-thesis-applications/${applicationId}/submissions${params}`,
+    );
+    return response.data;
+  },
+
+  /**
+   * Delete a submission
+   * DELETE /pre-thesis-applications/:id/submissions/:submissionId
+   */
+  async deleteSubmission(
+    applicationId: string,
+    submissionId: string,
+  ): Promise<void> {
+    await apiClient.delete(
+      `/pre-thesis-applications/${applicationId}/submissions/${submissionId}`,
+    );
+    toast.success("Submission deleted successfully!");
+  },
+
+  /**
+   * Download a submission file
+   * GET /pre-thesis-applications/files/:submissionId
+   */
+  async downloadSubmissionFile(submissionId: string): Promise<Blob> {
+    const response = await axios.get(
+      `${API_BASE_URL}/pre-thesis-applications/files/${submissionId}`,
+      {
+        responseType: "blob",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      },
+    );
+    return response.data;
   },
 };
 
