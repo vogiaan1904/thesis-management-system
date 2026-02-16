@@ -7,7 +7,7 @@ import {
   useReprocessBatch,
 } from '../../hooks/useCourseEnrollments';
 import type { CourseType } from '../../types/enrollment';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
 import FileUploadZone from '../../components/admin/FileUploadZone';
 import EnrollmentBatchTable from '../../components/admin/EnrollmentBatchTable';
@@ -50,11 +50,6 @@ export default function CourseEnrollments() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Semester Selector */}
-      <div className="mb-6">
-        <SemesterSelector />
-      </div>
-
       {/* Info Banner */}
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
         <div className="flex items-start space-x-3">

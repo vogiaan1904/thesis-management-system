@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import SemesterSelector from './SemesterSelector';
 
 export default function Navbar() {
   const { user } = useAuth();
@@ -39,8 +40,10 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Login button - only show when not logged in */}
-          {!user && (
+          {/* Right side */}
+          {user ? (
+            <SemesterSelector variant="navbar" dropdownAlign="right" />
+          ) : (
             <Link
               to="/login"
               className="bg-white text-[#7C2946] px-4 py-2 rounded-md hover:bg-gray-100 transition-colors font-medium"

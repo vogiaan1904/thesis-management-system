@@ -5,7 +5,7 @@ import { usePeriod, getPeriodStatusLabel } from '../../contexts/PeriodContext';
 import { useMyApplications, useMyThesis } from '../../hooks';
 import { Card, CardHeader, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import { FileText, Clock, ArrowRight, GraduationCap, ChevronRight } from 'lucide-react';
 
@@ -58,9 +58,6 @@ export default function MyPreThesis() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
-      </div>
 
       {/* Semester Info Bar */}
       {currentPeriod && (

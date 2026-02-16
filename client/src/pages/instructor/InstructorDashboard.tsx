@@ -6,7 +6,7 @@ import { applicationService, topicService } from '../../services/api';
 import { ThesisApplication, ThesisTopic } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ApplicationReviewModal from '../../components/instructor/ApplicationReviewModal';
 import TopicFormModal from '../../components/instructor/TopicFormModal';
@@ -148,8 +148,7 @@ export default function InstructorDashboard() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
+      <div className="flex justify-end items-center">
         <div className="flex items-center space-x-3">
           <Button
             variant="secondary"

@@ -16,6 +16,10 @@ interface SemesterSelectorProps {
   registrationOnly?: boolean;
   onChange?: (semester: Semester) => void;
   className?: string;
+  /** Visual variant: 'light' for page-level, 'navbar' for dark navbar background */
+  variant?: 'light' | 'navbar';
+  /** Dropdown alignment: 'left' (default) or 'right' for navbar placement */
+  dropdownAlign?: 'left' | 'right';
 }
 
 export default function SemesterSelector({
@@ -23,6 +27,8 @@ export default function SemesterSelector({
   registrationOnly = false,
   onChange,
   className = '',
+  variant = 'light',
+  dropdownAlign = 'left',
 }: SemesterSelectorProps) {
   const {
     currentPeriod,
@@ -80,18 +86,26 @@ export default function SemesterSelector({
     setIsOpen(false);
   };
 
+  const isNavbar = variant === 'navbar';
+
   if (loading) {
     return (
-      <div className={`flex items-center space-x-2 px-4 py-2 bg-gray-100 rounded-lg ${className}`}>
-        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
-        <span className="text-sm text-gray-600">Loading...</span>
+      <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
+        isNavbar ? 'bg-white/10' : 'bg-gray-100'
+      } ${className}`}>
+        <div className={`animate-spin rounded-full h-4 w-4 border-b-2 ${
+          isNavbar ? 'border-white/70' : 'border-gray-600'
+        }`}></div>
+        <span className={`text-sm ${isNavbar ? 'text-white/70' : 'text-gray-600'}`}>Loading...</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className={`flex items-center space-x-2 px-4 py-2 bg-red-50 text-red-700 rounded-lg ${className}`}>
+      <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
+        isNavbar ? 'bg-red-500/20 text-red-200' : 'bg-red-50 text-red-700'
+      } ${className}`}>
         <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
         <span className="text-sm">Failed to load periods</span>
       </div>
@@ -103,7 +117,9 @@ export default function SemesterSelector({
       ? 'No periods open for registration'
       : 'No periods available';
     return (
-      <div className={`flex items-center space-x-2 px-4 py-2 bg-yellow-50 text-yellow-700 rounded-lg ${className}`}>
+      <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
+        isNavbar ? 'bg-white/10 text-white/70' : 'bg-yellow-50 text-yellow-700'
+      } ${className}`}>
         <Calendar className="h-4 w-4" strokeWidth={1.5} />
         <span className="text-sm">{message}</span>
       </div>
@@ -114,31 +130,39 @@ export default function SemesterSelector({
     <div ref={ref} className={`relative ${className}`}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-2 px-4 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+        className={`flex items-center space-x-2 px-3 py-1.5 text-sm rounded-lg transition-colors ${
+          isNavbar
+            ? 'bg-white/10 hover:bg-white/20 text-white'
+            : 'bg-white border border-gray-300 hover:bg-gray-50'
+        }`}
       >
-        <Calendar className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
-        <span className="font-medium text-gray-900">
+        <Calendar className={`h-4 w-4 ${isNavbar ? 'text-white/70' : 'text-gray-500'}`} strokeWidth={1.5} />
+        <span className={`font-medium ${isNavbar ? 'text-white' : 'text-gray-900'}`}>
           {currentPeriod?.code || 'Select Period'}
         </span>
         {currentPeriod && (
           <span
-            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(
-              currentPeriod.status
-            )}`}
+            className={`px-2 py-0.5 text-xs rounded-full font-medium ${
+              isNavbar
+                ? 'bg-white/20 text-white'
+                : getPeriodStatusColor(currentPeriod.status)
+            }`}
           >
             {getPeriodStatusLabel(currentPeriod.status)}
           </span>
         )}
         <ChevronDown
-          className={`h-4 w-4 text-gray-500 transition-transform ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+          className={`h-4 w-4 transition-transform ${
+            isNavbar ? 'text-white/70' : 'text-gray-500'
+          } ${isOpen ? 'rotate-180' : ''}`}
           strokeWidth={1.5}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-96 bg-white rounded-lg shadow-lg py-2 z-50 max-h-96 overflow-y-auto">
+        <div className={`absolute top-full mt-2 w-96 bg-white rounded-lg shadow-lg py-2 z-50 max-h-96 overflow-y-auto border border-gray-200 ${
+          dropdownAlign === 'right' ? 'right-0' : 'left-0'
+        }`}>
           {semesters.map((semester) => (
             <button
               key={semester.id}

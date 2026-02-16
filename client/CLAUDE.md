@@ -243,13 +243,16 @@ focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]
 // NEVER use focus:border-transparent
 ```
 
+### Global Period Selector
+
+The `SemesterSelector` is rendered **once** in the `Navbar` (top bar, right side) for all logged-in users. It uses the `variant="navbar"` and `dropdownAlign="right"` props for dark-theme styling. **Do NOT add SemesterSelector to individual pages** — all pages read from `PeriodContext` which is updated globally by the navbar selector.
+
 ### Page Layout Template
 
 ```tsx
 <div className="space-y-4">
-  {/* Header */}
-  <div className="flex justify-between items-center">
-    <SemesterSelector />
+  {/* Header (no SemesterSelector — it's in the Navbar) */}
+  <div className="flex justify-end items-center">
     <Button>Action</Button>
   </div>
 
@@ -470,4 +473,4 @@ npm run lint         # Linting
 ---
 
 **System Status**: Production-ready
-**Last Updated**: February 12, 2026
+**Last Updated**: February 16, 2026

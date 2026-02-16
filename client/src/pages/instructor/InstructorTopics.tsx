@@ -4,7 +4,7 @@ import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructorTopics, useDeleteTopic } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ConfirmModal from '../../components/common/ConfirmModal';
 import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
@@ -88,8 +88,7 @@ export default function InstructorTopics() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
+      <div className="flex justify-end items-center">
         <div className="flex items-center space-x-3">
           <Button
             variant="secondary"

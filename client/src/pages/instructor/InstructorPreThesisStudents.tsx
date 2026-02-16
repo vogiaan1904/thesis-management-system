@@ -4,7 +4,7 @@ import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService } from '../../services/api';
 import { PreThesisApplication } from '../../types';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import InstructorPreThesisCard from '../../components/instructor/InstructorPreThesisCard';
 import PreThesisDetailModal from '../../components/instructor/PreThesisDetailModal';
 import { RefreshCw, FileText } from 'lucide-react';
@@ -108,18 +108,15 @@ export default function InstructorPreThesisStudents() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
-        <div className="flex items-center space-x-3">
-          <Button
-            variant="secondary"
-            onClick={fetchData}
-            className="flex items-center space-x-1"
-          >
-            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-            <span>Refresh</span>
-          </Button>
-        </div>
+      <div className="flex justify-end items-center">
+        <Button
+          variant="secondary"
+          onClick={fetchData}
+          className="flex items-center space-x-1"
+        >
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          <span>Refresh</span>
+        </Button>
       </div>
 
       {/* Statistics Cards - CLICKABLE */}
