@@ -5,7 +5,7 @@ import { usePeriod } from '../../contexts/PeriodContext';
 import { useCreateManualThesis } from '../../hooks/useThesis';
 import type { CreateManualThesisData, ExtraInstructor } from '../../types';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ExtraInstructorsForm from '../../components/instructor/ExtraInstructorsForm';
 import LongTextArea from '../../components/common/LongTextArea';
 
@@ -175,12 +175,17 @@ export default function CreateThesis() {
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Semester Selector */}
+        {/* Current Semester */}
         <div className="bg-white rounded-lg shadow-sm p-6">
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Semester <span className="text-red-500">*</span>
           </label>
-          <SemesterSelector />
+          <div className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-900">
+            {currentPeriod?.code || 'No period selected'}
+            {currentPeriod && (
+              <span className="ml-2 text-xs text-gray-500">— select a different period from the navbar if needed</span>
+            )}
+          </div>
           {errors.period && (
             <p className="mt-1 text-sm text-red-600">{errors.period}</p>
           )}

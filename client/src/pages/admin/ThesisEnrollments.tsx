@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { ThesisEnrollment, ThesisEnrollmentStatus } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
@@ -118,9 +117,8 @@ export default function ThesisEnrollments() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Semester Selector and Refresh */}
-      <div className="flex items-center justify-between mb-6">
-        <SemesterSelector showAll />
+      {/* Refresh */}
+      <div className="flex items-center justify-end mb-6">
         <Button
           onClick={() => refetch()}
           variant="secondary"

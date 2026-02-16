@@ -3,7 +3,7 @@ import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ExcelUploadModal from '../../components/admin/ExcelUploadModal';
 import RevokeModal from '../../components/admin/RevokeModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -210,9 +210,6 @@ export default function AdminDashboard() {
     <div className="flex flex-col h-[calc(100vh-7rem)]">
       {/* Header with Search, Filters, and Actions - STICKY */}
       <div className="flex-shrink-0 flex items-center space-x-3 mb-4">
-        {/* Semester Selector */}
-        <SemesterSelector showAll />
-        
         {/* Search */}
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />

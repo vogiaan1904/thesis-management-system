@@ -4,7 +4,7 @@ import { useTopics } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
 import TopicDetailModal from '../../components/student/TopicDetailModal';
@@ -85,10 +85,8 @@ export default function BrowsePreThesisTopics() {
 
   return (
     <div className="space-y-4">
-      {/* Header with Semester, Search, and Filters - All in one row */}
+      {/* Header with Search and Filters */}
       <div className="flex items-center space-x-3">
-        <SemesterSelector />
-
         {/* Search */}
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />

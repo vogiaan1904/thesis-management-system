@@ -5,7 +5,7 @@ import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ApplicationReviewModal from '../../components/instructor/ApplicationReviewModal';
 import {
   RefreshCw,
@@ -83,18 +83,15 @@ export default function InstructorApplications() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
-        <div className="flex items-center space-x-3">
-          <Button
-            variant="secondary"
-            onClick={fetchData}
-            className="flex items-center space-x-1"
-          >
-            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-            <span>Refresh</span>
-          </Button>
-        </div>
+      <div className="flex justify-end items-center">
+        <Button
+          variant="secondary"
+          onClick={fetchData}
+          className="flex items-center space-x-1"
+        >
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          <span>Refresh</span>
+        </Button>
       </div>
 
       {/* Statistics Cards - CLICKABLE */}

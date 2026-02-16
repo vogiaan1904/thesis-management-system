@@ -75,7 +75,7 @@ export default function Sidebar() {
           },
           {
             path: "/instructor/pre-thesis-students",
-            label: "Pre-Thesis Students",
+            label: "Student Pre-Theses",
             icon: FileText,
           },
           {
@@ -90,12 +90,12 @@ export default function Sidebar() {
           },
           {
             path: "/instructor/topics",
-            label: "Pre-Thesis Topics",
+            label: "My Semester Topics",
             icon: BookOpen,
           },
           {
             path: "/instructor/templates",
-            label: "Pre-Thesis Templates",
+            label: "My Topic Templates",
             icon: BookTemplate,
           },
         ];

@@ -5,7 +5,7 @@ import { usePeriod } from '../../contexts/PeriodContext';
 import { thesisService, registrationFormService } from '../../services/api';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import InstructorThesisCard from '../../components/instructor/InstructorThesisCard';
 import InstructorSignatureModal from '../../components/instructor/InstructorSignatureModal';
 import ThesisDetailModal from '../../components/instructor/ThesisDetailModal';
@@ -135,18 +135,15 @@ export default function InstructorStudentTheses() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
-        <div className="flex items-center space-x-3">
-          <Button
-            variant="secondary"
-            onClick={fetchData}
-            className="flex items-center space-x-1"
-          >
-            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-            <span>Refresh</span>
-          </Button>
-        </div>
+      <div className="flex justify-end items-center">
+        <Button
+          variant="secondary"
+          onClick={fetchData}
+          className="flex items-center space-x-1"
+        >
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          <span>Refresh</span>
+        </Button>
       </div>
 
       {/* Statistics Cards - CLICKABLE */}
