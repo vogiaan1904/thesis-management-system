@@ -30,19 +30,6 @@ export function useThesisEnrollmentsByThesis(thesisId?: string) {
 }
 
 /**
- * Fetch thesis enrollment statistics for a period
- */
-export function useThesisEnrollmentStats(periodId?: string) {
-  return useQuery({
-    queryKey: ['thesis-enrollment-stats', periodId],
-    queryFn: async () => {
-      return await thesisEnrollmentService.getStats(periodId!);
-    },
-    enabled: !!periodId,
-  });
-}
-
-/**
  * Mutation hook to verify a thesis enrollment
  */
 export function useVerifyThesisEnrollment() {
@@ -69,7 +56,6 @@ export function useVerifyThesisEnrollment() {
     onSuccess: () => {
       // Invalidate thesis enrollment queries
       queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
-      queryClient.invalidateQueries({ queryKey: ['thesis-enrollment-stats'] });
     },
   });
 }
@@ -87,7 +73,6 @@ export function useRevokeThesisEnrollment() {
     onSuccess: () => {
       // Invalidate thesis enrollment queries
       queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
-      queryClient.invalidateQueries({ queryKey: ['thesis-enrollment-stats'] });
     },
   });
 }

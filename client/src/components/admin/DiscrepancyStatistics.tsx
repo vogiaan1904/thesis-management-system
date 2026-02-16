@@ -48,7 +48,7 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
       bgColor: 'bg-amber-50',
       ringColor: 'ring-amber-400',
       hoverBgColor: 'hover:bg-amber-50/50',
-      discrepancyType: 'IN_EDUSOFT_NOT_TMS',
+      discrepancyType: 'STUDENT_IN_EDUSOFT_NOT_TMS',
       status: undefined,
     },
     {
@@ -60,7 +60,7 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
       bgColor: 'bg-red-50',
       ringColor: 'ring-red-400',
       hoverBgColor: 'hover:bg-red-50/50',
-      discrepancyType: 'IN_TMS_NOT_EDUSOFT',
+      discrepancyType: 'STUDENT_IN_TMS_NOT_EDUSOFT',
       status: undefined,
     },
     {

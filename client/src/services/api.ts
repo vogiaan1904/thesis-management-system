@@ -474,9 +474,9 @@ export const applicationService = {
     if (!params.has("page")) params.append("page", "1");
     if (!params.has("limit")) params.append("limit", "100");
 
-    const response = await apiClient.get<PaginatedResponse<PreThesisApplication>>(
-      `/pre-thesis-applications/instructor?${params.toString()}`,
-    );
+    const response = await apiClient.get<
+      PaginatedResponse<PreThesisApplication>
+    >(`/pre-thesis-applications/instructor?${params.toString()}`);
     return response.data;
   },
 
@@ -502,6 +502,38 @@ export const applicationService = {
       periodId,
       limit: 100,
     });
+    return response.data;
+  },
+
+  /**
+   * Get instructor's pre-thesis students (accepted/verified with submissions)
+   * GET /pre-thesis-applications/instructor/students
+   */
+  async getInstructorPreThesisStudents(
+    periodId?: string,
+  ): Promise<PreThesisApplication[]> {
+    const params = new URLSearchParams();
+    if (periodId) {
+      params.append("periodId", periodId);
+    }
+    params.append("limit", "100");
+
+    const response = await apiClient.get<
+      PaginatedResponse<PreThesisApplication>
+    >(`/pre-thesis-applications/instructor/students?${params.toString()}`);
+    return response.data.data;
+  },
+
+  /**
+   * Get application detail for instructor (with submissions)
+   * GET /pre-thesis-applications/:id/instructor-detail
+   */
+  async getDetailForInstructor(
+    applicationId: string,
+  ): Promise<PreThesisApplication> {
+    const response = await apiClient.get<PreThesisApplication>(
+      `/pre-thesis-applications/${applicationId}/instructor-detail`,
+    );
     return response.data;
   },
 
@@ -1395,15 +1427,6 @@ export const thesisEnrollmentService = {
       { comment },
     );
     toast.success("Thesis enrollment revoked!");
-    return response.data;
-  },
-
-  async getStats(
-    periodId: string,
-  ): Promise<import("../types").ThesisEnrollmentStats> {
-    const response = await apiClient.get<
-      import("../types").ThesisEnrollmentStats
-    >(`/thesis-enrollments/stats?periodId=${periodId}`);
     return response.data;
   },
 };

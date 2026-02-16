@@ -50,13 +50,13 @@ export default function VerificationDiscrepancies() {
       setActiveStatFilter('total');
       setTypeFilter(undefined);
       setStatusFilter(undefined);
-    } else if (discrepancyType === 'IN_EDUSOFT_NOT_TMS') {
+    } else if (discrepancyType === 'STUDENT_IN_EDUSOFT_NOT_TMS') {
       setActiveStatFilter('typeA');
-      setTypeFilter('IN_EDUSOFT_NOT_TMS');
+      setTypeFilter('STUDENT_IN_EDUSOFT_NOT_TMS');
       setStatusFilter(undefined);
-    } else if (discrepancyType === 'IN_TMS_NOT_EDUSOFT') {
+    } else if (discrepancyType === 'STUDENT_IN_TMS_NOT_EDUSOFT') {
       setActiveStatFilter('typeB');
-      setTypeFilter('IN_TMS_NOT_EDUSOFT');
+      setTypeFilter('STUDENT_IN_TMS_NOT_EDUSOFT');
       setStatusFilter(undefined);
     } else if (status === 'PENDING') {
       setActiveStatFilter('pending');

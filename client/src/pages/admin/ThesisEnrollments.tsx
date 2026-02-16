@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { ThesisEnrollment, ThesisEnrollmentStatus } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
@@ -12,7 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { useThesisEnrollments, useThesisEnrollmentStats, useVerifyThesisEnrollment, useRevokeThesisEnrollment } from '../../hooks';
+import { useThesisEnrollments, useVerifyThesisEnrollment, useRevokeThesisEnrollment } from '../../hooks';
 
 
 export default function ThesisEnrollments() {
@@ -30,14 +30,28 @@ export default function ThesisEnrollments() {
   const [creditsVerified, setCreditsVerified] = useState<number | ''>('');
   const [comment, setComment] = useState('');
 
-  // Fetch enrollments
-  const { data: enrollments = [], isLoading, refetch } = useThesisEnrollments({
+  // Fetch all enrollments for the period (no status filter for fetching, we filter client-side)
+  const { data: allEnrollments = [], isLoading, refetch } = useThesisEnrollments({
     periodId: currentPeriod?.id,
-    status: statusFilter || undefined,
   });
 
-  // Fetch statistics
-  const { data: stats } = useThesisEnrollmentStats(currentPeriod?.id);
+  // Calculate statistics from fetched data
+  const stats = useMemo(() => {
+    return {
+      total: allEnrollments.length,
+      pendingVerification: allEnrollments.filter(e => e.status === 'PENDING_VERIFICATION').length,
+      verified: allEnrollments.filter(e => e.status === 'VERIFIED').length,
+      notEnrolled: allEnrollments.filter(e => e.status === 'NOT_ENROLLED_EDUSOFT').length,
+      invalidCredits: allEnrollments.filter(e => e.status === 'INVALID_CREDITS').length,
+      revoked: allEnrollments.filter(e => e.status === 'ADMIN_REVOKED').length,
+    };
+  }, [allEnrollments]);
+
+  // Filter enrollments by status
+  const enrollments = useMemo(() => {
+    if (!statusFilter) return allEnrollments;
+    return allEnrollments.filter(e => e.status === statusFilter);
+  }, [allEnrollments, statusFilter]);
 
   // Mutations
   const verifyMutation = useVerifyThesisEnrollment();

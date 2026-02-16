@@ -15,6 +15,7 @@ import PreThesisDetail from "./pages/student/PreThesisDetail";
 import EditThesisInfo from "./pages/common/EditThesisInfo";
 import InstructorApplications from "./pages/instructor/InstructorApplications";
 import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
+import InstructorPreThesisStudents from "./pages/instructor/InstructorPreThesisStudents";
 import InstructorTopics from "./pages/instructor/InstructorTopics";
 import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
@@ -141,6 +142,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <InstructorApplications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/pre-thesis-students"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorPreThesisStudents />
             </Layout>
           </ProtectedRoute>
         }
