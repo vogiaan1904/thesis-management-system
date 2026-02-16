@@ -83,6 +83,20 @@ export function useMyStudents(periodId?: string) {
 }
 
 /**
+ * Hook to fetch instructor's pre-thesis students (accepted/verified with submissions)
+ * GET /pre-thesis-applications/instructor/students
+ */
+export function useInstructorPreThesisStudents(periodId?: string) {
+  return useQuery({
+    queryKey: ['instructor-pre-thesis-students', periodId],
+    queryFn: async () => {
+      return await applicationService.getInstructorPreThesisStudents(periodId);
+    },
+    enabled: true,
+  });
+}
+
+/**
  * Hook to create a new application
  * POST /pre-thesis-applications/apply
  */

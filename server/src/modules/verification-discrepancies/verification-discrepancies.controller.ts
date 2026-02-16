@@ -11,8 +11,43 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { UserRole, User } from '@prisma/client';
+import {
+  UserRole,
+  User,
+  CourseType,
+  DiscrepancyStatus,
+  DiscrepancyType,
+} from '@prisma/client';
 import { VerificationDiscrepanciesService } from './verification-discrepancies.service';
+
+// Map shorthand discrepancy types to full enum values
+function normalizeDiscrepancyType(
+  type?: string,
+): DiscrepancyType | undefined {
+  if (!type) return undefined;
+
+  // Handle shorthand variations (backwards compatibility)
+  const normalized = type.toUpperCase();
+  if (
+    normalized === 'IN_EDUSOFT_NOT_TMS' ||
+    normalized === 'STUDENT_IN_EDUSOFT_NOT_TMS'
+  ) {
+    return DiscrepancyType.STUDENT_IN_EDUSOFT_NOT_TMS;
+  }
+  if (
+    normalized === 'IN_TMS_NOT_EDUSOFT' ||
+    normalized === 'STUDENT_IN_TMS_NOT_EDUSOFT'
+  ) {
+    return DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT;
+  }
+
+  // Check if it's a valid enum value
+  if (Object.values(DiscrepancyType).includes(type as DiscrepancyType)) {
+    return type as DiscrepancyType;
+  }
+
+  return undefined;
+}
 
 @Controller('verification-discrepancies')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -23,8 +58,18 @@ export class VerificationDiscrepanciesController {
   ) {}
 
   @Get()
-  async getAll(@Query() filters: any) {
-    return this.verificationDiscrepanciesService.findAll(filters);
+  async getAll(
+    @Query('periodId') periodId?: string,
+    @Query('courseType') courseType?: CourseType,
+    @Query('status') status?: DiscrepancyStatus,
+    @Query('discrepancyType') discrepancyType?: string,
+  ) {
+    return this.verificationDiscrepanciesService.findAll({
+      periodId,
+      courseType,
+      status,
+      discrepancyType: normalizeDiscrepancyType(discrepancyType),
+    });
   }
 
   @Get('statistics')

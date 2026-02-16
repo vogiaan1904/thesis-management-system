@@ -63,7 +63,7 @@ export default function Sidebar() {
       case "student":
         return [
           { path: "/student/topics", label: "Pre-Thesis Topics", icon: Search },
-          { path: "/student", label: "My Pre-Thesis", icon: FileText },
+          { path: "/student", label: "Pre-Thesis Applications", icon: FileText },
           { path: "/student/my-thesis", label: "My Thesis", icon: FileEdit },
         ];
       case "instructor":
@@ -72,6 +72,11 @@ export default function Sidebar() {
             path: "/instructor/applications",
             label: "Pre-Thesis Applications",
             icon: ClipboardList,
+          },
+          {
+            path: "/instructor/pre-thesis-students",
+            label: "Pre-Thesis Students",
+            icon: FileText,
           },
           {
             path: "/instructor/student-theses",

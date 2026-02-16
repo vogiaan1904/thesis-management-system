@@ -173,6 +173,26 @@ export class PreThesisApplicationsController {
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.INSTRUCTOR)
+  @Get('instructor/students')
+  @ApiOperation({
+    summary: 'Get instructor pre-thesis students (accepted/verified with submissions)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Pre-thesis students retrieved successfully',
+  })
+  getInstructorPreThesisStudents(
+    @CurrentUser('id') instructorId: string,
+    @Query() filterDto: ApplicationFilterDto,
+  ) {
+    return this.applicationsService.getInstructorPreThesisStudents(
+      instructorId,
+      filterDto,
+    );
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.INSTRUCTOR)
   @Post('review')
   @ApiOperation({ summary: 'Review application (Instructor only)' })
   @ApiResponse({
@@ -217,6 +237,21 @@ export class PreThesisApplicationsController {
     @Param('id', ParseUUIDPipe) applicationId: string,
   ) {
     return this.applicationsService.getApplicationDetail(studentId, applicationId);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.INSTRUCTOR)
+  @Get(':id/instructor-detail')
+  @ApiOperation({ summary: 'Get application detail with submissions (Instructor only)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Application detail retrieved successfully',
+  })
+  getApplicationDetailForInstructor(
+    @CurrentUser('id') instructorId: string,
+    @Param('id', ParseUUIDPipe) applicationId: string,
+  ) {
+    return this.applicationsService.getApplicationDetailForInstructor(instructorId, applicationId);
   }
 
   // ============ SUBMISSION ENDPOINTS ============

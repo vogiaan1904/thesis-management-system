@@ -580,6 +580,73 @@ export class PreThesisApplicationsService {
     };
   }
 
+  // ============ INSTRUCTOR PRE-THESIS STUDENTS ============
+
+  async getInstructorPreThesisStudents(
+    instructorId: string,
+    filterDto?: ApplicationFilterDto,
+  ) {
+    const where: any = {
+      topic: {
+        instructorId,
+      },
+      // Only show accepted or verified applications (active pre-thesis students)
+      status: {
+        in: [
+          PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+          PreThesisApplicationStatus.VERIFIED,
+        ],
+      },
+    };
+
+    // Filter by period if provided
+    if (filterDto?.periodId) {
+      where.periodId = filterDto.periodId;
+    }
+
+    const { skip, take } = getPaginationParams(filterDto);
+
+    const [applications, total] = await Promise.all([
+      this.prisma.preThesisApplication.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          student: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+              program: true,
+              major: true,
+            },
+          },
+          topic: {
+            include: {
+              period: true,
+            },
+          },
+          period: true,
+          submissions: {
+            orderBy: {
+              submittedAt: 'desc',
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+      this.prisma.preThesisApplication.count({ where }),
+    ]);
+
+    return {
+      data: applications,
+      meta: createPaginationMeta(total, filterDto),
+    };
+  }
+
   // ============ APPLICATION DETAIL ============
 
   async getApplicationDetail(studentId: string, applicationId: string) {
@@ -623,6 +690,54 @@ export class PreThesisApplicationsService {
     }
 
     if (application.studentId !== studentId) {
+      throw new ForbiddenException('Not authorized to view this application');
+    }
+
+    return application;
+  }
+
+  async getApplicationDetailForInstructor(instructorId: string, applicationId: string) {
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            program: true,
+            major: true,
+          },
+        },
+        topic: {
+          include: {
+            instructor: {
+              select: {
+                id: true,
+                userId: true,
+                fullName: true,
+                email: true,
+              },
+            },
+            period: true,
+          },
+        },
+        period: true,
+        submissions: {
+          orderBy: {
+            submittedAt: 'desc',
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    // Verify instructor owns the topic
+    if (application.topic.instructorId !== instructorId) {
       throw new ForbiddenException('Not authorized to view this application');
     }
 

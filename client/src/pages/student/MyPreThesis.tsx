@@ -9,7 +9,7 @@ import SemesterSelector from '../../components/common/SemesterSelector';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import { FileText, Clock, ArrowRight, GraduationCap, ChevronRight } from 'lucide-react';
 
-type StatusFilter = 'all' | 'pending' | 'accepted';
+type StatusFilter = 'all' | 'pending' | 'denied';
 
 export default function MyPreThesis() {
   useAuth();
@@ -23,23 +23,32 @@ export default function MyPreThesis() {
   // Get current thesis
   const { data: thesis } = useMyThesis(currentPeriod?.id);
 
-  const pendingApplications = applications.filter(
+  // Get the active pre-thesis (first accepted/verified application for current period)
+  const activePreThesis = applications.find(
+    (a) => a.status === 'INSTRUCTOR_ACCEPTED' || a.status === 'VERIFIED'
+  );
+
+  // Filter out active pre-thesis from applications list to avoid duplication
+  const otherApplications = applications.filter(
+    (a) => !activePreThesis || a.id !== activePreThesis.id
+  );
+
+  const pendingApplications = otherApplications.filter(
     (a) => a.status === 'PENDING_INSTRUCTOR_REVIEW'
   );
   const pendingCount = pendingApplications.length;
-  const acceptedApplications = applications.filter(
-    (a) =>
-      a.status === 'INSTRUCTOR_ACCEPTED' ||
-      a.status === 'VERIFIED'
+  const deniedApplications = otherApplications.filter(
+    (a) => a.status === 'INSTRUCTOR_DENIED' || a.status === 'ADMIN_REVOKED' ||
+         a.status === 'INVALID_CREDITS' || a.status === 'NOT_ENROLLED_EDUSOFT'
   );
-  const acceptedCount = acceptedApplications.length;
+  const deniedCount = deniedApplications.length;
 
   // Filter applications based on selected filter
   const filteredApplications = statusFilter === 'all'
-    ? applications
+    ? otherApplications
     : statusFilter === 'pending'
       ? pendingApplications
-      : acceptedApplications;
+      : deniedApplications;
 
   // Get max applications allowed
   const maxApplications = currentPeriod?.maxApplicationsPerStudent ?? 3;
@@ -81,41 +90,102 @@ export default function MyPreThesis() {
         </div>
       )}
 
-      {/* Statistics Cards - CLICKABLE */}
-      <div className="grid grid-cols-3 gap-4">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'all'
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
-          }`}
-        >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{applications.length}</div>
-          <div className="text-xs text-gray-600 mt-1">Total</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('pending')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'pending'
-              ? 'bg-yellow-100'
-              : 'bg-white hover:bg-yellow-50/50'
-          }`}
-        >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingCount}</div>
-          <div className="text-xs text-yellow-600 mt-1">Pending</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('accepted')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'accepted'
-              ? 'bg-green-100'
-              : 'bg-white hover:bg-green-50/50'
-          }`}
-        >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{acceptedCount}</div>
-          <div className="text-xs text-green-600 mt-1">Accepted</div>
-        </button>
+      {/* Active Pre-Thesis Card - Only shows if student has accepted/verified application */}
+      {activePreThesis && (
+        <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-2">
+              <GraduationCap className="h-5 w-5 text-[#7C2946]" strokeWidth={1.5} />
+              <h2 className="text-lg font-semibold text-gray-900">Your Active Pre-Thesis</h2>
+            </div>
+            <StatusBadge status={activePreThesis.status} />
+          </div>
+
+          {/* Topic info */}
+          <div className="mb-4">
+            <p className="text-xs text-gray-500">{activePreThesis.topic?.topicCode}</p>
+            <h3 className="font-medium text-gray-900 mt-1">{activePreThesis.topic?.title}</h3>
+            <p className="text-sm text-gray-600 mt-1">
+              Instructor: {activePreThesis.topic?.instructor?.fullName}
+            </p>
+          </div>
+
+          {/* Deadline info - if available from period */}
+          {currentPeriod && (currentPeriod.phase1Deadline || currentPeriod.phase2Deadline) && (
+            <div className="flex items-center space-x-4 text-sm mb-4">
+              {currentPeriod.phase1Deadline && (
+                <div className="flex items-center space-x-1.5">
+                  <Clock className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                  <span className="text-gray-600">
+                    Phase 1: {new Date(currentPeriod.phase1Deadline).toLocaleDateString()}
+                  </span>
+                </div>
+              )}
+              {currentPeriod.phase2Deadline && (
+                <div className="flex items-center space-x-1.5">
+                  <Clock className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                  <span className="text-gray-600">
+                    Phase 2: {new Date(currentPeriod.phase2Deadline).toLocaleDateString()}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* CTA Button */}
+          <button
+            onClick={() => navigate(`/student/pre-thesis/${activePreThesis.id}`)}
+            className="flex items-center text-[#7C2946] hover:underline text-sm font-medium"
+          >
+            View Details & Submit Deliverables
+            <ArrowRight className="w-4 h-4 ml-1" />
+          </button>
+        </div>
+      )}
+
+      {/* My Applications Section */}
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
+          <FileText className="h-5 w-5 text-gray-500" strokeWidth={1.5} />
+          <span>My Applications</span>
+        </h2>
+
+        {/* Statistics Cards - CLICKABLE */}
+        <div className="grid grid-cols-3 gap-4">
+          <button
+            onClick={() => setStatusFilter('all')}
+            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+              statusFilter === 'all'
+                ? 'bg-gray-200'
+                : 'bg-white hover:bg-gray-50'
+            }`}
+          >
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{otherApplications.length}</div>
+            <div className="text-xs text-gray-600 mt-1">Total</div>
+          </button>
+          <button
+            onClick={() => setStatusFilter('pending')}
+            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+              statusFilter === 'pending'
+                ? 'bg-yellow-100'
+                : 'bg-white hover:bg-yellow-50/50'
+            }`}
+          >
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingCount}</div>
+            <div className="text-xs text-yellow-600 mt-1">Pending</div>
+          </button>
+          <button
+            onClick={() => setStatusFilter('denied')}
+            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+              statusFilter === 'denied'
+                ? 'bg-red-100'
+                : 'bg-white hover:bg-red-50/50'
+            }`}
+          >
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{deniedCount}</div>
+            <div className="text-xs text-red-600 mt-1">Denied</div>
+          </button>
+        </div>
       </div>
 
       {/* Active Thesis Card */}
@@ -166,45 +236,34 @@ export default function MyPreThesis() {
       )}
 
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-gray-900">
-              {statusFilter === 'all' ? 'My Pre-Thesis Applications' : statusFilter === 'pending' ? 'Pending Applications' : 'Accepted Applications'}
-            </h2>
-            {statusFilter !== 'all' && (
-              <button
-                onClick={() => setStatusFilter('all')}
-                className="text-sm text-[#7C2946] hover:underline"
-              >
-                Show all
-              </button>
-            )}
-          </div>
-        </CardHeader>
         <CardBody>
           {loading ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
               <p className="mt-2 text-gray-600">Loading applications...</p>
             </div>
-          ) : applications.length === 0 ? (
+          ) : otherApplications.length === 0 ? (
             <div className="text-center py-8">
               <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" strokeWidth={1.5} />
               <p className="text-gray-600">
-                You haven't submitted any applications yet.
+                {activePreThesis
+                  ? 'No other applications. Your active pre-thesis is shown above.'
+                  : 'You haven\'t submitted any applications yet.'}
               </p>
-              <Link
-                to="/student/topics"
-                className="text-[#7C2946] hover:underline mt-2 inline-block"
-              >
-                Browse available topics
-              </Link>
+              {!activePreThesis && (
+                <Link
+                  to="/student/topics"
+                  className="text-[#7C2946] hover:underline mt-2 inline-block"
+                >
+                  Browse available topics
+                </Link>
+              )}
             </div>
           ) : filteredApplications.length === 0 ? (
             <div className="text-center py-8">
               <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" strokeWidth={1.5} />
               <p className="text-gray-600">
-                No {statusFilter === 'pending' ? 'pending' : 'accepted'} applications.
+                No {statusFilter === 'pending' ? 'pending' : statusFilter === 'denied' ? 'denied' : ''} applications.
               </p>
             </div>
           ) : (
