@@ -601,13 +601,16 @@ export interface FilterBatchRequirementsDto {
 
 // ============ REGISTRATION FORM SIGNATURE TYPES ============
 
-// Signature status for a registration form
+// Signature status for a thesis registration form
 export interface RegistrationFormSignatureStatus {
-  studentSigned: boolean;
+  student1Signed: boolean;
+  student2Signed: boolean;
   instructorSigned: boolean;
-  studentSignedAt?: string | Date | null;
+  student1SignedAt?: string | Date | null;
+  student2SignedAt?: string | Date | null;
   instructorSignedAt?: string | Date | null;
-  bothSigned: boolean;
+  hasSecondStudent: boolean;
+  allSigned: boolean;
 }
 
 // ============ THESIS ENROLLMENT TYPES ============

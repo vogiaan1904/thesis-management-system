@@ -1034,77 +1034,56 @@ export const documentService = {
   },
 };
 
-// Pre-Thesis Application Form Signature Service
+// Thesis Registration Form Signature Service
 export const registrationFormService = {
-  /**
-   * Upload student signature for a registration form
-   * @param registrationId - UUID of the registration
-   * @param signatureBlob - PNG blob from canvas
-   */
   async uploadStudentSignature(
-    registrationId: string,
+    thesisId: string,
     signatureBlob: Blob,
+    studentNumber: 1 | 2 = 1,
   ): Promise<void> {
     const formData = new FormData();
-    formData.append("signature", signatureBlob, "student-signature.png");
+    formData.append(
+      "signature",
+      signatureBlob,
+      `student${studentNumber}-signature.png`,
+    );
 
     await apiClient.post(
-      `/pre-thesis-application-forms/${registrationId}/student-signature`,
+      `/thesis-registration-forms/${thesisId}/student${studentNumber}-signature`,
       formData,
-      {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      },
+      { headers: { "Content-Type": "multipart/form-data" } },
     );
-    toast.success("Student signature uploaded successfully!");
+    toast.success("Signature uploaded successfully!");
   },
 
-  /**
-   * Upload instructor signature for a registration form
-   * @param registrationId - UUID of the registration
-   * @param signatureBlob - PNG blob from canvas
-   */
   async uploadInstructorSignature(
-    registrationId: string,
+    thesisId: string,
     signatureBlob: Blob,
   ): Promise<void> {
     const formData = new FormData();
     formData.append("signature", signatureBlob, "instructor-signature.png");
 
     await apiClient.post(
-      `/pre-thesis-application-forms/${registrationId}/instructor-signature`,
+      `/thesis-registration-forms/${thesisId}/instructor-signature`,
       formData,
-      {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      },
+      { headers: { "Content-Type": "multipart/form-data" } },
     );
     toast.success("Instructor signature uploaded successfully!");
   },
 
-  /**
-   * Get signature status for a registration form
-   * @param registrationId - UUID of the registration
-   */
   async getSignatureStatus(
-    registrationId: string,
+    thesisId: string,
   ): Promise<import("../types").RegistrationFormSignatureStatus> {
     const response = await apiClient.get(
-      `/pre-thesis-application-forms/${registrationId}/status`,
+      `/thesis-registration-forms/${thesisId}/status`,
     );
     return response.data;
   },
 
-  /**
-   * Download registration form without signatures
-   * @param registrationId - UUID of the registration
-   */
-  async downloadFormWithoutSignatures(registrationId: string): Promise<void> {
+  async downloadFormWithoutSignatures(thesisId: string): Promise<void> {
     try {
       const response = await axios.get(
-        `${API_BASE_URL}/pre-thesis-application-forms/${registrationId}/download/base`,
+        `${API_BASE_URL}/thesis-registration-forms/${thesisId}/download/base`,
         {
           responseType: "blob",
           headers: {
@@ -1113,7 +1092,6 @@ export const registrationFormService = {
         },
       );
 
-      // Extract filename from Content-Disposition header
       const contentDisposition = response.headers["content-disposition"];
       let filename = "topic-registration-unsigned.docx";
       if (contentDisposition) {
@@ -1123,7 +1101,6 @@ export const registrationFormService = {
         }
       }
 
-      // Create download link
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
@@ -1140,14 +1117,10 @@ export const registrationFormService = {
     }
   },
 
-  /**
-   * Download registration form with signatures
-   * @param registrationId - UUID of the registration
-   */
-  async downloadFormWithSignatures(registrationId: string): Promise<void> {
+  async downloadFormWithSignatures(thesisId: string): Promise<void> {
     try {
       const response = await axios.get(
-        `${API_BASE_URL}/pre-thesis-application-forms/${registrationId}/download/signed`,
+        `${API_BASE_URL}/thesis-registration-forms/${thesisId}/download/signed`,
         {
           responseType: "blob",
           headers: {
@@ -1156,7 +1129,6 @@ export const registrationFormService = {
         },
       );
 
-      // Extract filename from Content-Disposition header
       const contentDisposition = response.headers["content-disposition"];
       let filename = "topic-registration-signed.docx";
       if (contentDisposition) {
@@ -1166,7 +1138,6 @@ export const registrationFormService = {
         }
       }
 
-      // Create download link
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
@@ -1183,24 +1154,19 @@ export const registrationFormService = {
     }
   },
 
-  /**
-   * Delete student signature from a registration form
-   * @param registrationId - UUID of the registration
-   */
-  async deleteStudentSignature(registrationId: string): Promise<void> {
+  async deleteStudentSignature(
+    thesisId: string,
+    studentNumber: 1 | 2 = 1,
+  ): Promise<void> {
     await apiClient.delete(
-      `/pre-thesis-application-forms/${registrationId}/student-signature`,
+      `/thesis-registration-forms/${thesisId}/student${studentNumber}-signature`,
     );
-    toast.success("Student signature deleted successfully!");
+    toast.success("Signature deleted successfully!");
   },
 
-  /**
-   * Delete instructor signature from a registration form
-   * @param registrationId - UUID of the registration
-   */
-  async deleteInstructorSignature(registrationId: string): Promise<void> {
+  async deleteInstructorSignature(thesisId: string): Promise<void> {
     await apiClient.delete(
-      `/pre-thesis-application-forms/${registrationId}/instructor-signature`,
+      `/thesis-registration-forms/${thesisId}/instructor-signature`,
     );
     toast.success("Instructor signature deleted successfully!");
   },

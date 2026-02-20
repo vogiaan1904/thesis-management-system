@@ -33,19 +33,18 @@ export default function InstructorStudentTheses() {
       const thesesData = await thesisService.getInstructorStudents(currentPeriod?.id);
       setTheses(thesesData);
 
-      // Fetch signature statuses for all theses that have registrationId
-      const thesesWithRegistration = thesesData.filter(thesis => thesis.registrationId);
-      const statusPromises = thesesWithRegistration.map(thesis =>
-        registrationFormService.getSignatureStatus(thesis.registrationId!)
-          .then(status => ({ registrationId: thesis.registrationId!, status }))
-          .catch(() => ({ registrationId: thesis.registrationId!, status: null }))
+      // Fetch signature statuses for all theses using thesis ID
+      const statusPromises = thesesData.map(thesis =>
+        registrationFormService.getSignatureStatus(thesis.id)
+          .then(status => ({ thesisId: thesis.id, status }))
+          .catch(() => ({ thesisId: thesis.id, status: null }))
       );
 
       const statuses = await Promise.all(statusPromises);
       const statusMap: Record<string, RegistrationFormSignatureStatus> = {};
-      statuses.forEach(({ registrationId, status }) => {
+      statuses.forEach(({ thesisId, status }) => {
         if (status) {
-          statusMap[registrationId] = status;
+          statusMap[thesisId] = status;
         }
       });
       setSignatureStatuses(statusMap);
@@ -62,11 +61,11 @@ export default function InstructorStudentTheses() {
 
   // Filter theses based on tab
   const filteredTheses = theses.filter(thesis => {
-    const signatureStatus = thesis.registrationId ? signatureStatuses[thesis.registrationId] : undefined;
+    const sigStatus = signatureStatuses[thesis.id];
 
     switch (filterTab) {
       case 'needs-signature':
-        return signatureStatus && !signatureStatus.instructorSigned;
+        return sigStatus && !sigStatus.instructorSigned;
       case 'in-progress':
         return thesis.status === 'IN_PROGRESS';
       case 'phase1-submitted':
@@ -80,12 +79,11 @@ export default function InstructorStudentTheses() {
     }
   });
 
-  // Calculate statistics - count exact status matches only
+  // Calculate statistics
   const stats = {
     total: theses.length,
     needsSignature: theses.filter(t => {
-      if (!t.registrationId) return false;
-      const status = signatureStatuses[t.registrationId];
+      const status = signatureStatuses[t.id];
       return status && !status.instructorSigned;
     }).length,
     phase1Submitted: theses.filter(t => t.status === 'PHASE1_SUBMITTED').length,
@@ -120,9 +118,9 @@ export default function InstructorStudentTheses() {
     setIsSignatureModalOpen(true);
   };
 
-  const handleDownloadForm = async (registrationId: string) => {
+  const handleDownloadForm = async (thesisId: string) => {
     try {
-      await registrationFormService.downloadFormWithSignatures(registrationId);
+      await registrationFormService.downloadFormWithSignatures(thesisId);
     } catch (error) {
       console.error('Failed to download form:', error);
     }
@@ -228,7 +226,7 @@ export default function InstructorStudentTheses() {
                 <InstructorThesisCard
                   key={thesis.id}
                   thesis={thesis}
-                  signatureStatus={thesis.registrationId ? signatureStatuses[thesis.registrationId] : undefined}
+                  signatureStatus={signatureStatuses[thesis.id]}
                   phase1Deadline={currentPeriod?.phase1Deadline}
                   phase2Deadline={currentPeriod?.phase2Deadline}
                   onViewDetails={handleViewDetails}
@@ -243,7 +241,7 @@ export default function InstructorStudentTheses() {
       </div>
 
       {/* Signature Modal */}
-      {selectedThesis && selectedThesis.registrationId && (
+      {selectedThesis && (
         <InstructorSignatureModal
           isOpen={isSignatureModalOpen}
           onClose={() => {
@@ -251,7 +249,7 @@ export default function InstructorStudentTheses() {
             setSelectedThesis(null);
           }}
           thesis={selectedThesis}
-          signatureStatus={signatureStatuses[selectedThesis.registrationId]}
+          signatureStatus={signatureStatuses[selectedThesis.id]}
           onSuccess={handleSignatureSuccess}
         />
       )}
@@ -267,7 +265,7 @@ export default function InstructorStudentTheses() {
           thesis={selectedThesis}
           phase1Deadline={currentPeriod?.phase1Deadline}
           phase2Deadline={currentPeriod?.phase2Deadline}
-          signatureStatus={selectedThesis.registrationId ? signatureStatuses[selectedThesis.registrationId] : undefined}
+          signatureStatus={signatureStatuses[selectedThesis.id]}
           onDownloadForm={handleDownloadForm}
         />
       )}
