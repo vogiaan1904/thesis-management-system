@@ -36,7 +36,7 @@ Authorization: Bearer <access_token>
 | `/topics/*` | `/pre-thesis-topics/*` | ✅ Complete | Topics are now pre-thesis only |
 | `/topic-templates/*` | `/pre-thesis-topic-templates/*` | ✅ Complete | Templates renamed |
 | `/registrations/*` | `/pre-thesis-applications/*` | ✅ Complete | For pre-thesis applications |
-| `/registration-forms/*` | `/pre-thesis-application-forms/*` | ✅ Complete | Signature forms |
+| `/registration-forms/*` | `/thesis-registration-forms/:thesisId/*` | ✅ Complete | Thesis signature forms (keyed by thesisId) |
 | `/verification/upload` | `/course-enrollments/upload` | ✅ Complete | Supports both PRE_THESIS and THESIS |
 | - | `/thesis-enrollments/*` | ✅ Complete | NEW: Thesis enrollment verification |
 | `/thesis/*` | `/thesis/*` | ✅ Updated | Now creates ThesisEnrollment records |
@@ -657,17 +657,18 @@ limit: number (optional, default: 10, max: 100)
 
 ---
 
-## 6. Pre-Thesis Application Forms Endpoints (RENAMED)
+## 6. Thesis Registration Form Endpoints (Signatures)
 
-> **Changed from**: `/registration-forms/*`
-> **Changed to**: `/pre-thesis-application-forms/*`
+> **Purpose**: Digital signature workflow for thesis registration forms. Thesis-only feature (NOT for pre-thesis).
+> **Controller path**: `/thesis-registration-forms`
+> **Keyed by**: `thesisId` (NOT application or enrollment ID)
 
-### 6.1 Upload Student Signature
+### 6.1 Upload Student 1 Signature
 
-**POST** `/pre-thesis-application-forms/:id/student-signature`
+**POST** `/thesis-registration-forms/:thesisId/student1-signature`
 
 **Headers:**
-- `Authorization: Bearer <token>` (Student only)
+- `Authorization: Bearer <token>` (Student only — must be `student1Id` of the thesis)
 - `Content-Type: multipart/form-data`
 
 **Request Body (Form Data):**
@@ -676,50 +677,74 @@ limit: number (optional, default: 10, max: 100)
 signature: PNG file (max 2MB)
 ```
 
-### 6.2 Upload Instructor Signature
+### 6.2 Upload Student 2 Signature
 
-**POST** `/pre-thesis-application-forms/:id/instructor-signature`
+**POST** `/thesis-registration-forms/:thesisId/student2-signature`
 
 **Headers:**
-- `Authorization: Bearer <token>` (Instructor only)
+- `Authorization: Bearer <token>` (Student only — must be `student2Id` of the thesis)
 - `Content-Type: multipart/form-data`
 
-### 6.3 Get Signature Status
+### 6.3 Upload Instructor Signature
 
-**GET** `/pre-thesis-application-forms/:id/status`
+**POST** `/thesis-registration-forms/:thesisId/instructor-signature`
+
+**Headers:**
+- `Authorization: Bearer <token>` (Instructor only — must be `instructorId` of the thesis)
+- `Content-Type: multipart/form-data`
+
+### 6.4 Get Signature Status
+
+**GET** `/thesis-registration-forms/:thesisId/status`
 
 **Response (200):**
 
 ```json
 {
-  "applicationId": "string",
-  "studentSigned": "boolean",
-  "studentSignedAt": "string (ISO 8601) | null",
+  "student1Signed": "boolean",
+  "student2Signed": "boolean",
   "instructorSigned": "boolean",
+  "student1SignedAt": "string (ISO 8601) | null",
+  "student2SignedAt": "string (ISO 8601) | null",
   "instructorSignedAt": "string (ISO 8601) | null",
+  "hasSecondStudent": "boolean",
   "allSigned": "boolean"
 }
 ```
 
-### 6.4 Download Base Form (No Signatures)
+**`allSigned` logic:**
+- Solo project (no student 2): `student1Signed && instructorSigned`
+- Team project: `student1Signed && student2Signed && instructorSigned`
 
-**GET** `/pre-thesis-application-forms/:id/download/base`
+### 6.5 Download Base Form (No Signatures)
 
-**Response:** DOCX file download
+**GET** `/thesis-registration-forms/:thesisId/download/base`
 
-### 6.5 Download Signed Form
+**Response:** DOCX file download (unsigned)
 
-**GET** `/pre-thesis-application-forms/:id/download/signed`
+### 6.6 Download Signed Form
 
-**Response:** DOCX file download with embedded signatures
+**GET** `/thesis-registration-forms/:thesisId/download/signed`
 
-### 6.6 Delete Student Signature
+**Response:** DOCX file download with whatever signatures currently exist embedded as images
 
-**DELETE** `/pre-thesis-application-forms/:id/student-signature`
+### 6.7 Delete Student 1 Signature
 
-### 6.7 Delete Instructor Signature
+**DELETE** `/thesis-registration-forms/:thesisId/student1-signature`
 
-**DELETE** `/pre-thesis-application-forms/:id/instructor-signature`
+**Headers:** `Authorization: Bearer <token>` (Student only — must be `student1Id`)
+
+### 6.8 Delete Student 2 Signature
+
+**DELETE** `/thesis-registration-forms/:thesisId/student2-signature`
+
+**Headers:** `Authorization: Bearer <token>` (Student only — must be `student2Id`)
+
+### 6.9 Delete Instructor Signature
+
+**DELETE** `/thesis-registration-forms/:thesisId/instructor-signature`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only — must be `instructorId`)
 
 ---
 
@@ -1429,7 +1454,7 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 - **Max Size:** 2MB
 - **Format:** PNG only
-- **Storage:** MinIO bucket `pre-thesis-application-forms`
+- **Storage:** MinIO bucket `thesis-registration-forms`
 
 ### EDUSoft Excel
 
@@ -1465,8 +1490,8 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 '/registrations/:id' → '/pre-thesis-applications/:id' (PATCH to update, DELETE to withdraw)
 '/registrations' → '/pre-thesis-applications'
 
-// Registration Forms → Pre-Thesis Application Forms
-'/registration-forms/:id/...' → '/pre-thesis-application-forms/:id/...'
+// Registration Forms → Thesis Registration Forms (keyed by thesisId, separate student1/student2 signatures)
+'/registration-forms/:id/...' → '/thesis-registration-forms/:thesisId/...'
 
 // Verification → Course Enrollments (SEPARATE ENDPOINTS)
 '/verification/upload' → '/course-enrollments/pre-thesis/upload' (for PRE_THESIS)
