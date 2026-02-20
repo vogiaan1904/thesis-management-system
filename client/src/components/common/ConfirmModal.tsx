@@ -29,9 +29,9 @@ export default function ConfirmModal({
   const variantConfig = {
     danger: {
       icon: Trash2,
-      bgColor: 'bg-red-50',
-      borderColor: 'border-red-200',
-      iconColor: 'text-red-600',
+      bgColor: 'bg-[#7C2946]/10',
+      borderColor: 'border-[#7C2946]/20',
+      iconColor: 'text-[#7C2946]',
       buttonVariant: 'danger' as const,
     },
     warning: {

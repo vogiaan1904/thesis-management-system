@@ -301,7 +301,7 @@ export default function CreateThesis() {
                     return rest;
                   });
                 }}
-                className="flex items-center space-x-1 text-sm font-normal text-gray-500 hover:text-red-600 transition-colors"
+                className="flex items-center space-x-1 text-sm font-normal text-gray-500 hover:text-[#7C2946] transition-colors"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
                 <span>Remove</span>

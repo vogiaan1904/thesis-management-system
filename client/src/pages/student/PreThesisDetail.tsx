@@ -671,7 +671,7 @@ function SubmissionItem({
           <button
             onClick={() => onDelete(submission.id)}
             disabled={isDeleting}
-            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+            className="p-2 text-gray-600 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-lg transition-colors disabled:opacity-50"
             title="Delete"
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.5} />

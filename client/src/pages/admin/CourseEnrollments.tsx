@@ -49,9 +49,9 @@ export default function CourseEnrollments() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="space-y-4">
       {/* Info Banner */}
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
         <div className="flex items-start space-x-3">
           <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
           <div className="text-sm text-amber-800">
@@ -71,22 +71,18 @@ export default function CourseEnrollments() {
       </div>
 
       {/* Course Type Selector */}
-      <div className="mb-6">
-        <CourseTypeSelector value={courseType} onChange={setCourseType} />
-      </div>
+      <CourseTypeSelector value={courseType} onChange={setCourseType} />
 
       {/* File Upload */}
-      <div className="mb-6">
-        <FileUploadZone
-          onUpload={handleFileUpload}
-          isUploading={uploadMutation.isPending}
-          accept=".xlsx,.xls"
-          maxSizeMB={10}
-        />
-      </div>
+      <FileUploadZone
+        onUpload={handleFileUpload}
+        isUploading={uploadMutation.isPending}
+        accept=".xlsx,.xls"
+        maxSizeMB={10}
+      />
 
       {/* Batch History */}
-      <div className="mb-6">
+      <div>
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Upload History</h2>
         {batchesLoading ? (
           <div className="bg-white rounded-lg shadow-sm p-8">
@@ -106,7 +102,7 @@ export default function CourseEnrollments() {
       </div>
 
       {/* Current Enrollments */}
-      <div>
+      <div className="mt-2">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Current Enrollments</h2>
         {enrollmentsLoading ? (
           <div className="bg-white rounded-lg shadow-sm p-8">

@@ -151,7 +151,7 @@ export default function SubmissionForm({
                   }}
                   className="p-1 hover:bg-gray-100 rounded"
                 >
-                  <X className="w-5 h-5 text-gray-400" />
+                  <X className="w-5 h-5 text-gray-400" strokeWidth={1.5} />
                 </button>
               </div>
             ) : (

@@ -3,6 +3,7 @@ import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
+import StatusBadge from '../common/StatusBadge';
 import { AlertCircle, Mail, CheckCircle, XCircle, User, BookOpen, FileText } from 'lucide-react';
 
 interface ApplicationReviewModalProps {
@@ -16,6 +17,7 @@ export default function ApplicationReviewModal({
   onClose,
   application,
 }: ApplicationReviewModalProps) {
+  const isPending = application.status === 'PENDING_INSTRUCTOR_REVIEW';
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -74,7 +76,7 @@ export default function ApplicationReviewModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Review Application"
+      title={isPending ? 'Review Application' : 'Application Details'}
       size="4xl"
     >
       <div className="space-y-6">
@@ -166,8 +168,16 @@ export default function ApplicationReviewModal({
             )}
           </div>
 
-          {/* Right Column - Motivation Letter */}
+          {/* Right Column - Motivation Letter & Status */}
           <div className="space-y-5">
+            {/* Status Badge (non-pending only) */}
+            {!isPending && (
+              <div>
+                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Status</h4>
+                <StatusBadge status={application.status} />
+              </div>
+            )}
+
             {/* Motivation Letter */}
             {application.motivationLetter ? (
               <div>
@@ -197,40 +207,58 @@ export default function ApplicationReviewModal({
               </div>
             )}
 
-            {/* Notes for Student */}
-            <div>
-              <label
-                htmlFor="notes"
-                className="block text-base font-semibold text-gray-900 mb-3"
-              >
-                Feedback for Student
-              </label>
-              <textarea
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={6}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] transition-shadow text-sm resize-none"
-                placeholder="Provide feedback or comments for the student (optional)..."
-              />
-              <p className="text-xs text-gray-500 mt-2">
-                This feedback will be visible to the student along with your decision.
-              </p>
-            </div>
+            {/* Existing Instructor Comment (non-pending only) */}
+            {!isPending && application.instructorComment && (
+              <div>
+                <h4 className="text-base font-semibold text-gray-900 mb-3">Instructor Feedback</h4>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">
+                    {application.instructorComment}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Existing Admin Comment (non-pending only) */}
+            {!isPending && application.adminComment && (
+              <div>
+                <h4 className="text-base font-semibold text-gray-900 mb-3">Admin Comment</h4>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">
+                    {application.adminComment}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Feedback textarea (pending only) */}
+            {isPending && (
+              <div>
+                <label
+                  htmlFor="notes"
+                  className="block text-base font-semibold text-gray-900 mb-3"
+                >
+                  Feedback for Student
+                </label>
+                <textarea
+                  id="notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={6}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] transition-shadow text-sm resize-none"
+                  placeholder="Provide feedback or comments for the student (optional)..."
+                />
+                <p className="text-xs text-gray-500 mt-2">
+                  This feedback will be visible to the student along with your decision.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Action Buttons - Fixed at bottom */}
-        <div className="flex items-center justify-between pt-6 border-t border-gray-200">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            disabled={loading}
-          >
-            Cancel
-          </Button>
-          <div className="flex items-center space-x-3">
+        {/* Action Buttons - Fixed at bottom (only shown when pending) */}
+        {isPending && (
+          <div className="flex items-center justify-end space-x-3 pt-6 border-t border-gray-200">
             <Button
               variant="outline"
               onClick={() => handleDecision('deny')}
@@ -251,7 +279,7 @@ export default function ApplicationReviewModal({
               Accept Application
             </Button>
           </div>
-        </div>
+        )}
       </div>
     </Modal>
   );

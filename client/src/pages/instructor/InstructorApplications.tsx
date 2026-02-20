@@ -193,11 +193,8 @@ export default function InstructorApplications() {
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Date
                     </th>
-                    {filterTab === 'pending' && (
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    )}
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
@@ -224,13 +221,14 @@ export default function InstructorApplications() {
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
                         {new Date(app.createdAt).toLocaleDateString()}
                       </td>
-                      {filterTab === 'pending' && (
-                        <td className="px-4 py-3 whitespace-nowrap text-right">
-                          <Button onClick={() => handleReviewClick(app)} size="sm">
-                            Review
-                          </Button>
-                        </td>
-                      )}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <button
+                          onClick={() => handleReviewClick(app)}
+                          className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors"
+                        >
+                          View
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -240,8 +238,8 @@ export default function InstructorApplications() {
         </div>
       </div>
 
-      {/* Application Review Modal */}
-      {selectedApplication && (
+      {/* Application Detail / Review Modal */}
+      {selectedApplication && isReviewModalOpen && (
         <ApplicationReviewModal
           isOpen={isReviewModalOpen}
           onClose={handleReviewModalClose}

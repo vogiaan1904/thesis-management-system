@@ -66,36 +66,29 @@ export default function VerificationDiscrepancies() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="space-y-4">
       {/* Statistics Cards - CLICKABLE */}
       {statistics && (
-        <div className="mb-6">
-          <DiscrepancyStatistics
-            statistics={statistics}
-            activeFilter={activeStatFilter}
-            onFilterChange={handleStatFilterChange}
-          />
-        </div>
+        <DiscrepancyStatistics
+          statistics={statistics}
+          activeFilter={activeStatFilter}
+          onFilterChange={handleStatFilterChange}
+        />
       )}
 
       {/* Course Type Selector */}
-      <div className="mb-6">
-        <CourseTypeSelector value={courseType} onChange={setCourseType} />
-      </div>
+      <CourseTypeSelector value={courseType} onChange={setCourseType} />
 
       {/* Filters */}
-      <div className="mb-6">
-        <DiscrepancyFilters
-          status={statusFilter}
-          discrepancyType={typeFilter}
-          onStatusChange={setStatusFilter}
-          onDiscrepancyTypeChange={setTypeFilter}
-        />
-      </div>
+      <DiscrepancyFilters
+        status={statusFilter}
+        discrepancyType={typeFilter}
+        onStatusChange={setStatusFilter}
+        onDiscrepancyTypeChange={setTypeFilter}
+      />
 
       {/* Discrepancies List */}
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Discrepancies</h2>
 
         {isLoading ? (
           <div className="space-y-4">

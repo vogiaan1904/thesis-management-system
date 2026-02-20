@@ -1,7 +1,6 @@
 import { PreThesisApplication } from '../../types';
 import Modal from '../common/Modal';
 import { User, FileText, Calendar, CheckCircle, XCircle, Download, ExternalLink, Mail, BookOpen } from 'lucide-react';
-import Button from '../common/Button';
 import { format } from 'date-fns';
 import CollapsibleText from '../common/CollapsibleText';
 
@@ -345,12 +344,6 @@ export default function PreThesisDetailModal({
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="flex justify-end pt-4 mt-6 border-t border-gray-100">
-        <Button onClick={onClose}>
-          Close
-        </Button>
-      </div>
     </Modal>
   );
 }

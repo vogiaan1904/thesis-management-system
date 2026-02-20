@@ -226,7 +226,7 @@ export default function MyTopics() {
                       </button>
                       <button
                         onClick={() => handleDeleteClick(template)}
-                        className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-md transition-colors"
                         title="Delete template"
                       >
                         <Trash2 className="h-4 w-4" strokeWidth={1.5} />
