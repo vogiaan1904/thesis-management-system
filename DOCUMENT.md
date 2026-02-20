@@ -1,479 +1,349 @@
-# Thesis Registration System Flow Documentation
+# CSE-HCMIU Thesis Management System — Business Logic Documentation
 
 ## System Overview
 
-A digital thesis management system where students apply for thesis topics, instructors approve/deny applications, and the department performs batch verification of credentials after the registration period.
+A digital thesis management system for the CSE Department at HCMIU with **two completely independent workflows**: Pre-Thesis (student-initiated) and Thesis (instructor-initiated). The system manages the full lifecycle from topic registration through deliverable submission, digital signatures, and completion.
 
-### Infrastructure Components
+### Two-Workflow Architecture
 
-**MinIO Object Storage:**
-- Used for storing digital signatures and file uploads
-- Buckets:
-  - `registration-forms`: Digital signatures (student/instructor PNG images)
-  - `thesis-transcripts`: Student transcript uploads
-  - `thesis-reports`: Thesis report submissions (preliminary/final)
-  - `verification-files`: EDUSoft Excel files for credit verification
-- Configuration: See `docker-compose.dev.yml` and `.env`
-- Access credentials: `minioadmin / minioadmin123` (dev environment)
-- **No local `/uploads` directory**: All files stored in MinIO only
+| Aspect | Pre-Thesis (DCLV/DACN) | Thesis (LVTN/DATN) |
+|--------|------------------------|---------------------|
+| **Initiated by** | Student applies to a topic | Instructor creates thesis & assigns students |
+| **Topic browsing** | Yes — `PreThesisTopic` catalog | No — instructor defines project directly |
+| **Verification record** | `PreThesisApplication` (status field) | `ThesisEnrollment` (separate model) |
+| **EDUSoft course** | `PRE_THESIS` | `THESIS` |
+| **Digital signatures** | Not applicable | Student 1, Student 2 (if team), Instructor |
+| **Registration form** | Not applicable | `ThesisTopicRegistrationForm` DOCX generation |
 
-**PostgreSQL Database:**
-- Stores all relational data (users, registrations, topics, etc.)
-- Database name: `tms`
-- Managed via Prisma ORM
+**Key rule**: There is NO automatic connection between the two workflows. Completing a pre-thesis does NOT auto-create a thesis.
 
-**Redis:**
-- Used for Bull Queue (batch verification jobs)
-- Session management for OAuth
+### Infrastructure
 
----
-## Phase 0: Prepare for new Period (Before openning registration)
+| Component | Technology | Purpose |
+|-----------|-----------|---------|
+| **Backend** | NestJS + TypeScript | REST API server |
+| **Database** | PostgreSQL + Prisma ORM | Relational data |
+| **File Storage** | MinIO (S3-compatible) | Signatures, reports, Excel uploads |
+| **Queue** | Bull Queue + Redis | Batch Excel processing |
+| **Frontend** | React 18 + TypeScript + Vite | SPA with role-based routing |
 
-### DEPARTMENT ADMIN FLOW
-
-#### Step 1.1: Check for credit requirements for all batches so far.
-**Description:** Admin check and create the credits requirement for all batches that able to do thesis in that semester.
-
-**Credits requirement Infor:**
-- Total credits for students from a Batch + Major in CSE Department
-- The number of credits for Thesis course from that Batch + Major in CSE Department
-- The minimum percent of credit requirements
-
-
-
-## Phase 1: Registration and Approval Period (Week 0-2)
-
-### 1A: STUDENT FLOW
-
-#### Step 1A.1: Student System Access
-
-**Description:** Students log into the thesis management system
-
-**Process:**
-
-- Student uses university credentials (Student ID + Password)
-- System authenticates via university SSO or local database
-- Student accesses thesis registration portal
-
-**Edge Cases:**
-
-- 🔴 Student not yet registered in EDUSoft but tries to access system
-- 🔴 Student has multiple accounts (transfer student, changed major)
-- 🔴 Concurrent login attempts from multiple devices
-- 🔴 Password reset during registration period
-- 🔴 Session timeout while filling registration form
+**MinIO Buckets:**
+- `thesis-registration-forms` — Digital signatures (student/instructor PNG images)
+- `thesis-reports` — Thesis report submissions (PDF/DOCX)
+- `enrollment-files` — EDUSoft Excel uploads for verification
+- `pre-thesis-submissions` — Pre-thesis deliverables
 
 ---
 
-#### Step 1A.2: Browse Available Topics
+## Period Lifecycle
 
-**Description:** Students view list of thesis topics with real-time availability
+Every semester is managed through a `Period` entity with a strict status flow:
 
-**Display Information:**
+```
+PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
+```
 
-- Instructor name and contact email
-- Topic title and description
-- Required skills/prerequisites
-- Current available slots (real-time, e.g., "2 slots available")
-- Number of pending applications
-- Research area/field
+| Status | What happens |
+|--------|-------------|
+| `PLANNING` | Admin configures the period (dates, batch requirements). Instructors create topics. |
+| `REGISTRATION` | Students can browse topics and submit pre-thesis applications. Instructors can create theses. |
+| `REVIEW` | Instructors review and accept/deny pre-thesis applications. No new student applications. |
+| `VERIFICATION` | Admin uploads EDUSoft Excel data. System verifies enrollment & credits. |
+| `EXECUTION` | Students submit Phase 1/2 deliverables. Digital signature workflow active. |
+| `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be COMPLETED. |
 
-**Edge Cases:**
-
-- 🔴 Slot count changes while student is viewing
-- 🔴 Topic removed while student is browsing
-- 🔴 Multiple students viewing same topic simultaneously
-- 🔴 Instructor adds new requirements while students are browsing
-- 🔴 Display shows available slots but all have pending applications
-
-**Student Process:**
-
----
-
-#### Step 1A.3: Email Instructor
-
-**Description:** Students contact instructors directly to discuss the topic
-
-**Process:**
-
-- System provides instructor email
-- Student sends email about experience and interest
-- Prepare the project's information for the next step (submit topic application)
-- Discusses more about the specific project from that topic
+**Period key dates:**
+- `registrationStartDate` / `registrationEndDate` — Application window
+- `reviewDeadline` — Instructor must complete reviews by this date
+- `verificationDate` — Admin verification target
+- `phase1Deadline` / `phase2Deadline` — Student submission deadlines
+- `maxApplicationsPerStudent` — Limits concurrent pre-thesis applications
 
 ---
 
-#### Step 1A.4: Submit Topic Application
+## Phase 0: Admin Preparation (PLANNING status)
 
-**Description:** Students apply for a topic and submit required documents
+### Step 0.1: Configure Batch Credit Requirements
 
-**Required Submissions:**
+Admin creates credit requirements per batch year + major. These determine the minimum credits a student needs to be eligible for thesis/pre-thesis courses.
 
-- Select desired topic
-- Provide contact information
-- Provide Thesis Project detail (Thesis Topic name, Goals, Requirements,... discussed with instructor before)
-- Any additional documents required by instructor
+**Formula:**
+```
+minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minimumPercentage)
 
-**System Actions:**
+Example: 2019 IT batch
+  totalRequiredCredits: 126
+  thesisCourseCredits: 10
+  minimumPercentage: 0.9
+  minimumCredits = Math.ceil((126 - 10) × 0.9) = 105 credits required
+```
 
-- Creates registration record with status: `PENDING_INSTRUCTOR_REVIEW`
-- Does NOT decrease available slots yet
-- Sends notification to instructor
-- Provides application ID to student
+**API:** `POST /batch-requirements` (Admin only)
 
-**Edge Cases:**
+### Step 0.2: Period Creation & Configuration
 
-- 🔴 Student uploads corrupted/unreadable files
-- 🔴 Student enters false credit information
-- 🔴 File upload fails after form submission
-- 🔴 Student submits multiple applications to same instructor
-- 🔴 Student applies to more topics than allowed
-- 🔴 Network failure during submission
-- 🔴 Student edits application after submission
+Admin creates a new period with all date boundaries and transitions it through statuses as the semester progresses.
 
----
-
-### 1B: INSTRUCTOR FLOW
-
-#### Step 1B.1: View Student Applications
-
-**Description:** Instructors access dashboard showing all applications for their topics
-
-**Dashboard Shows:**
-
-- List of pending applications
-- Student details (name, ID, major)
-- Documents uploaded
-- Timestamp of application
-- Current slot availability for each topic
-
-**Edge Cases:**
-
-- 🔴 Too many applications to review in time
-- 🔴 Dashboard not updating in real-time
-- 🔴 Cannot view student documents due to format issues
-- 🔴 Multiple instructors share same topic
-- 🔴 Applications arrive just before deadline
+**API:**
+- `POST /periods` — Create period
+- `POST /periods/:id/transition` — Advance status (e.g., PLANNING → REGISTRATION)
+- `POST /periods/:id/activate` — Mark as current active period
 
 ---
 
-#### Step 1B.2: Review Student Credentials
+## Workflow A: Pre-Thesis (Student-Initiated)
 
-**Description:** Instructor reviews student-submitted information
+### Phase A1: Registration (REGISTRATION status)
 
-**Review Process:**
+#### Step A1.1: Instructor Creates Topics
 
-- Consider email communication
-- Check to know that student discuss with yet or not
-- Check prerequisites match
+Instructors publish pre-thesis topics for students to browse and apply to. Topics can be created from scratch or cloned from reusable templates.
 
-**Edge Cases:**
+**Topic information:** Title, description, topic type (DCLV/DACN/etc.), max students, program types (CQ/CN/IU), prerequisites, references, extra instructors.
 
-- 🔴 Prerequisites met but student lacks practical skills
-- 🔴 Cannot verify English proficiency requirement
+**Slot system:** Each topic has `maxStudents` and `currentStudents`. When `currentStudents >= maxStudents`, topic status becomes `FULL` and no new applications are accepted.
 
----
+**API:**
+- `POST /pre-thesis-topics` — Create topic (Instructor)
+- `POST /pre-thesis-topic-templates/:id/clone/:periodId` — Clone from template
 
-#### Step 1B.3: Accept or Deny Application
+#### Step A1.2: Student Browses Topics
 
-**Description:** Instructor makes decision on each application
+Students view the topic catalog with real-time slot availability, filtered by period. The `getTopicAvailability()` utility computes effective status: `AVAILABLE`, `FULL`, `INACTIVE`, or `SEMESTER_CLOSED`.
 
-**ACCEPT Action:**
+**API:** `GET /pre-thesis-topics/period/:periodId`
 
-- Changes status to: `INSTRUCTOR_ACCEPTED`
-- **Decreases available slots by 1**
-- Sends acceptance email to student
-- Application locked (cannot be changed)
+#### Step A1.3: Student Submits Application
 
-**DENY Action:**
+Student selects a topic and submits an application with an optional motivation letter. System creates a `PreThesisApplication` with status `PENDING_INSTRUCTOR_REVIEW`.
 
-- Changes status to: `INSTRUCTOR_DENIED`
+**Validation rules:**
+- Registration period must be open
+- Topic must not be FULL
+- Student must not have already applied to the same topic
+- Student must not exceed `maxApplicationsPerStudent` for the period
+
+**API:** `POST /pre-thesis-applications/apply`
+
+### Phase A2: Instructor Review (REVIEW status)
+
+#### Step A2.1: Instructor Reviews Applications
+
+Instructors see all pending applications for their topics and accept or deny each one.
+
+**ACCEPT action (within a transaction):**
+1. Verify no existing accepted application for the same student in the same period
+2. Update status → `INSTRUCTOR_ACCEPTED`
+3. Increment `topic.currentStudents` by 1
+4. If `currentStudents >= maxStudents`, mark topic as `FULL`
+
+**DENY action:**
+- Update status → `INSTRUCTOR_DENIED`
 - Slots remain unchanged
-- Sends rejection email with reason
 - Student can apply to other topics
 
-**Edge Cases:**
+**API:**
+- `GET /pre-thesis-applications/instructor/applications` — View applications
+- `POST /pre-thesis-applications/review` — Accept/deny (body: `{ applicationId, decision: 'ACCEPT' | 'REJECT', comment? }`)
 
-- 🔴 Instructor accepts more students than available slots
-- 🔴 Accepts student then wants to revoke
-- 🔴 Denies student then wants to accept later
-- 🔴 Multiple instructors try to accept same student
-- 🔴 System lag causes over-acceptance
-- 🔴 Instructor absent/doesn't respond in time
-- 🔴 Accidental accept/deny click
+### Phase A3: Admin Verification (VERIFICATION status)
+
+#### Step A3.1: Upload EDUSoft Data (Pre-Thesis Course)
+
+Admin uploads an Excel file from EDUSoft containing students enrolled in the **pre-thesis course**. The system parses the Excel and stores `CourseEnrollment` records.
+
+**Expected Excel columns:** No., Student ID, Full name, Date of birth, Class, Credits
+
+**API:** `POST /course-enrollments/pre-thesis/upload` (Admin, multipart/form-data)
+
+#### Step A3.2: Automated Verification
+
+For each `PreThesisApplication` with status `INSTRUCTOR_ACCEPTED`:
+
+```
+IF student found in EDUSoft data:
+  IF credits >= minimumCredits (from batch requirements):
+    → Status = VERIFIED ✅
+  ELSE:
+    → Status = INVALID_CREDITS ❌
+ELSE:
+  → Status = NOT_ENROLLED_EDUSOFT ❌
+```
+
+**Slots are NOT affected** — they were already adjusted during instructor acceptance.
+
+#### Step A3.3: Discrepancy Detection
+
+System automatically detects two types of discrepancies:
+- **`STUDENT_IN_EDUSOFT_NOT_TMS`** — Enrolled in EDUSoft but has no application in the system
+- **`STUDENT_IN_TMS_NOT_EDUSOFT`** — Has an application but not enrolled in EDUSoft
+
+Admin can resolve or ignore each discrepancy.
+
+**API:**
+- `GET /verification-discrepancies` — List discrepancies
+- `PUT /verification-discrepancies/:id/resolve` — Mark as resolved
+- `PUT /verification-discrepancies/:id/ignore` — Ignore
+
+#### Step A3.4: Manual Intervention
+
+Admin can manually revoke an application (e.g., after investigation).
+
+**Revoke action:**
+- Status → `ADMIN_REVOKED`
+- `topic.currentStudents` decremented by 1
+- Topic status restored to `ACTIVE` if it was `FULL`
+
+**API:** `POST /pre-thesis-applications/:id/revoke`
+
+### Phase A4: Execution (EXECUTION status)
+
+#### Step A4.1: Student Submits Deliverables
+
+Students with `VERIFIED` or `INSTRUCTOR_ACCEPTED` status can submit Phase 1 and Phase 2 deliverables.
+
+**Submission types:**
+- `REPORT` — File upload (PDF/DOCX, max 50MB), stored in MinIO
+- `REPOSITORY` — GitHub link with optional description
+
+**Phase logic:**
+- Phase 1 active when status is `IN_PROGRESS` (or equivalent)
+- Phase 2 active after Phase 1 is submitted
+- Submissions blocked after the respective deadline
+
+**API:**
+- `POST /pre-thesis-applications/:id/submissions` — Submit deliverable
+- `DELETE /pre-thesis-applications/:id/submissions/:subId` — Delete submission (before deadline)
+- `GET /pre-thesis-applications/files/:submissionId` — Download file
 
 ---
 
-#### Step 1B.4: Manage Slot Availability
+## Workflow B: Thesis (Instructor-Initiated)
 
-**Description:** System automatically updates slot counts based on instructor actions
+### Phase B1: Thesis Creation (REGISTRATION or EXECUTION status)
 
-**Automatic Updates:**
+#### Step B1.1: Instructor Creates Thesis
 
-- Accept → Decrease slot by 1
-- Deny → No change to slots
-- Student withdraws accepted application → Increase slot by 1
-- If slots = 0, topic marked as "FULL"
+The instructor directly creates a thesis project and assigns students. There is no topic browsing or application step — the instructor defines everything.
 
-**Edge Cases:**
+**Required fields:** Period, student 1 (ID + name), thesis title, goals
+**Optional fields:** Student 2 (for team projects), agreed requirements, extra instructors (co-advisors), notes
 
-- 🔴 Race condition: Two instructors accept students for last slot
-- 🔴 Slot count goes negative due to system error
-- 🔴 Instructor wants to add more slots mid-process
-- 🔴 Department overrides instructor's slot limit
-- 🔴 System shows different slot count than instructor expects
+**System auto-creates:**
+- `ThesisEnrollment` records for each student with status `PENDING_VERIFICATION`
+- These enrollment records must be verified by admin before thesis execution is considered valid
 
----
+**API:** `POST /thesis` (Instructor only)
 
-#### Step 1C.1: Prepare Thesis Topic Registration Form (Both Student and Instructor)
+### Phase B2: Admin Verification (VERIFICATION status)
 
-**Description:** System generates the Thesis Topic Registration Form .docx file based on the project details in the accepted application using a predefined template.
+#### Step B2.1: Upload EDUSoft Data (Thesis Course)
 
-**Process:**
+Admin uploads an Excel file from EDUSoft containing students enrolled in the **thesis course** (separate from the pre-thesis course upload).
 
-1. **Base Form Generation:**
-   - Student/Instructor can download unsigned DOCX file (base form)
-   - GET `/registration-forms/:id/download/base`
-   - Contains all registration data without signatures
-   - Used for HARD copy submission to department
+**API:** `POST /course-enrollments/thesis/upload` (Admin, multipart/form-data)
 
-2. **Digital Signature Upload:**
-   - Student uploads PNG signature (from canvas drawing):
-     - POST `/registration-forms/:id/student-signature`
-     - Max 2MB, PNG only
-     - Stored in MinIO bucket: `registration-forms/{registrationId}/signatures/student-signature.png`
-   - Instructor uploads PNG signature (from canvas drawing):
-     - POST `/registration-forms/:id/instructor-signature`
-     - Max 2MB, PNG only
-     - Stored in MinIO bucket: `registration-forms/{registrationId}/signatures/instructor-signature.png`
+#### Step B2.2: Enrollment Verification
 
-3. **Check Signature Status:**
-   - GET `/registration-forms/:id/status`
-   - Returns: `{studentSigned, instructorSigned, studentSignedAt, instructorSignedAt, bothSigned}`
-   - Status states: Not signed / Student only / Instructor only / Both signed
+For each `ThesisEnrollment` with status `PENDING_VERIFICATION`:
 
-4. **Download Signed Form:**
-   - GET `/registration-forms/:id/download/signed`
-   - System generates DOCX with embedded signatures on-demand
-   - Filename indicates status:
-     - `DangKyDeTai_{studentId}_{topicCode}_unsigned.docx` - No signatures
-     - `DangKyDeTai_{studentId}_{topicCode}_signed_student.docx` - Student only
-     - `DangKyDeTai_{studentId}_{topicCode}_signed_instructor.docx` - Instructor only
-     - `DangKyDeTai_{studentId}_{topicCode}_signed_both.docx` - Both signed
+```
+IF student found in EDUSoft data:
+  IF credits >= minimumCredits:
+    → Status = VERIFIED ✅
+  ELSE:
+    → Status = INVALID_CREDITS ❌
+ELSE:
+  → Status = NOT_ENROLLED_EDUSOFT ❌
+```
 
-5. **Re-signing (if needed):**
-   - Student can delete own signature: DELETE `/registration-forms/:id/student-signature`
-   - Instructor can delete own signature: DELETE `/registration-forms/:id/instructor-signature`
-   - Upload new signature after deletion
+Admin can also manually verify or revoke individual enrollments.
 
-**Technical Details:**
+**API:**
+- `GET /thesis-enrollments` — List all enrollments (Admin)
+- `POST /thesis-enrollments/:id/verify` — Manually verify (body: `{ status, creditsVerified?, comment? }`)
+- `POST /thesis-enrollments/:id/revoke` — Revoke enrollment
 
-- Signatures stored as PNG in MinIO object storage (not in database)
-- Database tracks signature paths and timestamps in `RegistrationForm` table
-- DOCX generation uses `docxtemplater-image-module-free` to embed signatures
-- Signature size in document: 150x50 pixels
-- Template cached in memory for performance
+### Phase B3: Thesis Execution (EXECUTION status)
+
+#### Step B3.1: Edit Thesis Information
+
+Both students and instructors can edit thesis details (title, goals, requirements, contact info, extra instructors) through the shared edit page.
+
+**API:** `PATCH /thesis/:id/info`
+
+#### Step B3.2: Submit Deliverables
+
+Students submit Phase 1 (Preliminary Report) and Phase 2 (Final Report) deliverables.
+
+**Submission types:** Same as pre-thesis — `REPORT` (file upload) or `REPOSITORY` (GitHub link)
+
+**Thesis status progression:**
+```
+IN_PROGRESS → PHASE1_SUBMITTED → PHASE2_SUBMITTED → COMPLETED
+```
+
+**Deadline enforcement:** Submissions blocked after `phase1Deadline` or `phase2Deadline`.
+
+**API:**
+- `POST /thesis/:id/submit` — Submit deliverable (multipart/form-data)
+- `GET /thesis/:id/submissions` — List submissions
+- `DELETE /thesis/:id/submissions/:subId` — Delete submission
+
+#### Step B3.3: Digital Signature Workflow
+
+The thesis registration form requires digital signatures from all parties. This is a **thesis-only** feature (NOT available for pre-thesis).
+
+**Signature order:**
+1. Student 1 signs
+2. Student 2 signs (if team project)
+3. Instructor signs
+
+**`allSigned` calculation:**
+- Solo project: student1 + instructor signatures required
+- Team project: student1 + student2 + instructor signatures required
+
+**Signature process:**
+1. User draws signature on a canvas component (`react-signature-canvas`)
+2. Canvas exported as PNG blob
+3. PNG uploaded to MinIO: `{thesisId}/signatures/{student1|student2|instructor}-signature.png`
+4. Database record (`ThesisTopicRegistrationForm`) tracks paths and timestamps
+5. System recalculates `allSigned` after each upload/delete
 
 **Authorization:**
+- Students can only sign/delete their own signature (student1Id or student2Id match)
+- Instructors can only sign/delete for theses they supervise (instructorId match)
+- Admin can view/download but cannot sign
 
-- Students: Can only sign/delete their own registrations
-- Instructors: Can only sign/delete registrations for topics they own
-- Admin: Can view/download all forms but cannot sign
+**Form download:**
+- **Unsigned form:** DOCX generated from template with thesis data, no signatures
+- **Signed form:** DOCX generated on-demand with whatever signatures currently exist, embedded via `docxtemplater-image-module-free` (150×50 pixels)
+- Filename pattern: `DangKyDeTai_{student1UserId}_{status}.docx`
 
-**Edge Cases:**
+**Re-signing:** Delete existing signature, then upload a new one.
 
-- 🔴 Signature upload fails but database updated
-- 🔴 MinIO storage unavailable during download
-- 🔴 Student deletes signature after instructor signs
-- 🔴 Signature image corrupted or invalid format
-- 🔴 Multiple signature uploads in quick succession (race condition)
-- 🔴 Registration status changes after signature upload
+**API:**
+- `GET /thesis-registration-forms/:thesisId/status` — Signature status
+- `POST /thesis-registration-forms/:thesisId/student1-signature` — Upload student 1 signature (PNG, max 2MB)
+- `POST /thesis-registration-forms/:thesisId/student2-signature` — Upload student 2 signature
+- `POST /thesis-registration-forms/:thesisId/instructor-signature` — Upload instructor signature
+- `DELETE /thesis-registration-forms/:thesisId/student1-signature` — Delete for re-signing
+- `DELETE /thesis-registration-forms/:thesisId/student2-signature`
+- `DELETE /thesis-registration-forms/:thesisId/instructor-signature`
+- `GET /thesis-registration-forms/:thesisId/download/base` — Download unsigned DOCX
+- `GET /thesis-registration-forms/:thesisId/download/signed` — Download DOCX with available signatures
 
-**Note:**
+#### Step B3.4: Thesis Completion
 
-- The process of student submitting HARD form and instructor submitting SOFT form are in parallel
-- SOFT form can be downloaded at any time with whatever signatures exist
-- System does NOT enforce "both must sign" requirement (flexible for different workflows)
+Admin marks thesis as COMPLETED after all deliverables and signatures are in order.
 
-## Phase 2: Verification Phase (After Week N)
-
-### 2: DEPARTMENT FLOW
-
-#### Step 2.1: Registration Period Closure
-
-**Description:** System closes registration period after N weeks
-
-**System Actions:**
-
-- No new applications accepted
-- Pending instructor reviews flagged for urgent action
-- Generate report of all registrations
-- Status snapshot created for audit
-
-**Current Registration Statuses:**
-
-- `INSTRUCTOR_ACCEPTED` - Student accepted by instructor
-- `INSTRUCTOR_DENIED` - Student rejected by instructor
-- `PENDING_INSTRUCTOR_REVIEW` - No instructor decision yet
-
-**Edge Cases:**
-
-- 🔴 Instructor trying to accept student after deadline
-- 🔴 Student with pending status but instructor claims they communicated outside system
-- 🔴 System clock/timezone issues affecting closure time
-- 🔴 Pending applications with no instructor action
+**API:** `POST /thesis/admin/:id/complete` (Admin only)
 
 ---
 
-#### Step 2.2: EDUSoft Data Export
+## Status Flows
 
-**Description:** Department exports Excel file of enrolled Thesis course students from EDUSoft
-
-**Export MUST Contains:**
-
-- Student ID
-- Student Name
-- Major/Program
-- Actual credits completed
-
-**Edge Cases:**
-
-- 🔴 Export doesn't include late EDUSoft registrations
-- 🔴 Export format changed from previous semester
-- 🔴 Special characters in names cause export issues
-- 🔴 Some students marked as "conditional" in EDUSoft
-- 🔴 Credits showing differently than student's screenshot
-
----
-
-#### Step 2.3: Excel Upload to System
-
-**Description:** Department uploads Excel file for verification
-
-**Process:**
-
-- Department admin logs in with elevated privileges
-- Uploads Excel file through web interface
-- System validates file structure
-- Creates backup of current data before processing
-
-**Edge Cases:**
-
-- 🔴 Multiple staff upload different versions
-- 🔴 Upload during instructor acceptance actions
-- 🔴 Partial upload due to file size
-- 🔴 Wrong semester data uploaded
-- 🔴 Network interruption during upload
-
----
-
-#### Step 2.4: Automated Verification Process
-
-**Description:** System verifies student eligibility against EDUSoft data
-
-**Verification Logic:**
-
-```
-FOR each registration with INSTRUCTOR_ACCEPTED status:
-  IF student_id EXISTS in Excel:
-    IF actual_credits >= required_credits:
-      → Status = VERIFIED ✅
-    ELSE:
-      → Status = INVALID_CREDITS ❌
-  ELSE:
-    → Status = NOT_ENROLLED_EDUSOFT ❌
-```
-
-**Important:** Slots are NOT affected by verification (already decreased during instructor acceptance)
-
-**Edge Cases:**
-
-- 🔴 Student accepted by instructor but not in EDUSoft
-- 🔴 Name mismatch between systems
-- 🔴 Student dropped from EDUSoft after instructor acceptance
-- 🔴 Credits calculation differs between systems
-
----
-
-#### Step 2.5: Invalid Registration Highlighting
-
-**Description:** Department dashboard highlights all invalid registrations
-
-**Dashboard Display:**
-
-- ❌ **INVALID_CREDITS**: Students with insufficient credits (Red)
-- ❌ **NOT_ENROLLED_EDUSOFT**: Students not in thesis course (Orange)
-- ⚠️ **PENDING_INSTRUCTOR_REVIEW**: No instructor decision (Yellow)
-- ✅ **VERIFIED**: All checks passed (Green)
-
-**Shows for each invalid:**
-
-- Student name and ID
-- Instructor and topic
-- Reason for invalidity
-- Contact information
-- Self-reported vs actual credits
-
-**Edge Cases:**
-
-- 🔴 Too many invalid registrations to handle manually
-- 🔴 Same student appears invalid for multiple reasons
-- 🔴 Display doesn't refresh after manual updates
-- 🔴 Export function fails with large datasets
-
----
-
-#### Step 2.6: Manual Intervention
-
-**Description:** Department handles invalid registrations
-
-**Actions Available:**
-
-- **Override**: Manually approve despite failing checks (with reason)
-- **Revoke**: Cancel student's registration and notify parties
-- **Request Documents**: Ask student for additional proof
-- **Defer**: Move student to next semester
-
-**Process for Revocation:**
-
-- Department selects invalid registration
-- Enters reason for revocation
-- System changes status to `DEPARTMENT_REVOKED`
-- **Slot is restored** to instructor's topic
-- Notifications sent to student and instructor
-
-**Edge Cases:**
-
-- 🔴 Instructor objects to department revocation
-- 🔴 Student appeals revocation decision
-- 🔴 Slot already filled by instructor after revocation
-- 🔴 Legal/academic policy conflicts
-- 🔴 Override creates inconsistency in records
-
----
-
-#### Step 2.7: Notification Management
-
-**Description:** System sends notifications based on verification results
-
-**Notification Types:**
-
-1. **To Verified Students**: Confirmation and next steps
-2. **To Invalid Students**: Reason and required actions
-3. **To Instructors**: Final verified student list
-4. **To Department**: Summary report and exceptions
-
-**Edge Cases:**
-
-- 🔴 Notification sent but status changed afterwards
-- 🔴 Email bounces for invalid addresses
-- 🔴 Student claims they never received notification
-- 🔴 Bulk notifications flagged as spam
-- 🔴 Instructor notification missing students
-
----
-
-## Status Flow Diagram
+### Pre-Thesis Application Status
 
 ```
 Application Submitted
@@ -482,104 +352,127 @@ Application Submitted
         ↓
     ┌───┴───┐
     ↓       ↓
-[ACCEPTED] [DENIED]
+[INSTRUCTOR_  [INSTRUCTOR_
+ ACCEPTED]     DENIED]
     ↓
-[INSTRUCTOR_ACCEPTED]
+After EDUSoft Upload
     ↓
-After Excel Upload
-    ↓
-    ┌────┬────┬────┐
-    ↓    ↓    ↓    ↓
-[VERIFIED] [INVALID_CREDITS] [NOT_ENROLLED_EDUSOFT] [DEPARTMENT_REVOKED]
+    ┌────────┬────────────────┐
+    ↓        ↓                ↓
+[VERIFIED] [INVALID_CREDITS] [NOT_ENROLLED_EDUSOFT]
+    
+Any accepted/verified status can be manually → [ADMIN_REVOKED]
+```
+
+### Thesis Enrollment Status
+
+```
+Thesis Created by Instructor
+        ↓
+[PENDING_VERIFICATION]
+        ↓
+After EDUSoft Upload
+        ↓
+    ┌────────┬────────────────┐
+    ↓        ↓                ↓
+[VERIFIED] [INVALID_CREDITS] [NOT_ENROLLED_EDUSOFT]
+
+Any status can be manually → [ADMIN_REVOKED]
+```
+
+### Thesis Execution Status
+
+```
+[IN_PROGRESS] → [PHASE1_SUBMITTED] → [PHASE2_SUBMITTED] → [COMPLETED]
+```
+
+### Period Status
+
+```
+[PLANNING] → [REGISTRATION] → [REVIEW] → [VERIFICATION] → [EXECUTION] → [ARCHIVED]
 ```
 
 ---
 
-## Slot Management Rules
+## Slot Management (Pre-Thesis Topics Only)
 
-### When Slots Decrease:
+Thesis projects have no slot system — the instructor directly assigns students.
 
-1. ✅ Instructor accepts student application → -1 slot
-2. ❌ Student submits application → No change
-3. ❌ Department verification → No change
+### When Slots Decrease (-1):
+- Instructor accepts a pre-thesis application
 
-### When Slots Increase:
+### When Slots Increase (+1):
+- Admin revokes an accepted/verified application
+- Student withdraws an accepted application (if allowed)
 
-1. ✅ Accepted student withdraws → +1 slot
-2. ✅ Department revokes accepted student → +1 slot
-3. ✅ Instructor increases topic capacity → +n slots
-
-### Slot Integrity:
-
+### Rules:
 - Slots can never go negative
-- Full topics reject new applications automatically
-- Real-time slot count visible to all users
-- Audit log for all slot changes
+- When `currentStudents >= maxStudents`, topic status → `FULL`
+- When a slot is freed and topic was `FULL`, status → `ACTIVE`
 
 ---
 
-## Critical System-Wide Edge Cases
+## User Roles & Permissions
 
-### Data Integrity Issues
+### Student
+- Browse pre-thesis topics and submit applications
+- View own application status and submit deliverables (pre-thesis)
+- View own thesis, edit contact info, submit deliverables (thesis)
+- Sign registration form (thesis only)
+- Download registration forms
 
-- 🔴 Student accepted for multiple topics simultaneously
-- 🔴 Orphaned registrations (no instructor or topic)
-- 🔴 Slot count mismatch between database and display
-- 🔴 Verification changes previously accepted status
+### Instructor
+- Create and manage pre-thesis topics (from templates or scratch)
+- Review (accept/deny) student applications
+- Create thesis projects and assign students
+- Sign registration form (thesis only)
+- View student progress and download submissions
 
-### Timing and Concurrency
-
-- 🔴 Instructor accepting during department verification
-- 🔴 Multiple administrators processing same student
-- 🔴 Race conditions in slot management
-- 🔴 Deadline enforcement across different timezones
-
-### Authority Conflicts
-
-- 🔴 Instructor accepts but department wants to revoke
-- 🔴 Student meets instructor requirements but not department requirements
-- 🔴 Override authority unclear between roles
-- 🔴 External pressure to accept/reject students
-
-### System Failures
-
-- 🔴 Backup restore causes status regression
-- 🔴 Partial transaction commits
-- 🔴 Cache shows outdated information
-- 🔴 Audit trail incomplete or corrupted
+### Admin
+- Manage periods (create, configure dates, transition statuses)
+- Configure batch credit requirements
+- Upload EDUSoft Excel data (separate for pre-thesis and thesis courses)
+- View and manage all applications and thesis enrollments
+- Revoke applications and enrollments
+- View and resolve verification discrepancies
+- Mark theses as completed
 
 ---
 
-## Recovery and Rollback Procedures
+## Student ID Format
 
-1. **Before Excel Upload**: Create complete backup
-2. **Verification Rollback**: Ability to undo batch verification
-3. **Individual Corrections**: Manual status adjustment with audit
-4. **Slot Reconciliation**: Tool to recalculate correct slot counts
-5. **Notification Retry**: Resend failed notifications
-6. **History Tracking**: Complete audit of all status changes
+```
+DDMMPPYYNNN
+DD = Department (IT)
+MM = Major (IT, CS, DS, CE, NE)
+PP = Program (IU, CQ, CN, B2, SN, VH, TX)
+YY = Batch year (e.g., 22 = 2022)
+NNN = Sequential number
+
+Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
+```
+
+**Supported majors:**
+
+| Code | Major |
+|------|-------|
+| ITIT | Information Technology |
+| ITCS | Computer Science |
+| ITDS | Data Science |
+| ITCE | Computer Engineering |
+| ITNE | Network Engineering |
 
 ---
 
-## Key Differences from Original Flow
+## Authentication
 
-| Aspect                   | Original Flow          | Modified Flow                 |
-| ------------------------ | ---------------------- | ----------------------------- |
-| **Slot Management**      | After verification     | During instructor accept/deny |
-| **Student Data**         | Wait for EDUSoft       | Self-report with documents    |
-| **Instructor Role**      | Passive recipient      | Active approver/denier        |
-| **Verification Purpose** | Assign slots           | Validate credentials only     |
-| **Invalid Handling**     | Automatic cancellation | Manual department review      |
+- **Local login:** `POST /auth/login` with userId + password → JWT access token
+- **Microsoft OAuth:** `/auth/microsoft` → callback with token
+- **Role-based guards:** All endpoints protected by `JwtAuthGuard` + `RolesGuard`
+- **Token storage:** JWT stored in localStorage, attached via Axios interceptor
+- **Auto-logout:** 401 responses clear auth state and redirect to login
 
 ---
 
-## Notes for Further Discussion
-
-1. **Maximum Applications**: Should students be limited in how many topics they can apply to?
-2. **Waiting Period**: Should there be a cooling period after instructor denial?
-3. **Document Verification**: Should system attempt OCR on transcripts?
-4. **Slot Trading**: Can accepted students switch topics with each other?
-5. **Prerequisite Automation**: Can system check prerequisites automatically?
-6. **Backup Instructors**: What if instructor becomes unavailable after accepting students?
-7. **Appeal Process**: Formal workflow for student appeals?
-8. **Cross-Department**: Can students apply to other department topics?
+**System Status**: Production-ready
+**Last Updated**: February 20, 2026
