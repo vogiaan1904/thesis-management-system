@@ -16,39 +16,11 @@ export default function MyThesis() {
   const { user } = useAuth();
   const { data: thesis, isLoading, refetch } = useMyThesis(currentPeriod?.id);
 
-  // Extract the current student's registration from the registrations array
-  // For team theses, the API returns `registrations` (array) instead of `registration` (single)
-  // We find the registration that belongs to the current logged-in student
-  const currentStudentRegistration = useMemo(() => {
-    // First check if single registration exists (legacy/single-student flow)
-    if (thesis?.registration) {
-      return thesis.registration;
-    }
-
-    // For team theses, find the current student's registration from the array
-    if (thesis?.registrations && thesis.registrations.length > 0 && user?.id) {
-      // Find registration matching the current user's database ID
-      const found = thesis.registrations.find(reg => reg.studentId === user.id);
-      if (found) {
-        return {
-          id: found.id,
-          status: found.status,
-          student: found.student,
-          topic: found.topic,
-        };
-      }
-      // Fallback: use the first registration if no match found
-      const first = thesis.registrations[0];
-      return {
-        id: first.id,
-        status: first.status,
-        student: first.student,
-        topic: first.topic,
-      };
-    }
-
-    return null;
-  }, [thesis?.registration, thesis?.registrations, user?.id]);
+  // Determine if the current user is student 1 or student 2 for signature purposes
+  const studentNumber = useMemo((): 1 | 2 => {
+    if (!thesis || !user?.id) return 1;
+    return thesis.student2Id === user.id ? 2 : 1;
+  }, [thesis, user?.id]);
 
   if (isLoading) {
     return (
@@ -300,32 +272,11 @@ export default function MyThesis() {
       </Card>
 
       {/* Registration Form & Signatures */}
-      {currentStudentRegistration?.id ? (
-        <RegistrationFormSignatures
-          registrationId={currentStudentRegistration.id}
-          registrationStatus={currentStudentRegistration.status || 'VERIFIED'}
-        />
-      ) : (
-        <Card>
-          <CardBody>
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <div className="flex items-start space-x-3">
-                <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                <div>
-                  <p className="text-sm font-medium text-amber-800">
-                    Registration Form Not Available
-                  </p>
-                  <p className="text-xs text-amber-700 mt-1">
-                    The registration form and signature functionality is not available for this thesis.
-                    This may be because the thesis registration has not been properly linked.
-                    Please contact your instructor or admin for assistance.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-      )}
+      <RegistrationFormSignatures
+        thesisId={thesis.id}
+        studentNumber={studentNumber}
+        hasSecondStudent={!!thesis.student2Id}
+      />
 
       {/* Phase Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

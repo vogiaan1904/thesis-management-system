@@ -15,49 +15,44 @@ import SignatureCanvas, {
 } from '../common/SignatureCanvas';
 import { Card, CardHeader, CardBody } from '../common/Card';
 import Button from '../common/Button';
-import { useAuth } from '../../contexts/AuthContext';
 
 interface RegistrationFormSignaturesProps {
-  registrationId: string;
-  registrationStatus: string;
+  thesisId: string;
+  studentNumber: 1 | 2;
+  hasSecondStudent: boolean;
 }
 
 export default function RegistrationFormSignatures({
-  registrationId,
-  registrationStatus,
+  thesisId,
+  studentNumber,
+  hasSecondStudent,
 }: RegistrationFormSignaturesProps) {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const [isSigningMode, setIsSigningMode] = useState(false);
-
-  // Check if student can sign (must be INSTRUCTOR_ACCEPTED or VERIFIED)
-  const canStudentSign =
-    user?.role === 'student' &&
-    (registrationStatus === 'INSTRUCTOR_ACCEPTED' ||
-      registrationStatus === 'VERIFIED');
 
   // Fetch signature status
   const {
     data: signatureStatus,
     isLoading,
   } = useQuery({
-    queryKey: ['registration-form-signatures', registrationId],
-    queryFn: () => registrationFormService.getSignatureStatus(registrationId),
-    enabled: !!registrationId,
+    queryKey: ['registration-form-signatures', thesisId],
+    queryFn: () => registrationFormService.getSignatureStatus(thesisId),
+    enabled: !!thesisId,
   });
 
   // Upload signature mutation
   const uploadSignatureMutation = useMutation({
     mutationFn: async (signatureBlob: Blob) => {
       await registrationFormService.uploadStudentSignature(
-        registrationId,
+        thesisId,
         signatureBlob,
+        studentNumber,
       );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ['registration-form-signatures', registrationId],
+        queryKey: ['registration-form-signatures', thesisId],
       });
       setIsSigningMode(false);
       signatureCanvasRef.current?.clear();
@@ -67,11 +62,11 @@ export default function RegistrationFormSignatures({
   // Delete signature mutation
   const deleteSignatureMutation = useMutation({
     mutationFn: async () => {
-      await registrationFormService.deleteStudentSignature(registrationId);
+      await registrationFormService.deleteStudentSignature(thesisId, studentNumber);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ['registration-form-signatures', registrationId],
+        queryKey: ['registration-form-signatures', thesisId],
       });
     },
   });
@@ -104,14 +99,28 @@ export default function RegistrationFormSignatures({
   };
 
   const handleDownloadBase = async () => {
-    await registrationFormService.downloadFormWithoutSignatures(
-      registrationId,
-    );
+    await registrationFormService.downloadFormWithoutSignatures(thesisId);
   };
 
   const handleDownloadSigned = async () => {
-    await registrationFormService.downloadFormWithSignatures(registrationId);
+    await registrationFormService.downloadFormWithSignatures(thesisId);
   };
+
+  // Whether the current student has signed
+  const currentStudentSigned =
+    studentNumber === 1
+      ? signatureStatus?.student1Signed
+      : signatureStatus?.student2Signed;
+
+  const currentStudentSignedAt =
+    studentNumber === 1
+      ? signatureStatus?.student1SignedAt
+      : signatureStatus?.student2SignedAt;
+
+  const hasAnySignature =
+    signatureStatus?.student1Signed ||
+    signatureStatus?.student2Signed ||
+    signatureStatus?.instructorSigned;
 
   if (isLoading) {
     return (
@@ -141,22 +150,45 @@ export default function RegistrationFormSignatures({
               Signature Status
             </h3>
             <div className="space-y-2">
+              {/* Student 1 */}
               <div className="flex items-center space-x-2">
-                {signatureStatus?.studentSigned ? (
+                {signatureStatus?.student1Signed ? (
                   <CheckCircle className="w-5 h-5 text-green-600" strokeWidth={1.5} />
                 ) : (
                   <Circle className="w-5 h-5 text-gray-400" strokeWidth={1.5} />
                 )}
                 <span className="text-sm text-gray-700">
-                  Student Signature
-                  {signatureStatus?.studentSignedAt && (
+                  Student 1 Signature
+                  {signatureStatus?.student1SignedAt && (
                     <span className="text-gray-500 ml-2">
                       (signed on{' '}
-                      {new Date(signatureStatus.studentSignedAt).toLocaleDateString()})
+                      {new Date(signatureStatus.student1SignedAt).toLocaleDateString()})
                     </span>
                   )}
                 </span>
               </div>
+
+              {/* Student 2 (only if team project) */}
+              {hasSecondStudent && (
+                <div className="flex items-center space-x-2">
+                  {signatureStatus?.student2Signed ? (
+                    <CheckCircle className="w-5 h-5 text-green-600" strokeWidth={1.5} />
+                  ) : (
+                    <Circle className="w-5 h-5 text-gray-400" strokeWidth={1.5} />
+                  )}
+                  <span className="text-sm text-gray-700">
+                    Student 2 Signature
+                    {signatureStatus?.student2SignedAt && (
+                      <span className="text-gray-500 ml-2">
+                        (signed on{' '}
+                        {new Date(signatureStatus.student2SignedAt).toLocaleDateString()})
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {/* Instructor */}
               <div className="flex items-center space-x-2">
                 {signatureStatus?.instructorSigned ? (
                   <CheckCircle className="w-5 h-5 text-green-600" strokeWidth={1.5} />
@@ -177,110 +209,106 @@ export default function RegistrationFormSignatures({
                 </span>
               </div>
             </div>
-            {signatureStatus?.bothSigned && (
+            {signatureStatus?.allSigned && (
               <div className="mt-3 p-2 bg-green-50 border border-green-200 rounded text-sm text-green-700">
-                ✓ Both signatures collected - ready for download
+                All signatures collected - ready for download
               </div>
             )}
           </div>
 
-          {/* Student Signature Section */}
-          {canStudentSign && (
-            <div>
-              <h3 className="text-sm font-medium text-gray-900 mb-3">
-                Your Signature
-              </h3>
+          {/* Current Student Signature Section */}
+          <div>
+            <h3 className="text-sm font-medium text-gray-900 mb-3">
+              Your Signature (Student {studentNumber})
+            </h3>
 
-              {!signatureStatus?.studentSigned && !isSigningMode && (
-                <div className="text-center py-6 bg-blue-50 border border-blue-200 rounded-lg">
-                  <FileText className="w-12 h-12 text-blue-400 mx-auto mb-3" />
-                  <p className="text-sm text-gray-700 mb-4">
-                    You haven't signed the registration form yet.
-                  </p>
-                  <Button
-                    onClick={() => setIsSigningMode(true)}
-                    className="inline-flex items-center"
-                  >
-                    <Edit3 className="w-4 h-4 mr-2" strokeWidth={1.5} />
-                    Add Your Signature
-                  </Button>
-                </div>
-              )}
+            {!currentStudentSigned && !isSigningMode && (
+              <div className="text-center py-6 bg-blue-50 border border-blue-200 rounded-lg">
+                <FileText className="w-12 h-12 text-blue-400 mx-auto mb-3" />
+                <p className="text-sm text-gray-700 mb-4">
+                  You haven't signed the registration form yet.
+                </p>
+                <Button
+                  onClick={() => setIsSigningMode(true)}
+                  className="inline-flex items-center"
+                >
+                  <Edit3 className="w-4 h-4 mr-2" strokeWidth={1.5} />
+                  Add Your Signature
+                </Button>
+              </div>
+            )}
 
-              {signatureStatus?.studentSigned && !isSigningMode && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="w-5 h-5 text-green-600" strokeWidth={1.5} />
-                      <span className="text-sm text-green-700">
-                        You have signed this registration form
-                      </span>
-                    </div>
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={() => setIsSigningMode(true)}
-                        className="text-sm text-[#7C2946] hover:text-[#5a1d33] flex items-center"
-                      >
-                        <Edit3 className="w-4 h-4 mr-1" strokeWidth={1.5} />
-                        Re-sign
-                      </button>
-                      <button
-                        onClick={handleDeleteSignature}
-                        disabled={deleteSignatureMutation.isPending}
-                        className="text-sm text-[#7C2946] hover:text-[#631d38] flex items-center disabled:opacity-50"
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" strokeWidth={1.5} />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {isSigningMode && (
-                <div className="space-y-4">
-                  <SignatureCanvas
-                    ref={signatureCanvasRef}
-                    width={600}
-                    height={200}
-                  />
-                  <div className="flex space-x-3">
-                    <Button
-                      onClick={handleSaveSignature}
-                      disabled={uploadSignatureMutation.isPending}
-                      className="flex-1"
-                    >
-                      {uploadSignatureMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Uploading...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle className="w-4 h-4 mr-2" strokeWidth={1.5} />
-                          Save Signature
-                        </>
+            {currentStudentSigned && !isSigningMode && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="w-5 h-5 text-green-600" strokeWidth={1.5} />
+                    <span className="text-sm text-green-700">
+                      You have signed this registration form
+                      {currentStudentSignedAt && (
+                        <span className="text-green-600 ml-1">
+                          on {new Date(currentStudentSignedAt).toLocaleDateString()}
+                        </span>
                       )}
-                    </Button>
+                    </span>
+                  </div>
+                  <div className="flex space-x-2">
                     <button
-                      onClick={handleCancelSigning}
-                      disabled={uploadSignatureMutation.isPending}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm font-normal text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                      onClick={() => setIsSigningMode(true)}
+                      className="text-sm text-[#7C2946] hover:text-[#5a1d33] flex items-center"
                     >
-                      Cancel
+                      <Edit3 className="w-4 h-4 mr-1" strokeWidth={1.5} />
+                      Re-sign
+                    </button>
+                    <button
+                      onClick={handleDeleteSignature}
+                      disabled={deleteSignatureMutation.isPending}
+                      className="text-sm text-[#7C2946] hover:text-[#631d38] flex items-center disabled:opacity-50"
+                    >
+                      <Trash2 className="w-4 h-4 mr-1" strokeWidth={1.5} />
+                      Delete
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {!canStudentSign && user?.role === 'student' && (
-            <div className="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-4">
-              You can sign the registration form once your application is accepted by
-              the instructor.
-            </div>
-          )}
+            {isSigningMode && (
+              <div className="space-y-4">
+                <SignatureCanvas
+                  ref={signatureCanvasRef}
+                  width={600}
+                  height={200}
+                />
+                <div className="flex space-x-3">
+                  <Button
+                    onClick={handleSaveSignature}
+                    disabled={uploadSignatureMutation.isPending}
+                    className="flex-1"
+                  >
+                    {uploadSignatureMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="w-4 h-4 mr-2" strokeWidth={1.5} />
+                        Save Signature
+                      </>
+                    )}
+                  </Button>
+                  <button
+                    onClick={handleCancelSigning}
+                    disabled={uploadSignatureMutation.isPending}
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm font-normal text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Download Options */}
           <div>
@@ -297,9 +325,7 @@ export default function RegistrationFormSignatures({
               </button>
               <button
                 onClick={handleDownloadSigned}
-                disabled={
-                  !signatureStatus?.studentSigned && !signatureStatus?.instructorSigned
-                }
+                disabled={!hasAnySignature}
                 className="flex items-center justify-center space-x-2 px-4 py-3 bg-[#7C2946] text-white rounded-lg text-sm font-normal hover:bg-[#6a2039] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-4 h-4" strokeWidth={1.5} />
@@ -307,9 +333,9 @@ export default function RegistrationFormSignatures({
               </button>
             </div>
             <p className="text-xs text-gray-500 mt-2">
-              {signatureStatus?.bothSigned
-                ? 'Download the fully signed form with both student and instructor signatures.'
-                : signatureStatus?.studentSigned || signatureStatus?.instructorSigned
+              {signatureStatus?.allSigned
+                ? 'Download the fully signed form with all signatures.'
+                : hasAnySignature
                   ? 'Download the form with available signatures (partial).'
                   : 'The signed form will include any available signatures when downloaded.'}
             </p>

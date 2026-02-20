@@ -6,18 +6,21 @@ import { formatDistanceToNow } from 'date-fns';
 interface InstructorThesisCardProps {
   thesis: Thesis;
   signatureStatus?: {
-    studentSigned: boolean;
+    student1Signed: boolean;
+    student2Signed: boolean;
     instructorSigned: boolean;
-    studentSignedAt?: Date | string | null;
+    student1SignedAt?: Date | string | null;
+    student2SignedAt?: Date | string | null;
     instructorSignedAt?: Date | string | null;
-    bothSigned: boolean;
+    hasSecondStudent: boolean;
+    allSigned: boolean;
   };
   phase1Deadline?: Date | string | null;
   phase2Deadline?: Date | string | null;
   onViewDetails: (thesis: Thesis) => void;
   onEditInfo: (thesis: Thesis) => void;
   onSignForm: (thesis: Thesis) => void;
-  onDownloadForm: (registrationId: string) => void;
+  onDownloadForm: (thesisId: string) => void;
 }
 
 export default function InstructorThesisCard({
@@ -176,13 +179,13 @@ export default function InstructorThesisCard({
           <div className="space-y-2">
             <p className="text-xs font-medium text-gray-500 uppercase">Signatures</p>
             <div className="flex items-center gap-2">
-              {signatureStatus?.studentSigned ? (
+              {signatureStatus?.student1Signed ? (
                 <CheckCircle className="h-4 w-4 text-green-600" strokeWidth={1.5} />
               ) : (
                 <AlertCircle className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
               )}
-              <span className={`text-xs ${signatureStatus?.studentSigned ? 'text-green-700' : 'text-gray-600'}`}>
-                Student: {signatureStatus?.studentSigned ? 'Signed ✓' : 'Not signed'}
+              <span className={`text-xs ${signatureStatus?.student1Signed ? 'text-green-700' : 'text-gray-600'}`}>
+                Student{signatureStatus?.hasSecondStudent ? 's' : ''}: {signatureStatus?.student1Signed ? 'Signed ✓' : 'Not signed'}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -226,11 +229,11 @@ export default function InstructorThesisCard({
               Sign Form
             </Button>
           )}
-          {signatureStatus?.bothSigned && thesis.registrationId && (
+          {signatureStatus?.allSigned && (
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => onDownloadForm(thesis.registrationId!)}
+              onClick={() => onDownloadForm(thesis.id)}
               className="flex-1 flex items-center justify-center gap-1.5"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
