@@ -116,25 +116,47 @@ export default function ThesisEnrollments() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Refresh */}
-      <div className="flex items-center justify-end mb-6">
+    <div className="space-y-4">
+      {/* Header with Search and Actions */}
+      <div className="flex items-center space-x-3">
+        {/* Search */}
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
+          <input
+            type="text"
+            placeholder="Search by student name, ID, or thesis title..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+          />
+        </div>
+
+        {searchQuery && (
+          <button
+            onClick={() => setSearchQuery('')}
+            className="text-sm text-[#7C2946] hover:text-[#631d38] font-medium whitespace-nowrap"
+          >
+            Clear filters
+          </button>
+        )}
+
         <Button
           onClick={() => refetch()}
           variant="secondary"
+          className="flex items-center space-x-1"
         >
-          <RefreshCw className="h-4 w-4 mr-2" strokeWidth={1.5} />
-          Refresh
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          <span>Refresh</span>
         </Button>
       </div>
 
       {/* Statistics Cards - Clickable Filters */}
-      <div className="grid grid-cols-6 gap-4 mb-6">
+      <div className="grid grid-cols-6 gap-4">
         <button
           onClick={() => setStatusFilter('')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === ''
-              ? 'bg-gray-100'
+              ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
@@ -145,7 +167,7 @@ export default function ThesisEnrollments() {
           onClick={() => setStatusFilter('PENDING_VERIFICATION')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'PENDING_VERIFICATION'
-              ? 'bg-yellow-50'
+              ? 'bg-yellow-100'
               : 'bg-white hover:bg-yellow-50/50'
           }`}
         >
@@ -156,7 +178,7 @@ export default function ThesisEnrollments() {
           onClick={() => setStatusFilter('VERIFIED')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'VERIFIED'
-              ? 'bg-green-50'
+              ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
@@ -167,7 +189,7 @@ export default function ThesisEnrollments() {
           onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'NOT_ENROLLED_EDUSOFT'
-              ? 'bg-red-50'
+              ? 'bg-red-100'
               : 'bg-white hover:bg-red-50/50'
           }`}
         >
@@ -178,7 +200,7 @@ export default function ThesisEnrollments() {
           onClick={() => setStatusFilter('INVALID_CREDITS')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'INVALID_CREDITS'
-              ? 'bg-orange-50'
+              ? 'bg-orange-100'
               : 'bg-white hover:bg-orange-50/50'
           }`}
         >
@@ -189,8 +211,8 @@ export default function ThesisEnrollments() {
           onClick={() => setStatusFilter('ADMIN_REVOKED')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
             statusFilter === 'ADMIN_REVOKED'
-              ? 'bg-gray-50'
-              : 'bg-white hover:bg-gray-50/50'
+              ? 'bg-gray-200'
+              : 'bg-white hover:bg-gray-50'
           }`}
         >
           <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.revoked || 0}</div>
@@ -198,25 +220,9 @@ export default function ThesisEnrollments() {
         </button>
       </div>
 
-      {/* Search Bar */}
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-4">
-        <div className="flex items-center space-x-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
-            <input
-              type="text"
-              placeholder="Search by student name, ID, or thesis title..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-            />
-          </div>
-        </div>
-      </div>
-
       {/* Results Count and Pagination */}
       {!isLoading && filteredEnrollments.length > 0 && (
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between">
           <div className="text-sm text-gray-600">
             Results: <span className="font-medium text-gray-900">{startIndex + 1}</span> - <span className="font-medium text-gray-900">{Math.min(endIndex, filteredEnrollments.length)}</span> of <span className="font-medium text-gray-900">{filteredEnrollments.length}</span>
           </div>
@@ -264,7 +270,7 @@ export default function ThesisEnrollments() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Instructor</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verified Date</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-20"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

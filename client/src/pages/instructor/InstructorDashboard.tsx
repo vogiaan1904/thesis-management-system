@@ -518,10 +518,10 @@ export default function InstructorDashboard() {
                                 </button>
                                 <button
                                   onClick={() => handleDeleteClick(topic)}
-                                  className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                                  className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-[#7C2946] hover:bg-[#7C2946]/10"
                                   disabled={topic.currentStudents > 0}
                                 >
-                                  <Trash2 className="h-4 w-4 text-red-600" />
+                                  <Trash2 className="h-4 w-4 text-[#7C2946]" />
                                   <span>Delete</span>
                                 </button>
                               </div>

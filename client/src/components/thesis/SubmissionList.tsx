@@ -162,7 +162,7 @@ export default function SubmissionList({
               <button
                 onClick={() => handleDelete(submission.id)}
                 disabled={deleteSubmission.isPending}
-                className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-lg transition-colors disabled:opacity-50"
                 title="Delete"
               >
                 <Trash2 className="w-4 h-4" />

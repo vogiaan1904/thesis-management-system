@@ -232,7 +232,7 @@ export default function SemesterManagement() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-end space-x-3">
         <Button variant="secondary" onClick={() => { refetchSemesters(); refreshPeriods(); }}>
@@ -494,7 +494,7 @@ export default function SemesterManagement() {
                       (!semester._count?.topics || semester._count.topics === 0) && (
                         <button
                           onClick={() => handleDeleteClick(semester)}
-                          className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                          className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-lg transition-colors"
                           title="Delete Period"
                         >
                           <Trash2 className="h-4 w-4" />

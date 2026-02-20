@@ -91,12 +91,12 @@ export default function SemesterSelector({
   if (loading) {
     return (
       <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
-        isNavbar ? 'bg-white/10' : 'bg-gray-100'
+        isNavbar ? 'bg-white/90' : 'bg-gray-100'
       } ${className}`}>
         <div className={`animate-spin rounded-full h-4 w-4 border-b-2 ${
-          isNavbar ? 'border-white/70' : 'border-gray-600'
+          isNavbar ? 'border-[#7C2946]' : 'border-gray-600'
         }`}></div>
-        <span className={`text-sm ${isNavbar ? 'text-white/70' : 'text-gray-600'}`}>Loading...</span>
+        <span className={`text-sm ${isNavbar ? 'text-[#7C2946]/70' : 'text-gray-600'}`}>Loading...</span>
       </div>
     );
   }
@@ -104,7 +104,7 @@ export default function SemesterSelector({
   if (error) {
     return (
       <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
-        isNavbar ? 'bg-red-500/20 text-red-200' : 'bg-red-50 text-red-700'
+        isNavbar ? 'bg-red-50 text-red-700' : 'bg-red-50 text-red-700'
       } ${className}`}>
         <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
         <span className="text-sm">Failed to load periods</span>
@@ -118,7 +118,7 @@ export default function SemesterSelector({
       : 'No periods available';
     return (
       <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
-        isNavbar ? 'bg-white/10 text-white/70' : 'bg-yellow-50 text-yellow-700'
+        isNavbar ? 'bg-white/90 text-[#7C2946]/70' : 'bg-yellow-50 text-yellow-700'
       } ${className}`}>
         <Calendar className="h-4 w-4" strokeWidth={1.5} />
         <span className="text-sm">{message}</span>
@@ -132,28 +132,24 @@ export default function SemesterSelector({
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center space-x-2 px-3 py-1.5 text-sm rounded-lg transition-colors ${
           isNavbar
-            ? 'bg-white/10 hover:bg-white/20 text-white'
+            ? 'bg-white hover:bg-gray-50 shadow-sm'
             : 'bg-white border border-gray-300 hover:bg-gray-50'
         }`}
       >
-        <Calendar className={`h-4 w-4 ${isNavbar ? 'text-white/70' : 'text-gray-500'}`} strokeWidth={1.5} />
-        <span className={`font-medium ${isNavbar ? 'text-white' : 'text-gray-900'}`}>
+        <Calendar className={`h-4 w-4 ${isNavbar ? 'text-[#7C2946]/60' : 'text-gray-500'}`} strokeWidth={1.5} />
+        <span className={`font-medium ${isNavbar ? 'text-[#7C2946]' : 'text-gray-900'}`}>
           {currentPeriod?.code || 'Select Period'}
         </span>
         {currentPeriod && (
           <span
-            className={`px-2 py-0.5 text-xs rounded-full font-medium ${
-              isNavbar
-                ? 'bg-white/20 text-white'
-                : getPeriodStatusColor(currentPeriod.status)
-            }`}
+            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
           >
             {getPeriodStatusLabel(currentPeriod.status)}
           </span>
         )}
         <ChevronDown
           className={`h-4 w-4 transition-transform ${
-            isNavbar ? 'text-white/70' : 'text-gray-500'
+            isNavbar ? 'text-[#7C2946]/50' : 'text-gray-500'
           } ${isOpen ? 'rotate-180' : ''}`}
           strokeWidth={1.5}
         />

@@ -1,21 +1,17 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
 
 import ExcelUploadModal from '../../components/admin/ExcelUploadModal';
+import AdminApplicationDetailModal from '../../components/admin/AdminApplicationDetailModal';
 import RevokeModal from '../../components/admin/RevokeModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   Upload,
   Search,
-  MoreVertical,
-  Eye,
-  Mail,
-  Trash2,
-  XCircle,
   RefreshCw,
   FileText,
   Download,
@@ -42,7 +38,6 @@ export default function AdminDashboard() {
   const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   // Filters
@@ -52,8 +47,6 @@ export default function AdminDashboard() {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const rowsPerPage = 10;
-
-  const menuRef = useRef<HTMLDivElement>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -107,46 +100,25 @@ export default function AdminDashboard() {
   const endIndex = startIndex + rowsPerPage;
   const paginatedApplications = filteredApplications.slice(startIndex, endIndex);
 
-  // Check if row is near bottom of current page (for dropdown direction)
-  const isNearBottom = (index: number) => {
-    const positionInPage = index - startIndex;
-    return positionInPage >= rowsPerPage - 2;
-  };
-
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setOpenMenuId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   const handleRevokeClick = (app: ThesisApplication) => {
     setSelectedApplication(app);
     setIsRevokeModalOpen(true);
-    setOpenMenuId(null);
   };
 
   const handleViewDetails = (app: ThesisApplication) => {
     setSelectedApplication(app);
     setIsDetailModalOpen(true);
-    setOpenMenuId(null);
   };
 
   const handleSendEmail = (app: ThesisApplication) => {
     if (app.student?.email) {
       window.location.href = `mailto:${app.student.email}?subject=Thesis Registration - ${app.topic?.title || 'Update'}`;
     }
-    setOpenMenuId(null);
   };
 
   const handleDeleteClick = (app: ThesisApplication) => {
     setSelectedApplication(app);
     setIsDeleteModalOpen(true);
-    setOpenMenuId(null);
   };
 
   const handleDeleteConfirm = async () => {
@@ -430,8 +402,7 @@ export default function AdminDashboard() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
                     Date
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    Actions
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm w-20">
                   </th>
                 </tr>
               </thead>
@@ -473,59 +444,13 @@ export default function AdminDashboard() {
                         })}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right">
-                      <div className="relative inline-block" ref={openMenuId === app.id ? menuRef : null}>
-                        <button
-                          onClick={() => setOpenMenuId(openMenuId === app.id ? null : app.id)}
-                          className="p-2 hover:bg-gray-100 rounded-lg transition-colors inline-flex items-center justify-center"
-                        >
-                          <MoreVertical className="h-5 w-5 text-gray-500" strokeWidth={1.5} />
-                        </button>
-
-                        {/* Dropdown Menu */}
-                        {openMenuId === app.id && (
-                          <div 
-                            className={`absolute right-0 bg-white rounded-lg shadow-xl py-1.5 min-w-[180px] z-[9999] ${
-                              isNearBottom(startIndex + index) ? 'bottom-full mb-2' : 'top-full mt-2'
-                            }`}
-                          >
-                            <button
-                              onClick={() => handleViewDetails(app)}
-                              className="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center space-x-2.5 transition-colors"
-                            >
-                              <Eye className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
-                              <span>View Details</span>
-                            </button>
-                            <button
-                              onClick={() => handleSendEmail(app)}
-                              className="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center space-x-2.5 transition-colors"
-                            >
-                              <Mail className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
-                              <span>Send Email</span>
-                            </button>
-                            {(app.status === 'INSTRUCTOR_ACCEPTED' ||
-                              app.status === 'VERIFIED' ||
-                              app.status === 'INVALID_CREDITS' ||
-                              app.status === 'NOT_ENROLLED_EDUSOFT') && (
-                              <button
-                                onClick={() => handleRevokeClick(app)}
-                                className="w-full px-4 py-2.5 text-left text-sm text-orange-600 hover:bg-orange-50 flex items-center space-x-2.5 transition-colors"
-                              >
-                                <XCircle className="h-4 w-4 text-orange-600" strokeWidth={1.5} />
-                                <span>Revoke</span>
-                              </button>
-                            )}
-                            <div className="border-t border-gray-100 my-1.5"></div>
-                            <button
-                              onClick={() => handleDeleteClick(app)}
-                              className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 flex items-center space-x-2.5 transition-colors"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" strokeWidth={1.5} />
-                              <span>Delete</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <button
+                        onClick={() => handleViewDetails(app)}
+                        className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors"
+                      >
+                        View
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -537,107 +462,23 @@ export default function AdminDashboard() {
 
       {/* Detail Modal */}
       {isDetailModalOpen && selectedApplication && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-              <h2 className="text-lg font-semibold text-gray-900">Registration Details</h2>
-              <button
-                onClick={() => {
-                  setIsDetailModalOpen(false);
-                  setSelectedApplication(null);
-                }}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <XCircle className="h-6 w-6" />
-              </button>
-            </div>
-            <div className="px-6 py-4 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-500">Student Name</p>
-                  <p className="font-medium">{selectedApplication.student?.fullName}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Student ID</p>
-                  <p className="font-medium">{selectedApplication.student?.userId}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Email</p>
-                  <p className="font-medium">{selectedApplication.student?.email}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Status</p>
-                  <StatusBadge status={selectedApplication.status} />
-                </div>
-              </div>
-
-              <div className="border-t border-gray-200 pt-4">
-                <p className="text-sm text-gray-500 mb-1">Topic</p>
-                <p className="font-medium">{selectedApplication.topic?.title}</p>
-              </div>
-
-              <div className="border-t border-gray-200 pt-4">
-                <p className="text-sm text-gray-500">Instructor</p>
-                <p className="font-medium">{selectedApplication.topic?.instructor?.fullName}</p>
-              </div>
-
-              {selectedApplication.motivationLetter && (
-                <div className="border-t border-gray-200 pt-4">
-                  <p className="text-sm text-gray-500 mb-1">Motivation Letter</p>
-                  <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg">
-                    {selectedApplication.motivationLetter}
-                  </p>
-                </div>
-              )}
-
-              {selectedApplication.instructorComment && (
-                <div className="border-t border-gray-200 pt-4">
-                  <p className="text-sm text-gray-500 mb-1">Instructor Comment</p>
-                  <p className="text-sm text-gray-700 bg-blue-50 p-3 rounded-lg">
-                    {selectedApplication.instructorComment}
-                  </p>
-                </div>
-              )}
-
-              {selectedApplication.adminComment && (
-                <div className="border-t border-gray-200 pt-4">
-                  <p className="text-sm text-gray-500 mb-1">Admin Comment</p>
-                  <p className="text-sm text-gray-700 bg-yellow-50 p-3 rounded-lg">
-                    {selectedApplication.adminComment}
-                  </p>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-4 border-t border-gray-200 pt-4 text-sm text-gray-500">
-                <div>
-                  <p>Created: {new Date(selectedApplication.createdAt).toLocaleString()}</p>
-                </div>
-                <div>
-                  <p>Updated: {new Date(selectedApplication.updatedAt).toLocaleString()}</p>
-                </div>
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
-              <Button
-                variant="secondary"
-                onClick={() => handleSendEmail(selectedApplication)}
-                className="flex items-center space-x-1"
-              >
-                <Mail className="h-4 w-4" />
-                <span>Send Email</span>
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setIsDetailModalOpen(false);
-                  setSelectedApplication(null);
-                }}
-              >
-                Close
-              </Button>
-            </div>
-          </div>
-        </div>
+        <AdminApplicationDetailModal
+          isOpen={isDetailModalOpen}
+          onClose={() => {
+            setIsDetailModalOpen(false);
+            setSelectedApplication(null);
+          }}
+          application={selectedApplication}
+          onRevoke={(app) => {
+            setIsDetailModalOpen(false);
+            handleRevokeClick(app);
+          }}
+          onDelete={(app) => {
+            setIsDetailModalOpen(false);
+            handleDeleteClick(app);
+          }}
+          onEmail={handleSendEmail}
+        />
       )}
 
       <ExcelUploadModal

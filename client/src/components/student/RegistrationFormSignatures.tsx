@@ -227,7 +227,7 @@ export default function RegistrationFormSignatures({
                       <button
                         onClick={handleDeleteSignature}
                         disabled={deleteSignatureMutation.isPending}
-                        className="text-sm text-red-600 hover:text-red-700 flex items-center disabled:opacity-50"
+                        className="text-sm text-[#7C2946] hover:text-[#631d38] flex items-center disabled:opacity-50"
                       >
                         <Trash2 className="w-4 h-4 mr-1" strokeWidth={1.5} />
                         Delete

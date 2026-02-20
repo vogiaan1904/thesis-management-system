@@ -170,7 +170,7 @@ export default function TemplateFormModal({
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
-            <X className="h-6 w-6" />
+            <X className="h-5 w-5" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -392,7 +392,7 @@ export default function TemplateFormModal({
                     <button
                       type="button"
                       onClick={() => removeReference(index)}
-                      className="p-2 text-red-500 hover:text-red-700"
+                      className="p-2 text-gray-500 hover:text-[#7C2946]"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </button>

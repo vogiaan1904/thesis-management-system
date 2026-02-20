@@ -60,7 +60,7 @@ export default function Modal({
               onClick={onClose}
               className="text-gray-400 hover:text-gray-600 transition-colors"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" strokeWidth={1.5} />
             </button>
           </div>
           <div className="px-6 py-4">{children}</div>

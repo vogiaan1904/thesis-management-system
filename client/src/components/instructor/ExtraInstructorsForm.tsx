@@ -102,7 +102,7 @@ export default function ExtraInstructorsForm({ value, onChange }: ExtraInstructo
                 <button
                   type="button"
                   onClick={() => removeInstructor(index)}
-                  className="p-1 text-red-500 hover:text-red-700"
+                  className="p-1 text-gray-500 hover:text-[#7C2946]"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                 </button>

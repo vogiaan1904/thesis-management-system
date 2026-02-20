@@ -231,7 +231,7 @@ export default function InstructorTopics() {
                       <button
                         onClick={() => handleDeleteClick(topic)}
                         disabled={!canManageTopics || topic.currentStudents > 0}
-                        className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         title={
                           !canManageTopics 
                             ? 'Can only delete during PLANNING phase' 
