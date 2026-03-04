@@ -14,16 +14,18 @@ export const useCourseEnrollmentBatches = (periodId?: string, courseType?: Cours
 };
 
 /**
- * Fetch course enrollments with optional filters
+ * Fetch course enrollments with optional filters and pagination
  */
 export const useCourseEnrollments = (
   periodId?: string,
   courseType?: CourseType,
   batchId?: string,
+  page = 1,
+  limit = 20,
 ) => {
   return useQuery({
-    queryKey: ['course-enrollments', periodId, courseType, batchId],
-    queryFn: () => courseEnrollmentService.getEnrollments(periodId, courseType, batchId),
+    queryKey: ['course-enrollments', periodId, courseType, batchId, page, limit],
+    queryFn: () => courseEnrollmentService.getEnrollments(periodId, courseType, batchId, page, limit),
     enabled: !!periodId,
   });
 };

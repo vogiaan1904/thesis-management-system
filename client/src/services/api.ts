@@ -34,6 +34,7 @@ import type {
   DiscrepancyType,
   DiscrepancyStatus,
   DiscrepancyStatistics,
+  EnrollmentPaginatedResponse,
 } from "../types/enrollment";
 
 // API Configuration
@@ -704,42 +705,6 @@ export const applicationService = {
   },
 };
 
-// Verification APIs
-export const verificationService = {
-  async uploadFile(file: File, semester: string): Promise<any> {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("semester", semester);
-
-    const response = await apiClient.post("/verification/upload", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-    return response.data;
-  },
-
-  async getHistory(): Promise<any[]> {
-    const response = await apiClient.get("/verification/history");
-    return response.data;
-  },
-
-  async getLatest(): Promise<any> {
-    const response = await apiClient.get("/verification/latest");
-    return response.data;
-  },
-
-  async getBatch(batchId: string): Promise<any> {
-    const response = await apiClient.get(`/verification/${batchId}`);
-    return response.data;
-  },
-
-  async reprocessBatch(batchId: string): Promise<any> {
-    const response = await apiClient.post(`/verification/process/${batchId}`);
-    return response.data;
-  },
-};
-
 // Reports APIs
 export const reportService = {
   async getSummary(): Promise<DashboardStats> {
@@ -937,7 +902,7 @@ export const thesisService = {
 
   async getStats(periodId: string): Promise<ThesisStats> {
     const response = await apiClient.get<ThesisStats>(
-      `/thesis/admin/stats?periodId=${periodId}`,
+      `/thesis/admin/stats?semesterId=${periodId}`,
     );
     return response.data;
   },
@@ -954,8 +919,8 @@ export const thesisService = {
     thesisId: string,
     data: StudentContactData,
   ): Promise<Thesis> {
-    const response = await apiClient.put<Thesis>(
-      `/thesis/${thesisId}/student-contact`,
+    const response = await apiClient.patch<Thesis>(
+      `/thesis/${thesisId}/info`,
       data,
     );
     toast.success("Contact information updated successfully!");
@@ -1269,11 +1234,13 @@ export const courseEnrollmentService = {
     periodId?: string,
     courseType?: CourseType,
     batchId?: string,
-  ): Promise<CourseEnrollment[]> {
-    const response = await apiClient.get<CourseEnrollment[]>(
+    page?: number,
+    limit?: number,
+  ): Promise<EnrollmentPaginatedResponse<CourseEnrollment>> {
+    const response = await apiClient.get<EnrollmentPaginatedResponse<CourseEnrollment>>(
       "/course-enrollments",
       {
-        params: { periodId, courseType, batchId },
+        params: { periodId, courseType, batchId, page, limit },
       },
     );
     return response.data;
@@ -1295,8 +1262,10 @@ export const verificationDiscrepancyService = {
     courseType?: CourseType;
     status?: DiscrepancyStatus;
     discrepancyType?: DiscrepancyType;
-  }): Promise<VerificationDiscrepancy[]> {
-    const response = await apiClient.get<VerificationDiscrepancy[]>(
+    page?: number;
+    limit?: number;
+  }): Promise<EnrollmentPaginatedResponse<VerificationDiscrepancy>> {
+    const response = await apiClient.get<EnrollmentPaginatedResponse<VerificationDiscrepancy>>(
       "/verification-discrepancies",
       { params: filters },
     );

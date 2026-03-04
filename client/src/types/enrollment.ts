@@ -74,3 +74,16 @@ export interface DiscrepancyStatistics {
   resolved: number;
   ignored: number;
 }
+
+/**
+ * Paginated response wrapper for enrollment/discrepancy endpoints
+ */
+export interface EnrollmentPaginatedResponse<T> {
+  data: T[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}

@@ -8,6 +8,7 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
+  pgadmin_data:
 
 services:
   # ============================================
@@ -50,6 +51,24 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  # pgAdmin - PostgreSQL Web UI
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: tms-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - tms-network
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   # MinIO - Object Storage

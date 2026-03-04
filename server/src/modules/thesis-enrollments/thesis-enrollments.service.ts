@@ -347,4 +347,27 @@ export class ThesisEnrollmentsService {
       results,
     };
   }
+
+  /**
+   * Revoke a single thesis enrollment (Admin only)
+   */
+  async revoke(id: string, adminId: string, comment?: string) {
+    const enrollment = await this.prisma.thesisEnrollment.findUnique({
+      where: { id },
+    });
+
+    if (!enrollment) {
+      throw new NotFoundException(`Enrollment ${id} not found`);
+    }
+
+    return this.prisma.thesisEnrollment.update({
+      where: { id },
+      data: {
+        status: ThesisEnrollmentStatus.ADMIN_REVOKED,
+        adminComment: comment,
+        verifiedBy: adminId,
+        verifiedAt: new Date(),
+      },
+    });
+  }
 }

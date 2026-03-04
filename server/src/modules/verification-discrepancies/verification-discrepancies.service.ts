@@ -1,6 +1,11 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CourseType, DiscrepancyType, DiscrepancyStatus } from '@prisma/client';
+import {
+  getPaginationParams,
+  createPaginationMeta,
+} from '../../common/utils/pagination.util';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class VerificationDiscrepanciesService {
@@ -114,9 +119,9 @@ export class VerificationDiscrepanciesService {
 
     this.logger.log(`Found ${discrepanciesToCreate.length} discrepancies`);
 
-    // Bulk create discrepancies (delete existing for this batch first)
+    // Bulk create discrepancies (delete existing for this period+courseType first)
     await this.prisma.$transaction([
-      this.prisma.verificationDiscrepancy.deleteMany({ where: { batchId } }),
+      this.prisma.verificationDiscrepancy.deleteMany({ where: { periodId, courseType } }),
       this.prisma.verificationDiscrepancy.createMany({
         data: discrepanciesToCreate,
       }),
@@ -125,37 +130,56 @@ export class VerificationDiscrepanciesService {
     this.logger.log('Discrepancies created successfully');
   }
 
-  async findAll(filters: {
-    periodId?: string;
-    courseType?: CourseType;
-    status?: DiscrepancyStatus;
-    discrepancyType?: DiscrepancyType;
-  }) {
-    return this.prisma.verificationDiscrepancy.findMany({
-      where: {
-        periodId: filters.periodId,
-        courseType: filters.courseType,
-        status: filters.status,
-        discrepancyType: filters.discrepancyType,
-      },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        batch: {
-          select: {
-            id: true,
-            fileName: true,
-            uploadedAt: true,
-          },
-        },
-        resolver: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-          },
+  async findAll(
+    filters: {
+      periodId?: string;
+      courseType?: CourseType;
+      status?: DiscrepancyStatus;
+      discrepancyType?: DiscrepancyType;
+    },
+    pagination?: PaginationDto,
+  ) {
+    const where = {
+      periodId: filters.periodId,
+      courseType: filters.courseType,
+      status: filters.status,
+      discrepancyType: filters.discrepancyType,
+    };
+
+    const { skip, take } = getPaginationParams(pagination);
+
+    const include = {
+      batch: {
+        select: {
+          id: true,
+          fileName: true,
+          uploadedAt: true,
         },
       },
-    });
+      resolver: {
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+        },
+      },
+    };
+
+    const [data, total] = await Promise.all([
+      this.prisma.verificationDiscrepancy.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        include,
+        skip,
+        take,
+      }),
+      this.prisma.verificationDiscrepancy.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: createPaginationMeta(total, pagination),
+    };
   }
 
   async getStatistics(periodId: string) {

@@ -379,7 +379,7 @@ useMutation({
 **Admin** (role: `"admin"` or `"department"`):
 | Path | Component | File |
 |------|-----------|------|
-| `/admin` | `AdminDashboard` | `pages/admin/AdminDashboard.tsx` |
+| `/admin` | `PreThesisApplications` | `pages/admin/PreThesisApplications.tsx` |
 | `/admin/thesis-enrollments` | `ThesisEnrollments` | `pages/admin/ThesisEnrollments.tsx` |
 | `/admin/semesters` | `SemesterManagement` | `pages/admin/SemesterManagement.tsx` |
 | `/admin/batch-requirements` | `BatchRequirements` | `pages/admin/BatchRequirements.tsx` |
@@ -441,7 +441,7 @@ src/
 │   ├── student/               # MyPreThesis, BrowsePreThesisTopics, PreThesisDetail, MyThesis
 │   ├── instructor/            # InstructorApplications, InstructorPreThesisStudents
 │   │                          # InstructorStudentTheses, InstructorTopics, MyTopics, CreateThesis
-│   ├── admin/                 # AdminDashboard, ThesisEnrollments, SemesterManagement
+│   ├── admin/                 # PreThesisApplications, ThesisEnrollments, SemesterManagement
 │   │                          # BatchRequirements, CourseEnrollments, VerificationDiscrepancies
 │   └── common/                # EditThesisInfo
 ├── contexts/
@@ -459,7 +459,8 @@ src/
 │   ├── useBatchRequirements.ts
 │   ├── useThesisEnrollments.ts
 │   ├── useCourseEnrollments.ts
-│   └── useVerificationDiscrepancies.ts
+│   ├── useVerificationDiscrepancies.ts
+│   └── useEnrollmentSocket.ts  # WebSocket hook for batch-processing-complete events
 ├── types/
 │   ├── index.ts               # All main types (~669 lines)
 │   └── enrollment.ts          # CourseEnrollment, VerificationDiscrepancy types
@@ -654,4 +655,4 @@ parseStudentId("ITCSIU22001") → { major: "Computer Science", program: "Regular
 
 ---
 
-**Last Updated**: February 20, 2026
+**Last Updated**: March 4, 2026

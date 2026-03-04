@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod, getPeriodStatusLabel } from '../../contexts/PeriodContext';
-import { useMyApplications, useMyThesis } from '../../hooks';
-import { Card, CardHeader, CardBody } from '../../components/common/Card';
+import { useMyApplications } from '../../hooks';
+import { Card, CardBody } from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
 
-import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import { FileText, Clock, ArrowRight, GraduationCap, ChevronRight } from 'lucide-react';
 
 type StatusFilter = 'all' | 'pending' | 'denied';
@@ -19,9 +18,6 @@ export default function MyPreThesis() {
 
   // Use React Query hook for applications - automatically caches and deduplicates
   const { data: applications = [], isLoading: loading } = useMyApplications(currentPeriod?.id);
-
-  // Get current thesis
-  const { data: thesis } = useMyThesis(currentPeriod?.id);
 
   // Get the active pre-thesis (first accepted/verified application for current period)
   const activePreThesis = applications.find(
@@ -184,53 +180,6 @@ export default function MyPreThesis() {
           </button>
         </div>
       </div>
-
-      {/* Active Thesis Card */}
-      {thesis && (
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <div className="flex items-center space-x-2">
-                <GraduationCap className="h-5 w-5 text-[#7C2946]" />
-                <h2 className="text-xl font-semibold text-gray-900">My Thesis</h2>
-              </div>
-              <Link
-                to="/student/my-thesis"
-                className="text-[#7C2946] hover:underline text-sm flex items-center"
-              >
-                View Details
-                <ArrowRight className="w-4 h-4 ml-1" />
-              </Link>
-            </div>
-          </CardHeader>
-          <CardBody>
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h3 className="font-medium text-gray-900">
-                  {thesis.customTitle || thesis.registration?.topic?.title}
-                </h3>
-                <p className="text-sm text-gray-600 mt-1">
-                  {thesis.registration?.topic?.topicCode} • {thesis.registration?.topic?.periodRef?.code}
-                </p>
-                <p className="text-sm text-gray-500 mt-1">
-                  Instructor: {thesis.registration?.topic?.instructor?.fullName}
-                </p>
-                {thesis.registration?.topic?.periodRef?.phase1Deadline && thesis.status === 'IN_PROGRESS' && (
-                  <p className="text-sm text-yellow-600 mt-2">
-                    📅 Phase 1 deadline: {new Date(thesis.registration.topic.periodRef.phase1Deadline).toLocaleDateString()}
-                  </p>
-                )}
-                {thesis.registration?.topic?.periodRef?.phase2Deadline && thesis.status === 'PHASE1_SUBMITTED' && (
-                  <p className="text-sm text-yellow-600 mt-2">
-                    📅 Phase 2 deadline: {new Date(thesis.registration.topic.periodRef.phase2Deadline).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-              <ThesisStatusBadge status={thesis.status} />
-            </div>
-          </CardBody>
-        </Card>
-      )}
 
       <Card>
         <CardBody>
