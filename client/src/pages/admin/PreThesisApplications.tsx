@@ -4,13 +4,11 @@ import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
 
-import ExcelUploadModal from '../../components/admin/ExcelUploadModal';
 import AdminApplicationDetailModal from '../../components/admin/AdminApplicationDetailModal';
 import RevokeModal from '../../components/admin/RevokeModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
-  Upload,
   Search,
   RefreshCw,
   FileText,
@@ -28,13 +26,12 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: 'ADMIN_REVOKED', label: 'Department Revoked' },
 ];
 
-export default function AdminDashboard() {
-  const { currentPeriod, canVerify } = usePeriod();
+export default function PreThesisApplications() {
+  const { currentPeriod } = usePeriod();
   const [applications, setApplications] = useState<ThesisApplication[]>([]);
   const [filteredApplications, setFilteredApplications] = useState<ThesisApplication[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [selectedApplication, setSelectedApplication] = useState<ThesisApplication | null>(null);
+const [selectedApplication, setSelectedApplication] = useState<ThesisApplication | null>(null);
   const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -225,17 +222,7 @@ export default function AdminDashboard() {
           <Download className="h-4 w-4" strokeWidth={1.5} />
           <span>Export</span>
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => setIsUploadModalOpen(true)}
-          disabled={!canVerify}
-          title={!canVerify ? `Verification only available in VERIFICATION phase. Current: ${currentPeriod?.status || 'No semester'}` : ''}
-          className="flex items-center space-x-1"
-        >
-          <Upload className="h-4 w-4" strokeWidth={1.5} />
-          <span>Upload EDUSoft</span>
-        </Button>
-        <Button onClick={fetchData} variant="secondary" className="flex items-center space-x-1">
+<Button onClick={fetchData} variant="secondary" className="flex items-center space-x-1">
           <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
           <span>Refresh</span>
         </Button>
@@ -481,15 +468,7 @@ export default function AdminDashboard() {
         />
       )}
 
-      <ExcelUploadModal
-        isOpen={isUploadModalOpen}
-        onClose={() => {
-          setIsUploadModalOpen(false);
-          fetchData();
-        }}
-      />
-
-      {selectedApplication && (
+{selectedApplication && (
         <RevokeModal
           isOpen={isRevokeModalOpen}
           onClose={() => {

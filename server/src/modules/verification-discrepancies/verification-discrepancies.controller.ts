@@ -11,6 +11,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 import {
   UserRole,
   User,
@@ -63,13 +64,22 @@ export class VerificationDiscrepanciesController {
     @Query('courseType') courseType?: CourseType,
     @Query('status') status?: DiscrepancyStatus,
     @Query('discrepancyType') discrepancyType?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.verificationDiscrepanciesService.findAll({
-      periodId,
-      courseType,
-      status,
-      discrepancyType: normalizeDiscrepancyType(discrepancyType),
-    });
+    const pagination = new PaginationDto();
+    if (page) pagination.page = parseInt(page, 10);
+    if (limit) pagination.limit = parseInt(limit, 10);
+
+    return this.verificationDiscrepanciesService.findAll(
+      {
+        periodId,
+        courseType,
+        status,
+        discrepancyType: normalizeDiscrepancyType(discrepancyType),
+      },
+      pagination,
+    );
   }
 
   @Get('statistics')

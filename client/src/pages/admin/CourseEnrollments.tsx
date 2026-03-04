@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   useCourseEnrollmentBatches,
@@ -6,7 +7,9 @@ import {
   useUploadCourseEnrollmentExcel,
   useReprocessBatch,
 } from '../../hooks/useCourseEnrollments';
+import { useEnrollmentSocket, BatchCompleteEvent } from '../../hooks/useEnrollmentSocket';
 import type { CourseType } from '../../types/enrollment';
+import toast from 'react-hot-toast';
 
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
 import FileUploadZone from '../../components/admin/FileUploadZone';
@@ -14,18 +17,41 @@ import EnrollmentBatchTable from '../../components/admin/EnrollmentBatchTable';
 import EnrollmentsTable from '../../components/admin/EnrollmentsTable';
 import { Info } from 'lucide-react';
 
+const PAGE_LIMIT = 20;
+
 export default function CourseEnrollments() {
   const { currentPeriod } = usePeriod();
+  const queryClient = useQueryClient();
   const [courseType, setCourseType] = useState<CourseType>('PRE_THESIS');
+  const [enrollmentPage, setEnrollmentPage] = useState(1);
+
+  const handleBatchComplete = useCallback((data: BatchCompleteEvent) => {
+    if (data.status === 'COMPLETED') {
+      toast.success(
+        `Verification completed! ${data.totalStudents} student${data.totalStudents !== 1 ? 's' : ''} processed.`,
+        { duration: 5000 },
+      );
+    } else {
+      toast.error('Verification failed. Please check the file and try again.', { duration: 5000 });
+    }
+    queryClient.invalidateQueries({ queryKey: ['enrollment-batches'] });
+    queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
+    queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+  }, [queryClient]);
+
+  useEnrollmentSocket(handleBatchComplete);
 
   // Queries
   const { data: batches = [], isLoading: batchesLoading } = useCourseEnrollmentBatches(
     currentPeriod?.id,
     courseType
   );
-  const { data: enrollments = [], isLoading: enrollmentsLoading } = useCourseEnrollments(
+  const { data: enrollmentsData, isLoading: enrollmentsLoading } = useCourseEnrollments(
     currentPeriod?.id,
-    courseType
+    courseType,
+    undefined,
+    enrollmentPage,
+    PAGE_LIMIT,
   );
 
   // Mutations
@@ -46,6 +72,11 @@ export default function CourseEnrollments() {
 
   const handleReprocess = async (batchId: string) => {
     await reprocessMutation.mutateAsync(batchId);
+  };
+
+  const handleCourseTypeChange = (ct: CourseType) => {
+    setCourseType(ct);
+    setEnrollmentPage(1);
   };
 
   return (
@@ -71,7 +102,7 @@ export default function CourseEnrollments() {
       </div>
 
       {/* Course Type Selector */}
-      <CourseTypeSelector value={courseType} onChange={setCourseType} />
+      <CourseTypeSelector value={courseType} onChange={handleCourseTypeChange} />
 
       {/* File Upload */}
       <FileUploadZone
@@ -112,9 +143,13 @@ export default function CourseEnrollments() {
               <div className="h-4 bg-gray-200 rounded w-5/6"></div>
             </div>
           </div>
-        ) : (
-          <EnrollmentsTable enrollments={enrollments} />
-        )}
+        ) : enrollmentsData ? (
+          <EnrollmentsTable
+            data={enrollmentsData}
+            page={enrollmentPage}
+            onPageChange={setEnrollmentPage}
+          />
+        ) : null}
       </div>
     </div>
   );

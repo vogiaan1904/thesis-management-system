@@ -12,7 +12,9 @@ import CourseTypeSelector from '../../components/common/CourseTypeSelector';
 import DiscrepancyStatistics from '../../components/admin/DiscrepancyStatistics';
 import DiscrepancyFilters from '../../components/admin/DiscrepancyFilters';
 import DiscrepancyCard from '../../components/admin/DiscrepancyCard';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const PAGE_LIMIT = 10;
 
 type StatFilterKey = 'total' | 'typeA' | 'typeB' | 'pending';
 
@@ -22,15 +24,21 @@ export default function VerificationDiscrepancies() {
   const [statusFilter, setStatusFilter] = useState<DiscrepancyStatus | undefined>(undefined);
   const [typeFilter, setTypeFilter] = useState<DiscrepancyType | undefined>(undefined);
   const [activeStatFilter, setActiveStatFilter] = useState<StatFilterKey>('total');
+  const [page, setPage] = useState(1);
 
   // Queries
   const { data: statistics } = useDiscrepancyStatistics(currentPeriod?.id);
-  const { data: discrepancies = [], isLoading } = useVerificationDiscrepancies({
+  const { data: result, isLoading } = useVerificationDiscrepancies({
     periodId: currentPeriod?.id,
     courseType,
     status: statusFilter,
     discrepancyType: typeFilter,
+    page,
+    limit: PAGE_LIMIT,
   });
+
+  const discrepancies = result?.data ?? [];
+  const meta = result?.meta;
 
   // Mutations
   const resolveMutation = useResolveDiscrepancy();
@@ -45,7 +53,7 @@ export default function VerificationDiscrepancies() {
   };
 
   const handleStatFilterChange = (discrepancyType?: DiscrepancyType, status?: DiscrepancyStatus) => {
-    // Determine which filter key was clicked based on the combination
+    setPage(1);
     if (discrepancyType === undefined && status === undefined) {
       setActiveStatFilter('total');
       setTypeFilter(undefined);
@@ -65,6 +73,21 @@ export default function VerificationDiscrepancies() {
     }
   };
 
+  const handleCourseTypeChange = (ct: CourseType) => {
+    setCourseType(ct);
+    setPage(1);
+  };
+
+  const handleStatusChange = (s: DiscrepancyStatus | undefined) => {
+    setStatusFilter(s);
+    setPage(1);
+  };
+
+  const handleTypeChange = (t: DiscrepancyType | undefined) => {
+    setTypeFilter(t);
+    setPage(1);
+  };
+
   return (
     <div className="space-y-4">
       {/* Statistics Cards - CLICKABLE */}
@@ -77,19 +100,18 @@ export default function VerificationDiscrepancies() {
       )}
 
       {/* Course Type Selector */}
-      <CourseTypeSelector value={courseType} onChange={setCourseType} />
+      <CourseTypeSelector value={courseType} onChange={handleCourseTypeChange} />
 
       {/* Filters */}
       <DiscrepancyFilters
         status={statusFilter}
         discrepancyType={typeFilter}
-        onStatusChange={setStatusFilter}
-        onDiscrepancyTypeChange={setTypeFilter}
+        onStatusChange={handleStatusChange}
+        onDiscrepancyTypeChange={handleTypeChange}
       />
 
       {/* Discrepancies List */}
       <div>
-
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -113,18 +135,47 @@ export default function VerificationDiscrepancies() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {discrepancies.map((discrepancy) => (
-              <DiscrepancyCard
-                key={discrepancy.id}
-                discrepancy={discrepancy}
-                onResolve={handleResolve}
-                onIgnore={handleIgnore}
-                isResolving={resolveMutation.isPending}
-                isIgnoring={ignoreMutation.isPending}
-              />
-            ))}
-          </div>
+          <>
+            <div className="space-y-4">
+              {discrepancies.map((discrepancy) => (
+                <DiscrepancyCard
+                  key={discrepancy.id}
+                  discrepancy={discrepancy}
+                  onResolve={handleResolve}
+                  onIgnore={handleIgnore}
+                  isResolving={resolveMutation.isPending}
+                  isIgnoring={ignoreMutation.isPending}
+                />
+              ))}
+            </div>
+
+            {meta && meta.totalPages > 1 && (
+              <div className="bg-white rounded-lg shadow-sm px-6 py-4 mt-4 flex items-center justify-between">
+                <p className="text-xs text-gray-500">
+                  Showing {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
+                </p>
+                <div className="flex items-center space-x-1">
+                  <button
+                    onClick={() => setPage((p) => p - 1)}
+                    disabled={page <= 1}
+                    className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+                  </button>
+                  <span className="text-xs text-gray-700 px-2">
+                    {meta.page} / {meta.totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => p + 1)}
+                    disabled={page >= meta.totalPages}
+                    className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

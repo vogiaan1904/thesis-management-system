@@ -5,7 +5,13 @@ import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { CourseType, BatchStatus } from '@prisma/client';
 import { CreditCheckerService } from '../../shared/services/credit-checker.service';
+import {
+  getPaginationParams,
+  createPaginationMeta,
+} from '../../common/utils/pagination.util';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 import * as XLSX from 'xlsx';
+import { CourseEnrollmentsGateway } from './course-enrollments.gateway';
 
 const BUCKETS = {
   ENROLLMENT_FILES: 'enrollment-files',
@@ -20,6 +26,7 @@ export class CourseEnrollmentsService {
     private readonly minioService: MinioService,
     private readonly creditChecker: CreditCheckerService,
     @InjectQueue('enrollment-queue') private readonly enrollmentQueue: Queue,
+    private readonly gateway: CourseEnrollmentsGateway,
   ) {}
 
   async uploadExcel(
@@ -105,30 +112,125 @@ export class CourseEnrollmentsService {
         fileUrl,
       );
 
-      // Parse Excel
+      // Parse Excel using raw arrays to handle merged cells and irregular headers
       const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows: any[] = XLSX.utils.sheet_to_json(worksheet);
+      const rawRows: any[][] = XLSX.utils.sheet_to_json(worksheet, {
+        header: 1,
+        defval: '',
+      });
 
-      this.logger.log(`Parsed ${rows.length} rows from Excel`);
+      this.logger.log(`Parsed ${rawRows.length} raw rows from Excel`);
+
+      // Find the header row by locating the row containing "Student ID"
+      let headerRowIndex = -1;
+      let studentIdColIndex = -1;
+      let creditsColIndex = -1;
+      let nameStartColIndex = -1;
+      let nameEndColIndex = -1;
+
+      for (let i = 0; i < rawRows.length; i++) {
+        const row = rawRows[i];
+        const studentIdIdx = row.findIndex(
+          (cell) =>
+            typeof cell === 'string' &&
+            cell.trim().toLowerCase().includes('student id'),
+        );
+        if (studentIdIdx !== -1) {
+          headerRowIndex = i;
+          studentIdColIndex = studentIdIdx;
+
+          // Find Credits column
+          creditsColIndex = row.findIndex(
+            (cell) =>
+              typeof cell === 'string' &&
+              cell.trim().toLowerCase() === 'credits',
+          );
+
+          // Find Full name column(s) — may span merged cells
+          nameStartColIndex = row.findIndex(
+            (cell) =>
+              typeof cell === 'string' &&
+              cell.trim().toLowerCase().includes('full name'),
+          );
+
+          // Name ends at the column before the next non-empty header after name
+          if (nameStartColIndex !== -1) {
+            nameEndColIndex = nameStartColIndex;
+            for (let j = nameStartColIndex + 1; j < row.length; j++) {
+              if (
+                row[j] !== '' &&
+                j !== creditsColIndex &&
+                j !== studentIdColIndex
+              ) {
+                break;
+              }
+              if (row[j] === '') {
+                nameEndColIndex = j;
+              }
+            }
+          }
+
+          break;
+        }
+      }
+
+      if (headerRowIndex === -1 || studentIdColIndex === -1) {
+        throw new Error(
+          'Could not find "Student ID" header row in Excel file. Please ensure the file has a column named "Student ID".',
+        );
+      }
+
+      this.logger.log(
+        `Header row at index ${headerRowIndex}: studentId col=${studentIdColIndex}, credits col=${creditsColIndex}, name cols=${nameStartColIndex}-${nameEndColIndex}`,
+      );
 
       // Validate and create CourseEnrollment records
       const enrollments = [];
-      for (const row of rows) {
-        // Validate required fields
-        if (!row['Student ID'] || !row['Student Name'] || !row['Credits']) {
-          this.logger.warn(`Skipping invalid row: ${JSON.stringify(row)}`);
+      for (let i = headerRowIndex + 1; i < rawRows.length; i++) {
+        const row = rawRows[i];
+
+        const studentId =
+          studentIdColIndex !== -1
+            ? String(row[studentIdColIndex] ?? '').trim().toUpperCase()
+            : '';
+
+        const credits =
+          creditsColIndex !== -1 ? row[creditsColIndex] : undefined;
+
+        // Collect name from merged columns
+        const nameParts: string[] = [];
+        if (nameStartColIndex !== -1) {
+          for (let j = nameStartColIndex; j <= nameEndColIndex; j++) {
+            const part = String(row[j] ?? '').trim();
+            if (part) nameParts.push(part);
+          }
+        }
+        const studentName = nameParts.join(' ').trim();
+
+        // Skip rows without a valid student ID
+        if (!studentId || !/^[A-Z]{2,}[0-9]+/.test(studentId)) {
+          this.logger.warn(
+            `Skipping row ${i} — invalid student ID: "${studentId}"`,
+          );
+          continue;
+        }
+
+        if (credits === undefined || credits === '') {
+          this.logger.warn(
+            `Skipping row ${i} — missing credits for student ${studentId}`,
+          );
           continue;
         }
 
         const enrollment = {
           periodId: batch.periodId,
           courseType: batch.courseType,
-          studentId: String(row['Student ID']).trim().toUpperCase(),
-          studentName: String(row['Student Name']).trim(),
-          credits: parseInt(row['Credits']),
-          major: String(row['Major'] || '').trim(),
-          program: String(row['Program'] || '').trim(),
+          studentId,
+          studentName,
+          credits: parseInt(String(credits)),
+          major: '',
+          program: '',
           batchId,
         };
 
@@ -137,9 +239,11 @@ export class CourseEnrollmentsService {
 
       this.logger.log(`Creating ${enrollments.length} enrollment records`);
 
-      // Bulk create (delete existing for this batch first)
+      // Bulk create (delete all existing enrollments for this period+courseType first)
       await this.prisma.$transaction([
-        this.prisma.courseEnrollment.deleteMany({ where: { batchId } }),
+        this.prisma.courseEnrollment.deleteMany({
+          where: { periodId: batch.periodId, courseType: batch.courseType },
+        }),
         this.prisma.courseEnrollment.createMany({ data: enrollments }),
       ]);
 
@@ -154,6 +258,12 @@ export class CourseEnrollmentsService {
       });
 
       this.logger.log(`Batch ${batchId} processed successfully`);
+      this.gateway.notifyBatchCompleted(
+        batchId,
+        BatchStatus.COMPLETED,
+        batch.courseType,
+        enrollments.length,
+      );
 
       // Perform verification based on course type
       if (batch.courseType === CourseType.PRE_THESIS) {
@@ -174,10 +284,17 @@ export class CourseEnrollmentsService {
       this.logger.error(`Failed to process batch ${batchId}:`, error);
 
       // Mark batch as FAILED
-      await this.prisma.enrollmentBatch.update({
+      const failedBatch = await this.prisma.enrollmentBatch.update({
         where: { id: batchId },
         data: { status: BatchStatus.FAILED },
       });
+
+      this.gateway.notifyBatchCompleted(
+        batchId,
+        BatchStatus.FAILED,
+        failedBatch.courseType,
+        0,
+      );
 
       throw error;
     }
@@ -201,11 +318,11 @@ export class CourseEnrollmentsService {
     // Create a Map for O(1) lookups
     const enrollmentMap = new Map(enrollments.map((e) => [e.studentId, e]));
 
-    // Get all INSTRUCTOR_ACCEPTED pre-thesis applications
+    // Get all verifiable pre-thesis applications (including re-runs of prior uploads)
     const applications = await this.prisma.preThesisApplication.findMany({
       where: {
         periodId,
-        status: 'INSTRUCTOR_ACCEPTED' as any,
+        status: { in: ['INSTRUCTOR_ACCEPTED', 'NOT_ENROLLED_EDUSOFT', 'INVALID_CREDITS'] as any[] },
       },
       include: {
         student: true,
@@ -321,11 +438,11 @@ export class CourseEnrollmentsService {
     // Create a Map for O(1) lookups
     const enrollmentMap = new Map(enrollments.map((e) => [e.studentId, e]));
 
-    // Get all PENDING_VERIFICATION thesis enrollments
+    // Get all verifiable thesis enrollments (including re-runs of prior uploads)
     const thesisEnrollments = await this.prisma.thesisEnrollment.findMany({
       where: {
         periodId,
-        status: 'PENDING_VERIFICATION' as any,
+        status: { in: ['PENDING_VERIFICATION', 'NOT_ENROLLED_EDUSOFT', 'INVALID_CREDITS'] as any[] },
       },
       include: {
         student: true,
@@ -440,19 +557,36 @@ export class CourseEnrollmentsService {
     });
   }
 
-  async findAllEnrollments(filters: {
-    periodId?: string;
-    courseType?: string;
-    batchId?: string;
-  }) {
-    return this.prisma.courseEnrollment.findMany({
-      where: {
-        periodId: filters.periodId,
-        courseType: filters.courseType as CourseType,
-        batchId: filters.batchId,
-      },
-      orderBy: { studentId: 'asc' },
-    });
+  async findAllEnrollments(
+    filters: {
+      periodId?: string;
+      courseType?: string;
+      batchId?: string;
+    },
+    pagination?: PaginationDto,
+  ) {
+    const where = {
+      periodId: filters.periodId,
+      courseType: filters.courseType as CourseType,
+      batchId: filters.batchId,
+    };
+
+    const { skip, take } = getPaginationParams(pagination);
+
+    const [data, total] = await Promise.all([
+      this.prisma.courseEnrollment.findMany({
+        where,
+        orderBy: { studentId: 'asc' },
+        skip,
+        take,
+      }),
+      this.prisma.courseEnrollment.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: createPaginationMeta(total, pagination),
+    };
   }
 
   async reprocessBatch(batchId: string) {

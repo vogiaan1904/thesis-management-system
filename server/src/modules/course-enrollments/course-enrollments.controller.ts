@@ -21,6 +21,7 @@ import {
   UploadPreThesisExcelDto,
   UploadThesisExcelDto,
 } from './dto/upload-excel.dto';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Controller('course-enrollments')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -39,9 +40,13 @@ export class CourseEnrollmentsController {
     FileInterceptor('file', {
       limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
       fileFilter: (req, file, cb) => {
+        const validMimetypes = [
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ];
         if (
           !file.originalname.match(/\.(xlsx|xls)$/) ||
-          !file.mimetype.includes('spreadsheet')
+          !validMimetypes.includes(file.mimetype)
         ) {
           return cb(
             new BadRequestException('Only Excel files are allowed'),
@@ -78,9 +83,13 @@ export class CourseEnrollmentsController {
     FileInterceptor('file', {
       limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
       fileFilter: (req, file, cb) => {
+        const validMimetypes = [
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ];
         if (
           !file.originalname.match(/\.(xlsx|xls)$/) ||
-          !file.mimetype.includes('spreadsheet')
+          !validMimetypes.includes(file.mimetype)
         ) {
           return cb(
             new BadRequestException('Only Excel files are allowed'),
@@ -118,9 +127,23 @@ export class CourseEnrollmentsController {
   @Get()
   async getEnrollments(
     @Query()
-    filters: { periodId?: string; courseType?: string; batchId?: string },
+    query: {
+      periodId?: string;
+      courseType?: string;
+      batchId?: string;
+      page?: string;
+      limit?: string;
+    },
   ) {
-    return this.courseEnrollmentsService.findAllEnrollments(filters);
+    const { periodId, courseType, batchId, page, limit } = query;
+    const pagination = new PaginationDto();
+    if (page) pagination.page = parseInt(page, 10);
+    if (limit) pagination.limit = parseInt(limit, 10);
+
+    return this.courseEnrollmentsService.findAllEnrollments(
+      { periodId, courseType, batchId },
+      pagination,
+    );
   }
 
   @Post('batches/:id/reprocess')

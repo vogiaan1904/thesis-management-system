@@ -3,13 +3,15 @@ import { verificationDiscrepancyService } from '../services/api';
 import type { CourseType, DiscrepancyStatus, DiscrepancyType } from '../types/enrollment';
 
 /**
- * Fetch verification discrepancies with optional filters
+ * Fetch verification discrepancies with optional filters and pagination
  */
 export const useVerificationDiscrepancies = (filters?: {
   periodId?: string;
   courseType?: CourseType;
   status?: DiscrepancyStatus;
   discrepancyType?: DiscrepancyType;
+  page?: number;
+  limit?: number;
 }) => {
   return useQuery({
     queryKey: ['verification-discrepancies', filters],

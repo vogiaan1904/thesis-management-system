@@ -1,17 +1,17 @@
 import React from 'react';
-import { Users } from 'lucide-react';
-import type { CourseEnrollment } from '../../types/enrollment';
+import { Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import type { CourseEnrollment, EnrollmentPaginatedResponse } from '../../types/enrollment';
 
 interface EnrollmentsTableProps {
-  enrollments: CourseEnrollment[];
+  data: EnrollmentPaginatedResponse<CourseEnrollment>;
+  page: number;
+  onPageChange: (page: number) => void;
 }
 
-/**
- * Enrollments Table Component
- * Display current course enrollments from EDUSoft
- */
-export default function EnrollmentsTable({ enrollments }: EnrollmentsTableProps) {
-  if (enrollments.length === 0) {
+export default function EnrollmentsTable({ data, page, onPageChange }: EnrollmentsTableProps) {
+  const { data: enrollments, meta } = data;
+
+  if (enrollments.length === 0 && page === 1) {
     return (
       <div className="bg-white rounded-lg shadow-sm p-8 text-center">
         <Users className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
@@ -28,7 +28,7 @@ export default function EnrollmentsTable({ enrollments }: EnrollmentsTableProps)
       <div className="px-6 py-4 border-b border-gray-100">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium text-gray-900">
-            Current Enrollments ({enrollments.length})
+            Current Enrollments ({meta.total})
           </h3>
           <p className="text-xs text-gray-500">From latest batch upload</p>
         </div>
@@ -45,10 +45,10 @@ export default function EnrollmentsTable({ enrollments }: EnrollmentsTableProps)
                 Full Name
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Class Code
+                Credits
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Enrollment Date
+                Uploaded At
               </th>
             </tr>
           </thead>
@@ -59,14 +59,14 @@ export default function EnrollmentsTable({ enrollments }: EnrollmentsTableProps)
                   {enrollment.studentId}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {enrollment.studentName}
+                  {enrollment.studentName || '-'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  {enrollment.classCode || '-'}
+                  {enrollment.credits}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  {enrollment.enrollmentDate
-                    ? new Date(enrollment.enrollmentDate).toLocaleDateString('en-US', {
+                  {enrollment.createdAt
+                    ? new Date(enrollment.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',
@@ -78,6 +78,33 @@ export default function EnrollmentsTable({ enrollments }: EnrollmentsTableProps)
           </tbody>
         </table>
       </div>
+
+      {meta.totalPages > 1 && (
+        <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between">
+          <p className="text-xs text-gray-500">
+            Showing {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
+          </p>
+          <div className="flex items-center space-x-1">
+            <button
+              onClick={() => onPageChange(page - 1)}
+              disabled={page <= 1}
+              className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+            <span className="text-xs text-gray-700 px-2">
+              {meta.page} / {meta.totalPages}
+            </span>
+            <button
+              onClick={() => onPageChange(page + 1)}
+              disabled={page >= meta.totalPages}
+              className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

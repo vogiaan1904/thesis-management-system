@@ -108,6 +108,20 @@ export class ThesisEnrollmentsController {
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
+  @Post(':id/revoke')
+  @ApiOperation({ summary: 'Revoke a thesis enrollment (Admin only)' })
+  @ApiResponse({ status: 200, description: 'Enrollment revoked successfully' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  revoke(
+    @Param('id') id: string,
+    @Body() dto: { comment?: string },
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.enrollmentsService.revoke(id, adminId, dto.comment);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
   @Post('verify-batch')
   @ApiOperation({
     summary: 'Batch verify enrollments from EDUSoft data (Admin only)',

@@ -19,7 +19,7 @@ import InstructorPreThesisStudents from "./pages/instructor/InstructorPreThesisS
 import InstructorTopics from "./pages/instructor/InstructorTopics";
 import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
-import AdminDashboard from "./pages/admin/AdminDashboard";
+import PreThesisApplications from "./pages/admin/PreThesisApplications";
 import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
 import SemesterManagement from "./pages/admin/SemesterManagement";
 import BatchRequirements from "./pages/admin/BatchRequirements";
@@ -203,7 +203,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
-              <AdminDashboard />
+              <PreThesisApplications />
             </Layout>
           </ProtectedRoute>
         }

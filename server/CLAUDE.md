@@ -97,7 +97,7 @@ ThesisEnrollmentsModule → Enrollment verification
 ThesisRegistrationFormsModule → Signatures, form generation
 
 # Shared
-CourseEnrollmentsModule → EDUSoft verification for BOTH workflows
+CourseEnrollmentsModule → EDUSoft verification for BOTH workflows (includes WebSocket gateway for batch-complete notifications)
 BatchRequirementsModule → Credit requirements
 PeriodsModule → Period lifecycle
 ```
@@ -516,6 +516,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: February 12, 2026
+**Last Updated**: March 4, 2026
 
 _For complete API documentation, see API_DOC.md_
