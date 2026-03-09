@@ -12,7 +12,7 @@ export interface CourseEnrollment {
   courseType: CourseType;
   studentId: string;
   studentName: string;
-  credits: number;
+  credits: number | null;
   major: string;
   program: string;
   batchId: string;

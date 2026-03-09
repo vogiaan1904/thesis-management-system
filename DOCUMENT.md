@@ -154,23 +154,36 @@ Admin uploads an Excel file from EDUSoft containing students enrolled in the **p
 
 **Expected Excel columns:** No., Student ID, Full name, Date of birth, Class, Credits
 
+**Credits column is optional.** If absent or blank for some rows, those `CourseEnrollment` records are stored with `credits = null`.
+
 **API:** `POST /course-enrollments/pre-thesis/upload` (Admin, multipart/form-data)
 
 #### Step A3.2: Automated Verification
 
-For each `PreThesisApplication` with status `INSTRUCTOR_ACCEPTED`:
+For each `PreThesisApplication` with status `INSTRUCTOR_ACCEPTED` (or `NOT_ENROLLED_EDUSOFT` / `INVALID_CREDITS` / `PENDING_CREDIT_UPDATE` from prior runs):
 
 ```
-IF student found in EDUSoft data:
+IF student NOT found in EDUSoft data:
+  → Status = NOT_ENROLLED_EDUSOFT ❌
+
+IF student found BUT credits = null:
+  → Status = PENDING_CREDIT_UPDATE ⏳
+  (admin must supply the credit value manually)
+
+IF student found AND credits present:
   IF credits >= minimumCredits (from batch requirements):
     → Status = VERIFIED ✅
   ELSE:
     → Status = INVALID_CREDITS ❌
-ELSE:
-  → Status = NOT_ENROLLED_EDUSOFT ❌
 ```
 
 **Slots are NOT affected** — they were already adjusted during instructor acceptance.
+
+#### Step A3.2b: Manual Credit Update (when credits were missing)
+
+Admin can set the credit value for any `CourseEnrollment` record. The system immediately re-verifies the linked application and updates its status to `VERIFIED` or `INVALID_CREDITS`.
+
+**API:** `PATCH /course-enrollments/:id/credits` (body: `{ credits: number }`)
 
 #### Step A3.3: Discrepancy Detection
 
@@ -241,21 +254,34 @@ The instructor directly creates a thesis project and assigns students. There is 
 
 Admin uploads an Excel file from EDUSoft containing students enrolled in the **thesis course** (separate from the pre-thesis course upload).
 
+**Credits column is optional.** If absent or blank for some rows, those `CourseEnrollment` records are stored with `credits = null`.
+
 **API:** `POST /course-enrollments/thesis/upload` (Admin, multipart/form-data)
 
 #### Step B2.2: Enrollment Verification
 
-For each `ThesisEnrollment` with status `PENDING_VERIFICATION`:
+For each `ThesisEnrollment` with status `PENDING_VERIFICATION` (or `NOT_ENROLLED_EDUSOFT` / `INVALID_CREDITS` / `PENDING_CREDIT_UPDATE` from prior runs):
 
 ```
-IF student found in EDUSoft data:
+IF student NOT found in EDUSoft data:
+  → Status = NOT_ENROLLED_EDUSOFT ❌
+
+IF student found BUT credits = null:
+  → Status = PENDING_CREDIT_UPDATE ⏳
+  (admin must supply the credit value manually)
+
+IF student found AND credits present:
   IF credits >= minimumCredits:
     → Status = VERIFIED ✅
   ELSE:
     → Status = INVALID_CREDITS ❌
-ELSE:
-  → Status = NOT_ENROLLED_EDUSOFT ❌
 ```
+
+#### Step B2.2b: Manual Credit Update (when credits were missing)
+
+Admin can set the credit value for any `CourseEnrollment` record. The system immediately re-verifies the linked `ThesisEnrollment` and updates its status to `VERIFIED` or `INVALID_CREDITS`.
+
+**API:** `PATCH /course-enrollments/:id/credits` (body: `{ credits: number }`)
 
 Admin can also manually verify or revoke individual enrollments.
 
@@ -357,10 +383,17 @@ Application Submitted
     ↓
 After EDUSoft Upload
     ↓
-    ┌────────┬────────────────┐
-    ↓        ↓                ↓
-[VERIFIED] [INVALID_CREDITS] [NOT_ENROLLED_EDUSOFT]
-    
+    ┌────────┬────────────────┬──────────────────────┐
+    ↓        ↓                ↓                      ↓
+[VERIFIED] [INVALID_CREDITS] [NOT_ENROLLED_EDUSOFT] [PENDING_CREDIT_UPDATE]
+                                                         ↓
+                                               Admin sets credits manually
+                                               (PATCH /course-enrollments/:id/credits)
+                                                         ↓
+                                                ┌────────┴────────┐
+                                                ↓                 ↓
+                                           [VERIFIED]    [INVALID_CREDITS]
+
 Any accepted/verified status can be manually → [ADMIN_REVOKED]
 ```
 
@@ -373,9 +406,16 @@ Thesis Created by Instructor
         ↓
 After EDUSoft Upload
         ↓
-    ┌────────┬────────────────┐
-    ↓        ↓                ↓
-[VERIFIED] [INVALID_CREDITS] [NOT_ENROLLED_EDUSOFT]
+    ┌────────┬────────────────┬──────────────────────┐
+    ↓        ↓                ↓                      ↓
+[VERIFIED] [INVALID_CREDITS] [NOT_ENROLLED_EDUSOFT] [PENDING_CREDIT_UPDATE]
+                                                         ↓
+                                               Admin sets credits manually
+                                               (PATCH /course-enrollments/:id/credits)
+                                                         ↓
+                                                ┌────────┴────────┐
+                                                ↓                 ↓
+                                           [VERIFIED]    [INVALID_CREDITS]
 
 Any status can be manually → [ADMIN_REVOKED]
 ```
@@ -475,4 +515,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: February 20, 2026
+**Last Updated**: March 9, 2026

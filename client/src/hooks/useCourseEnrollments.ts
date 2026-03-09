@@ -70,3 +70,21 @@ export const useReprocessBatch = () => {
     },
   });
 };
+
+/**
+ * Manually update credits for a CourseEnrollment and re-trigger verification
+ */
+export const useUpdateEnrollmentCredits = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ enrollmentId, credits }: { enrollmentId: string; credits: number }) =>
+      courseEnrollmentService.updateCredits(enrollmentId, credits),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+    },
+  });
+};

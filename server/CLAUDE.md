@@ -168,6 +168,7 @@ enum PreThesisApplicationStatus {
   INVALID_CREDITS
   NOT_ENROLLED_EDUSOFT
   ADMIN_REVOKED
+  PENDING_CREDIT_UPDATE  // Found in EDUSoft but credits column was empty — admin must update manually
 }
 ```
 
@@ -229,7 +230,7 @@ model ThesisEnrollment {
   studentId       String
   thesisId        String
   periodId        String
-  status          ThesisEnrollmentStatus  // PENDING_VERIFICATION | VERIFIED | NOT_ENROLLED_EDUSOFT | INVALID_CREDITS | ADMIN_REVOKED
+  status          ThesisEnrollmentStatus  // PENDING_VERIFICATION | VERIFIED | NOT_ENROLLED_EDUSOFT | INVALID_CREDITS | ADMIN_REVOKED | PENDING_CREDIT_UPDATE
   creditsVerified Int?
   adminComment    String?
   verifiedBy      String?
@@ -332,6 +333,9 @@ POST   /course-enrollments/thesis/upload        // Upload Excel for THESIS verif
 GET    /course-enrollments/batches              // List verification batches
 GET    /course-enrollments                      // List enrollments
 POST   /course-enrollments/batches/:id/reprocess // Reprocess batch
+PATCH  /course-enrollments/:id/credits          // Manually update credits & re-trigger verification (Admin only)
+       // Body: { credits: number }
+       // Returns: { courseEnrollment, summary: { updatedEnrollments, status } }
 ```
 
 ### Batch Requirements
@@ -383,6 +387,20 @@ minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minim
 // totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9
 // minimumCredits = Math.ceil((126 - 10) × 0.9) = 105
 ```
+
+### Optional Credits in EDUSoft Excel
+
+`CourseEnrollment.credits` is nullable (`Int?`). The Excel upload now tolerates:
+- **No Credits column at all** — all rows stored with `credits = null`
+- **Partial credits** — rows with empty credit cell stored as `null`, others stored normally
+
+When a student is found in EDUSoft but their `credits` is `null`:
+- `PreThesisApplication` → status `PENDING_CREDIT_UPDATE`
+- `ThesisEnrollment` → status `PENDING_CREDIT_UPDATE`
+
+Admin then uses `PATCH /course-enrollments/:id/credits` to set the value. This automatically re-runs `CreditCheckerService.verifyStudentCredits()` and updates the linked record to `VERIFIED` or `INVALID_CREDITS`.
+
+Re-uploading a complete Excel file also clears `PENDING_CREDIT_UPDATE` statuses for students whose credits now appear in the file.
 
 ### Signature Flow
 
@@ -500,6 +518,7 @@ npm run prisma:generate   # Generate Prisma Client
 8. **Pagination**: Always use `getPaginationParams()` and `createPaginationMeta()` from `common/utils/pagination.util.ts`
 9. **Verification**: CourseEnrollmentsModule handles BOTH pre-thesis and thesis verification
 10. **MinIO Config**: Ensure `MINIO_SECRET_KEY=minioadmin123` matches docker-compose.dev.yml
+11. **Optional Credits**: `CourseEnrollment.credits` is nullable. Missing credits → `PENDING_CREDIT_UPDATE` status. Admin uses `PATCH /course-enrollments/:id/credits` to fix, which re-triggers verification automatically
 
 ---
 
@@ -516,6 +535,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 4, 2026
+**Last Updated**: March 9, 2026
 
 _For complete API documentation, see API_DOC.md_

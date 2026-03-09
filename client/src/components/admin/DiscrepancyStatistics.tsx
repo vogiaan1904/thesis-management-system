@@ -73,7 +73,7 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
               isActive ? card.activeBg : `bg-white ${card.hoverBg}`
             }`}
           >
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{card.value}</div>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{card.value ?? 0}</div>
             <div className={`text-xs mt-1 ${card.labelColor}`}>{card.label}</div>
           </button>
         );

@@ -1,18 +1,18 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
-  useVerificationDiscrepancies,
   useDiscrepancyStatistics,
-  useResolveDiscrepancy,
   useIgnoreDiscrepancy,
+  useResolveDiscrepancy,
+  useVerificationDiscrepancies,
 } from '../../hooks/useVerificationDiscrepancies';
 import type { CourseType, DiscrepancyStatus, DiscrepancyType } from '../../types/enrollment';
 
-import CourseTypeSelector from '../../components/common/CourseTypeSelector';
-import DiscrepancyStatistics from '../../components/admin/DiscrepancyStatistics';
-import DiscrepancyFilters from '../../components/admin/DiscrepancyFilters';
-import DiscrepancyCard from '../../components/admin/DiscrepancyCard';
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import DiscrepancyCard from '../../components/admin/DiscrepancyCard';
+import DiscrepancyFilters from '../../components/admin/DiscrepancyFilters';
+import DiscrepancyStatistics from '../../components/admin/DiscrepancyStatistics';
+import CourseTypeSelector from '../../components/common/CourseTypeSelector';
 
 const PAGE_LIMIT = 10;
 
@@ -23,6 +23,7 @@ export default function VerificationDiscrepancies() {
   const [courseType, setCourseType] = useState<CourseType>('PRE_THESIS');
   const [statusFilter, setStatusFilter] = useState<DiscrepancyStatus | undefined>(undefined);
   const [typeFilter, setTypeFilter] = useState<DiscrepancyType | undefined>(undefined);
+  const [search, setSearch] = useState('');
   const [activeStatFilter, setActiveStatFilter] = useState<StatFilterKey>('total');
   const [page, setPage] = useState(1);
 
@@ -37,8 +38,16 @@ export default function VerificationDiscrepancies() {
     limit: PAGE_LIMIT,
   });
 
-  const discrepancies = result?.data ?? [];
+  const allDiscrepancies = result?.data ?? [];
   const meta = result?.meta;
+
+  // Client-side search filter
+  const discrepancies = search.trim()
+    ? allDiscrepancies.filter((d) => {
+        const q = search.toLowerCase();
+        return d.studentId.toLowerCase().includes(q) || d.studentName.toLowerCase().includes(q);
+      })
+    : allDiscrepancies;
 
   // Mutations
   const resolveMutation = useResolveDiscrepancy();
@@ -88,9 +97,13 @@ export default function VerificationDiscrepancies() {
     setPage(1);
   };
 
+  const handleSearchChange = (s: string) => {
+    setSearch(s);
+  };
+
   return (
     <div className="space-y-4">
-      {/* Statistics Cards - CLICKABLE */}
+      {/* Statistics Cards */}
       {statistics && (
         <DiscrepancyStatistics
           statistics={statistics}
@@ -99,15 +112,16 @@ export default function VerificationDiscrepancies() {
         />
       )}
 
-      {/* Course Type Selector */}
+      {/* Course Type + Filters row */}
       <CourseTypeSelector value={courseType} onChange={handleCourseTypeChange} />
 
-      {/* Filters */}
       <DiscrepancyFilters
         status={statusFilter}
         discrepancyType={typeFilter}
+        search={search}
         onStatusChange={handleStatusChange}
         onDiscrepancyTypeChange={handleTypeChange}
+        onSearchChange={handleSearchChange}
       />
 
       {/* Discrepancies List */}
@@ -129,7 +143,7 @@ export default function VerificationDiscrepancies() {
             <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
             <p className="text-gray-600 text-sm">No discrepancies found.</p>
             <p className="text-gray-500 text-xs mt-1">
-              {statusFilter || typeFilter
+              {statusFilter || typeFilter || search
                 ? 'Try adjusting your filters.'
                 : 'All enrollments are properly verified.'}
             </p>
@@ -149,7 +163,7 @@ export default function VerificationDiscrepancies() {
               ))}
             </div>
 
-            {meta && meta.totalPages > 1 && (
+            {meta && meta.totalPages > 1 && !search && (
               <div className="bg-white rounded-lg shadow-sm px-6 py-4 mt-4 flex items-center justify-between">
                 <p className="text-xs text-gray-500">
                   Showing {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
