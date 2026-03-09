@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Body,
   Query,
   Param,
@@ -21,6 +22,7 @@ import {
   UploadPreThesisExcelDto,
   UploadThesisExcelDto,
 } from './dto/upload-excel.dto';
+import { UpdateEnrollmentCreditsDto } from './dto/update-enrollment-credits.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Controller('course-enrollments')
@@ -149,5 +151,22 @@ export class CourseEnrollmentsController {
   @Post('batches/:id/reprocess')
   async reprocessBatch(@Param('id') batchId: string) {
     return this.courseEnrollmentsService.reprocessBatch(batchId);
+  }
+
+  /**
+   * Manually update credits for a single CourseEnrollment and re-trigger verification
+   * for the linked PreThesisApplication or ThesisEnrollment.
+   */
+  @Patch(':id/credits')
+  async updateCredits(
+    @Param('id') id: string,
+    @Body() dto: UpdateEnrollmentCreditsDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.courseEnrollmentsService.updateCreditsAndReverify(
+      id,
+      dto.credits,
+      user.id,
+    );
   }
 }

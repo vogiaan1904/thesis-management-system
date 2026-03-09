@@ -39,7 +39,8 @@ export type RegistrationStatus =
   | "VERIFIED"
   | "INVALID_CREDITS"
   | "NOT_ENROLLED_EDUSOFT"
-  | "ADMIN_REVOKED";
+  | "ADMIN_REVOKED"
+  | "PENDING_CREDIT_UPDATE";
 
 // Topic Types (matching server enums)
 export type TopicType = "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN";
@@ -621,7 +622,8 @@ export type ThesisEnrollmentStatus =
   | "VERIFIED"
   | "NOT_ENROLLED_EDUSOFT"
   | "INVALID_CREDITS"
-  | "ADMIN_REVOKED";
+  | "ADMIN_REVOKED"
+  | "PENDING_CREDIT_UPDATE";
 
 // Thesis Enrollment (created when instructor creates thesis)
 export interface ThesisEnrollment {

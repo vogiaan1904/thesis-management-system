@@ -90,6 +90,7 @@ enum PreThesisApplicationStatus {
   INVALID_CREDITS
   NOT_ENROLLED_EDUSOFT
   ADMIN_REVOKED
+  PENDING_CREDIT_UPDATE // Found in EDUSoft but credit data is missing — admin must update manually
 }
 
 // Thesis enrollment status (for admin verification)
@@ -99,6 +100,7 @@ enum ThesisEnrollmentStatus {
   NOT_ENROLLED_EDUSOFT // Student not found in EDUSoft
   INVALID_CREDITS // Student doesn't meet credit requirements
   ADMIN_REVOKED // Admin manually revoked
+  PENDING_CREDIT_UPDATE // Found in EDUSoft but credit data is missing — admin must update manually
 }
 
 // ============ MODELS ============
@@ -476,7 +478,7 @@ model CourseEnrollment {
   courseType  CourseType
   studentId   String // EDUSoft student ID
   studentName String
-  credits     Int
+  credits     Int? // Nullable — some EDUSoft exports omit credits; admin can update manually
   major       String // IT, CS, DS, CE, NE
   program     String // IU, WE, PT, CQ, CN, B2, SN, VH, TX
   batchId     String

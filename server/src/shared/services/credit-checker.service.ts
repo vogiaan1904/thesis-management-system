@@ -84,8 +84,16 @@ export class CreditCheckerService {
    */
   async verifyStudentCredits(
     studentId: string,
-    claimedCredits: number,
+    claimedCredits: number | null,
   ): Promise<CreditVerificationResult> {
+    // Guard: credits not yet available (null from Excel with missing credits column)
+    if (claimedCredits === null || claimedCredits === undefined) {
+      return {
+        success: false,
+        reason: 'Credit data not available — please update credits manually',
+      };
+    }
+
     // Parse student ID to extract batch year, major, and program
     const info = parseStudentId(studentId);
 

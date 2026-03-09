@@ -57,6 +57,11 @@ const statusConfig: Record<
     color: 'bg-gray-100 text-gray-800 border-gray-200',
     icon: <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },
+  PENDING_CREDIT_UPDATE: {
+    label: 'Pending Credit Update',
+    color: 'bg-orange-100 text-orange-800 border-orange-200',
+    icon: <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />,
+  },
 };
 
 export default function StatusBadge({ status, size = 'md' }: StatusBadgeProps) {

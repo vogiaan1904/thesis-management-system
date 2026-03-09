@@ -1,6 +1,7 @@
-import React from 'react';
-import { Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { Users, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import type { CourseEnrollment, EnrollmentPaginatedResponse } from '../../types/enrollment';
+import UpdateCreditsModal from './UpdateCreditsModal';
 
 interface EnrollmentsTableProps {
   data: EnrollmentPaginatedResponse<CourseEnrollment>;
@@ -10,6 +11,7 @@ interface EnrollmentsTableProps {
 
 export default function EnrollmentsTable({ data, page, onPageChange }: EnrollmentsTableProps) {
   const { data: enrollments, meta } = data;
+  const [editingEnrollment, setEditingEnrollment] = useState<CourseEnrollment | null>(null);
 
   if (enrollments.length === 0 && page === 1) {
     return (
@@ -24,6 +26,7 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
   }
 
   return (
+    <>
     <div className="bg-white rounded-lg shadow-sm">
       <div className="px-6 py-4 border-b border-gray-100">
         <div className="flex items-center justify-between">
@@ -50,6 +53,7 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Uploaded At
               </th>
+              <th className="px-6 py-3" />
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
@@ -61,8 +65,14 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {enrollment.studentName || '-'}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  {enrollment.credits}
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  {enrollment.credits !== null ? (
+                    <span className="text-gray-600">{enrollment.credits}</span>
+                  ) : (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
+                      No Credits
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                   {enrollment.createdAt
@@ -72,6 +82,15 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
                         year: 'numeric',
                       })
                     : '-'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-right">
+                  <button
+                    onClick={() => setEditingEnrollment(enrollment)}
+                    className="text-gray-400 hover:text-[#7C2946] p-1 rounded transition-colors"
+                    title="Update credits"
+                  >
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </button>
                 </td>
               </tr>
             ))}
@@ -106,5 +125,14 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
         </div>
       )}
     </div>
+
+    {editingEnrollment && (
+      <UpdateCreditsModal
+        enrollment={editingEnrollment}
+        isOpen
+        onClose={() => setEditingEnrollment(null)}
+      />
+    )}
+    </>
   );
 }

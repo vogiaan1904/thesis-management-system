@@ -1253,6 +1253,18 @@ export const courseEnrollmentService = {
     toast.success("Batch reprocessing started!");
     return response.data;
   },
+
+  async updateCredits(
+    enrollmentId: string,
+    credits: number,
+  ): Promise<{ courseEnrollment: CourseEnrollment; summary: { updatedEnrollments: number; status: string } }> {
+    const response = await apiClient.patch(
+      `/course-enrollments/${enrollmentId}/credits`,
+      { credits },
+    );
+    toast.success("Credits updated and verification re-triggered.");
+    return response.data;
+  },
 };
 
 // Verification Discrepancies APIs
