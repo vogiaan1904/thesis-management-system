@@ -3,7 +3,8 @@ import { Upload, FileSpreadsheet, X, AlertCircle, CheckCircle } from 'lucide-rea
 import Button from '../common/Button';
 
 interface FileUploadZoneProps {
-  onUpload: (file: File) => void;
+  onUpload: (file: File) => Promise<void> | void;
+  onUploadSuccess?: () => void;
   isUploading?: boolean;
   accept?: string;
   maxSizeMB?: number;
@@ -15,6 +16,7 @@ interface FileUploadZoneProps {
  */
 export default function FileUploadZone({
   onUpload,
+  onUploadSuccess,
   isUploading = false,
   accept = '.xlsx,.xls',
   maxSizeMB = 10,
@@ -88,9 +90,12 @@ export default function FileUploadZone({
     }
   };
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
     if (selectedFile) {
-      onUpload(selectedFile);
+      await onUpload(selectedFile);
+      setSelectedFile(null);
+      setError(null);
+      onUploadSuccess?.();
     }
   };
 
@@ -100,7 +105,7 @@ export default function FileUploadZone({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6">
+    <div className="bg-white rounded-lg shadow-sm p-6 flex flex-col h-full">
       <h3 className="text-sm font-medium text-gray-900 mb-4">Upload Excel File</h3>
 
       {/* Upload Zone */}
@@ -109,7 +114,7 @@ export default function FileUploadZone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+        className={`relative flex-1 border-2 border-dashed rounded-lg p-8 text-center transition-colors flex flex-col items-center justify-center ${
           isDragging
             ? 'border-[#7C2946] bg-purple-50'
             : error
@@ -190,8 +195,8 @@ export default function FileUploadZone({
       {/* Upload Button */}
       {selectedFile && !error && (
         <div className="mt-4 flex justify-end">
-          <Button onClick={handleUpload} disabled={isUploading}>
-            {isUploading ? 'Uploading...' : 'Upload File'}
+          <Button onClick={handleUpload} isLoading={isUploading} disabled={isUploading}>
+            Upload File
           </Button>
         </div>
       )}

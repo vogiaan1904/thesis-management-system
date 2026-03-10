@@ -1,24 +1,25 @@
 import React from 'react';
-import { RefreshCw, FileText } from 'lucide-react';
-import type { EnrollmentBatch } from '../../types/enrollment';
-import { getCourseTypeBadge } from '../../utils/badges';
-import Button from '../common/Button';
+import { FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import type { EnrollmentBatch, EnrollmentPaginatedResponse } from '../../types/enrollment';
 
 interface EnrollmentBatchTableProps {
-  batches: EnrollmentBatch[];
-  onReprocess: (batchId: string) => void;
-  isReprocessing?: boolean;
+  data: EnrollmentPaginatedResponse<EnrollmentBatch>;
+  page: number;
+  onPageChange: (page: number) => void;
 }
 
 /**
  * Enrollment Batch Table Component
- * Display list of enrollment batch uploads with reprocess action
+ * Display list of enrollment batch uploads with pagination.
+ * Body is capped at 5 rows and scrollable; header sticks to top.
  */
 export default function EnrollmentBatchTable({
-  batches,
-  onReprocess,
-  isReprocessing = false,
+  data,
+  page,
+  onPageChange,
 }: EnrollmentBatchTableProps) {
+  const { data: batches, meta } = data;
+
   const getStatusBadge = (status: EnrollmentBatch['status']) => {
     const statusConfig = {
       PENDING: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Pending' },
@@ -35,11 +36,11 @@ export default function EnrollmentBatchTable({
     );
   };
 
-  if (batches.length === 0) {
+  if (batches.length === 0 && page === 1) {
     return (
-      <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-        <FileText className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
-        <p className="text-gray-600 text-sm">No enrollment batches uploaded yet.</p>
+      <div className="py-6 text-center flex-1 flex flex-col items-center justify-center">
+        <FileText className="h-10 w-10 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
+        <p className="text-gray-600 text-sm">No batches uploaded yet.</p>
         <p className="text-gray-500 text-xs mt-1">
           Upload an Excel file to start tracking course enrollments.
         </p>
@@ -48,78 +49,84 @@ export default function EnrollmentBatchTable({
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="overflow-hidden -mx-4 -mb-4 flex flex-col flex-1">
+      {/* Scrollable table — max 5 rows visible */}
+      <div className="overflow-auto" style={{ maxHeight: '265px' }}>
         <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+          <thead className="bg-gray-50 sticky top-0 z-10">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Upload Date
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Course Type
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 File Name
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Total Students
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Students
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Status
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
               </th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {batches.map((batch) => (
               <tr key={batch.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {new Date(batch.uploadedAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
+                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 tabular-nums">
+                  {new Date(batch.uploadedAt).toLocaleString('en-GB', {
+                    day: '2-digit',
+                    month: '2-digit',
                     year: 'numeric',
                     hour: '2-digit',
                     minute: '2-digit',
+                    hour12: false,
                   })}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {getCourseTypeBadge(batch.courseType)}
-                </td>
-                <td className="px-6 py-4 text-sm text-gray-900">
+                <td className="px-4 py-3 text-sm text-gray-900">
                   <div className="flex items-center space-x-2">
-                    <FileText className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
-                    <span className="truncate max-w-xs" title={batch.fileName}>
+                    <FileText className="h-4 w-4 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
+                    <span className="truncate max-w-[180px]" title={batch.fileName}>
                       {batch.fileName}
                     </span>
                   </div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 tabular-nums">
+                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 tabular-nums">
                   {batch.totalRecords}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 py-3 whitespace-nowrap">
                   {getStatusBadge(batch.status)}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm">
-                  {(batch.status === 'COMPLETED' || batch.status === 'FAILED') && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onReprocess(batch.id)}
-                      disabled={isReprocessing}
-                    >
-                      <RefreshCw className="h-4 w-4 mr-1" strokeWidth={1.5} />
-                      Reprocess
-                    </Button>
-                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {meta.totalPages > 1 && (
+        <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
+          <p className="text-xs text-gray-500">
+            Showing {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
+          </p>
+          <div className="flex items-center space-x-1">
+            <button
+              onClick={() => onPageChange(page - 1)}
+              disabled={page <= 1}
+              className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+            <span className="text-xs text-gray-700 px-2">
+              {meta.page} / {meta.totalPages}
+            </span>
+            <button
+              onClick={() => onPageChange(page + 1)}
+              disabled={page >= meta.totalPages}
+              className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

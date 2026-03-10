@@ -6,37 +6,27 @@ interface CourseTypeSelectorProps {
   onChange: (type: CourseType) => void;
 }
 
-/**
- * Course Type Selector Component
- * Toggle between PRE_THESIS and THESIS course types
- * - Blue styling for Pre-Thesis
- * - Purple styling for Thesis
- */
 export default function CourseTypeSelector({ value, onChange }: CourseTypeSelectorProps) {
   return (
-    <div className="flex items-center space-x-2 bg-white border border-gray-200 rounded-lg p-1">
-      <button
-        type="button"
-        onClick={() => onChange('PRE_THESIS')}
-        className={`px-4 py-2 text-sm font-normal rounded-md transition-colors ${
-          value === 'PRE_THESIS'
-            ? 'bg-blue-100 text-blue-800'
-            : 'text-gray-600 hover:bg-gray-100'
-        }`}
-      >
-        Pre-Thesis
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange('THESIS')}
-        className={`px-4 py-2 text-sm font-normal rounded-md transition-colors ${
-          value === 'THESIS'
-            ? 'bg-purple-100 text-purple-800'
-            : 'text-gray-600 hover:bg-gray-100'
-        }`}
-      >
-        Thesis
-      </button>
+    <div className="flex border-b border-gray-200">
+      {(['PRE_THESIS', 'THESIS'] as CourseType[]).map((type) => {
+        const isActive = value === type;
+        const label = type === 'PRE_THESIS' ? 'Pre-Thesis' : 'Thesis';
+        return (
+          <button
+            key={type}
+            type="button"
+            onClick={() => onChange(type)}
+            className={`px-5 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
+              isActive
+                ? 'border-[#7C2946] text-[#7C2946]'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
     </div>
   );
 }

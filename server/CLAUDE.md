@@ -332,7 +332,6 @@ POST   /course-enrollments/pre-thesis/upload    // Upload Excel for PRE_THESIS v
 POST   /course-enrollments/thesis/upload        // Upload Excel for THESIS verification
 GET    /course-enrollments/batches              // List verification batches
 GET    /course-enrollments                      // List enrollments
-POST   /course-enrollments/batches/:id/reprocess // Reprocess batch
 PATCH  /course-enrollments/:id/credits          // Manually update credits & re-trigger verification (Admin only)
        // Body: { credits: number }
        // Returns: { courseEnrollment, summary: { updatedEnrollments, status } }

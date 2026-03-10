@@ -1220,11 +1220,13 @@ export const courseEnrollmentService = {
   async getBatches(
     periodId?: string,
     courseType?: CourseType,
-  ): Promise<EnrollmentBatch[]> {
-    const response = await apiClient.get<EnrollmentBatch[]>(
+    page?: number,
+    limit?: number,
+  ): Promise<EnrollmentPaginatedResponse<EnrollmentBatch>> {
+    const response = await apiClient.get<EnrollmentPaginatedResponse<EnrollmentBatch>>(
       "/course-enrollments/batches",
       {
-        params: { periodId, courseType },
+        params: { periodId, courseType, page, limit },
       },
     );
     return response.data;
@@ -1246,13 +1248,6 @@ export const courseEnrollmentService = {
     return response.data;
   },
 
-  async reprocessBatch(batchId: string): Promise<EnrollmentBatch> {
-    const response = await apiClient.post<EnrollmentBatch>(
-      `/course-enrollments/batches/${batchId}/reprocess`,
-    );
-    toast.success("Batch reprocessing started!");
-    return response.data;
-  },
 
   async updateCredits(
     enrollmentId: string,
