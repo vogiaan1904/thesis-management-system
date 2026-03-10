@@ -5,11 +5,11 @@ import { ThesisStatus } from '@prisma/client';
 
 export class ThesisFilterDto {
   @ApiPropertyOptional({
-    description: 'Filter by semester ID',
+    description: 'Filter by period ID',
   })
   @IsOptional()
   @IsString()
-  semesterId?: string;
+  periodId?: string;
 
   @ApiPropertyOptional({
     description: 'Filter by thesis status',

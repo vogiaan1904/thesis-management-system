@@ -17,16 +17,24 @@ export class LoggerService extends ConsoleLogger {
   error(message: string, trace?: string, context?: string): void {
     this.logger.error(message, { trace, context });
   }
+
   log(message: string, context?: string) {
-    this.logger.info(message, context);
+    this.logger.info(message, { context });
   }
+
   info(message: string, context?: string) {
-    this.logger.info(message, context);
+    this.logger.info(message, { context });
   }
+
   debug(message: string, context?: string) {
-    this.logger.debug(message, context);
+    this.logger.debug(message, { context });
   }
+
   warn(message: string, context?: string) {
-    this.logger.warn(message, context);
+    this.logger.warn(message, { context });
+  }
+
+  httpLog(message: string, meta: Record<string, any>) {
+    this.logger.info(message, { context: 'HTTP', ...meta });
   }
 }

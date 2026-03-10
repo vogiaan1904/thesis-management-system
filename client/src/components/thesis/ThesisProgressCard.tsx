@@ -1,4 +1,4 @@
-import { CheckCircle, Clock, FileText, Circle } from 'lucide-react';
+import { CheckCircle, Clock, Circle } from 'lucide-react';
 import { Thesis, ThesisStatus } from '../../types';
 
 interface ThesisProgressCardProps {
@@ -16,7 +16,7 @@ export default function ThesisProgressCard({ thesis }: ThesisProgressCardProps) 
   const currentIndex = statusSteps.findIndex((s) => s.status === thesis.status);
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div className="bg-white rounded-lg shadow-sm p-6">
       <h2 className="text-lg font-semibold text-gray-900 mb-6">Progress</h2>
 
       {/* Progress Steps */}
@@ -34,7 +34,6 @@ export default function ThesisProgressCard({ thesis }: ThesisProgressCardProps) 
           {statusSteps.map((step, index) => {
             const isCompleted = index < currentIndex;
             const isCurrent = index === currentIndex;
-            const isPending = index > currentIndex;
 
             return (
               <div key={step.status} className="flex flex-col items-center">

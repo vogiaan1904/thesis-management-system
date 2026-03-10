@@ -1,19 +1,18 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService, topicService } from '../../services/api';
 import { ThesisApplication, ThesisTopic } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ApplicationReviewModal from '../../components/instructor/ApplicationReviewModal';
 import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
   FileText,
   Users,
-  Tag,
-  Building2,
   Plus,
   Pencil,
   Trash2,
@@ -21,6 +20,7 @@ import {
   RefreshCw,
   ClipboardList,
   BookOpen,
+  UserPlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -29,7 +29,8 @@ type ApplicationSubTab = 'pending' | 'all';
 
 export default function InstructorDashboard() {
   useAuth();
-  const { currentSemester } = useSemester();
+  const navigate = useNavigate();
+  const { currentPeriod } = usePeriod();
 
   // Tab state
   const [mainTab, setMainTab] = useState<MainTab>('applications');
@@ -50,9 +51,10 @@ export default function InstructorDashboard() {
 
   const fetchData = async () => {
     try {
+      const periodId = currentPeriod?.id;
       const [appsData, topicsData] = await Promise.all([
-        applicationService.getPendingReviews(),
-        topicService.getByInstructor(currentSemester?.id),
+        applicationService.getPendingReviews(periodId),
+        topicService.getByInstructor(periodId),
       ]);
       setApplications(appsData);
       setTopics(topicsData);
@@ -65,7 +67,7 @@ export default function InstructorDashboard() {
 
   useEffect(() => {
     fetchData();
-  }, [currentSemester?.id]);
+  }, [currentPeriod?.id]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -141,13 +143,12 @@ export default function InstructorDashboard() {
   };
 
   // Check if we can create/edit topics (only in PLANNING phase)
-  const canManageTopics = currentSemester?.status === 'PLANNING';
+  const canManageTopics = currentPeriod?.status === 'PLANNING';
 
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
+      <div className="flex justify-end items-center">
         <div className="flex items-center space-x-3">
           <Button
             variant="secondary"
@@ -158,43 +159,90 @@ export default function InstructorDashboard() {
             <span>Refresh</span>
           </Button>
           {mainTab === 'topics' && (
-            <Button
-              onClick={handleCreateTopic}
-              className="flex items-center space-x-1"
-              disabled={!canManageTopics}
-              title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.5} />
-              <span>Add Topic</span>
-            </Button>
+            <>
+              <Button
+                onClick={handleCreateTopic}
+                className="flex items-center space-x-1"
+                disabled={!canManageTopics}
+                title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
+              >
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
+                <span>Add Pre-Thesis Topic</span>
+              </Button>
+              <Button
+                onClick={() => navigate('/instructor/create-thesis')}
+                variant="outline"
+                className="flex items-center space-x-1"
+              >
+                <UserPlus className="h-4 w-4" strokeWidth={1.5} />
+                <span>Create Thesis Project</span>
+              </Button>
+            </>
           )}
         </div>
       </div>
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - CLICKABLE */}
       <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{topics.length}</div>
-          <div className="text-sm text-gray-600">Topics</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{pendingApplications.length}</div>
-          <div className="text-sm text-yellow-600">Pending</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{acceptedApplications.length}</div>
-          <div className="text-sm text-green-600">Accepted</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{deniedApplications.length}</div>
-          <div className="text-sm text-red-600">Denied</div>
-        </div>
+        <button
+          onClick={() => setMainTab('topics')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'topics'
+              ? 'bg-gray-100'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{topics.length}</div>
+          <div className="text-xs text-gray-600 mt-1">Topics</div>
+        </button>
+        <button
+          onClick={() => {
+            setMainTab('applications');
+            setApplicationSubTab('pending');
+          }}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'applications' && applicationSubTab === 'pending'
+              ? 'bg-yellow-50'
+              : 'bg-white hover:bg-yellow-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingApplications.length}</div>
+          <div className="text-xs text-yellow-600 mt-1">Pending</div>
+        </button>
+        <button
+          onClick={() => {
+            setMainTab('applications');
+            setApplicationSubTab('all');
+          }}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'applications' && applicationSubTab === 'all' && acceptedApplications.length > 0
+              ? 'bg-green-50'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{acceptedApplications.length}</div>
+          <div className="text-xs text-green-600 mt-1">Accepted</div>
+        </button>
+        <button
+          onClick={() => {
+            setMainTab('applications');
+            setApplicationSubTab('all');
+          }}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            mainTab === 'applications' && applicationSubTab === 'all' && deniedApplications.length > 0 && acceptedApplications.length === 0
+              ? 'bg-red-50'
+              : 'bg-white hover:bg-red-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{deniedApplications.length}</div>
+          <div className="text-xs text-red-600 mt-1">Denied</div>
+        </button>
       </div>
 
       {/* Main Tabs */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+      <div className="bg-white rounded-lg shadow-sm">
         {/* Tab Headers */}
-        <div className="border-b border-gray-200">
+        <div className="border-b border-gray-100">
           <nav className="flex -mb-px">
             <button
               onClick={() => setMainTab('applications')}
@@ -302,10 +350,7 @@ export default function InstructorDashboard() {
                                 Student ID: {app.student?.userId}
                               </p>
                               <p className="text-sm text-gray-600">
-                                Topic: {app.topic?.titleVn}
-                              </p>
-                              <p className="text-sm text-gray-600">
-                                Credits claimed: {app.creditsClaimed}
+                                Topic: {app.topic?.title}
                               </p>
                               <p className="text-xs text-gray-500 mt-1">
                                 Applied:{' '}
@@ -347,9 +392,6 @@ export default function InstructorDashboard() {
                               Topic
                             </th>
                             <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Credits
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                               Status
                             </th>
                             <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -375,11 +417,8 @@ export default function InstructorDashboard() {
                               </td>
                               <td className="px-4 py-3">
                                 <div className="text-sm text-gray-900 max-w-xs truncate">
-                                  {app.topic?.titleVn}
+                                  {app.topic?.title}
                                 </div>
-                              </td>
-                              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                                {app.creditsClaimed}
                               </td>
                               <td className="px-4 py-3 whitespace-nowrap">
                                 <StatusBadge status={app.status} size="sm" />
@@ -431,7 +470,7 @@ export default function InstructorDashboard() {
                   {topics.map((topic) => (
                     <div
                       key={topic.id}
-                      className="border border-gray-200 rounded-lg p-4 hover:border-[#7C2946]/30 transition-colors"
+                      className="bg-white shadow-sm rounded-lg p-4 hover:shadow-md transition-shadow"
                     >
                       <div className="flex justify-between items-start mb-3">
                         <div className="flex items-center space-x-2">
@@ -469,7 +508,7 @@ export default function InstructorDashboard() {
                               <MoreVertical className="h-5 w-5 text-gray-500" />
                             </button>
                             {openDropdownId === topic.id && (
-                              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg py-1 z-50">
                                 <button
                                   onClick={() => handleEditTopic(topic)}
                                   className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -479,10 +518,10 @@ export default function InstructorDashboard() {
                                 </button>
                                 <button
                                   onClick={() => handleDeleteClick(topic)}
-                                  className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                                  className="w-full flex items-center space-x-1.5 px-4 py-2 text-sm text-[#7C2946] hover:bg-[#7C2946]/10"
                                   disabled={topic.currentStudents > 0}
                                 >
-                                  <Trash2 className="h-4 w-4 text-red-600" />
+                                  <Trash2 className="h-4 w-4 text-[#7C2946]" />
                                   <span>Delete</span>
                                 </button>
                               </div>
@@ -492,30 +531,13 @@ export default function InstructorDashboard() {
                       </div>
                       <div>
                         <h3 className="font-semibold text-gray-900">
-                          {topic.titleVn}
+                          {topic.title}
                         </h3>
-                        {topic.titleEn && (
-                          <p className="text-sm text-gray-500 italic">
-                            {topic.titleEn}
-                          </p>
-                        )}
                         <p className="text-sm text-gray-600 mt-2 line-clamp-2">
                           {topic.description}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 mt-3">
-                        <div className="flex items-center space-x-1">
-                          <Tag className="h-4 w-4 text-gray-500" />
-                          <span className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded">
-                            {topic.department}
-                          </span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Building2 className="h-4 w-4 text-gray-500" />
-                          <span className="text-xs text-gray-600">
-                            {topic.instructor?.department || topic.department}
-                          </span>
-                        </div>
                       </div>
                       <div className="mt-3">
                         <p className="text-xs font-medium text-gray-500 mb-1">
@@ -567,7 +589,7 @@ export default function InstructorDashboard() {
         message={
           deleteConfirmTopic ? (
             <>
-              Are you sure you want to delete the topic "{deleteConfirmTopic.titleVn}"?
+              Are you sure you want to delete the topic "{deleteConfirmTopic.title}"?
               This action cannot be undone.
               {deleteConfirmTopic.currentStudents > 0 && (
                 <span className="block mt-2 text-yellow-700 font-medium">

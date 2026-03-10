@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import SemesterSelector from './SemesterSelector';
 
 export default function Navbar() {
   const { user } = useAuth();
@@ -12,7 +13,6 @@ export default function Navbar() {
       case 'instructor':
         return '/instructor/applications';
       case 'admin':
-      case 'department':
         return '/admin';
       default:
         return '/';
@@ -26,22 +26,24 @@ export default function Navbar() {
           {/* Logo */}
           <Link to={getHomeLink()} className="flex items-center space-x-3">
             <img
-              src="/logo-vector-IU-01.png"
-              alt="IU Logo"
+              src="/cse-logo.png"
+              alt="CSE Logo"
               className="h-9 w-auto bg-white rounded p-0.5"
             />
             <div className="flex flex-col">
               <span className="text-lg font-bold text-white">
-                Thesis Management
+                CSE Thesis Management
               </span>
               <span className="text-xs text-white/70">
-                International University
+                School of CSE - HCMIU
               </span>
             </div>
           </Link>
 
-          {/* Login button - only show when not logged in */}
-          {!user && (
+          {/* Right side */}
+          {user ? (
+            <SemesterSelector variant="navbar" dropdownAlign="right" />
+          ) : (
             <Link
               to="/login"
               className="bg-white text-[#7C2946] px-4 py-2 rounded-md hover:bg-gray-100 transition-colors font-medium"

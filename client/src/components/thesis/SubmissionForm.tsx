@@ -151,7 +151,7 @@ export default function SubmissionForm({
                   }}
                   className="p-1 hover:bg-gray-100 rounded"
                 >
-                  <X className="w-5 h-5 text-gray-400" />
+                  <X className="w-5 h-5 text-gray-400" strokeWidth={1.5} />
                 </button>
               </div>
             ) : (
@@ -189,7 +189,7 @@ export default function SubmissionForm({
               onChange={(e) => setRepoUrl(e.target.value)}
               placeholder="https://github.com/username/repository"
               disabled={disabled || isLoading}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent disabled:opacity-50"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] disabled:opacity-50"
             />
           </div>
 
@@ -204,7 +204,7 @@ export default function SubmissionForm({
               onChange={(e) => setRepoName(e.target.value)}
               placeholder="e.g., Main Project Repository"
               disabled={disabled || isLoading}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent disabled:opacity-50"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] disabled:opacity-50"
             />
           </div>
         </div>
@@ -220,7 +220,7 @@ export default function SubmissionForm({
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Add a description for this submission..."
           disabled={disabled || isLoading}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7C2946] focus:border-transparent disabled:opacity-50"
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] disabled:opacity-50"
           rows={3}
         />
       </div>

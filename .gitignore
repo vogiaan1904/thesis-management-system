@@ -20,7 +20,7 @@ dist-ssr
 # Uploads
 **/uploads/*
 !**/uploads/.gitkeep
-documents/
+docs/
 
 # Editor directories and files
 .vscode/*
@@ -36,3 +36,4 @@ documents/
 
 # AI
 **/CLAUDE.md
+

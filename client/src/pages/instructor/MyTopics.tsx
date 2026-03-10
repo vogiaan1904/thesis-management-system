@@ -10,7 +10,6 @@ import {
   RefreshCw,
   BookTemplate,
   FileText,
-  Building2,
   Users,
   Tag,
   CheckCircle,
@@ -20,12 +19,15 @@ import {
 import toast from 'react-hot-toast';
 import TemplateFormModal from '../../components/instructor/TemplateFormModal';
 
+type StatusFilter = 'all' | 'active';
+
 export default function MyTopics() {
   const [templates, setTemplates] = useState<TopicTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<TopicTemplate | null>(null);
   const [deleteConfirmTemplate, setDeleteConfirmTemplate] = useState<TopicTemplate | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const fetchTemplates = async () => {
     try {
@@ -91,6 +93,14 @@ export default function MyTopics() {
     return labels[type] || type;
   };
 
+  // Calculate stats
+  const activeTemplates = templates.filter((t) => t.isActive);
+
+  // Filter templates based on selected filter
+  const filteredTemplates = statusFilter === 'all'
+    ? templates
+    : activeTemplates;
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -110,24 +120,32 @@ export default function MyTopics() {
         </div>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{templates.length}</div>
-          <div className="text-sm text-gray-600">Total Templates</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">
-            {templates.filter((t) => t.isActive).length}
+      {/* Statistics Cards - CLICKABLE */}
+      <div className="grid grid-cols-2 gap-4">
+        <button
+          onClick={() => setStatusFilter('all')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'all'
+              ? 'bg-gray-200'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{templates.length}</div>
+          <div className="text-xs text-gray-600 mt-1">Total</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('active')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'active'
+              ? 'bg-green-100'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">
+            {activeTemplates.length}
           </div>
-          <div className="text-sm text-green-600">Active Templates</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">
-            {templates.reduce((sum, t) => sum + (t._count?.derivedTopics || 0), 0)}
-          </div>
-          <div className="text-sm text-[#7C2946]">Topics Created</div>
-        </div>
+          <div className="text-xs text-green-600 mt-1">Active</div>
+        </button>
       </div>
 
       {/* Templates List */}
@@ -136,7 +154,7 @@ export default function MyTopics() {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
         </div>
       ) : templates.length === 0 ? (
-        <div className="bg-white rounded-lg border border-gray-200 p-12">
+        <div className="bg-white rounded-lg shadow-sm p-12">
           <div className="text-center">
             <BookTemplate className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
             <h3 className="text-base font-medium text-gray-900 mb-2">No Templates Yet</h3>
@@ -149,15 +167,24 @@ export default function MyTopics() {
             </Button>
           </div>
         </div>
+      ) : filteredTemplates.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-sm p-12">
+          <div className="text-center">
+            <BookTemplate className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-gray-600">
+              No {statusFilter === 'active' ? 'active' : ''} templates found.
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="space-y-3">
-          {templates.map((template) => {
+          {filteredTemplates.map((template) => {
             const usageCount = template._count?.derivedTopics || 0;
             
             return (
               <div 
                 key={template.id} 
-                className="bg-white rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all duration-200"
+                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200"
               >
                 <div className="p-5">
                   {/* Top Row: Type Badge, Status, Usage, Actions */}
@@ -199,7 +226,7 @@ export default function MyTopics() {
                       </button>
                       <button
                         onClick={() => handleDeleteClick(template)}
-                        className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-md transition-colors"
                         title="Delete template"
                       >
                         <Trash2 className="h-4 w-4" strokeWidth={1.5} />
@@ -208,14 +235,9 @@ export default function MyTopics() {
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-base font-medium text-gray-900 mb-1 line-clamp-2 leading-snug">
-                    {template.titleVn}
+                  <h3 className="text-base font-medium text-gray-900 mb-3 line-clamp-2 leading-snug">
+                    {template.title}
                   </h3>
-                  {template.titleEn && (
-                    <p className="text-sm text-gray-500 italic mb-3 line-clamp-1">
-                      {template.titleEn}
-                    </p>
-                  )}
 
                   {/* Description Preview */}
                   {template.description && (
@@ -231,12 +253,6 @@ export default function MyTopics() {
 
                   {/* Bottom Row: Meta Info */}
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                    {/* Department */}
-                    <div className="flex items-center gap-1.5 text-gray-600">
-                      <Building2 className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                      <span>{template.department}</span>
-                    </div>
-                    
                     {/* Max Students */}
                     <div className="flex items-center gap-1.5 text-gray-600">
                       <Users className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
@@ -286,7 +302,7 @@ export default function MyTopics() {
         message={
           deleteConfirmTemplate ? (
             <>
-              Are you sure you want to delete the template "{deleteConfirmTemplate.titleVn}"?
+              Are you sure you want to delete the template "{deleteConfirmTemplate.title}"?
               {deleteConfirmTemplate._count && deleteConfirmTemplate._count.derivedTopics > 0 && (
                 <span className="block mt-2 text-amber-600 font-medium">
                   Warning: This template has been used {deleteConfirmTemplate._count.derivedTopics} time(s).

@@ -3,6 +3,14 @@ import * as dotenv from 'dotenv';
 import * as winston from 'winston';
 import * as DailyRotateFile from 'winston-daily-rotate-file';
 
+function colorizeStatus(status: number): string {
+  if (status >= 500) return `\x1b[35m${status}\x1b[0m`;
+  if (status >= 400) return `\x1b[31m${status}\x1b[0m`;
+  if (status >= 300) return `\x1b[33m${status}\x1b[0m`;
+  if (status >= 200) return `\x1b[32m${status}\x1b[0m`;
+  return String(status);
+}
+
 @Injectable()
 export class AppConfigService {
   constructor() {
@@ -76,6 +84,18 @@ export class AppConfigService {
     };
   }
 
+  // MinIO Configuration
+  get minioConfig() {
+    return {
+      endPoint: this.get('MINIO_ENDPOINT') || 'localhost',
+      port: this.getNumber('MINIO_PORT') || 9000,
+      useSSL: this.get('MINIO_USE_SSL') === 'true',
+      accessKey: this.get('MINIO_ACCESS_KEY') || 'minioadmin',
+      secretKey: this.get('MINIO_SECRET_KEY') || 'minioadmin123',
+      bucketName: this.get('MINIO_BUCKET_NAME') || 'thesis-system',
+    };
+  }
+
   // Redis Configuration
   get redisConfig() {
     return {
@@ -101,7 +121,7 @@ export class AppConfigService {
     return {
       secret: this.get('SESSION_SECRET') || this.jwtConfig.secret, // Fallback to JWT secret
       resave: false,
-      saveUninitialized: false,
+      saveUninitialized: true, // Must be true for OAuth state to be saved
       cookie: {
         secure: this.isProd, // Use secure cookies in production
         httpOnly: true,
@@ -121,16 +141,43 @@ export class AppConfigService {
       redirectUri:
         this.get('MICROSOFT_REDIRECT_URI') ||
         'http://localhost:3000/api/auth/microsoft/callback',
-      allowedDomain: this.get('MICROSOFT_ALLOWED_DOMAIN') || 'student.hcmiu.edu.vn',
+      allowedDomain:
+        this.get('MICROSOFT_ALLOWED_DOMAIN') || 'student.hcmiu.edu.vn',
       frontendCallbackUrl:
-        this.get('FRONTEND_CALLBACK_URL') || 'http://localhost:5173/auth/callback',
+        this.get('FRONTEND_CALLBACK_URL') ||
+        'http://localhost:5173/auth/callback',
     };
   }
 
   // winston Config
   get winstonConfig() {
+    const jsonFormat = winston.format.combine(
+      winston.format.timestamp(),
+      winston.format.json(),
+    );
+
+    const httpOnlyFilter = winston.format((info) => {
+      return info.context === 'HTTP' ? info : false;
+    });
+
     return {
       transports: [
+        // Dedicated API access log — structured JSON, HTTP requests only.
+        // Each line contains: requestId, method, url, statusCode, responseTimeMs,
+        // ip, userAgent, userId, userRole, referer, contentType, requestSize, etc.
+        new DailyRotateFile({
+          level: 'info',
+          filename: `./logs/${this.nodeEnv}/api-%DATE%.log`,
+          datePattern: 'YYYY-MM-DD',
+          zippedArchive: true,
+          maxSize: '50m',
+          maxFiles: '30d',
+          format: winston.format.combine(
+            httpOnlyFilter(),
+            winston.format.timestamp(),
+            winston.format.json(),
+          ),
+        }),
         new DailyRotateFile({
           level: 'debug',
           filename: `./logs/${this.nodeEnv}/debug-%DATE%.log`,
@@ -138,10 +185,7 @@ export class AppConfigService {
           zippedArchive: true,
           maxSize: '20m',
           maxFiles: '14d',
-          format: winston.format.combine(
-            winston.format.timestamp(),
-            winston.format.json(),
-          ),
+          format: jsonFormat,
         }),
         new DailyRotateFile({
           level: 'error',
@@ -150,10 +194,9 @@ export class AppConfigService {
           zippedArchive: false,
           maxSize: '20m',
           maxFiles: '30d',
-          format: winston.format.combine(
-            winston.format.timestamp(),
-            winston.format.json(),
-          ),
+          handleExceptions: true,
+          handleRejections: true,
+          format: jsonFormat,
         }),
         new winston.transports.Console({
           level: 'debug',
@@ -163,17 +206,36 @@ export class AppConfigService {
             winston.format.timestamp({
               format: 'DD-MM-YYYY HH:mm:ss',
             }),
-            winston.format.printf(
-              ({ level, message, timestamp, context, trace }) => {
-                const ctx = context ? ` [${context}]` : '';
-                const msgStr =
-                  typeof message === 'string'
-                    ? message
-                    : JSON.stringify(message);
-                const stackStr = trace ? `\n${trace}` : '';
-                return `${timestamp} ${level}:${ctx} ${msgStr}${stackStr}`;
-              },
-            ),
+            winston.format.printf((info) => {
+              const { level, message, timestamp, context, trace, ...meta } =
+                info;
+              const ctx = context ? ` [${context}]` : '';
+              const msgStr =
+                typeof message === 'string'
+                  ? message
+                  : JSON.stringify(message);
+
+              if (context === 'HTTP') {
+                // Re-colorize the status code for the terminal only
+                const coloredMsg = meta.statusCode
+                  ? msgStr.replace(
+                      String(meta.statusCode),
+                      colorizeStatus(Number(meta.statusCode)),
+                    )
+                  : msgStr;
+                const parts: string[] = [];
+                if (meta.userId) parts.push(String(meta.userId));
+                if (meta.userRole) parts.push(String(meta.userRole));
+                if (meta.ip) parts.push(String(meta.ip));
+                if (meta.requestId)
+                  parts.push(`rid=${String(meta.requestId).slice(0, 8)}`);
+                const suffix = parts.length ? ` | ${parts.join(' ')}` : '';
+                return `${timestamp} ${level}:${ctx} ${coloredMsg}${suffix}`;
+              }
+
+              const stackStr = trace ? `\n${trace}` : '';
+              return `${timestamp} ${level}:${ctx} ${msgStr}${stackStr}`;
+            }),
           ),
         }),
       ],

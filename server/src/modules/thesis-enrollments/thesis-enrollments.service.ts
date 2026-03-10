@@ -1,0 +1,373 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { ThesisEnrollmentStatus } from '@prisma/client';
+import { PrismaService } from '../../infra/prisma/prisma.service';
+import {
+  createPaginationMeta,
+  getPaginationParams,
+} from '../../common/utils/pagination.util';
+import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
+import { EnrollmentFilterDto } from './dto/enrollment-filter.dto';
+import { BatchVerifyDto } from './dto/batch-verify.dto';
+
+@Injectable()
+export class ThesisEnrollmentsService {
+  constructor(private prisma: PrismaService) {}
+
+  /**
+   * Find all thesis enrollments with filters (admin)
+   */
+  async findAll(filters?: EnrollmentFilterDto) {
+    const where: any = {};
+
+    if (filters?.periodId) {
+      where.periodId = filters.periodId;
+    }
+
+    if (filters?.status) {
+      where.status = filters.status;
+    }
+
+    if (filters?.studentId) {
+      where.studentId = filters.studentId;
+    }
+
+    const { skip, take } = getPaginationParams(filters);
+
+    const [enrollments, total] = await Promise.all([
+      this.prisma.thesisEnrollment.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          student: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+              program: true,
+              major: true,
+            },
+          },
+          period: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              academicYear: true,
+            },
+          },
+          thesis: {
+            select: {
+              id: true,
+              thesisTitle: true,
+              instructor: {
+                select: {
+                  id: true,
+                  userId: true,
+                  fullName: true,
+                  email: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+      this.prisma.thesisEnrollment.count({ where }),
+    ]);
+
+    return {
+      data: enrollments,
+      meta: createPaginationMeta(total, filters),
+    };
+  }
+
+  /**
+   * Find enrollments by period ID
+   */
+  async findByPeriod(periodId: string) {
+    // Verify period exists
+    const period = await this.prisma.period.findUnique({
+      where: { id: periodId },
+    });
+
+    if (!period) {
+      throw new NotFoundException('Period not found');
+    }
+
+    return this.prisma.thesisEnrollment.findMany({
+      where: { periodId },
+      include: {
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            program: true,
+            major: true,
+          },
+        },
+        thesis: {
+          select: {
+            id: true,
+            thesisTitle: true,
+            instructor: {
+              select: {
+                id: true,
+                userId: true,
+                fullName: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  /**
+   * Find enrollments for a specific thesis
+   * Accessible by instructor (if they own the thesis) or admin
+   */
+  async findByThesis(thesisId: string, userId: string, userRole: string) {
+    // Verify thesis exists
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+      include: {
+        instructor: true,
+      },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    // Check authorization: instructor must own the thesis (unless admin)
+    if (userRole !== 'ADMIN' && thesis.instructorId !== userId) {
+      throw new ForbiddenException(
+        'Not authorized to view enrollments for this thesis',
+      );
+    }
+
+    return this.prisma.thesisEnrollment.findMany({
+      where: { thesisId },
+      include: {
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            program: true,
+            major: true,
+          },
+        },
+        period: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            academicYear: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  /**
+   * Verify a single enrollment (admin only)
+   */
+  async verify(id: string, dto: VerifyEnrollmentDto, adminId: string) {
+    // Check if enrollment exists
+    const enrollment = await this.prisma.thesisEnrollment.findUnique({
+      where: { id },
+      include: {
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+          },
+        },
+        thesis: {
+          select: {
+            id: true,
+            thesisTitle: true,
+          },
+        },
+      },
+    });
+
+    if (!enrollment) {
+      throw new NotFoundException('Enrollment not found');
+    }
+
+    // Update enrollment with verification details
+    const updated = await this.prisma.thesisEnrollment.update({
+      where: { id },
+      data: {
+        status: dto.status,
+        adminComment: dto.adminComment,
+        creditsVerified: dto.creditsVerified,
+        verifiedBy: adminId,
+        verifiedAt: new Date(),
+      },
+      include: {
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            program: true,
+            major: true,
+          },
+        },
+        period: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            academicYear: true,
+          },
+        },
+        thesis: {
+          select: {
+            id: true,
+            thesisTitle: true,
+            instructor: {
+              select: {
+                id: true,
+                userId: true,
+                fullName: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return updated;
+  }
+
+  /**
+   * Batch verify enrollments from EDUSoft data (admin only)
+   */
+  async verifyBatch(dto: BatchVerifyDto, adminId: string) {
+    // Verify period exists
+    const period = await this.prisma.period.findUnique({
+      where: { id: dto.periodId },
+    });
+
+    if (!period) {
+      throw new NotFoundException('Period not found');
+    }
+
+    // Verify all enrollments exist and belong to the period
+    const enrollmentIds = dto.enrollmentData.map((data) => data.enrollmentId);
+    const enrollments = await this.prisma.thesisEnrollment.findMany({
+      where: {
+        id: { in: enrollmentIds },
+        periodId: dto.periodId,
+      },
+    });
+
+    if (enrollments.length !== enrollmentIds.length) {
+      throw new BadRequestException(
+        'Some enrollments not found or do not belong to the specified period',
+      );
+    }
+
+    // Perform batch update
+    const results = {
+      total: dto.enrollmentData.length,
+      verified: 0,
+      notEnrolled: 0,
+      invalidCredits: 0,
+      revoked: 0,
+      errors: [] as string[],
+    };
+
+    const updatePromises = dto.enrollmentData.map(async (data) => {
+      try {
+        await this.prisma.thesisEnrollment.update({
+          where: { id: data.enrollmentId },
+          data: {
+            status: data.status,
+            adminComment: data.adminComment,
+            creditsVerified: data.creditsVerified,
+            verifiedBy: adminId,
+            verifiedAt: new Date(),
+          },
+        });
+
+        // Count by status
+        switch (data.status) {
+          case ThesisEnrollmentStatus.VERIFIED:
+            results.verified++;
+            break;
+          case ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT:
+            results.notEnrolled++;
+            break;
+          case ThesisEnrollmentStatus.INVALID_CREDITS:
+            results.invalidCredits++;
+            break;
+          case ThesisEnrollmentStatus.ADMIN_REVOKED:
+            results.revoked++;
+            break;
+        }
+      } catch (error) {
+        results.errors.push(
+          `Failed to update enrollment ${data.enrollmentId}: ${error.message}`,
+        );
+      }
+    });
+
+    await Promise.all(updatePromises);
+
+    return {
+      message: 'Batch verification completed',
+      results,
+    };
+  }
+
+  /**
+   * Revoke a single thesis enrollment (Admin only)
+   */
+  async revoke(id: string, adminId: string, comment?: string) {
+    const enrollment = await this.prisma.thesisEnrollment.findUnique({
+      where: { id },
+    });
+
+    if (!enrollment) {
+      throw new NotFoundException(`Enrollment ${id} not found`);
+    }
+
+    return this.prisma.thesisEnrollment.update({
+      where: { id },
+      data: {
+        status: ThesisEnrollmentStatus.ADMIN_REVOKED,
+        adminComment: comment,
+        verifiedBy: adminId,
+        verifiedAt: new Date(),
+      },
+    });
+  }
+}

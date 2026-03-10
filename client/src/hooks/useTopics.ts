@@ -8,7 +8,7 @@ import { TopicFormData } from '../types';
  */
 export function useTopics(filters?: {
   semester?: string;
-  semesterId?: string;
+  periodId?: string;
   topicType?: string;
   programType?: string;
   department?: string;
@@ -28,11 +28,11 @@ export function useTopics(filters?: {
 /**
  * Hook to fetch topics for the current instructor
  */
-export function useInstructorTopics(semesterId?: string) {
+export function useInstructorTopics(periodId?: string) {
   return useQuery({
-    queryKey: ['instructor-topics', semesterId],
+    queryKey: ['instructor-topics', periodId],
     queryFn: async () => {
-      return await topicService.getByInstructor(semesterId);
+      return await topicService.getByInstructor(periodId);
     },
     enabled: true,
   });

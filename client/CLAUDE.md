@@ -1,566 +1,313 @@
-# Always update this CLAUDE.md file to be up-to-date with the context
+# Client CLAUDE.md — CSE Thesis Management System Frontend
 
+> **ALWAYS UPDATE THIS FILE** when you: add/modify features, change types, update API, modify routes, change styling, add hooks/utilities, or add reusable components.
 
-# Problem-Solving Approach
-- **NO TEMPORARY FIXES**: Do not provide temporary or quick fixes just to make something work. Always understand the root cause of the problem first.
-- Before implementing a solution, explain the problem and proposed solution, then ask for confirmation.
-- Provide robust, production-ready solutions that follow best practices.
-- If multiple approaches exist, present them with pros/cons and let the user choose.
+---
 
-## Recent Architectural Improvements (Jan 2026)
+## Quick Reference
 
-### Cross-Context Communication via Custom Events
-**Problem**: SemesterContext wasn't aware when users logged in, causing semesters to not load after authentication.
+| Item | Details |
+|------|---------|
+| **Framework** | React 18 + TypeScript + Vite |
+| **Styling** | Tailwind CSS utility-first (no CSS modules) |
+| **Icons** | `lucide-react` — always `strokeWidth={1.5}` |
+| **Data Fetching** | TanStack React Query |
+| **Notifications** | `react-hot-toast` — success toasts in service layer, errors in axios interceptor |
+| **Routing** | React Router v6 via `ProtectedRoute` |
+| **State** | React Query (server), Context (auth/period), `useState` (local) |
 
-**Solution**: Implemented event-driven communication between AuthContext and SemesterContext:
-- AuthContext dispatches `auth-login` event when user logs in (both regular and OAuth)
-- AuthContext dispatches `auth-logout` event when user logs out
-- SemesterContext listens to these events and refetches/clears semesters accordingly
-- This decouples the contexts while maintaining reactive behavior
+```bash
+npm run dev          # Vite dev server
+npm run build        # Production build
+npx tsc --noEmit     # Type check only
+npm run lint         # ESLint
+```
 
-**Files Modified**:
-- `AuthContext.tsx`: Dispatches `auth-login` in `login()` and `setUserFromOAuth()`
-- `SemesterContext.tsx`: Listens for `auth-login` and `auth-logout` events, refetches semesters on login
+---
 
-### UI Optimization: Conditional Table Columns
-**Problem**: Empty "Actions" column in instructor applications table when viewing already-reviewed applications.
+## CRITICAL: Reuse Before You Build
 
-**Solution**: Removed Actions column from "All Applications" table since reviewed applications don't require actions. Actions are only shown in the "Pending Review" tab where they're relevant.
+**Before creating any new component, check these locations first:**
 
-### UI Consistency: Card-Based Topic Design
-**Problem**: Inconsistent design patterns between student and instructor topic lists, with instructor topics using a simpler, less scannable layout.
+### `src/components/common/` — shared across all roles
+| Component | What it does | Key props |
+|-----------|-------------|-----------|
+| `Button.tsx` | Styled button | `variant` (primary/secondary/danger/success/outline), `size` (sm/md/lg), `isLoading`, `disabled` |
+| `Modal.tsx` | Dialog wrapper with close button | `isOpen`, `onClose`, `title`, `size` (sm/md/lg/xl/2xl/4xl/6xl) |
+| `ConfirmModal.tsx` | Confirmation dialog | `isOpen`, `onClose`, `onConfirm`, `title`, `message`, `variant` (warning/danger/info), `isLoading` |
+| **`Dropdown.tsx`** | **Custom-styled dropdown — USE THIS, never raw `<select>`** | `options[]`, `value`, `onChange`, `placeholder`, `minWidth` |
+| `StatusBadge.tsx` | Application/enrollment status badge with icon | `status` (RegistrationStatus), `size` |
+| `CourseTypeSelector.tsx` | PRE_THESIS / THESIS toggle | `value`, `onChange` |
+| `CollapsibleText.tsx` | Expandable text block | `text`, `maxLines`; also exports `FormattedLongText` for read-only |
+| `LongTextArea.tsx` | Auto-resizing textarea with char/word count | `value`, `onChange`, `label`, `maxLength`, `showCharCount`, `minRows`, `maxRows` |
+| `SignatureCanvas.tsx` | Signature drawing pad | `width`, `height`; exposes `isEmpty()`, `clear()`, `toBlob()` |
+| `SemesterSelector.tsx` | Period picker (Navbar only — never on pages) | `variant` (navbar/light), `dropdownAlign` |
+| `RegistrationPeriodBanner.tsx` | Registration open/closed/upcoming banner | none (reads PeriodContext) |
+| `Layout.tsx` | Navbar + Sidebar wrapper | `children` |
+| `Navbar.tsx` | Fixed top bar | — |
+| `Sidebar.tsx` | Role-based nav links + user info | — |
+| `ErrorBoundary.tsx` | Catches rendering errors | `children`, `fallback` |
 
-**Solution**: Applied the same modern card-based design from `TopicBrowser` to `InstructorTopics`:
-- **Card Layout**: Left accent border (`border-l-4 border-l-[#7C2946]`) with hover effects
-- **Visual Hierarchy**: Large topic code badge, type badge, status badges with icons
-- **Information Grid**: Organized meta information (instructor, department, programs) with icons
-- **Compact Slots Display**: Centered box showing available slots with visual emphasis
-- **Explicit Action Buttons**: Replaced dropdown menu with clear "Edit" and "Delete" buttons matching student UI pattern
-- **Semester-Aware Status**: Topics show "Closed" badge when semester is completed, preventing confusion
-- **Consistent Styling**: Same colors, spacing, border radius, and icon sizes (`strokeWidth={1.5}`)
+### `src/components/admin/`
+`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `UpdateCreditsModal`
 
-**Key Improvements**:
-- Removed three-dot dropdown in favor of explicit "Edit" and "Delete" buttons
-- Buttons are disabled with helpful tooltips during non-PLANNING phases
-- Status badge logic considers semester status (shows "Closed" for completed semesters)
-- Slots display matches student UI with larger numbers and clearer labels
-- Consistent user experience across student and instructor views
-- Improved scannability and visual hierarchy
-- Better responsive design on mobile devices
-- Professional, modern appearance
+### `src/components/instructor/`
+`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`
 
-### Statistics Card Display Design
-**Problem**: Need a clean, professional way to display key metrics across all dashboard pages.
+### `src/components/student/`
+`ApplicationModal`, `TopicDetailModal`, `RegistrationFormSignatures`
 
-**Solution**: Simple card-based design inspired by modern analytics dashboards (Dribbble, Behance patterns):
+### `src/components/thesis/`
+`SubmissionForm`, `SubmissionList`, `ThesisStatusBadge`, `ThesisProgressCard`, `ThesisDeadlineBanner`
 
-**Design Philosophy**:
-> "Clarity through simplicity" - Clean cards with number-first hierarchy, no unnecessary decorations.
+### `src/utils/`
+| File | Use for |
+|------|---------|
+| `badges.tsx` | `getCourseTypeBadge()`, `getDiscrepancyTypeBadge()`, `getDiscrepancyStatusBadge()`, `getCourseTypeColor()` |
+| `topicAvailability.ts` | `getTopicAvailability(topic, period)` → `{canApply, effectiveStatus, unavailabilityReason}` |
+| `studentIdParser.ts` | `parseStudentId(id)` → `{major, program, year}`, `extractStudentIdFromEmail(email)` |
 
-**Design Principles Applied**:
-1. **Number-First Hierarchy**: Large number on top, label below
-2. **Visual Balance**: 
-   - Extra large numbers (`text-3xl font-semibold text-gray-900`) - consistent gray for all numbers
-   - Small colored labels (`text-sm`) below for context and meaning
-   - Centered alignment for clean, professional look
-3. **Color as Meaning** (Applied to Labels, NOT Numbers): 
-   - Gray (`text-gray-600`) for neutral totals
-   - Green (`text-green-600`) for active/accepted/verified states
-   - Yellow (`text-yellow-600`) for pending/waiting states
-   - Red (`text-red-600`) for full/invalid/denied states
-   - Theme color (`text-[#7C2946]`) for brand-specific metrics
-4. **Consistency**: All numbers are gray - color is used ONLY on labels for clarity
-5. **Clean Cards**: White background, subtle border, no shadows (except on hover in some contexts)
-6. **Grid Layout**: Even distribution using CSS Grid
-7. **Tabular Numbers**: Ensures numbers align properly when values change
-8. **No Icons**: Focus on data, not decorations
+---
 
-**Implementation Pattern**:
+## Design System
+
+### Colors
+| Token | Value | Usage |
+|-------|-------|-------|
+| Primary | `#7C2946` | Buttons, links, active states, navbar, accent borders |
+| Primary Hover | `#631d38` | All primary hover states — use this ONE shade |
+| Primary Light | `bg-[#7C2946]/10` | Sidebar active bg, light accents |
+| Green | `bg-green-100 text-green-800` | Success, verified, completed, registration open |
+| Yellow | `bg-yellow-100 text-yellow-800` | Pending, warnings, in-progress |
+| Red | `bg-red-100 text-red-800` | Errors, denied — **badges/text only, NEVER buttons** |
+| Blue | `bg-blue-100 text-blue-800` | Pre-thesis type, informational |
+| Purple | `bg-purple-100 text-purple-800` | Thesis type, phase 2 |
+| Indigo | `bg-indigo-100 text-indigo-800` | Execution period status |
+| Amber | `bg-amber-100 text-amber-800` | EDUSoft discrepancies |
+| Orange | `bg-orange-100 text-orange-800` | Not-enrolled alerts |
+| Gray | `bg-gray-100 text-gray-800` | Neutral, revoked, archived, disabled |
+
+### Text Scale
+`text-gray-900` headings → `text-gray-700` body → `text-gray-600` captions → `text-gray-500` muted/placeholders → `text-gray-400` disabled
+
+### Cards
 ```tsx
-<div className="grid grid-cols-3 gap-4">
-  {/* Total - Gray label for neutral */}
-  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
-    <div className="text-sm text-gray-600">Total</div>
-  </div>
-  
-  {/* Active/Accepted - Green label for positive */}
-  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
-    <div className="text-sm text-green-600">Active</div>
-  </div>
-  
-  {/* Pending - Yellow label for waiting */}
-  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
-    <div className="text-sm text-yellow-600">Pending</div>
-  </div>
-  
-  {/* Full/Invalid - Red label for attention */}
-  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
-    <div className="text-sm text-red-600">Full</div>
-  </div>
-  
-  {/* Theme-specific - Brand color for special metrics */}
-  <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-    <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{value}</div>
-    <div className="text-sm text-[#7C2946]">Topics Created</div>
+<div className="bg-white rounded-lg shadow-sm p-6">          // standard
+<div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">  // accent
+<div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow p-6"> // interactive
+```
+Shadow scale: `shadow-sm` (cards) → `shadow-md` (hover) → `shadow-lg` (modals) → `shadow-xl` (elevated).
+Pages use `bg-gray-50`; cards use `shadow-sm`, **not** `border border-gray-200`.
+
+### Stat Filter Cards
+```tsx
+<button className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+  isActive ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
+}`}>
+  <div className="text-2xl font-semibold text-gray-900 tabular-nums">{count ?? 0}</div>
+  <div className="text-xs text-gray-600 mt-1">Label</div>
+</button>
+```
+
+### Filter Bar (search + dropdowns)
+```tsx
+<div className="bg-white rounded-lg shadow-sm px-4 py-3">
+  <div className="flex flex-wrap items-center gap-3">
+    <div className="relative flex-1 min-w-[200px]">
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+      <input className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]" />
+    </div>
+    <Dropdown options={...} value={val} onChange={fn} placeholder="All X" minWidth="140px" />
+    {hasFilters && (
+      <button onClick={clearAll} className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors">
+        <X className="h-3.5 w-3.5" strokeWidth={1.5} /><span>Clear</span>
+      </button>
+    )}
   </div>
 </div>
 ```
+**NEVER use raw `<select>`** — always use `Dropdown` from `components/common/Dropdown.tsx`.
 
-**Key Rule**: Numbers are ALWAYS gray (`text-gray-900`). Color is applied ONLY to labels.
+### Form Inputs
+```tsx
+className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+// NEVER use focus:border-transparent
+```
+File drop zone: `border-2 border-dashed border-gray-300` idle → `border-[#7C2946] bg-purple-50` dragging.
 
-**Pages Using This Pattern**:
-- ✅ `InstructorTopics.tsx`: Total Topics, Active Topics, Full Topics (3 cards)
-- ✅ `MyTopics.tsx`: Total Templates, Active Templates, Topics Created (3 cards)
-- ✅ `InstructorApplications.tsx`: Pending, Accepted, Denied, Total (4 cards)
-- ✅ `AdminDashboard.tsx`: Total, Accepted, Verified, Invalid (4 cards)
-- ✅ `InstructorDashboard.tsx`: Topics, Pending, Accepted, Denied (4 cards)
-- ✅ `StudentDashboard.tsx`: Total, Pending, Accepted (3 cards)
+### Icons
+All from `lucide-react`, always `strokeWidth={1.5}`.
+Sizes: `h-3` (tiny) `h-3.5` (small) `h-4` (standard) `h-5` (medium) `h-10/h-12` (empty states).
+**NEVER use `Eye` icon.** For "view detail", use a `View` text button:
+```tsx
+<button className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors">View</button>
+```
 
-**Grid Configurations**:
-- 3 metrics: `grid-cols-3 gap-4`
-- 4 metrics: `grid-cols-4 gap-4`
+### Status Badges Reference
+See `StatusBadge.tsx` for application status (PENDING_INSTRUCTOR_REVIEW/INSTRUCTOR_ACCEPTED/INSTRUCTOR_DENIED/VERIFIED/INVALID_CREDITS/NOT_ENROLLED_EDUSOFT/ADMIN_REVOKED).
+See `ThesisStatusBadge.tsx` for thesis status (IN_PROGRESS/PHASE1_SUBMITTED/PHASE2_SUBMITTED/COMPLETED).
+Use `badges.tsx` utilities for course type and discrepancy badges.
 
-**Benefits**:
-- **Consistent**: Same pattern across all dashboard pages
-- **Scannable**: Numbers are large and immediately visible
-- **Professional**: Clean, modern analytics dashboard aesthetic
-- **Flexible**: Easy to add/remove metrics
-- **Responsive**: Grid adapts to screen size
-- **Accessible**: High contrast, clear hierarchy
-- **Familiar**: Matches user expectations from other analytics tools
+### Page Layout
+```tsx
+<div className="space-y-4">
+  <div className="flex justify-end items-center"><Button>Action</Button></div>  {/* NO SemesterSelector here */}
+  <div className="grid grid-cols-4 gap-4">/* stat cards */</div>
+  <div className="bg-white rounded-lg shadow-sm px-4 py-3">/* filter bar */</div>
+  <div>/* content list/table */</div>
+</div>
+```
+Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 pt-14 bg-gray-50` · Container `max-w-5xl px-4` (student/instructor) or `max-w-full px-6` (admin).
 
-**Inspired By**:
-- **Dribbble Dashboard Patterns**: Number-first card designs
-- **Google Analytics**: Clean metric cards
-- **Stripe Dashboard**: Simple, effective stat displays
-- **Modern SaaS Dashboards**: Consistent card-based metrics
+### Common Patterns
+**Loading:**
+```tsx
+<div className="flex items-center justify-center py-20">
+  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+</div>
+```
+**Empty state:**
+```tsx
+<div className="bg-white rounded-lg shadow-sm p-8 text-center">
+  <Icon className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
+  <p className="text-gray-600 text-sm">No records found.</p>
+</div>
+```
+**Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-200">` · `<tr className="hover:bg-gray-50">`. Last column: empty `<th>` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer.
 
+**Modal rules:**
+- Always use `<Modal>` from common — never inline custom modal markup
+- Read-only detail modals: X close only, **no** redundant Cancel/Close button at bottom
+- Action modals (revoke, resolve): Cancel button at bottom is appropriate
+- Destructive buttons (`variant="danger"`) = same `#7C2946` color — **never `red-600`**
+- Inline destructive icons: `text-gray-500 hover:text-[#7C2946]` — **never `text-red-*`**
 
-# Architecture Patterns
+---
 
-## Event-Driven Context Communication
-Contexts communicate through custom DOM events to maintain loose coupling:
+## Architecture
+
+### System Overview
+Two parallel workflows:
+```
+Pre-Thesis (student-initiated): Browse topics → Apply → Instructor reviews → Admin verifies → Phase 1/2 submissions
+Thesis (instructor-initiated):  Create thesis → Assign students → Admin verifies → Phase 1/2 submissions → Signatures
+```
+Period lifecycle: `PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED`
+
+### Global State
+| Context | Hook | Key exports |
+|---------|------|-------------|
+| `AuthContext` | `useAuth()` | `user`, `login`, `logout` |
+| `PeriodContext` | `usePeriod()` | `currentPeriod`, `canApply`, `canReview`, `canVerify` |
+
+`SemesterSelector` renders **once** in Navbar only. Pages always read `usePeriod().currentPeriod` — never add a selector to a page.
+
+### API Client (`src/services/api.ts`)
+Axios instance with `baseURL: VITE_API_BASE_URL`.
+- Request interceptor: adds `Authorization: Bearer {token}`
+- Response interceptor: handles 401 (auto-logout), 403, 404, 409, 500 with toast
+- File downloads: `responseType: "blob"` → `URL.createObjectURL` → anchor click → revoke URL
+- File uploads: `FormData` with `Content-Type: multipart/form-data`
+- **Toast rule**: success toasts in service methods, error toasts in interceptor — no duplicates
+
+### React Query Cache Keys
+```typescript
+['my-applications', periodId]               // student's own apps
+['all-applications', filters]               // admin view
+['instructor-applications', filters]        // instructor view
+['pending-reviews', periodId]
+['instructor-pre-thesis-students', periodId]
+['pre-thesis-application-detail', id]
+['thesis', 'my-thesis', periodId]
+['thesis', 'detail', id]
+['thesis', 'submissions', thesisId, phase]
+['thesis', 'instructor-students', periodId]
+['thesis', 'stats', periodId]
+['topics', filters]
+['instructor-topics', periodId]
+['templates', includeInactive]
+['periods', 'withStats', page, limit]
+['batch-requirements', filters]
+['thesis-enrollments', filters]
+['enrollment-batches', periodId, courseType, page, limit]
+['course-enrollments', periodId, courseType, batchId, page, limit]
+['verification-discrepancies', filters]
+['discrepancy-statistics', periodId]
+```
+Mutation pattern: invalidate related keys on `onSuccess`.
+`useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis-enrollments`, `all-applications`, `verification-discrepancies`.
+StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `useThesisStats`/`useAllPeriods` (5min).
+
+---
+
+## Routes & Sidebar Navigation
+
+### Route Map
+**Student** (`"student"` role): `/student` · `/student/topics` · `/student/pre-thesis/:id` · `/student/my-thesis`
+
+**Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
+
+**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies`
+
+**Shared**: `/thesis/:id/edit` (students & instructors) · `/login` · `/auth/callback`
+
+Default redirects: student→`/student` · instructor→`/instructor/applications` · admin→`/admin`
+
+### Sidebar Items
+| Role | Icon | Label | Path |
+|------|------|-------|------|
+| Student | Search | Pre-Thesis Topics | `/student/topics` |
+| Student | FileText | Pre-Thesis Applications | `/student` |
+| Student | FileEdit | My Thesis | `/student/my-thesis` |
+| Instructor | ClipboardList | Pre-Thesis Applications | `/instructor/applications` |
+| Instructor | FileText | Student Pre-Theses | `/instructor/pre-thesis-students` |
+| Instructor | Users | Student Theses | `/instructor/student-theses` |
+| Instructor | FilePlus | Create Thesis | `/instructor/create-thesis` |
+| Instructor | BookOpen | My Semester Topics | `/instructor/topics` |
+| Instructor | BookTemplate | My Topic Templates | `/instructor/templates` |
+| Admin | ClipboardList | Pre-Thesis Applications | `/admin` |
+| Admin | BookCheck | Thesis Enrollments | `/admin/thesis-enrollments` |
+| Admin | Calendar | Periods | `/admin/semesters` |
+| Admin | Calculator | Batch Credit Req. | `/admin/batch-requirements` |
+| Admin | Database | Course Enrollments | `/admin/course-enrollments` |
+| Admin | AlertTriangle | Discrepancies | `/admin/verification-discrepancies` |
+
+Active: `bg-[#7C2946]/10 text-[#7C2946]` · Inactive: `text-gray-600 hover:bg-gray-100`
+
+---
+
+## Key Conventions
+
+- **No `<select>`** — use `Dropdown` from `components/common/`
+- **No `Eye` icon** — use `View` text button or `FileText` + "View Details" in menus
+- **No `red-600` buttons** — danger buttons use `variant="danger"` = `#7C2946`
+- **No `text-red-*` for inline icons** — use `text-gray-500 hover:text-[#7C2946]`
+- **No `SemesterSelector` on pages** — Navbar only
+- **No `focus:border-transparent`** — always keep visible border on focus
+- **Role strings** always lowercase: `"student"`, `"instructor"`, `"admin"`
+- **Pagination**: API limit 100, client displays 10/page
+- **Modals**: all forms in modals, not separate pages
+- **Adding a feature**: types → `api.ts` service → hook → component → page → route → sidebar → update CLAUDE.md
+
+---
+
+## Key Types
 
 ```typescript
-// Dispatching events (AuthContext)
-window.dispatchEvent(new CustomEvent('auth-login'));
-window.dispatchEvent(new CustomEvent('auth-logout'));
-
-// Listening to events (SemesterContext, other contexts)
-useEffect(() => {
-  const handleAuthChange = () => {
-    // React to authentication changes
-  };
-  
-  window.addEventListener('auth-login', handleAuthChange);
-  window.addEventListener('auth-logout', handleAuthChange);
-  
-  return () => {
-    window.removeEventListener('auth-login', handleAuthChange);
-    window.removeEventListener('auth-logout', handleAuthChange);
-  };
-}, [dependencies]);
+type UserRole = "student" | "instructor" | "admin"
+type PeriodStatus = "PLANNING" | "REGISTRATION" | "REVIEW" | "VERIFICATION" | "EXECUTION" | "ARCHIVED"
+type RegistrationStatus = "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED"
+  | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" | "PENDING_CREDIT_UPDATE"
+type ThesisStatus = "IN_PROGRESS" | "PHASE1_SUBMITTED" | "PHASE2_SUBMITTED" | "COMPLETED"
+type CourseType = "PRE_THESIS" | "THESIS"
+type TopicType = "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN"
+type TopicStatus = "ACTIVE" | "INACTIVE" | "FULL"
+type SubmissionType = "REPORT" | "REPOSITORY"
+// Enrollment types: src/types/enrollment.ts (CourseEnrollment[credits: number|null], EnrollmentBatch, VerificationDiscrepancy, DiscrepancyStatistics)
+// ThesisEnrollmentStatus includes PENDING_CREDIT_UPDATE
+// All main types: src/types/index.ts (~669 lines)
 ```
 
-**Benefits**: Decoupled architecture, contexts don't need direct references to each other, easy to add new listeners.
+---
 
-
-# Theme
-- The theme color should be plum red #7C2946 (all the buttons, ... will be this color, maybe the status of the application can be red, blue, green, yellow,...). and the main background is still white
-- **Focus States**: All focus effects (outlines, rings, shadows) are DISABLED globally via `index.css`. Do not add any focus-related Tailwind classes (`focus:`, `focus-visible:`, etc.) to form elements.
-- Secondary colors should be red-based: use `bg-[#7C2946]/5` or `bg-[#7C2946]/10` for light backgrounds, `text-[#7C2946]` for text, and `border-[#7C2946]/10` for borders. Avoid blue, green, orange, teal for decorative elements - keep them red/plum themed
-
-## Icon Styling Guidelines
-All icons use Lucide React with refined, thinner stroke widths for a more professional appearance:
-- **Stroke Width**: Always use `strokeWidth={1.5}` (default is 2, which looks too bold)
-- **Common Sizes**: 
-  - `h-3 w-3`: For very small inline icons (email links, small badges)
-  - `h-3.5 w-3.5`: For status badge icons, small UI elements
-  - `h-4 w-4`: For navigation icons, form icons, general UI (most common)
-  - `h-12 w-12`: For large empty state icons
-- **Pattern**: `<IconName className="h-4 w-4 text-gray-500" strokeWidth={1.5} />`
-- **Consistency**: All icons across the app should have strokeWidth={1.5} for visual harmony
-
-## Button Styling Guidelines
-All buttons must follow consistent typography and sizing rules for a clean, professional, unified appearance:
-
-### Universal Button Rules
-**ALL buttons across the entire application must follow these rules:**
-- **Font Weight**: Always use `font-normal` (NOT `font-medium` or `font-bold`)
-- **Font Size**: Always use `text-sm` for ALL buttons (primary, secondary, inline, custom)
-- **Consistency**: ALL buttons in any context must have the same size and weight
-
-### Button Component
-The base `Button` component in `components/common/Button.tsx`:
-- Uses `font-normal` by default
-- All size variants (`sm`, `md`, `lg`) use `text-sm` for consistency
-- No exceptions - all sizes render with small, clean text
-
-### Custom Inline Buttons
-For custom buttons not using the Button component:
-- **Must explicitly include**: `text-sm font-normal`
-- Example: `className="px-4 py-2 text-sm font-normal text-[#7C2946] border rounded-md"`
-
-**Examples**:
-```tsx
-// Using Button component (already has font-normal and text-sm)
-<Button onClick={handleClick}>Apply Now</Button>
-
-// Custom inline button (must specify text-sm font-normal)
-<button className="px-4 py-2 text-sm font-normal text-[#7C2946] border rounded-md">
-  View Details
-</button>
-
-// Another custom button example
-<button className="px-4 py-2 text-sm font-normal text-red-600 border border-red-300 rounded-md">
-  Delete
-</button>
-```
-
-### Critical Consistency Rules
-- **ALL action buttons** (e.g., "Apply Now" and "View Details", "Edit" and "Delete") **MUST have the same font size and weight**
-- **NO mixing** of `text-base`, `text-sm`, or different font weights
-- **NO bold buttons** - all buttons should look clean and lightweight with `font-normal`
-- Dropdown menu items also follow the same `text-sm font-normal` pattern
-
-
-# Architecture: Topic Availability System
-
-## Critical Architectural Decision
-
-### Problem
-Topic availability depends on TWO independent statuses:
-1. **Topic Status** (`topic.status`): ACTIVE/INACTIVE/FULL - stored in database
-2. **Semester Status** (`semester.status`): PLANNING/REGISTRATION/REVIEW/VERIFICATION/COMPLETED
-
-A topic can be "ACTIVE" in the database but should NOT be available if:
-- Semester is COMPLETED
-- Semester is not in REGISTRATION phase
-- Registration period dates have passed
-
-### Solution: Centralized Availability Logic
-
-**File**: `src/utils/topicAvailability.ts`
-
-This utility module is the **single source of truth** for determining topic availability across the entire application. It prevents the "active topic in completed semester" bug by combining both statuses.
-
-**Key Functions**:
-- `getTopicAvailability(topic, semester, isRegistrationOpen)` - Returns comprehensive availability status
-- `isSemesterActive(semester)` - Checks if semester is not COMPLETED
-- `isSemesterOpenForRegistration(semester)` - Checks REGISTRATION status + date range
-
-**Effective Status Types**:
-- `AVAILABLE` - Can apply (green badge)
-- `FULL` - No slots left (red badge)
-- `INACTIVE` - Topic disabled (gray badge)
-- `SEMESTER_CLOSED` - Semester completed or not in registration phase (orange badge)
-
-**Usage**:
-```tsx
-import { getTopicAvailability } from '../../utils/topicAvailability';
-
-const availability = getTopicAvailability(topic, currentSemester, isRegistrationOpen);
-// Use availability.canApply, availability.effectiveStatus, availability.unavailabilityReason
-```
-
-**Future Enhancement**: Consider moving this logic to backend to compute `effectiveStatus` field and include it in API responses. This would eliminate frontend calculations and ensure consistency.
-
-
-# Recent Fixes (2024)
-
-## Authentication & Navigation
-- Fixed login persistence issue where users were logged out on navigation
-- Updated ProtectedRoute to check loading state before redirecting
-- Modified AuthContext to immediately load stored user from localStorage
-- Updated API interceptors to dispatch custom events instead of hard redirects
-- Fixed ErrorBoundary to use `import.meta.env.DEV` for Vite compatibility
-
-## TypeScript Type Safety
-- Completely refactored all components to match server API response structure
-- Updated field names across all dashboards and modals:
-  - `topic.title` → `topic.titleVn`
-  - `topic.availableSlots/totalSlots` → Calculate from `maxStudents - currentStudents`
-  - `application.selfReportedCredits` → `application.creditsClaimed`
-  - `application.actualCredits` → `application.creditsVerified`
-  - `application.reviewerNotes` → `application.instructorComment`
-  - Status values: `'Active'` → `'ACTIVE'`, `'Full'` → `'FULL'`
-- Added optional chaining for nested objects (e.g., `topic.instructor?.department`)
-- Fixed mockData.ts to match TypeScript types
-
-## Critical Fixes
-- **InstructorDashboard**: Added optional chaining for `topic.instructor?.department` to prevent crashes when instructor object is not populated in API response
-- **AdminDashboard**: Fixed `applications.filter is not a function` error by updating `applicationService.getAll()` to return paginated response (`PaginatedResponse<ThesisApplication>`) and extracting data array with `appsData.data`
-- **API Service**: Updated `applicationService.getAll()` to match the pattern of `topicService.getAll()` with proper pagination support
-- **Application Review**: Fixed validation error on review endpoint - changed `notes` to `comment` in `applicationService.updateStatus()` to match server DTO field name
-- **Topic Availability Bug** (Jan 2026): Fixed critical bug where topics showed as "ACTIVE" even in COMPLETED semesters
-  - Root Cause: `topic.status` is independent of `semester.status`
-  - Solution: Created centralized `topicAvailability.ts` utility to compute effective availability
-  - Now checks: semester active, topic active, slots available, registration open
-  - Status badges now show: Available (green), Full (red), Closed (orange), Inactive (gray)
-- All builds now complete successfully with no TypeScript errors
-
-
-# Topic Model (Updated)
-The ThesisTopic model has been enhanced with comprehensive fields:
-
-## Topic Identification
-- `topicCode`: Format like HK251-DCLV-010 (Semester-Type-Number)
-- `topicType`: One of GD1-DCLV, GD1-ĐACN, GD1-ĐAMHKTMT, LVTN, ĐATN
-- `title`: Vietnamese title
-- `titleEn`: English title (optional)
-
-## Instructor Information
-- `instructorTitle`: Academic title (ThS., TS., PGS., etc.)
-- `instructorEmployeeId`: Employee ID (e.g., 003282)
-- `instructorDepartment`: Department/Faculty
-- Standard fields: `instructorId`, `instructorName`, `instructorEmail`
-
-## Topic Configuration
-- `status`: Active, Inactive, or Full
-- `programTypes`: Array of allowed programs (CQ, CN, B2, SN, VLVH, TX)
-- `department`: Academic department
-- `totalSlots`, `availableSlots`, `pendingApplications`
-
-## Topic Content
-- `description`: Detailed description in Vietnamese
-- `phase1Requirements`: Preliminary research requirements
-- `phase2Requirements`: Thesis implementation requirements
-- `references`: Array of academic papers/resources
-- `requiredSkills`: Prerequisites and skills needed
-
-## Features Implemented
-- **TopicBrowser**: Modern card-based layout optimized for readability and scannability
-  - Card layout with left accent border in theme color (#7C2946)
-  - Clear visual hierarchy with topic code, type, and availability status at top
-  - **No description preview** - removed for cleaner list view (details available in modal)
-  - Organized meta information (instructor, department, programs) with icons
-  - **Centered slots display** with theme-consistent colors (#7C2946 for available, gray for unavailable)
-  - Dual action buttons: "Apply Now" (primary) and "View Details" (secondary)
-  - Responsive design: stacks vertically on mobile, horizontal on desktop with centered alignment
-  - Hover effects for better interactivity feedback
-  - **Uses centralized availability logic** from `topicAvailability.ts`
-  - **Navigation**: Access via sidebar "Browse Topics" link (no redundant header button)
-- **TopicDetailModal**: Provides full detailed view with optimized text sizes and minimal visual clutter
-  - All headings use consistent small caps (`text-xs uppercase tracking-wide`)
-  - Body text at readable `text-sm` size
-  - **Compact metadata badges**: Department and slots integrated into header badge row instead of separate large boxes
-  - Status badges show effective availability (considers both topic and semester status)
-  - **Minimal icons**: Only functional icons retained (email link icon), all decorative icons removed for professional appearance
-  - **No description display** - removed from modal for focused view on key information
-  - Requirements and references sections with proper information architecture
-  - Optimized space usage: removed redundant department card (already in instructor info), slots now shown as inline badge
-- InstructorDashboard shows extended topic information for instructors
-- Theme color (#7C2946) applied to buttons, badges, and UI elements
-- Support for Vietnamese and English titles
-
-
-# Admin Dashboard (Registration Management)
-
-The AdminDashboard has been redesigned from a dashboard view to a focused registration management interface.
-
-## Features
-- **Search**: Full-text search across student name, ID, email, topic title, and instructor name
-- **Status Filter**: Dropdown to filter by registration status (Accepted, Verified, Invalid Credits, Not Enrolled, Revoked)
-- **Stats Bar**: Quick summary showing total, accepted, verified, and invalid counts
-- **Data Table**: Comprehensive table with all registration details
-
-## Row Actions (Dropdown Menu)
-Each registration row has a 3-dot menu with the following actions:
-- **View Details**: Opens a modal with complete registration information
-- **Send Email**: Opens email client to contact the student
-- **Revoke**: Available for accepted/verified registrations - opens revoke modal with reason input
-- **Delete**: Permanently removes the registration (with confirmation)
-
-## Header Actions
-- **Export**: Download registrations as Excel file
-- **Upload EDUSoft**: Upload EDUSoft data for batch verification
-- **Refresh**: Reload registration data
-
-## Detail Modal
-Shows comprehensive registration information:
-- Student details (name, ID, email)
-- Topic and instructor information
-- Credits (claimed vs verified)
-- Motivation letter
-- Instructor and department comments
-- Timestamps (created/updated)
-
-## Layout Improvements
-- **Search Bar and Filter**: The admin dashboard search bar now has a max-width constraint (`max-w-2xl`) to prevent it from expanding too much, while the status filter dropdown has a fixed minimum width (`min-w-[240px]`) to ensure consistent sizing regardless of the selected option
-- This prevents layout shifting when switching between different status filters
-
-
-# Instructor Features
-
-## My Topics Page (Topic Templates)
-A new dedicated page for instructors to manage reusable topic templates at `/instructor/my-topics`.
-
-### Features
-- **Template Management**: Create, edit, and delete topic templates that can be reused across multiple semesters
-- **Template Library**: View all topic templates with statistics showing how many times each template has been used
-- **Template Statistics**: Dashboard shows total templates, active templates, and total topics created from templates
-- **Template Details**: Each template includes all topic information except semester-specific data (topicCode, semesterId)
-
-### Template Benefits
-- **Reusability**: Create a template once, reuse it across multiple semesters
-- **Consistency**: Maintain consistent topic information across semesters
-- **Efficiency**: Save time by not re-entering topic details for recurring topics
-- **Version Control**: Templates track how many topics have been derived from them
-
-### Navigation
-- Accessible via navbar "My Topics" link for instructors
-- Separate from semester-specific topic management on the main dashboard
-
-## Topic Creation with Templates
-The topic creation modal (TopicFormModal) now supports selecting from existing templates:
-
-### Template Selection
-- When creating a new topic, instructors can choose from their existing templates
-- A blue-highlighted dropdown appears at the top of the form (after semester selection)
-- Selecting a template pre-fills all form fields except:
-  - Topic Code (semester-specific, must be entered manually)
-  - Max Students (can be adjusted per semester)
-
-### Workflow
-1. Select semester (automatically set from current semester context)
-2. (Optional) Choose a template from dropdown
-3. If template selected, all fields are pre-filled
-4. Customize any fields as needed for the current semester
-5. Add semester-specific topic code
-6. Submit to create the topic
-
-### Fields Populated from Template
-- Topic Type
-- Vietnamese Title
-- English Title
-- Description
-- Phase 1 Requirements
-- Phase 2 Requirements
-- Prerequisites
-- References
-- Program Types
-- Department
-- Default Max Students (can be adjusted)
-
-### Manual Creation
-- Instructors can still create topics from scratch by selecting "Create from scratch" in the template dropdown
-- All fields start empty and must be filled manually
-
-
-# UI Consistency Updates
-
-## Navigation & Layout
-- **Sidebar**: Always visible, fixed position on the left side (no toggle functionality)
-  - Width: 56 (224px)
-  - Main content has `ml-56` margin when user is logged in
-  - Clean, simple design without collapse/expand functionality
-- **Sidebar Logout Button**: 
-  - Centered with `justify-center` for better visual balance
-  - Darker default background: `bg-gray-100` with `hover:bg-gray-200` (no more transparent default)
-  - Text color: `text-gray-700` for better contrast
-- **Page Header**: Simplified - removed redundant "Browse Topics" button from StudentDashboard (use sidebar navigation instead)
-- **Empty State**: StudentDashboard shows "Browse available topics" link when no applications exist
-- **Navigation Icons**: Reduced from `h-5 w-5` to `h-4 w-4` with `strokeWidth={1.5}` for refined appearance
-
-## Page Layout
-- **No Page Titles**: All pages have their titles removed since the active sidebar tab already indicates the current page
-- **Clean Header**: Pages now start directly with the SemesterSelector (where applicable) and action buttons
-- **Reduced Redundancy**: 
-  - Users don't need to see "My Applications" when they clicked "My Applications" in the sidebar
-  - Registration/semester status banners no longer show semester code (e.g., "HK261 - Completed") since it's already shown in the SemesterSelector dropdown above
-  - Only the status message is displayed (e.g., "This semester has been completed.")
-
-## Stats Display Pattern
-All dashboards use compact horizontal stats bars instead of large card grids:
-```tsx
-<div className="bg-white rounded-lg shadow-sm border border-gray-200 px-6 py-3">
-  <div className="flex items-center space-x-6 text-sm">
-    <span className="text-gray-500">
-      Label: <span className="font-semibold text-gray-900 tabular-nums inline-block min-w-[1.5rem] text-right">{value}</span>
-    </span>
-    <span className="text-gray-300">|</span>
-    ...
-  </div>
-</div>
-```
-
-**Number Alignment**: Use `tabular-nums inline-block min-w-[1.5rem] text-right` on numeric values to prevent layout shifting when numbers change.
-
-## Dropdown Component
-All filter dropdowns use the custom `Dropdown` component (`components/common/Dropdown.tsx`) instead of native `<select>` elements. This ensures:
-- Consistent white background styling across all browsers
-- Styled dropdown menu matching the SemesterSelector pattern
-- Check mark indicator for selected option
-- Proper hover states and transitions
-
-Usage:
-```tsx
-import Dropdown from '../../components/common/Dropdown';
-
-<Dropdown
-  options={[
-    { value: '', label: 'All Items' },
-    { value: 'option1', label: 'Option 1' },
-  ]}
-  value={selectedValue}
-  onChange={setSelectedValue}
-  placeholder="Select..."
-  minWidth="200px"
-/>
-```
-
-**Do NOT use native `<select>` elements** - they show browser-styled dropdown menus that look inconsistent (grey background on some systems).
-
-## Semester Card Layout (SemesterManagement)
-Semester cards use a compact two-row layout:
-- **Row 1**: Settings (Year, Max Apps) on left | Statistics (Topics, Registrations) on right
-- **Row 2**: Timeline-style dates with icons (Registration → Review → Verify)
-
-```tsx
-{/* Row 1: Settings & Statistics */}
-<div className="flex items-center justify-between text-sm">
-  <div className="flex items-center space-x-4">
-    <span className="text-gray-500">Year:</span>
-    <span className="font-medium text-gray-900">{value}</span>
-    <span className="text-gray-300">|</span>
-    ...
-  </div>
-  <div className="flex items-center space-x-4">
-    <span className="text-gray-500">Topics:</span>
-    <span className="font-semibold text-[#7C2946]">{count}</span>
-    ...
-  </div>
-</div>
-
-{/* Row 2: Timeline Dates */}
-<div className="flex items-center bg-gray-50 rounded-lg px-4 py-2.5 text-sm">
-  <Icon /> <label> <value>
-  <div className="h-4 w-px bg-gray-300 mx-3" /> {/* vertical separator */}
-  ...
-</div>
-```
-
-
-# Semester-Based Data Filtering
-
-All dashboards now properly filter data by the currently selected semester.
-
-## Student Dashboard
-- Applications are filtered by `currentSemester?.id`
-- When semester changes, data automatically re-fetches via `useEffect` dependency
-- API: `applicationService.getByStudent(semesterId)` sends `?semesterId=...` parameter
-
-## Admin Dashboard (Registrations)
-- Registrations are filtered by `currentSemester?.id`
-- When semester changes, data automatically re-fetches via `useEffect` dependency
-- API: `applicationService.getAll({ semesterId })` sends `semesterId` as query parameter
-
-## Backend Support
-- `RegistrationFilterDto` has `semesterId?: string` field
-- `getMyApplications()` filters by `topic.semesterId` when provided
-- `getAllRegistrations()` filters by `topic.semesterId` when provided
-
+**Last Updated**: March 9, 2026

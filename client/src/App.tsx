@@ -1,21 +1,30 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { SemesterProvider } from './contexts/SemesterContext';
-import ErrorBoundary from './components/common/ErrorBoundary';
-import Layout from './components/common/Layout';
-import Login from './pages/Login';
-import AuthCallback from './pages/AuthCallback';
-import StudentDashboard from './pages/student/StudentDashboard';
-import TopicBrowser from './pages/student/TopicBrowser';
-import MyThesis from './pages/student/MyThesis';
-import InstructorApplications from './pages/instructor/InstructorApplications';
-import InstructorTopics from './pages/instructor/InstructorTopics';
-import MyTopics from './pages/instructor/MyTopics';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import SemesterManagement from './pages/admin/SemesterManagement';
+import React from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { PeriodProvider } from "./contexts/PeriodContext";
+import ErrorBoundary from "./components/common/ErrorBoundary";
+import Layout from "./components/common/Layout";
+import Login from "./pages/Login";
+import AuthCallback from "./pages/AuthCallback";
+import MyPreThesis from "./pages/student/MyPreThesis";
+import BrowsePreThesisTopics from "./pages/student/BrowsePreThesisTopics";
+import MyThesis from "./pages/student/MyThesis";
+import PreThesisDetail from "./pages/student/PreThesisDetail";
+import EditThesisInfo from "./pages/common/EditThesisInfo";
+import InstructorApplications from "./pages/instructor/InstructorApplications";
+import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
+import InstructorPreThesisStudents from "./pages/instructor/InstructorPreThesisStudents";
+import InstructorTopics from "./pages/instructor/InstructorTopics";
+import MyTopics from "./pages/instructor/MyTopics";
+import CreateThesis from "./pages/instructor/CreateThesis";
+import PreThesisApplications from "./pages/admin/PreThesisApplications";
+import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
+import SemesterManagement from "./pages/admin/SemesterManagement";
+import BatchRequirements from "./pages/admin/BatchRequirements";
+import CourseEnrollments from "./pages/admin/CourseEnrollments";
+import VerificationDiscrepancies from "./pages/admin/VerificationDiscrepancies";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -73,9 +82,9 @@ function AppRoutes() {
       <Route
         path="/student"
         element={
-          <ProtectedRoute allowedRoles={['student']}>
+          <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
-              <StudentDashboard />
+              <MyPreThesis />
             </Layout>
           </ProtectedRoute>
         }
@@ -83,9 +92,9 @@ function AppRoutes() {
       <Route
         path="/student/topics"
         element={
-          <ProtectedRoute allowedRoles={['student']}>
+          <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
-              <TopicBrowser />
+              <BrowsePreThesisTopics />
             </Layout>
           </ProtectedRoute>
         }
@@ -93,9 +102,30 @@ function AppRoutes() {
       <Route
         path="/student/my-thesis"
         element={
-          <ProtectedRoute allowedRoles={['student']}>
+          <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
               <MyThesis />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/pre-thesis/:id"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <Layout>
+              <PreThesisDetail />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      {/* Common Thesis Edit Route - accessible by students and instructors */}
+      <Route
+        path="/thesis/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={["student", "instructor"]}>
+            <Layout>
+              <EditThesisInfo />
             </Layout>
           </ProtectedRoute>
         }
@@ -109,7 +139,7 @@ function AppRoutes() {
       <Route
         path="/instructor/applications"
         element={
-          <ProtectedRoute allowedRoles={['instructor']}>
+          <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <InstructorApplications />
             </Layout>
@@ -117,9 +147,29 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/instructor/pre-thesis-students"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorPreThesisStudents />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/student-theses"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorStudentTheses />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/instructor/topics"
         element={
-          <ProtectedRoute allowedRoles={['instructor']}>
+          <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <InstructorTopics />
             </Layout>
@@ -129,9 +179,19 @@ function AppRoutes() {
       <Route
         path="/instructor/templates"
         element={
-          <ProtectedRoute allowedRoles={['instructor']}>
+          <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <MyTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/create-thesis"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <CreateThesis />
             </Layout>
           </ProtectedRoute>
         }
@@ -141,9 +201,19 @@ function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <ProtectedRoute allowedRoles={['admin', 'department']}>
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
-              <AdminDashboard />
+              <PreThesisApplications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/thesis-enrollments"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <ThesisEnrollments />
             </Layout>
           </ProtectedRoute>
         }
@@ -151,9 +221,39 @@ function AppRoutes() {
       <Route
         path="/admin/semesters"
         element={
-          <ProtectedRoute allowedRoles={['admin', 'department']}>
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <SemesterManagement />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/batch-requirements"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <BatchRequirements />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/course-enrollments"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <CourseEnrollments />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/verification-discrepancies"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <VerificationDiscrepancies />
             </Layout>
           </ProtectedRoute>
         }
@@ -166,11 +266,11 @@ function AppRoutes() {
           user ? (
             <Navigate
               to={
-                user.role.toLowerCase() === 'student'
-                  ? '/student'
-                  : user.role.toLowerCase() === 'instructor'
-                  ? '/instructor'
-                  : '/admin'
+                user.role.toLowerCase() === "student"
+                  ? "/student"
+                  : user.role.toLowerCase() === "instructor"
+                    ? "/instructor"
+                    : "/admin"
               }
               replace
             />
@@ -203,33 +303,41 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <SemesterProvider>
+            <PeriodProvider>
               <AppRoutes />
               <Toaster
                 position="top-right"
+                gutter={8}
                 toastOptions={{
                   duration: 4000,
                   style: {
-                    background: '#363636',
-                    color: '#fff',
+                    background: "#ffffff",
+                    color: "#111827",
+                    fontSize: "13px",
+                    fontWeight: "400",
+                    padding: "10px 14px",
+                    borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.08)",
+                    maxWidth: "360px",
+                    lineHeight: "1.45",
                   },
                   success: {
                     duration: 3000,
                     iconTheme: {
-                      primary: '#10b981',
-                      secondary: '#fff',
+                      primary: "#16a34a",
+                      secondary: "#ffffff",
                     },
                   },
                   error: {
                     duration: 5000,
                     iconTheme: {
-                      primary: '#ef4444',
-                      secondary: '#fff',
+                      primary: "#7C2946",
+                      secondary: "#ffffff",
                     },
                   },
                 }}
               />
-            </SemesterProvider>
+            </PeriodProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

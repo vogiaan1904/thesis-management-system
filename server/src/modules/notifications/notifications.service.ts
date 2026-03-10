@@ -24,7 +24,6 @@ export class NotificationsService {
             <li><strong>Topic:</strong> ${registration.topic.topicCode} - ${registration.topic.titleVn}</li>
             <li><strong>Student:</strong> ${registration.student.fullName} (${registration.student.userId})</li>
             <li><strong>Program:</strong> ${registration.student.program || 'N/A'}</li>
-            <li><strong>Credits Claimed:</strong> ${registration.creditsClaimed || 'N/A'}</li>
           </ul>
           ${registration.motivationLetter ? `<p><strong>Motivation Letter:</strong><br/>${registration.motivationLetter}</p>` : ''}
           <p>Please log in to the system to review this application.</p>
@@ -79,8 +78,6 @@ export class NotificationsService {
           <ul>
             <li><strong>Topic:</strong> ${registration.topic.topicCode} - ${registration.topic.titleVn}</li>
             <li><strong>Status:</strong> ${statusMessage}</li>
-            ${registration.creditsClaimed ? `<li><strong>Credits Claimed:</strong> ${registration.creditsClaimed}</li>` : ''}
-            ${registration.creditsVerified !== null ? `<li><strong>Credits Verified:</strong> ${registration.creditsVerified}</li>` : ''}
           </ul>
           <p>Please contact the department office for assistance.</p>
           <br/>

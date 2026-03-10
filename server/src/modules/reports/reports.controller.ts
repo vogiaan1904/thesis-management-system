@@ -31,9 +31,9 @@ export class ReportsController {
   }
 
   @UseGuards(RolesGuard)
-  @Roles(UserRole.DEPARTMENT, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @Get('instructor-load')
-  @ApiOperation({ summary: 'Get instructor workload report (Department/Admin only)' })
+  @ApiOperation({ summary: 'Get instructor workload report (Admin only)' })
   @ApiResponse({
     status: 200,
     description: 'Instructor load retrieved successfully',
@@ -42,21 +42,10 @@ export class ReportsController {
     return this.reportsService.getInstructorLoad();
   }
 
-  @Get('department-stats')
-  @ApiOperation({ summary: 'Get department statistics' })
-  @ApiQuery({ name: 'department', required: false, type: String })
-  @ApiResponse({
-    status: 200,
-    description: 'Department statistics retrieved successfully',
-  })
-  getDepartmentStats(@Query('department') department?: string) {
-    return this.reportsService.getDepartmentStats(department);
-  }
-
   @UseGuards(RolesGuard)
-  @Roles(UserRole.DEPARTMENT, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @Get('export')
-  @ApiOperation({ summary: 'Export data to Excel (Department/Admin only)' })
+  @ApiOperation({ summary: 'Export data to Excel (Admin only)' })
   @ApiQuery({
     name: 'type',
     required: true,

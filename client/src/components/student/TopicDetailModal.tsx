@@ -1,14 +1,14 @@
 import Modal from '../common/Modal';
 import Button from '../common/Button';
-import { ThesisTopic } from '../../types';
-import { useSemester } from '../../contexts/SemesterContext';
+import { PreThesisTopic } from '../../types';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { getTopicAvailability } from '../../utils/topicAvailability';
 import { Mail } from 'lucide-react';
 
 interface TopicDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
-  topic: ThesisTopic;
+  topic: PreThesisTopic;
   onApply: () => void;
 }
 
@@ -18,8 +18,8 @@ export default function TopicDetailModal({
   topic,
   onApply,
 }: TopicDetailModalProps) {
-  const { currentSemester, isRegistrationOpen } = useSemester();
-  const availability = getTopicAvailability(topic, currentSemester, isRegistrationOpen);
+  const { currentPeriod, isRegistrationOpen } = usePeriod();
+  const availability = getTopicAvailability(topic, currentPeriod, isRegistrationOpen);
 
   const formatDate = (date: string | Date) => {
     return date instanceof Date ? date.toLocaleDateString() : new Date(date).toLocaleDateString();
@@ -41,9 +41,6 @@ export default function TopicDetailModal({
             </span>
             <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
               {topic.semester}
-            </span>
-            <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
-              {topic.department}
             </span>
             {/* Slots badge */}
             <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded border border-[#7C2946]/20">
@@ -71,10 +68,7 @@ export default function TopicDetailModal({
               </span>
             )}
           </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-1">{topic.titleVn}</h2>
-          {topic.titleEn && (
-            <p className="text-sm text-gray-600 italic">{topic.titleEn}</p>
-          )}
+          <h2 className="text-xl font-bold text-gray-900">{topic.title}</h2>
         </div>
 
         {/* Instructor Information */}
@@ -93,9 +87,7 @@ export default function TopicDetailModal({
             </div>
             <div>
               <p className="text-xs text-gray-500 mb-0.5">Department</p>
-              <p className="text-sm text-gray-900">
-                {topic.instructor.department || topic.department}
-              </p>
+              <p className="text-sm text-gray-900">CSE</p>
             </div>
             <div>
               <p className="text-xs text-gray-500 mb-0.5">Email</p>
@@ -109,6 +101,93 @@ export default function TopicDetailModal({
             </div>
           </div>
         </div>
+
+        {/* Extra Instructors */}
+        {topic.extraInstructors && topic.extraInstructors.length > 0 && (
+          <div className="bg-gray-50 p-4 rounded-lg">
+            <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-3">
+              Co-Advisors / Extra Instructors
+            </h3>
+            <div className="space-y-4">
+              {topic.extraInstructors.map((instructor, index) => {
+                const type = instructor.company
+                  ? 'Industry Advisor'
+                  : instructor.university
+                  ? 'External University Advisor'
+                  : 'Internal Co-Advisor';
+
+                return (
+                  <div
+                    key={index}
+                    className="bg-white p-3 rounded border border-gray-200"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs text-gray-500 uppercase tracking-wide">
+                        {type}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <p className="text-xs text-gray-500 mb-0.5">Name</p>
+                        <p className="text-sm text-gray-900">
+                          {instructor.title ? `${instructor.title} ${instructor.name}` : instructor.name}
+                        </p>
+                      </div>
+                      {instructor.email && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-0.5">Email</p>
+                          <a
+                            href={`mailto:${instructor.email}`}
+                            className="text-sm text-[#7C2946] hover:underline flex items-center space-x-1"
+                          >
+                            <Mail className="h-3 w-3 text-[#7C2946]" strokeWidth={1.5} />
+                            <span>{instructor.email}</span>
+                          </a>
+                        </div>
+                      )}
+                      {instructor.phone && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-0.5">Phone</p>
+                          <p className="text-sm text-gray-900">{instructor.phone}</p>
+                        </div>
+                      )}
+                      {instructor.company && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-0.5">Company</p>
+                          <p className="text-sm text-gray-900">{instructor.company}</p>
+                        </div>
+                      )}
+                      {instructor.position && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-0.5">Position</p>
+                          <p className="text-sm text-gray-900">{instructor.position}</p>
+                        </div>
+                      )}
+                      {instructor.university && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-0.5">University</p>
+                          <p className="text-sm text-gray-900">{instructor.university}</p>
+                        </div>
+                      )}
+                      {instructor.department && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-0.5">Department</p>
+                          <p className="text-sm text-gray-900">{instructor.department}</p>
+                        </div>
+                      )}
+                      {instructor.specialization && (
+                        <div className="md:col-span-2">
+                          <p className="text-xs text-gray-500 mb-0.5">Specialization</p>
+                          <p className="text-sm text-gray-900">{instructor.specialization}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Program Types */}
         {topic.programTypes && topic.programTypes.length > 0 && (
