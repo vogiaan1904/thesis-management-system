@@ -4,31 +4,51 @@ import { ApplicationFormData, RegistrationStatus } from '../types';
 
 /**
  * Hook to fetch applications for the current student
- * Caches results for 5 minutes
+ * GET /pre-thesis-applications/my
  */
-export function useMyApplications(semesterId?: string) {
+export function useMyApplications(periodId?: string) {
   return useQuery({
-    queryKey: ['my-applications', semesterId],
+    queryKey: ['my-applications', periodId],
     queryFn: async () => {
-      return await applicationService.getByStudent(semesterId);
+      return await applicationService.getByStudent(periodId);
     },
     enabled: true,
   });
 }
 
 /**
- * Hook to fetch all applications (admin/department view)
+ * Hook to fetch all applications (admin view)
+ * GET /pre-thesis-applications
  */
 export function useAllApplications(filters?: {
   status?: string;
   topicId?: string;
-  semesterId?: string;
+  periodId?: string;
 }) {
   return useQuery({
     queryKey: ['all-applications', filters],
     queryFn: async () => {
       const response = await applicationService.getAll(filters);
-      return response.data; // Extract data array from paginated response
+      return response.data;
+    },
+    enabled: true,
+  });
+}
+
+/**
+ * Hook to fetch instructor's applications with filters
+ * GET /pre-thesis-applications/instructor/applications
+ */
+export function useInstructorApplications(filters?: {
+  status?: string;
+  periodId?: string;
+  page?: number;
+  limit?: number;
+}) {
+  return useQuery({
+    queryKey: ['instructor-applications', filters],
+    queryFn: async () => {
+      return await applicationService.getInstructorApplications(filters);
     },
     enabled: true,
   });
@@ -36,25 +56,41 @@ export function useAllApplications(filters?: {
 
 /**
  * Hook to fetch pending review applications for instructor
+ * GET /pre-thesis-applications/instructor/applications?status=PENDING_INSTRUCTOR_REVIEW
  */
-export function usePendingReviews() {
+export function usePendingReviews(periodId?: string) {
   return useQuery({
-    queryKey: ['pending-reviews'],
+    queryKey: ['pending-reviews', periodId],
     queryFn: async () => {
-      return await applicationService.getPendingReviews();
+      return await applicationService.getPendingReviews(periodId);
     },
     enabled: true,
   });
 }
 
 /**
- * Hook to fetch instructor's students
+ * Hook to fetch instructor's students (all applications)
+ * GET /pre-thesis-applications/instructor/applications
  */
-export function useMyStudents() {
+export function useMyStudents(periodId?: string) {
   return useQuery({
-    queryKey: ['my-students'],
+    queryKey: ['my-students', periodId],
     queryFn: async () => {
-      return await applicationService.getMyStudents();
+      return await applicationService.getMyStudents(periodId);
+    },
+    enabled: true,
+  });
+}
+
+/**
+ * Hook to fetch instructor's pre-thesis students (accepted/verified with submissions)
+ * GET /pre-thesis-applications/instructor/students
+ */
+export function useInstructorPreThesisStudents(periodId?: string) {
+  return useQuery({
+    queryKey: ['instructor-pre-thesis-students', periodId],
+    queryFn: async () => {
+      return await applicationService.getInstructorPreThesisStudents(periodId);
     },
     enabled: true,
   });
@@ -62,7 +98,7 @@ export function useMyStudents() {
 
 /**
  * Hook to create a new application
- * Invalidates application queries on success
+ * POST /pre-thesis-applications/apply
  */
 export function useCreateApplication() {
   const queryClient = useQueryClient();
@@ -72,7 +108,6 @@ export function useCreateApplication() {
       return await applicationService.create(data);
     },
     onSuccess: () => {
-      // Invalidate application queries and topics (to update available slots)
       queryClient.invalidateQueries({ queryKey: ['my-applications'] });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       queryClient.invalidateQueries({ queryKey: ['instructor-topics'] });
@@ -82,26 +117,27 @@ export function useCreateApplication() {
 
 /**
  * Hook to update application status (instructor review)
- * Invalidates application queries on success
+ * POST /pre-thesis-applications/:id/review
  */
 export function useUpdateApplicationStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
-      registrationId,
+      applicationId,
       status,
       comment,
     }: {
-      registrationId: string;
+      applicationId: string;
       status: RegistrationStatus;
       comment?: string;
     }) => {
-      return await applicationService.updateStatus(registrationId, status, comment);
+      return await applicationService.updateStatus(applicationId, status, comment);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-applications'] });
       queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['instructor-applications'] });
       queryClient.invalidateQueries({ queryKey: ['pending-reviews'] });
       queryClient.invalidateQueries({ queryKey: ['my-students'] });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
@@ -111,8 +147,47 @@ export function useUpdateApplicationStatus() {
 }
 
 /**
- * Hook to delete an application
- * Invalidates application queries on success
+ * Hook to revoke an application (admin)
+ * POST /pre-thesis-applications/:id/revoke
+ */
+export function useRevokeApplication() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, comment }: { id: string; comment?: string }) => {
+      return await applicationService.revoke(id, comment);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['instructor-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['my-students'] });
+      queryClient.invalidateQueries({ queryKey: ['topics'] });
+    },
+  });
+}
+
+/**
+ * Hook to withdraw an application (student)
+ * DELETE /pre-thesis-applications/:id
+ */
+export function useWithdrawApplication() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      return await applicationService.withdraw(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['topics'] });
+      queryClient.invalidateQueries({ queryKey: ['instructor-topics'] });
+    },
+  });
+}
+
+/**
+ * Hook to delete an application (admin)
+ * DELETE /pre-thesis-applications/:id
  */
 export function useDeleteApplication() {
   const queryClient = useQueryClient();
@@ -124,6 +199,7 @@ export function useDeleteApplication() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-applications'] });
       queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['instructor-applications'] });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       queryClient.invalidateQueries({ queryKey: ['instructor-topics'] });
     },

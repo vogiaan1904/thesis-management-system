@@ -32,11 +32,7 @@ export default function RevokeModal({
     setLoading(true);
 
     try {
-      await applicationService.updateStatus(
-        application.id,
-        'DEPARTMENT_REVOKED',
-        reason
-      );
+      await applicationService.revoke(application.id, reason);
       setSuccess(true);
       setTimeout(() => {
         onClose();
@@ -112,7 +108,7 @@ export default function RevokeModal({
             </div>
             <div>
               <p className="text-sm text-gray-500">Topic</p>
-              <p className="font-medium">{application.topic?.titleVn}</p>
+              <p className="font-medium">{application.topic?.title}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Instructor</p>
@@ -121,16 +117,6 @@ export default function RevokeModal({
             <div>
               <p className="text-sm text-gray-500">Current Status</p>
               <StatusBadge status={application.status} size="sm" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Credits Claimed</p>
-              <p className="font-medium">{application.creditsClaimed}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Verified Credits</p>
-              <p className="font-medium">
-                {application.creditsVerified || 'Not verified'}
-              </p>
             </div>
           </div>
         </div>

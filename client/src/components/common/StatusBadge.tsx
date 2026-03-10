@@ -1,5 +1,5 @@
 import React from 'react';
-import { RegistrationStatus } from '../../types';
+import { RegistrationStatus, ThesisEnrollmentStatus } from '../../types';
 import {
   Clock,
   CheckCircle,
@@ -9,16 +9,21 @@ import {
 } from 'lucide-react';
 
 interface StatusBadgeProps {
-  status: RegistrationStatus;
+  status: RegistrationStatus | ThesisEnrollmentStatus;
   size?: 'sm' | 'md' | 'lg';
 }
 
 const statusConfig: Record<
-  RegistrationStatus,
+  RegistrationStatus | ThesisEnrollmentStatus,
   { label: string; color: string; icon: React.ReactNode }
 > = {
   PENDING_INSTRUCTOR_REVIEW: {
     label: 'Pending Review',
+    color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+    icon: <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />,
+  },
+  PENDING_VERIFICATION: {
+    label: 'Pending Verification',
     color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
     icon: <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },
@@ -47,10 +52,15 @@ const statusConfig: Record<
     color: 'bg-orange-100 text-orange-800 border-orange-200',
     icon: <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },
-  DEPARTMENT_REVOKED: {
+  ADMIN_REVOKED: {
     label: 'Revoked by Department',
     color: 'bg-gray-100 text-gray-800 border-gray-200',
     icon: <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />,
+  },
+  PENDING_CREDIT_UPDATE: {
+    label: 'Pending Credit Update',
+    color: 'bg-orange-100 text-orange-800 border-orange-200',
+    icon: <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },
 };
 

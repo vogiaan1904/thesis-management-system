@@ -27,8 +27,9 @@ import {
 } from '@nestjs/swagger';
 import { ThesisService } from './thesis.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
-import { UpdateThesisDto } from './dto/update-thesis.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
+import { CreateThesisDto } from './dto/create-thesis.dto';
+import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
@@ -70,8 +71,11 @@ export class ThesisController {
 
   @Get('my-thesis')
   @Roles(UserRole.STUDENT)
-  @ApiOperation({ summary: 'Get current student\'s thesis' })
-  @ApiResponse({ status: 200, description: 'Returns the student\'s active thesis' })
+  @ApiOperation({ summary: "Get current student's thesis" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns the student's active thesis",
+  })
   async getMyThesis(
     @CurrentUser('id') studentId: string,
     @Query('semesterId') semesterId?: string,
@@ -133,19 +137,24 @@ export class ThesisController {
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @CurrentUser('id') studentId: string,
   ) {
-    return this.thesisService.deleteSubmission(thesisId, submissionId, studentId);
+    return this.thesisService.deleteSubmission(
+      thesisId,
+      submissionId,
+      studentId,
+    );
   }
 
-  @Patch(':id')
-  @Roles(UserRole.STUDENT)
-  @ApiOperation({ summary: 'Update thesis notes/title' })
-  @ApiResponse({ status: 200, description: 'Thesis updated successfully' })
-  async updateThesis(
+  @Patch(':id/info')
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Update thesis information (students can update their contact info, instructors can update all fields)' })
+  @ApiResponse({ status: 200, description: 'Thesis information updated successfully' })
+  async updateThesisInfo(
     @Param('id', ParseUUIDPipe) thesisId: string,
-    @CurrentUser('id') studentId: string,
-    @Body() dto: UpdateThesisDto,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') userRole: UserRole,
+    @Body() dto: UpdateThesisInfoDto,
   ) {
-    return this.thesisService.updateThesis(thesisId, studentId, dto);
+    return this.thesisService.updateThesisInfo(thesisId, userId, userRole, dto);
   }
 
   // ============ FILE DOWNLOAD ============
@@ -158,23 +167,26 @@ export class ThesisController {
     @Res() res: Response,
   ) {
     const submission = await this.thesisService.getSubmissions(submissionId);
-    
+
     // Find the specific submission
-    const sub = Array.isArray(submission) 
-      ? submission.find(s => s.id === submissionId)
+    const sub = Array.isArray(submission)
+      ? submission.find((s) => s.id === submissionId)
       : null;
-    
+
     if (!sub || !sub.filePath) {
       return res.status(404).json({ message: 'File not found' });
     }
 
     const filePath = join(process.cwd(), sub.filePath);
-    
+
     if (!existsSync(filePath)) {
       return res.status(404).json({ message: 'File not found on server' });
     }
 
-    res.setHeader('Content-Disposition', `attachment; filename="${sub.fileName}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${sub.fileName}"`,
+    );
     res.setHeader('Content-Type', sub.mimeType || 'application/octet-stream');
 
     const fileStream = createReadStream(filePath);
@@ -183,9 +195,20 @@ export class ThesisController {
 
   // ============ INSTRUCTOR ENDPOINTS ============
 
+  @Post()
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Create thesis (instructor creates thesis for students)' })
+  @ApiResponse({ status: 201, description: 'Thesis created successfully with auto-generated registrations' })
+  async createThesis(
+    @Body() dto: CreateThesisDto,
+    @CurrentUser('id') instructorId: string,
+  ) {
+    return this.thesisService.createThesis(dto, instructorId);
+  }
+
   @Get('instructor/students')
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Get all theses for instructor\'s students' })
+  @ApiOperation({ summary: "Get all theses for instructor's students" })
   @ApiResponse({ status: 200, description: 'Returns list of theses' })
   async getInstructorStudents(
     @CurrentUser('id') instructorId: string,
@@ -196,18 +219,16 @@ export class ThesisController {
 
   @Get('instructor/students/:thesisId')
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Get specific student\'s thesis details' })
+  @ApiOperation({ summary: "Get specific student's thesis details" })
   @ApiResponse({ status: 200, description: 'Returns thesis details' })
-  async getStudentThesis(
-    @Param('thesisId', ParseUUIDPipe) thesisId: string,
-  ) {
+  async getStudentThesis(@Param('thesisId', ParseUUIDPipe) thesisId: string) {
     return this.thesisService.getById(thesisId);
   }
 
   // ============ ADMIN ENDPOINTS ============
 
   @Get('admin/all')
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get all theses (admin)' })
   @ApiResponse({ status: 200, description: 'Returns paginated list of theses' })
   async getAllTheses(@Query() filterDto: ThesisFilterDto) {
@@ -215,7 +236,7 @@ export class ThesisController {
   }
 
   @Post('admin/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Mark thesis as completed' })
   @ApiResponse({ status: 200, description: 'Thesis marked as completed' })
   async markCompleted(@Param('id', ParseUUIDPipe) thesisId: string) {
@@ -223,11 +244,10 @@ export class ThesisController {
   }
 
   @Get('admin/stats')
-  @Roles(UserRole.ADMIN, UserRole.DEPARTMENT)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get thesis statistics for a semester' })
   @ApiResponse({ status: 200, description: 'Returns thesis statistics' })
   async getStats(@Query('semesterId') semesterId: string) {
     return this.thesisService.getStats(semesterId);
   }
 }
-

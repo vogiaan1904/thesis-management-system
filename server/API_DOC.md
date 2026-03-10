@@ -1,11 +1,13 @@
 # Thesis Registration System API Documentation
 
 ## Base URL
+
 ```
 http://localhost:3000/api
 ```
 
 ## Authentication
+
 Most endpoints require JWT Bearer token authentication.
 
 ```
@@ -14,20 +16,82 @@ Authorization: Bearer <access_token>
 
 ---
 
+## BREAKING CHANGES (v2.0) - IMPLEMENTATION COMPLETE ✅
+
+> **Important**: This version introduces complete separation of Pre-Thesis and Thesis workflows.
+> All endpoint paths have been renamed for clarity.
+
+### Implementation Status
+
+**✅ COMPLETED** - The pre-thesis/thesis separation has been fully implemented:
+- Database schema migrated
+- All modules created/updated
+- API endpoints functional
+- Documentation updated
+
+### Summary of Changes
+
+| Old Endpoint | New Endpoint | Status | Notes |
+|--------------|--------------|--------|-------|
+| `/topics/*` | `/pre-thesis-topics/*` | ✅ Complete | Topics are now pre-thesis only |
+| `/topic-templates/*` | `/pre-thesis-topic-templates/*` | ✅ Complete | Templates renamed |
+| `/registrations/*` | `/pre-thesis-applications/*` | ✅ Complete | For pre-thesis applications |
+| `/registration-forms/*` | `/thesis-registration-forms/:thesisId/*` | ✅ Complete | Thesis signature forms (keyed by thesisId) |
+| `/verification/upload` | `/course-enrollments/upload` | ✅ Complete | Supports both PRE_THESIS and THESIS |
+| - | `/thesis-enrollments/*` | ✅ Complete | NEW: Thesis enrollment verification |
+| `/thesis/*` | `/thesis/*` | ✅ Updated | Now creates ThesisEnrollment records |
+| `/periods/*` | `/periods/*` | ✅ Updated | Statistics support new models |
+
+### Architecture Changes
+
+**Pre-Thesis Flow (Student-Initiated):**
+```
+1. Browse PreThesisTopics
+2. Submit PreThesisApplication
+3. Instructor reviews → INSTRUCTOR_ACCEPTED/DENIED
+4. Admin verifies against EDUSoft (PRE_THESIS course) → VERIFIED
+5. Complete pre-thesis course
+```
+
+**Thesis Flow (Instructor-Initiated):**
+```
+1. Instructor creates Thesis (assigns students)
+2. System creates ThesisEnrollment records → PENDING_VERIFICATION
+3. Admin verifies against EDUSoft (THESIS course) → VERIFIED
+4. Students execute thesis (submissions, defense)
+5. Thesis marked COMPLETED
+```
+
+### Data Model Separation
+
+| Concept | Pre-Thesis | Thesis |
+|---------|-----------|--------|
+| **Topic Browsing** | PreThesisTopic | No topics (instructor creates directly) |
+| **Student Action** | Apply (PreThesisApplication) | None (assigned by instructor) |
+| **Instructor Action** | Review applications | Create thesis & assign students |
+| **Verification Record** | PreThesisApplication (status: VERIFIED) | ThesisEnrollment (status: VERIFIED) |
+| **Status Enum** | PreThesisApplicationStatus | ThesisEnrollmentStatus |
+| **EDUSoft Course** | PRE_THESIS | THESIS |
+
+---
+
 ## 1. Authentication Endpoints
 
 ### 1.1 Login
+
 **POST** `/auth/login`
 
 **Request Body:**
+
 ```json
 {
-  "userId": "string",      // Student/Instructor ID
-  "password": "string"     // Plain text password
+  "userId": "string",
+  "password": "string"
 }
 ```
 
 **Response (200):**
+
 ```json
 {
   "access_token": "string",
@@ -36,8 +100,7 @@ Authorization: Bearer <access_token>
     "userId": "string",
     "fullName": "string",
     "email": "string",
-    "role": "STUDENT" | "INSTRUCTOR" | "ADMIN" | "DEPARTMENT",
-    "department": "string | null",
+    "role": "STUDENT" | "INSTRUCTOR" | "ADMIN",
     "major": "string | null",
     "program": "string | null"
   }
@@ -45,9 +108,11 @@ Authorization: Bearer <access_token>
 ```
 
 ### 1.2 Register
+
 **POST** `/auth/register`
 
 **Request Body:**
+
 ```json
 {
   "userId": "string",
@@ -55,454 +120,530 @@ Authorization: Bearer <access_token>
   "fullName": "string",
   "email": "string",
   "role": "STUDENT" | "INSTRUCTOR",
-  "department": "string (optional)",
-  "major": "string (optional, for students)",
-  "program": "string (optional, for students)"
-}
-```
-
-**Response (201):**
-```json
-{
-  "access_token": "string",
-  "user": {
-    "id": "string",
-    "userId": "string",
-    "fullName": "string",
-    "email": "string",
-    "role": "STUDENT" | "INSTRUCTOR",
-    "department": "string | null",
-    "major": "string | null",
-    "program": "string | null"
-  }
+  "major": "string (optional)",
+  "program": "string (optional)"
 }
 ```
 
 ### 1.3 Get Profile
+
 **GET** `/auth/profile`
 
 **Headers:** `Authorization: Bearer <token>`
 
+---
+
+## 2. Periods Endpoints
+
+### 2.1 Get All Periods
+
+**GET** `/periods`
+
 **Response (200):**
+
 ```json
-{
-  "id": "string",
-  "userId": "string",
-  "fullName": "string",
-  "email": "string",
-  "role": "STUDENT" | "INSTRUCTOR" | "ADMIN" | "DEPARTMENT",
-  "department": "string | null",
-  "major": "string | null",
-  "program": "string | null"
-}
+[
+  {
+    "id": "string",
+    "code": "string",
+    "name": "string",
+    "academicYear": "string",
+    "status": "PLANNING" | "REGISTRATION" | "REVIEW" | "VERIFICATION" | "EXECUTION" | "ARCHIVED",
+    "isCurrent": "boolean",
+    "registrationStartDate": "string (ISO 8601)",
+    "registrationEndDate": "string (ISO 8601)",
+    "reviewDeadline": "string (ISO 8601)",
+    "verificationDate": "string (ISO 8601)",
+    "phase1Deadline": "string (ISO 8601)",
+    "phase2Deadline": "string (ISO 8601)",
+    "maxApplicationsPerStudent": "number"
+  }
+]
 ```
 
-### 1.4 Refresh Token
-**POST** `/auth/refresh`
+### 2.2 Create Period
+
+**POST** `/periods`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+### 2.3 Update Period Status
+
+**PATCH** `/periods/:id/transition`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Request Body:**
+
 ```json
 {
-  "refreshToken": "string"
+  "targetStatus": "PLANNING" | "REGISTRATION" | "REVIEW" | "VERIFICATION" | "EXECUTION" | "ARCHIVED"
 }
 ```
 
-**Response (200):**
-```json
-{
-  "access_token": "string",
-  "refresh_token": "string"
-}
-```
+### 2.4 Activate Period
+
+**POST** `/periods/:id/activate`
+
+### 2.5 Archive Period
+
+**POST** `/periods/:id/archive`
 
 ---
 
-## 2. Topics Endpoints
+## 3. Pre-Thesis Topics Endpoints (RENAMED)
 
-### 2.1 Create Topic
-**POST** `/topics`
+> **Changed from**: `/topics/*`
+> **Changed to**: `/pre-thesis-topics/*`
+
+### 3.1 Create Pre-Thesis Topic
+
+**POST** `/pre-thesis-topics`
 
 **Headers:** `Authorization: Bearer <token>` (Instructor only)
 
 **Request Body:**
+
 ```json
 {
-  "title": "string",
-  "vietnameseTitle": "string",
+  "titleVn": "string",
+  "titleEn": "string (optional)",
   "description": "string",
+  "topicType": "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN",
+  "phase1Requirements": "string (optional)",
+  "phase2Requirements": "string (optional)",
   "maxStudents": "number",
-  "program": "UNIVERSITY" | "COLLEGE",
-  "majorCode": "string (optional)"
+  "programTypes": ["string"],
+  "prerequisites": "string (optional)",
+  "references": [
+    {
+      "text": "string",
+      "url": "string"
+    }
+  ],
+  "extraInstructors": [
+    {
+      "name": "string",
+      "title": "string (optional)",
+      "email": "string (optional)",
+      "phone": "string (optional)",
+      "company": "string (optional)",
+      "position": "string (optional)",
+      "university": "string (optional)",
+      "department": "string (optional)",
+      "specialization": "string (optional)"
+    }
+  ],
+  "periodId": "string",
+  "templateId": "string (optional)"
 }
 ```
 
-**Response (201):**
-```json
-{
-  "id": "string",
-  "title": "string",
-  "vietnameseTitle": "string",
-  "description": "string",
-  "maxStudents": "number",
-  "program": "UNIVERSITY" | "COLLEGE",
-  "majorCode": "string | null",
-  "instructorId": "string",
-  "instructor": {
-    "id": "string",
-    "userId": "string",
-    "fullName": "string",
-    "email": "string",
-    "department": "string | null"
-  },
-  "status": "PENDING" | "APPROVED" | "REJECTED",
-  "registrationCount": "number",
-  "createdAt": "string (ISO 8601)",
-  "updatedAt": "string (ISO 8601)"
-}
-```
+### 3.2 Get Pre-Thesis Topics for Period
 
-### 2.2 Get All Topics
-**GET** `/topics`
+**GET** `/pre-thesis-topics/period/:periodId`
 
 **Query Parameters:**
+
 ```
-page: number (default: 1)
-limit: number (default: 10)
-status: "PENDING" | "APPROVED" | "REJECTED" (optional)
-program: "UNIVERSITY" | "COLLEGE" (optional)
-majorCode: string (optional)
-search: string (optional, searches title and description)
+status: "ACTIVE" | "INACTIVE" | "FULL" (optional)
+topicType: "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN" (optional)
 ```
 
 **Response (200):**
-```json
-{
-  "data": [
-    {
-      "id": "string",
-      "title": "string",
-      "vietnameseTitle": "string",
-      "description": "string",
-      "maxStudents": "number",
-      "program": "UNIVERSITY" | "COLLEGE",
-      "majorCode": "string | null",
-      "instructorId": "string",
-      "instructor": {
-        "id": "string",
-        "userId": "string",
-        "fullName": "string",
-        "email": "string",
-        "department": "string | null"
-      },
-      "status": "PENDING" | "APPROVED" | "REJECTED",
-      "registrationCount": "number",
-      "createdAt": "string (ISO 8601)",
-      "updatedAt": "string (ISO 8601)"
-    }
-  ],
-  "meta": {
-    "total": "number",
-    "page": "number",
-    "limit": "number",
-    "totalPages": "number"
-  }
-}
-```
 
-### 2.3 Get Topic by ID
-**GET** `/topics/:id`
-
-**Response (200):**
 ```json
-{
-  "id": "string",
-  "title": "string",
-  "vietnameseTitle": "string",
-  "description": "string",
-  "maxStudents": "number",
-  "program": "UNIVERSITY" | "COLLEGE",
-  "majorCode": "string | null",
-  "instructorId": "string",
-  "instructor": {
+[
+  {
     "id": "string",
-    "userId": "string",
-    "fullName": "string",
-    "email": "string",
-    "department": "string | null"
-  },
-  "status": "PENDING" | "APPROVED" | "REJECTED",
-  "registrationCount": "number",
-  "registrations": [
-    {
+    "topicCode": "string",
+    "topicType": "string",
+    "titleVn": "string",
+    "titleEn": "string | null",
+    "description": "string",
+    "phase1Requirements": "string | null",
+    "phase2Requirements": "string | null",
+    "maxStudents": "number",
+    "currentStudents": "number",
+    "programTypes": ["string"],
+    "prerequisites": "string | null",
+    "references": "object | null",
+    "extraInstructors": "object | null",
+    "status": "ACTIVE" | "INACTIVE" | "FULL",
+    "instructor": {
       "id": "string",
-      "student": {
-        "id": "string",
-        "userId": "string",
-        "fullName": "string",
-        "email": "string"
-      },
-      "status": "PENDING" | "APPROVED" | "REJECTED",
-      "appliedAt": "string (ISO 8601)"
+      "userId": "string",
+      "fullName": "string",
+      "email": "string"
     }
-  ],
-  "createdAt": "string (ISO 8601)",
-  "updatedAt": "string (ISO 8601)"
-}
+  }
+]
 ```
 
-### 2.4 Update Topic
-**PATCH** `/topics/:id`
+### 3.3 Get Pre-Thesis Topic by ID
 
-**Headers:** `Authorization: Bearer <token>` (Instructor only, own topics)
+**GET** `/pre-thesis-topics/:id`
 
-**Request Body:**
-```json
-{
-  "title": "string (optional)",
-  "vietnameseTitle": "string (optional)",
-  "description": "string (optional)",
-  "maxStudents": "number (optional)",
-  "program": "UNIVERSITY" | "COLLEGE" (optional),
-  "majorCode": "string (optional)"
-}
-```
+### 3.4 Update Pre-Thesis Topic
 
-**Response (200):** Same as Create Topic response
+**PUT** `/pre-thesis-topics/:id`
 
-### 2.5 Delete Topic
-**DELETE** `/topics/:id`
+**Headers:** `Authorization: Bearer <token>` (Instructor - own topics only)
 
-**Headers:** `Authorization: Bearer <token>` (Instructor only, own topics)
+### 3.5 Delete Pre-Thesis Topic
 
-**Response (200):**
-```json
-{
-  "message": "Topic deleted successfully"
-}
-```
+**DELETE** `/pre-thesis-topics/:id`
 
-### 2.6 Approve/Reject Topic
-**PATCH** `/topics/:id/status`
+**Headers:** `Authorization: Bearer <token>` (Instructor - own topics only)
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+### 3.6 Get My Pre-Thesis Topics
 
-**Request Body:**
-```json
-{
-  "status": "APPROVED" | "REJECTED"
-}
-```
+**GET** `/pre-thesis-topics/my`
 
-**Response (200):** Same as Create Topic response
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
 
 ---
 
-## 3. Registrations Endpoints
+## 4. Pre-Thesis Topic Templates Endpoints (RENAMED)
 
-### 3.1 Apply for Topic
-**POST** `/registrations`
+> **Changed from**: `/topic-templates/*`
+> **Changed to**: `/pre-thesis-topic-templates/*`
+
+### 4.1 Create Template
+
+**POST** `/pre-thesis-topic-templates`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+**Request Body:** Same as Create Pre-Thesis Topic, without periodId
+
+### 4.2 Get My Templates
+
+**GET** `/pre-thesis-topic-templates/my`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+### 4.3 Clone Template to Period
+
+**POST** `/pre-thesis-topic-templates/:id/clone/:periodId`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+### 4.4 Get Template by ID
+
+**GET** `/pre-thesis-topic-templates/:id`
+
+### 4.5 Update Template
+
+**PUT** `/pre-thesis-topic-templates/:id`
+
+### 4.6 Delete Template
+
+**DELETE** `/pre-thesis-topic-templates/:id`
+
+---
+
+## 5. Pre-Thesis Applications Endpoints (RENAMED)
+
+> **Changed from**: `/registrations/*`
+> **Changed to**: `/pre-thesis-applications/*`
+> **Purpose**: Student applications for pre-thesis topics
+
+### 5.1 Apply for Pre-Thesis Topic
+
+**POST** `/pre-thesis-applications/apply`
 
 **Headers:** `Authorization: Bearer <token>` (Student only)
 
 **Request Body:**
+
 ```json
 {
-  "topicId": "string"
+  "topicId": "string",
+  "motivationLetter": "string (optional)"
 }
 ```
 
 **Response (201):**
+
 ```json
 {
   "id": "string",
   "studentId": "string",
   "topicId": "string",
-  "topic": {
-    "id": "string",
-    "title": "string",
-    "vietnameseTitle": "string",
-    "instructor": {
-      "id": "string",
-      "fullName": "string"
-    }
-  },
-  "status": "PENDING",
-  "priority": "number",
-  "appliedAt": "string (ISO 8601)",
-  "reviewedAt": "string | null",
-  "reviewedBy": "string | null"
-}
-```
-
-### 3.2 Get My Applications
-**GET** `/registrations/my-applications`
-
-**Headers:** `Authorization: Bearer <token>` (Student only)
-
-**Response (200):**
-```json
-[
-  {
-    "id": "string",
-    "studentId": "string",
-    "topicId": "string",
-    "topic": {
-      "id": "string",
-      "title": "string",
-      "vietnameseTitle": "string",
-      "description": "string",
-      "program": "UNIVERSITY" | "COLLEGE",
-      "instructor": {
-        "id": "string",
-        "userId": "string",
-        "fullName": "string",
-        "email": "string"
-      },
-      "status": "PENDING" | "APPROVED" | "REJECTED",
-      "registrationCount": "number"
-    },
-    "status": "PENDING" | "APPROVED" | "REJECTED",
-    "priority": "number",
-    "appliedAt": "string (ISO 8601)",
-    "reviewedAt": "string | null",
-    "reviewedBy": "string | null"
-  }
-]
-```
-
-### 3.3 Get Applications for My Topics
-**GET** `/registrations/my-topics`
-
-**Headers:** `Authorization: Bearer <token>` (Instructor only)
-
-**Query Parameters:**
-```
-status: "PENDING" | "APPROVED" | "REJECTED" (optional)
-```
-
-**Response (200):**
-```json
-[
-  {
-    "id": "string",
-    "studentId": "string",
-    "student": {
-      "id": "string",
-      "userId": "string",
-      "fullName": "string",
-      "email": "string",
-      "major": "string | null",
-      "program": "string | null"
-    },
-    "topicId": "string",
-    "topic": {
-      "id": "string",
-      "title": "string",
-      "vietnameseTitle": "string"
-    },
-    "status": "PENDING" | "APPROVED" | "REJECTED",
-    "priority": "number",
-    "appliedAt": "string (ISO 8601)",
-    "reviewedAt": "string | null",
-    "reviewedBy": "string | null"
-  }
-]
-```
-
-### 3.4 Review Application
-**PATCH** `/registrations/:id/review`
-
-**Headers:** `Authorization: Bearer <token>` (Instructor only)
-
-**Request Body:**
-```json
-{
-  "status": "APPROVED" | "REJECTED"
-}
-```
-
-**Response (200):**
-```json
-{
-  "id": "string",
-  "studentId": "string",
+  "periodId": "string",
+  "status": "PENDING_INSTRUCTOR_REVIEW",
+  "motivationLetter": "string | null",
+  "createdAt": "string (ISO 8601)",
   "student": {
     "id": "string",
     "userId": "string",
     "fullName": "string",
-    "email": "string"
+    "email": "string",
+    "program": "string"
   },
-  "topicId": "string",
   "topic": {
     "id": "string",
-    "title": "string",
-    "vietnameseTitle": "string"
-  },
-  "status": "APPROVED" | "REJECTED",
-  "priority": "number",
-  "appliedAt": "string (ISO 8601)",
-  "reviewedAt": "string (ISO 8601)",
-  "reviewedBy": "string"
+    "topicCode": "string",
+    "titleVn": "string",
+    "titleEn": "string | null",
+    "instructor": {
+      "id": "string",
+      "userId": "string",
+      "fullName": "string",
+      "email": "string"
+    }
+  }
 }
 ```
 
-### 3.5 Cancel Application
-**DELETE** `/registrations/:id`
+**Error Responses:**
+- **400** Registration period is closed or topic is full
+- **404** Topic not found
+- **409** Already applied to this topic
 
-**Headers:** `Authorization: Bearer <token>` (Student only, own applications)
+### 5.2 Get Student Applications
 
-**Response (200):**
-```json
-{
-  "message": "Application cancelled successfully"
-}
-```
+**GET** `/pre-thesis-applications/student`
 
-### 3.6 Get All Registrations
-**GET** `/registrations`
-
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Student only)
 
 **Query Parameters:**
+
 ```
-page: number (default: 1)
-limit: number (default: 10)
-status: "PENDING" | "APPROVED" | "REJECTED" (optional)
-studentId: string (optional)
-topicId: string (optional)
-instructorId: string (optional)
+status: "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED" | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" (optional)
+periodId: string (optional)
 ```
 
 **Response (200):**
+
+```json
+[
+  {
+    "id": "string",
+    "studentId": "string",
+    "topicId": "string",
+    "periodId": "string",
+    "status": "PENDING_INSTRUCTOR_REVIEW",
+    "motivationLetter": "string | null",
+    "instructorComment": "string | null",
+    "createdAt": "string (ISO 8601)",
+    "reviewedAt": "string (ISO 8601) | null",
+    "topic": {
+      "id": "string",
+      "topicCode": "string",
+      "titleVn": "string",
+      "titleEn": "string | null",
+      "description": "string",
+      "instructor": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "email": "string"
+      }
+    }
+  }
+]
+```
+
+### 5.3 Update Application (Student)
+
+**PATCH** `/pre-thesis-applications/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Student only)
+
+**Request Body:**
+
+```json
+{
+  "motivationLetter": "string (optional)"
+}
+```
+
+**Notes:**
+- Can only update applications with status `PENDING_INSTRUCTOR_REVIEW`
+
+**Response (200):** Returns updated application with topic and instructor details
+
+**Error Responses:**
+- **400** Cannot update this application (already reviewed)
+- **403** Not authorized to update this application
+- **404** Application not found
+
+### 5.4 Withdraw Application (Student)
+
+**DELETE** `/pre-thesis-applications/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Student only)
+
+**Notes:**
+- Can only withdraw applications with status `PENDING_INSTRUCTOR_REVIEW` or `INSTRUCTOR_DENIED`
+
+**Response (200):**
+
+```json
+{
+  "message": "Application withdrawn successfully"
+}
+```
+
+**Error Responses:**
+- **400** Cannot withdraw this application
+- **403** Not authorized to withdraw this application
+- **404** Application not found
+
+### 5.5 Get Instructor Applications
+
+**GET** `/pre-thesis-applications/instructor`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+**Query Parameters:**
+
+```
+status: "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED" | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" (optional)
+periodId: string (optional)
+page: number (optional, default: 1)
+limit: number (optional, default: 10, max: 100)
+```
+
+**Use Cases:**
+
+```javascript
+// Get pending applications for review (first page)
+GET /pre-thesis-applications/instructor?status=PENDING_INSTRUCTOR_REVIEW
+
+// Get accepted/verified students with pagination
+GET /pre-thesis-applications/instructor?status=INSTRUCTOR_ACCEPTED&page=2&limit=20
+
+// Get all applications for a specific period
+GET /pre-thesis-applications/instructor?periodId=abc123&page=1&limit=50
+
+// Get all applications (no filters, default pagination)
+GET /pre-thesis-applications/instructor
+```
+
+**Response (200):**
+
 ```json
 {
   "data": [
     {
       "id": "string",
       "studentId": "string",
+      "topicId": "string",
+      "periodId": "string",
+      "status": "PENDING_INSTRUCTOR_REVIEW",
+      "motivationLetter": "string | null",
+      "instructorComment": "string | null",
+      "createdAt": "string (ISO 8601)",
+      "reviewedAt": "string (ISO 8601) | null",
       "student": {
         "id": "string",
         "userId": "string",
         "fullName": "string",
         "email": "string",
-        "major": "string | null",
-        "program": "string | null"
+        "program": "string",
+        "major": "string"
       },
-      "topicId": "string",
       "topic": {
         "id": "string",
-        "title": "string",
-        "vietnameseTitle": "string",
+        "topicCode": "string",
+        "titleVn": "string",
+        "titleEn": "string | null"
+      }
+    }
+  ],
+  "meta": {
+    "total": "number",
+    "page": "number",
+    "limit": "number",
+    "totalPages": "number"
+  }
+}
+```
+
+### 5.6 Review Application (Instructor)
+
+**POST** `/pre-thesis-applications/review`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+**Request Body:**
+
+```json
+{
+  "applicationId": "string",
+  "decision": "ACCEPT" | "REJECT",
+  "comment": "string (optional)"
+}
+```
+
+**Notes:**
+- Can only review applications with status `PENDING_INSTRUCTOR_REVIEW`
+- When accepting: increments topic's `currentStudents` count, may set topic status to `FULL`
+- When accepting: checks if student already has an accepted application for the same period
+
+**Response (200):** Returns updated application with student and topic details
+
+**Error Responses:**
+- **400** Application already reviewed / Topic is full / Student already has accepted application
+- **403** Not authorized to review this application
+- **404** Application not found
+
+### 5.7 Get All Applications (Admin)
+
+**GET** `/pre-thesis-applications`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+status: "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED" | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" (optional)
+periodId: string (optional)
+page: number (optional, default: 1)
+limit: number (optional, default: 10, max: 100)
+```
+
+**Notes:**
+- If no status filter is provided, defaults to showing only applications with statuses: `INSTRUCTOR_ACCEPTED`, `VERIFIED`, `INVALID_CREDITS`, `NOT_ENROLLED_EDUSOFT`, `ADMIN_REVOKED` (excludes pending and denied)
+
+**Response (200):**
+
+```json
+{
+  "data": [
+    {
+      "id": "string",
+      "studentId": "string",
+      "topicId": "string",
+      "periodId": "string",
+      "status": "INSTRUCTOR_ACCEPTED",
+      "motivationLetter": "string | null",
+      "instructorComment": "string | null",
+      "createdAt": "string (ISO 8601)",
+      "reviewedAt": "string (ISO 8601) | null",
+      "student": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "email": "string",
+        "program": "string",
+        "major": "string"
+      },
+      "topic": {
+        "id": "string",
+        "topicCode": "string",
+        "titleVn": "string",
+        "titleEn": "string | null",
         "instructor": {
           "id": "string",
-          "fullName": "string"
+          "userId": "string",
+          "fullName": "string",
+          "email": "string"
         }
-      },
-      "status": "PENDING" | "APPROVED" | "REJECTED",
-      "priority": "number",
-      "appliedAt": "string (ISO 8601)",
-      "reviewedAt": "string | null",
-      "reviewedBy": "string | null"
+      }
     }
   ],
   "meta": {
@@ -516,612 +657,882 @@ instructorId: string (optional)
 
 ---
 
-## 4. Verification Endpoints
+## 6. Thesis Registration Form Endpoints (Signatures)
 
-### Verification Flow Overview
+> **Purpose**: Digital signature workflow for thesis registration forms. Thesis-only feature (NOT for pre-thesis).
+> **Controller path**: `/thesis-registration-forms`
+> **Keyed by**: `thesisId` (NOT application or enrollment ID)
 
-After the registration period closes, the department admin verifies accepted registrations against EDUSoft data:
+### 6.1 Upload Student 1 Signature
 
-1. **Upload EDUSoft Excel** - Admin uploads Excel file exported from EDUSoft
-2. **Batch Processing** - System validates all `INSTRUCTOR_ACCEPTED` registrations
-3. **Status Updates** - Each registration is updated to `VERIFIED`, `INVALID_CREDITS`, or `NOT_ENROLLED_EDUSOFT`
-
-### 4.1 Upload EDUSoft Excel for Verification
-**POST** `/verification/upload`
+**POST** `/thesis-registration-forms/:thesisId/student1-signature`
 
 **Headers:**
-- `Authorization: Bearer <token>` (Admin/Department only)
+- `Authorization: Bearer <token>` (Student only — must be `student1Id` of the thesis)
 - `Content-Type: multipart/form-data`
 
 **Request Body (Form Data):**
+
 ```
-file: Excel file (.xlsx, .xls) - EDUSoft export
-semester: string (e.g., "HK251")
+signature: PNG file (max 2MB)
 ```
 
-**Expected Excel Format (from EDUSoft Report):**
-| No. | Student ID | Full name | Date of birth | Class | Credits |
-|-----|------------|-----------|---------------|-------|---------|
-| 1 | ITITIU20001 | Nguyen Van A | 01/01/2002 | IT2020 | 120 |
-| 2 | ITITIU20002 | Tran Thi B | 15/03/2002 | IT2020 | 115 |
+### 6.2 Upload Student 2 Signature
 
-**Column Mapping:**
-- Column 1: No. (row number - skipped)
-- Column 2: Student ID (match key)
-- Column 3: Full name
-- Column 4: Date of birth
-- Column 5: Class
-- Column 6: Credits (optional - used for validation)
+**POST** `/thesis-registration-forms/:thesisId/student2-signature`
 
-**Note:** The Excel file is exported from EDUSoft and contains students who have enrolled in the thesis course. If Credits column is present, the system validates that credits meet the claimed amount.
+**Headers:**
+- `Authorization: Bearer <token>` (Student only — must be `student2Id` of the thesis)
+- `Content-Type: multipart/form-data`
+
+### 6.3 Upload Instructor Signature
+
+**POST** `/thesis-registration-forms/:thesisId/instructor-signature`
+
+**Headers:**
+- `Authorization: Bearer <token>` (Instructor only — must be `instructorId` of the thesis)
+- `Content-Type: multipart/form-data`
+
+### 6.4 Get Signature Status
+
+**GET** `/thesis-registration-forms/:thesisId/status`
 
 **Response (200):**
+
 ```json
 {
-  "id": "string (batch ID)",
-  "semester": "string",
-  "fileName": "string",
-  "uploadedBy": "string",
-  "results": {
-    "total": "number (total INSTRUCTOR_ACCEPTED registrations processed)",
-    "verified": "number",
-    "invalidCredits": "number",
-    "notEnrolled": "number"
-  },
-  "createdAt": "string (ISO 8601)"
+  "student1Signed": "boolean",
+  "student2Signed": "boolean",
+  "instructorSigned": "boolean",
+  "student1SignedAt": "string (ISO 8601) | null",
+  "student2SignedAt": "string (ISO 8601) | null",
+  "instructorSignedAt": "string (ISO 8601) | null",
+  "hasSecondStudent": "boolean",
+  "allSigned": "boolean"
 }
 ```
 
-**Verification Logic:**
-For each `INSTRUCTOR_ACCEPTED` registration:
-- Student ID **NOT found** in Excel → Status: `NOT_ENROLLED_EDUSOFT`
-- Student ID found, credits insufficient → Status: `INVALID_CREDITS`
-- Student ID found, all checks pass → Status: `VERIFIED`
+**`allSigned` logic:**
+- Solo project (no student 2): `student1Signed && instructorSigned`
+- Team project: `student1Signed && student2Signed && instructorSigned`
 
-### 4.2 Get Verification History
-**GET** `/verification/history`
+### 6.5 Download Base Form (No Signatures)
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**GET** `/thesis-registration-forms/:thesisId/download/base`
 
-**Response (200):**
-```json
-[
-  {
-    "id": "string",
-    "semester": "string",
-    "fileName": "string",
-    "uploadedBy": "string",
-    "results": {
-      "total": "number",
-      "verified": "number",
-      "invalidCredits": "number",
-      "notEnrolled": "number"
-    },
-    "errors": "string | null",
-    "createdAt": "string (ISO 8601)"
-  }
-]
-```
+**Response:** DOCX file download (unsigned)
 
-### 4.3 Get Latest Verification Results
-**GET** `/verification/latest`
+### 6.6 Download Signed Form
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**GET** `/thesis-registration-forms/:thesisId/download/signed`
 
-**Response (200):**
-```json
-{
-  "id": "string",
-  "semester": "string",
-  "fileName": "string",
-  "uploadedBy": "string",
-  "results": {
-    "total": "number",
-    "verified": "number",
-    "invalidCredits": "number",
-    "notEnrolled": "number"
-  },
-  "errors": "string | null",
-  "createdAt": "string (ISO 8601)"
-}
-```
+**Response:** DOCX file download with whatever signatures currently exist embedded as images
 
-### 4.4 Get Verification Batch Details
-**GET** `/verification/:batchId`
+### 6.7 Delete Student 1 Signature
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**DELETE** `/thesis-registration-forms/:thesisId/student1-signature`
 
-**Response (200):**
-```json
-{
-  "id": "string",
-  "semester": "string",
-  "fileName": "string",
-  "uploadedBy": "string",
-  "results": {
-    "total": "number",
-    "verified": "number",
-    "invalidCredits": "number",
-    "notEnrolled": "number"
-  },
-  "errors": "string | null",
-  "createdAt": "string (ISO 8601)"
-}
-```
+**Headers:** `Authorization: Bearer <token>` (Student only — must be `student1Id`)
 
-### 4.5 Reprocess Verification Batch
-**POST** `/verification/process/:batchId`
+### 6.8 Delete Student 2 Signature
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**DELETE** `/thesis-registration-forms/:thesisId/student2-signature`
 
-Re-runs the verification process using the previously uploaded Excel file.
+**Headers:** `Authorization: Bearer <token>` (Student only — must be `student2Id`)
 
-**Response (200):**
-```json
-{
-  "id": "string",
-  "semester": "string",
-  "results": {
-    "total": "number",
-    "verified": "number",
-    "invalidCredits": "number",
-    "notEnrolled": "number"
-  },
-  "message": "Verification reprocessed successfully"
-}
-```
+### 6.9 Delete Instructor Signature
 
-### Verification Status Reference
+**DELETE** `/thesis-registration-forms/:thesisId/instructor-signature`
 
-| Status | Description |
-|--------|-------------|
-| `VERIFIED` | Student found in EDUSoft data and meets all requirements |
-| `NOT_ENROLLED_EDUSOFT` | Student has not registered for thesis course on EDUSoft |
-| `INVALID_CREDITS` | Student does not have sufficient credits (when credit validation is enabled) |
-| `DEPARTMENT_REVOKED` | Manually revoked by department admin |
+**Headers:** `Authorization: Bearer <token>` (Instructor only — must be `instructorId`)
 
 ---
 
-## 5. Reports Endpoints
+## 7. Thesis Endpoints (Updated)
 
-### 5.1 Get Statistics
-**GET** `/reports/statistics`
+### 7.1 Create Thesis (Instructor)
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**POST** `/thesis`
 
-**Response (200):**
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+**Request Body:**
+
 ```json
 {
-  "topics": {
-    "total": "number",
-    "approved": "number",
-    "pending": "number",
-    "rejected": "number"
+  "periodId": "string",
+  "student1Id": "string",
+  "student1Name": "string",
+  "student2Id": "string (optional)",
+  "student2Name": "string (optional)",
+  "thesisTitle": "string",
+  "goals": "string",
+  "agreedRequirements": "string (optional)",
+  "extraInstructors": "array (optional)"
+}
+```
+
+**Response (201):**
+
+```json
+{
+  "id": "string",
+  "thesisTitle": "string",
+  "goals": "string",
+  "status": "IN_PROGRESS",
+  "student1": {
+    "id": "string",
+    "userId": "string",
+    "fullName": "string"
   },
-  "registrations": {
-    "total": "number",
-    "approved": "number",
-    "pending": "number",
-    "rejected": "number"
+  "student2": null | {
+    "id": "string",
+    "userId": "string",
+    "fullName": "string"
   },
-  "students": {
-    "total": "number",
-    "applied": "number",
-    "notApplied": "number",
-    "approved": "number"
+  "instructor": {
+    "id": "string",
+    "userId": "string",
+    "fullName": "string"
   },
-  "instructors": {
-    "total": "number",
-    "withTopics": "number",
-    "withoutTopics": "number"
-  },
-  "byProgram": {
-    "UNIVERSITY": {
-      "topics": "number",
-      "registrations": "number"
-    },
-    "COLLEGE": {
-      "topics": "number",
-      "registrations": "number"
-    }
-  },
-  "byMajor": [
+  "enrollments": [
     {
-      "majorCode": "string",
-      "topics": "number",
-      "registrations": "number"
+      "id": "string",
+      "studentId": "string",
+      "status": "PENDING_VERIFICATION"
     }
   ]
 }
 ```
 
-### 5.2 Export Topics
-**GET** `/reports/export/topics`
+> **Note**: Creating a thesis automatically creates `ThesisEnrollment` records for each student with status `PENDING_VERIFICATION`. These enrollments must be verified by admin before thesis execution.
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+### 7.2 Get My Thesis (Student)
 
-**Query Parameters:**
-```
-status: "PENDING" | "APPROVED" | "REJECTED" (optional)
-program: "UNIVERSITY" | "COLLEGE" (optional)
-format: "xlsx" | "csv" (default: "xlsx")
-```
+**GET** `/thesis/my`
 
-**Response (200):**
-- Content-Type: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` or `text/csv`
-- Content-Disposition: `attachment; filename="topics_export_YYYY-MM-DD.xlsx"`
-
-**Excel/CSV Columns:**
-| ID | Title | Vietnamese Title | Instructor | Department | Program | Status | Max Students | Current Registrations | Created At |
-|----|-------|------------------|------------|------------|---------|--------|--------------|----------------------|------------|
-
-### 5.3 Export Registrations
-**GET** `/reports/export/registrations`
-
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+**Headers:** `Authorization: Bearer <token>` (Student only)
 
 **Query Parameters:**
+
 ```
-status: "PENDING" | "APPROVED" | "REJECTED" (optional)
-program: "UNIVERSITY" | "COLLEGE" (optional)
-format: "xlsx" | "csv" (default: "xlsx")
+periodId: string (optional)
 ```
 
-**Response (200):**
-- Content-Type: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` or `text/csv`
-- Content-Disposition: `attachment; filename="registrations_export_YYYY-MM-DD.xlsx"`
+### 7.3 Get Thesis by ID
 
-**Excel/CSV Columns:**
-| Registration ID | Student ID | Student Name | Email | Major | Program | Topic Title | Instructor | Status | Priority | Applied At | Reviewed At |
-|----------------|------------|--------------|-------|-------|---------|-------------|------------|--------|----------|------------|-------------|
+**GET** `/thesis/:id`
 
-### 5.4 Export Students
-**GET** `/reports/export/students`
+**Headers:** `Authorization: Bearer <token>` (Thesis member or Admin)
 
-**Headers:** `Authorization: Bearer <token>` (Admin/Department only)
+### 7.4 Update Thesis
+
+**PATCH** `/thesis/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Thesis member only)
+
+**Request Body:**
+
+```json
+{
+  "thesisTitle": "string (optional)",
+  "goals": "string (optional)",
+  "agreedRequirements": "string (optional)",
+  "notes": "string (optional)",
+  "extraInstructors": "array (optional)",
+  "student1PersonalEmail": "string (optional)",
+  "student1Phone": "string (optional)",
+  "student2PersonalEmail": "string (optional)",
+  "student2Phone": "string (optional)"
+}
+```
+
+### 7.5 Submit Report/Repository
+
+**POST** `/thesis/:id/submit`
+
+**Headers:**
+- `Authorization: Bearer <token>` (Student only)
+- `Content-Type: multipart/form-data`
+
+**Request Body (Form Data):**
+
+```
+file: PDF or DOCX file (max 50MB, required for REPORT type)
+type: "REPORT" | "REPOSITORY"
+phase: 1 | 2
+repositoryUrl: string (required for REPOSITORY type)
+repositoryName: string (optional)
+description: string (optional)
+```
+
+### 7.6 Get Submissions
+
+**GET** `/thesis/:id/submissions`
 
 **Query Parameters:**
+
 ```
-program: "UNIVERSITY" | "COLLEGE" (optional)
-major: string (optional)
-hasApplication: boolean (optional)
-format: "xlsx" | "csv" (default: "xlsx")
+phase: 1 | 2 (optional)
 ```
 
-**Response (200):**
-- Content-Type: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` or `text/csv`
-- Content-Disposition: `attachment; filename="students_export_YYYY-MM-DD.xlsx"`
+### 7.7 Delete Submission
 
-**Excel/CSV Columns:**
-| Student ID | Full Name | Email | Department | Major | Program | Application Status | Topic Assigned | Instructor |
-|------------|-----------|-------|------------|-------|---------|-------------------|----------------|------------|
+**DELETE** `/thesis/:id/submissions/:submissionId`
+
+**Headers:** `Authorization: Bearer <token>` (Student only, before deadline)
+
+### 7.8 Get My Student Theses (Instructor)
+
+**GET** `/thesis/instructor/my-students`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor only)
+
+**Query Parameters:**
+
+```
+periodId: string (optional)
+status: "IN_PROGRESS" | "PHASE1_SUBMITTED" | "PHASE2_SUBMITTED" | "COMPLETED" (optional)
+```
+
+### 7.9 Get All Theses (Admin)
+
+**GET** `/thesis/admin/all`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (optional)
+status: "IN_PROGRESS" | "PHASE1_SUBMITTED" | "PHASE2_SUBMITTED" | "COMPLETED" (optional)
+search: string (optional)
+page: number (optional)
+limit: number (optional)
+```
+
+### 7.10 Mark Thesis Completed (Admin)
+
+**POST** `/thesis/admin/:id/complete`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+### 7.11 Get Thesis Statistics
+
+**GET** `/thesis/admin/stats`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (required)
+```
 
 ---
 
-## 6. Notifications Endpoints
+## 8. Thesis Enrollments Endpoints (NEW)
 
-### 6.1 Get My Notifications
-**GET** `/notifications`
+> **Purpose**: Manage verification of students enrolled in thesis course
 
-**Headers:** `Authorization: Bearer <token>`
+### 8.1 Get All Thesis Enrollments
+
+**GET** `/thesis-enrollments`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Query Parameters:**
+
 ```
-page: number (default: 1)
-limit: number (default: 20)
-read: boolean (optional)
+periodId: string (optional)
+status: "PENDING_VERIFICATION" | "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS" | "ADMIN_REVOKED" (optional)
 ```
 
 **Response (200):**
+
 ```json
 {
   "data": [
     {
       "id": "string",
-      "userId": "string",
-      "title": "string",
-      "message": "string",
-      "type": "INFO" | "SUCCESS" | "WARNING" | "ERROR",
-      "read": "boolean",
-      "createdAt": "string (ISO 8601)"
+      "student": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "email": "string",
+        "major": "string",
+        "program": "string"
+      },
+      "thesis": {
+        "id": "string",
+        "thesisTitle": "string",
+        "instructor": {
+          "userId": "string",
+          "fullName": "string"
+        }
+      },
+      "period": {
+        "id": "string",
+        "code": "string",
+        "name": "string"
+      },
+      "status": "PENDING_VERIFICATION",
+      "creditsVerified": "number | null",
+      "verifiedAt": "string (ISO 8601) | null"
     }
   ],
   "meta": {
     "total": "number",
     "page": "number",
     "limit": "number",
-    "totalPages": "number",
-    "unreadCount": "number"
+    "totalPages": "number"
   }
 }
 ```
 
-### 6.2 Mark Notification as Read
-**PATCH** `/notifications/:id/read`
+### 8.2 Get Enrollments by Period
 
-**Headers:** `Authorization: Bearer <token>`
+**GET** `/thesis-enrollments/period/:periodId`
 
-**Response (200):**
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+### 8.3 Get Enrollments by Thesis
+
+**GET** `/thesis-enrollments/thesis/:thesisId`
+
+**Headers:** `Authorization: Bearer <token>` (Instructor - own thesis, Admin)
+
+### 8.4 Verify Single Enrollment
+
+**POST** `/thesis-enrollments/:id/verify`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
 ```json
 {
-  "id": "string",
-  "userId": "string",
-  "title": "string",
-  "message": "string",
-  "type": "INFO" | "SUCCESS" | "WARNING" | "ERROR",
-  "read": true,
-  "createdAt": "string (ISO 8601)"
+  "status": "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS",
+  "creditsVerified": "number (optional)",
+  "comment": "string (optional)"
 }
 ```
 
-### 6.3 Mark All as Read
-**PATCH** `/notifications/read-all`
+### 8.5 Revoke Enrollment
 
-**Headers:** `Authorization: Bearer <token>`
+**POST** `/thesis-enrollments/:id/revoke`
 
-**Response (200):**
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
 ```json
 {
-  "message": "All notifications marked as read",
-  "count": "number"
+  "comment": "string (optional)"
 }
 ```
 
-### 6.4 Delete Notification
-**DELETE** `/notifications/:id`
+### 8.6 Get Enrollment Statistics
 
-**Headers:** `Authorization: Bearer <token>`
+**GET** `/thesis-enrollments/stats`
 
-**Response (200):**
-```json
-{
-  "message": "Notification deleted successfully"
-}
-```
-
----
-
-## 7. Data Models & Enums
-
-### UserRole Enum
-```
-STUDENT
-INSTRUCTOR
-ADMIN
-DEPARTMENT
-```
-
-### Program Enum
-```
-UNIVERSITY
-COLLEGE
-```
-
-### TopicStatus Enum
-```
-PENDING
-APPROVED
-REJECTED
-```
-
-### RegistrationStatus Enum
-```
-PENDING_INSTRUCTOR_REVIEW    # Initial status after student applies
-INSTRUCTOR_ACCEPTED          # Instructor has accepted the application
-INSTRUCTOR_DENIED            # Instructor has rejected the application
-VERIFIED                     # Verified against EDUSoft data - eligible for thesis
-INVALID_CREDITS              # Student does not have sufficient credits
-NOT_ENROLLED_EDUSOFT         # Student not registered for thesis on EDUSoft
-DEPARTMENT_REVOKED           # Manually revoked by department admin
-```
-
-### NotificationType Enum
-```
-INFO
-SUCCESS
-WARNING
-ERROR
-```
-
----
-
-## 8. Error Responses
-
-All error responses follow this format:
-
-**400 Bad Request:**
-```json
-{
-  "statusCode": 400,
-  "message": "string or array of validation errors",
-  "error": "Bad Request"
-}
-```
-
-**401 Unauthorized:**
-```json
-{
-  "statusCode": 401,
-  "message": "Unauthorized",
-  "error": "Unauthorized"
-}
-```
-
-**403 Forbidden:**
-```json
-{
-  "statusCode": 403,
-  "message": "Forbidden resource",
-  "error": "Forbidden"
-}
-```
-
-**404 Not Found:**
-```json
-{
-  "statusCode": 404,
-  "message": "Resource not found",
-  "error": "Not Found"
-}
-```
-
-**409 Conflict:**
-```json
-{
-  "statusCode": 409,
-  "message": "string (e.g., 'User already exists')",
-  "error": "Conflict"
-}
-```
-
-**500 Internal Server Error:**
-```json
-{
-  "statusCode": 500,
-  "message": "Internal server error",
-  "error": "Internal Server Error"
-}
-```
-
----
-
-## 9. WebSocket Events
-
-### Connection
-```javascript
-// Connect to WebSocket
-const socket = io('http://localhost:3000', {
-  auth: {
-    token: 'your-jwt-token'
-  }
-});
-```
-
-### Events Emitted by Server
-
-#### New Registration
-```javascript
-socket.on('new-registration', (data) => {
-  // data structure
-  {
-    "registrationId": "string",
-    "topicId": "string",
-    "studentId": "string",
-    "studentName": "string"
-  }
-});
-```
-
-#### Registration Reviewed
-```javascript
-socket.on('registration-reviewed', (data) => {
-  // data structure
-  {
-    "registrationId": "string",
-    "topicId": "string",
-    "status": "APPROVED" | "REJECTED",
-    "reviewedBy": "string"
-  }
-});
-```
-
-#### Topic Status Changed
-```javascript
-socket.on('topic-status-changed', (data) => {
-  // data structure
-  {
-    "topicId": "string",
-    "status": "APPROVED" | "REJECTED",
-    "changedBy": "string"
-  }
-});
-```
-
-#### New Notification
-```javascript
-socket.on('notification', (data) => {
-  // data structure
-  {
-    "id": "string",
-    "title": "string",
-    "message": "string",
-    "type": "INFO" | "SUCCESS" | "WARNING" | "ERROR",
-    "createdAt": "string (ISO 8601)"
-  }
-});
-```
-
----
-
-## 10. Pagination
-
-All paginated endpoints follow this pattern:
+**Headers:** `Authorization: Bearer <token>` (Admin only)
 
 **Query Parameters:**
+
 ```
-page: number (default: 1)
-limit: number (default: 10, max: 100)
+periodId: string (required)
 ```
 
-**Response Meta:**
+**Response (200):**
+
 ```json
 {
-  "meta": {
-    "total": "number (total items)",
-    "page": "number (current page)",
-    "limit": "number (items per page)",
-    "totalPages": "number (total pages)"
-  }
+  "total": "number",
+  "pendingVerification": "number",
+  "verified": "number",
+  "notEnrolled": "number",
+  "invalidCredits": "number",
+  "revoked": "number"
 }
 ```
 
 ---
 
-## 11. System Configuration
+## 9. Course Enrollments Endpoints (UPDATED)
 
-### Registration Period
-- Registration Start Date: Configured via `REGISTRATION_START_DATE` env
-- Registration End Date: Configured via `REGISTRATION_END_DATE` env
-- Verification Start Date: Configured via `VERIFICATION_START_DATE` env
+> **Purpose**: Separate verification endpoints for pre-thesis and thesis EDUSoft enrollment data.
+> **Important**: Pre-thesis and Thesis are **completely separate workflows** with NO relation between them.
 
-### System Limits
-- Max Applications Per Student: 3 (configurable via `MAX_APPLICATIONS_PER_STUDENT`)
-- Max Students Per Instructor: 10 (configurable via `MAX_STUDENTS_PER_INSTRUCTOR`)
-- Session Timeout: 1 hour (configurable via `SESSION_TIMEOUT`)
+### 9.1 Upload EDUSoft Excel for Pre-Thesis Verification
 
-### File Upload
-- Upload Destination: `./uploads` (configurable via `UPLOAD_DEST`)
-- Max File Size: 10MB (configurable via `MAX_FILE_SIZE`)
-- Allowed File Types: pdf, doc, docx, xls, xlsx, png, jpg, jpeg
+**POST** `/course-enrollments/pre-thesis/upload`
+
+**Headers:**
+- `Authorization: Bearer <token>` (Admin only)
+- `Content-Type: multipart/form-data`
+
+**Request Body (Form Data):**
+
+```
+file: Excel file (.xlsx, .xls)
+periodId: string
+```
+
+**What it does:**
+- Verifies `PreThesisApplication` records with status `INSTRUCTOR_ACCEPTED`
+- Updates status to `VERIFIED`, `NOT_ENROLLED_EDUSOFT`, or `INVALID_CREDITS`
+- **NO thesis creation** - pre-thesis is a standalone workflow
+
+### 9.2 Upload EDUSoft Excel for Thesis Verification
+
+**POST** `/course-enrollments/thesis/upload`
+
+**Headers:**
+- `Authorization: Bearer <token>` (Admin only)
+- `Content-Type: multipart/form-data`
+
+**Request Body (Form Data):**
+
+```
+file: Excel file (.xlsx, .xls)
+periodId: string
+```
+
+**What it does:**
+- Verifies `ThesisEnrollment` records with status `PENDING_VERIFICATION`
+- Updates status to `VERIFIED`, `NOT_ENROLLED_EDUSOFT`, or `INVALID_CREDITS`
+- Thesis already exists (created by instructor via `POST /thesis`)
+
+**Expected Excel Format (same for both endpoints):**
+
+| No. | Student ID | Full name | Date of birth | Class | Credits |
+|-----|------------|-----------|---------------|-------|---------|
+| 1 | ITITIU20001 | Nguyen Van A | 01/01/2002 | IT2020 | 120 |
+
+**Response (200):**
+
+```json
+{
+  "batchId": "string",
+  "message": "Excel file uploaded successfully. Processing started."
+}
+```
+
+### 9.3 Get Enrollment Batches
+
+**GET** `/course-enrollments/batches`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (optional)
+courseType: "PRE_THESIS" | "THESIS" (optional)
+page: number (optional, default: 1)
+limit: number (optional, default: 10, max: 100)
+```
+
+**Response (200):**
+
+```json
+{
+  "data": [
+    {
+      "id": "string",
+      "periodId": "string",
+      "courseType": "PRE_THESIS" | "THESIS",
+      "fileName": "string",
+      "uploadedAt": "string (ISO 8601)",
+      "totalStudents": "number",
+      "status": "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED",
+      "uploader": {
+        "id": "string",
+        "fullName": "string"
+      }
+    }
+  ],
+  "meta": {
+    "total": "number",
+    "page": "number",
+    "limit": "number",
+    "totalPages": "number"
+  }
+}
+```
+
+### 9.4 Get Enrollments from Batch
+
+**GET** `/course-enrollments`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (optional)
+courseType: "PRE_THESIS" | "THESIS" (optional)
+batchId: string (optional)
+```
 
 ---
 
-## 12. Rate Limiting
+## 10. Batch Requirements Endpoints
 
-Currently not implemented, but recommended to add:
-- Login endpoint: 5 requests per minute
-- Registration endpoints: 10 requests per minute
-- Other endpoints: 100 requests per minute
+### 10.1 Create Batch Requirement
+
+**POST** `/batch-requirements`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "batchYear": "number",
+  "major": "string",
+  "totalRequiredCredits": "number",
+  "thesisCourseCredits": "number (default: 10)",
+  "minimumPercentage": "number (default: 0.9)",
+  "curriculumVersion": "string (optional)",
+  "notes": "string (optional)"
+}
+```
+
+### 10.2 Get All Batch Requirements
+
+**GET** `/batch-requirements`
+
+**Query Parameters:**
+
+```
+batchYear: number (optional)
+major: string (optional)
+```
+
+### 10.3 Lookup Batch Requirement
+
+**GET** `/batch-requirements/lookup`
+
+**Query Parameters:**
+
+```
+batchYear: number (required)
+major: string (required)
+```
+
+### 10.4 Update Batch Requirement
+
+**PUT** `/batch-requirements/:id`
+
+### 10.5 Delete Batch Requirement
+
+**DELETE** `/batch-requirements/:id`
 
 ---
 
-## 13. CORS Configuration
+## 11. Verification Discrepancies Endpoints
 
-- Default: All origins allowed (`*`)
-- Credentials: Enabled
-- Configurable via `CORS_ORIGIN` environment variable
+### 11.1 Get All Discrepancies
+
+**GET** `/verification-discrepancies`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (optional)
+courseType: "PRE_THESIS" | "THESIS" (optional)
+status: "PENDING" | "RESOLVED" | "IGNORED" (optional)
+discrepancyType: "STUDENT_IN_EDUSOFT_NOT_TMS" | "STUDENT_IN_TMS_NOT_EDUSOFT" (optional)
+```
+
+### 11.2 Get Discrepancy Statistics
+
+**GET** `/verification-discrepancies/statistics`
+
+**Query Parameters:**
+
+```
+periodId: string (required)
+```
+
+### 11.3 Resolve Discrepancy
+
+**PUT** `/verification-discrepancies/:id/resolve`
+
+**Request Body:**
+
+```json
+{
+  "resolution": "string"
+}
+```
+
+### 11.4 Ignore Discrepancy
+
+**PUT** `/verification-discrepancies/:id/ignore`
 
 ---
 
-## Notes for Client Development
+## 12. Data Models & Enums
 
-1. **Token Storage**: Store JWT token in localStorage or httpOnly cookie
-2. **Token Refresh**: Implement automatic token refresh before expiration
-3. **Role Normalization**: Server returns UPPERCASE roles, normalize to lowercase on client
-4. **Error Handling**: All endpoints may return validation errors in array format
-5. **WebSocket Reconnection**: Implement reconnection logic for WebSocket
-6. **File Downloads**: Handle blob responses for export endpoints
-7. **Date Formatting**: All dates are in ISO 8601 format
-8. **Pagination**: Always check meta.totalPages before requesting next page
-9. **Real-time Updates**: Subscribe to WebSocket events for instant updates
-10. **Status Codes**: Use HTTP status codes for flow control (304 for cache, etc.)
+### UserRole
+
+```
+STUDENT | INSTRUCTOR | ADMIN
+```
+
+### PeriodStatus
+
+```
+PLANNING | REGISTRATION | REVIEW | VERIFICATION | EXECUTION | ARCHIVED
+```
+
+### TopicStatus
+
+```
+ACTIVE | INACTIVE | FULL
+```
+
+### TopicType
+
+```
+DCLV | DACN | DAMHKTMT | LVTN | DATN
+```
+
+### PreThesisApplicationStatus
+
+```
+PENDING_INSTRUCTOR_REVIEW    # Student applied
+INSTRUCTOR_ACCEPTED          # Instructor approved
+INSTRUCTOR_DENIED            # Instructor rejected
+VERIFIED                     # Verified against EDUSoft
+INVALID_CREDITS              # Insufficient credits
+NOT_ENROLLED_EDUSOFT         # Not enrolled in pre-thesis course
+ADMIN_REVOKED                # Manually revoked by admin
+```
+
+### ThesisEnrollmentStatus (NEW)
+
+```
+PENDING_VERIFICATION    # Waiting for admin verification
+VERIFIED                # Student confirmed enrolled in thesis course
+NOT_ENROLLED_EDUSOFT    # Student not found in EDUSoft
+INVALID_CREDITS         # Student doesn't meet credit requirements
+ADMIN_REVOKED           # Admin manually revoked
+```
+
+### ThesisStatus
+
+```
+IN_PROGRESS | PHASE1_SUBMITTED | PHASE2_SUBMITTED | COMPLETED
+```
+
+### SubmissionType
+
+```
+REPORT | REPOSITORY
+```
+
+### CourseType
+
+```
+PRE_THESIS | THESIS
+```
+
+### BatchStatus
+
+```
+PENDING | PROCESSING | COMPLETED | FAILED
+```
+
+### DiscrepancyType
+
+```
+STUDENT_IN_EDUSOFT_NOT_TMS | STUDENT_IN_TMS_NOT_EDUSOFT
+```
+
+### DiscrepancyStatus
+
+```
+PENDING | RESOLVED | IGNORED
+```
+
+---
+
+## 13. Error Responses
+
+### Standard Error Format
+
+```json
+{
+  "statusCode": "number",
+  "message": "string or array",
+  "error": "string"
+}
+```
+
+### Common Status Codes
+
+- **400** Bad Request - Invalid input data
+- **401** Unauthorized - Missing/invalid token
+- **403** Forbidden - Insufficient permissions
+- **404** Not Found - Resource not found
+- **409** Conflict - Duplicate data
+- **422** Unprocessable Entity - Validation failed
+- **500** Internal Server Error
+
+---
+
+## 14. Business Logic Notes
+
+### Pre-Thesis Flow
+
+```
+1. Student browses pre-thesis topics
+2. Student submits application with optional motivation letter
+3. Instructor reviews and accepts/rejects
+4. Admin uploads EDUSoft data (PRE_THESIS course)
+5. System verifies applications against enrollment
+6. Application status updated to VERIFIED or NOT_ENROLLED_EDUSOFT
+```
+
+### Thesis Flow
+
+```
+1. Instructor creates thesis with student assignments
+2. System creates ThesisEnrollment records (PENDING_VERIFICATION)
+3. Admin uploads EDUSoft data (THESIS course)
+4. System verifies enrollments against enrollment
+5. Enrollment status updated to VERIFIED or NOT_ENROLLED_EDUSOFT
+6. Students execute thesis (submit reports)
+```
+
+### Credit Verification Formula
+
+```
+minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minimumPercentage)
+
+Example: 2019 IT batch
+- totalRequiredCredits: 126
+- thesisCourseCredits: 10
+- minimumPercentage: 0.9
+- Result: Math.ceil((126 - 10) × 0.9) = 105 credits required
+```
+
+### Student ID Format
+
+```
+DDMMPPYYYY
+DD = Department (IT)
+MM = Major (IT, CS, DS, CE, NE)
+PP = Program (CQ, CN, B2, etc.)
+YYYY = Year (19 = 2019 batch)
+
+Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
+```
+
+### Slot Management (Pre-Thesis Topics)
+
+- Slots decrease when instructor accepts student application
+- Topics marked FULL when currentStudents >= maxStudents
+- Slots increase when application is revoked
+- Only applies to pre-thesis topics (thesis has no slots)
+
+---
+
+## 15. File Upload Limits
+
+### Thesis Reports
+
+- **Max Size:** 50MB
+- **Formats:** PDF, DOCX
+- **Storage:** MinIO bucket `thesis-reports`
+
+### Signature Images
+
+- **Max Size:** 2MB
+- **Format:** PNG only
+- **Storage:** MinIO bucket `thesis-registration-forms`
+
+### EDUSoft Excel
+
+- **Max Size:** 10MB
+- **Formats:** XLSX, XLS
+- **Columns:** No., Student ID, Full name, Date of birth, Class, Credits
+
+---
+
+## 16. Migration Guide for Frontend
+
+### Endpoint Mapping
+
+```javascript
+// OLD → NEW
+
+// Topics
+'/topics' → '/pre-thesis-topics'
+'/topics/:id' → '/pre-thesis-topics/:id'
+'/topics/period/:periodId' → '/pre-thesis-topics/period/:periodId'
+
+// Topic Templates
+'/topic-templates' → '/pre-thesis-topic-templates'
+'/topic-templates/my' → '/pre-thesis-topic-templates/my'
+'/topic-templates/:id/clone/:periodId' → '/pre-thesis-topic-templates/:id/clone/:periodId'
+
+// Registrations → Pre-Thesis Applications
+'/registrations/apply' → '/pre-thesis-applications/apply'
+'/registrations/my' → '/pre-thesis-applications/student'
+'/registrations/instructor/pending' → '/pre-thesis-applications/instructor?status=PENDING_INSTRUCTOR_REVIEW'
+'/registrations/instructor/my-students' → '/pre-thesis-applications/instructor?status=INSTRUCTOR_ACCEPTED'
+'/registrations/:id/review' → '/pre-thesis-applications/review' (POST with applicationId in body)
+'/registrations/:id' → '/pre-thesis-applications/:id' (PATCH to update, DELETE to withdraw)
+'/registrations' → '/pre-thesis-applications'
+
+// Registration Forms → Thesis Registration Forms (keyed by thesisId, separate student1/student2 signatures)
+'/registration-forms/:id/...' → '/thesis-registration-forms/:thesisId/...'
+
+// Verification → Course Enrollments (SEPARATE ENDPOINTS)
+'/verification/upload' → '/course-enrollments/pre-thesis/upload' (for PRE_THESIS)
+'/verification/upload' → '/course-enrollments/thesis/upload' (for THESIS)
+'/verification/batches' → '/course-enrollments/batches'
+
+// Thesis Endpoints (mostly same, minor changes)
+'/thesis/my-thesis' → '/thesis/my'
+'/thesis/:id/info' → '/thesis/:id' (PATCH)
+'/thesis/instructor/students' → '/thesis/instructor/my-students'
+
+// NEW Endpoints
+'/thesis-enrollments' (NEW)
+'/thesis-enrollments/period/:periodId' (NEW)
+'/thesis-enrollments/thesis/:thesisId' (NEW)
+'/thesis-enrollments/:id/verify' (NEW)
+'/thesis-enrollments/stats' (NEW)
+```
+
+### Request Body Changes
+
+```javascript
+// Pre-Thesis Application Apply - SIMPLIFIED (removed thesis fields)
+// OLD: { topicId, thesisTitle, thesisGoals, thesisRequirements, teamMember2Id, ... }
+// NEW:
+{ topicId: '...', motivationLetter: '...' }
+
+// Pre-Thesis Application Review - CHANGED ENDPOINT AND BODY
+// OLD: POST /pre-thesis-applications/:id/review with { action: 'ACCEPT' | 'DENY', comment }
+// NEW: POST /pre-thesis-applications/review with:
+{ applicationId: '...', decision: 'ACCEPT' | 'REJECT', comment: '...' }
+
+// Course Enrollment Upload - NOW SEPARATE ENDPOINTS (no courseType in body)
+// Use /course-enrollments/pre-thesis/upload for pre-thesis verification
+// Use /course-enrollments/thesis/upload for thesis verification
+{ periodId: '...', file: ... }
+```
+
+---
+
+_Last Updated: February 8, 2026_
+_API Version: 2.2_

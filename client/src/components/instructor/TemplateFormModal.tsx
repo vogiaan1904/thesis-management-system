@@ -3,6 +3,7 @@ import { X, Plus, Trash2 } from 'lucide-react';
 import { TopicTemplate, TopicTemplateFormData, TopicType } from '../../types';
 import { templateService } from '../../services/api';
 import Button from '../common/Button';
+import ExtraInstructorsForm from './ExtraInstructorsForm';
 
 interface TemplateFormModalProps {
   isOpen: boolean;
@@ -28,15 +29,6 @@ const PROGRAM_TYPES = [
   { value: 'TX', label: 'Từ xa (TX)' },
 ];
 
-const DEPARTMENTS = [
-  'Information Technology',
-  'Computer Science',
-  'Software Engineering',
-  'Computer Networks',
-  'Data Science',
-  'Artificial Intelligence',
-];
-
 export default function TemplateFormModal({
   isOpen,
   onClose,
@@ -47,15 +39,14 @@ export default function TemplateFormModal({
 
   const [formData, setFormData] = useState<TopicTemplateFormData>({
     topicType: 'DCLV',
-    titleVn: '',
-    titleEn: '',
+    title: '',
     description: '',
     phase1Requirements: '',
     phase2Requirements: '',
     references: [],
+    extraInstructors: [],
     prerequisites: '',
     programTypes: ['CQ'],
-    department: 'Information Technology',
     defaultMaxStudents: 1,
   });
 
@@ -66,29 +57,27 @@ export default function TemplateFormModal({
     if (template) {
       setFormData({
         topicType: template.topicType,
-        titleVn: template.titleVn,
-        titleEn: template.titleEn || '',
+        title: template.title,
         description: template.description,
         phase1Requirements: template.phase1Requirements || '',
         phase2Requirements: template.phase2Requirements || '',
         references: template.references || [],
+        extraInstructors: template.extraInstructors || [],
         prerequisites: template.prerequisites || '',
         programTypes: template.programTypes,
-        department: template.department,
         defaultMaxStudents: template.defaultMaxStudents,
       });
     } else {
       setFormData({
         topicType: 'DCLV',
-        titleVn: '',
-        titleEn: '',
+        title: '',
         description: '',
         phase1Requirements: '',
         phase2Requirements: '',
         references: [],
+        extraInstructors: [],
         prerequisites: '',
         programTypes: ['CQ'],
-        department: 'Information Technology',
         defaultMaxStudents: 1,
       });
     }
@@ -98,8 +87,8 @@ export default function TemplateFormModal({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.titleVn.trim()) {
-      newErrors.titleVn = 'Vietnamese title is required';
+    if (!formData.title.trim()) {
+      newErrors.title = 'Title is required';
     }
     if (!formData.description.trim()) {
       newErrors.description = 'Description is required';
@@ -181,7 +170,7 @@ export default function TemplateFormModal({
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
-            <X className="h-6 w-6" />
+            <X className="h-5 w-5" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -210,47 +199,30 @@ export default function TemplateFormModal({
               </select>
             </div>
 
-            {/* Titles */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Vietnamese Title <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleVn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleVn: e.target.value }))
-                  }
-                  placeholder="Tiêu đề tiếng Việt"
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.titleVn ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.titleVn && (
-                  <p className="mt-1 text-sm text-red-500">{errors.titleVn}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  English Title
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleEn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleEn: e.target.value }))
-                  }
-                  placeholder="English title (optional)"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                />
-              </div>
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Title <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formData.title}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, title: e.target.value }))
+                }
+                placeholder="Topic title"
+                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
+                  errors.title ? 'border-red-300' : 'border-gray-300'
+                }`}
+              />
+              {errors.title && (
+                <p className="mt-1 text-sm text-red-600">{errors.title}</p>
+              )}
             </div>
 
             {/* Description */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Description <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -260,59 +232,38 @@ export default function TemplateFormModal({
                 }
                 rows={4}
                 placeholder="Detailed description of the topic template..."
-                className={`w-full px-3 py-2 border rounded-lg ${
-                  errors.description ? 'border-red-500' : 'border-gray-300'
+                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
+                  errors.description ? 'border-red-300' : 'border-gray-300'
                 }`}
               />
               {errors.description && (
-                <p className="mt-1 text-sm text-red-500">{errors.description}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.description}</p>
               )}
             </div>
 
-            {/* Department and Max Students */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Department <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={formData.department}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, department: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                >
-                  {DEPARTMENTS.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Default Max Students <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={formData.defaultMaxStudents}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      defaultMaxStudents: parseInt(e.target.value) || 1,
-                    }))
-                  }
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.defaultMaxStudents ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.defaultMaxStudents && (
-                  <p className="mt-1 text-sm text-red-500">{errors.defaultMaxStudents}</p>
-                )}
-              </div>
+            {/* Max Students */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Default Max Students <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={formData.defaultMaxStudents}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    defaultMaxStudents: parseInt(e.target.value) || 1,
+                  }))
+                }
+                className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
+                  errors.defaultMaxStudents ? 'border-red-300' : 'border-gray-300'
+                }`}
+              />
+              {errors.defaultMaxStudents && (
+                <p className="mt-1 text-sm text-red-600">{errors.defaultMaxStudents}</p>
+              )}
             </div>
 
             {/* Program Types */}
@@ -330,20 +281,20 @@ export default function TemplateFormModal({
                       type="checkbox"
                       checked={formData.programTypes.includes(program.value)}
                       onChange={() => handleProgramTypeChange(program.value)}
-                      className="w-4 h-4 text-[#7C2946] border-gray-300 rounded"
+                      className="w-4 h-4 text-[#7C2946] border-gray-300 rounded focus:ring-[#7C2946]"
                     />
                     <span className="text-sm text-gray-700">{program.label}</span>
                   </label>
                 ))}
               </div>
               {errors.programTypes && (
-                <p className="mt-1 text-sm text-red-500">{errors.programTypes}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.programTypes}</p>
               )}
             </div>
 
             {/* Prerequisites */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Prerequisites
               </label>
               <textarea
@@ -353,14 +304,22 @@ export default function TemplateFormModal({
                 }
                 rows={2}
                 placeholder="Required skills and knowledge..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
               />
             </div>
+
+            {/* Extra Instructors */}
+            <ExtraInstructorsForm
+              value={formData.extraInstructors || []}
+              onChange={(instructors) =>
+                setFormData((prev) => ({ ...prev, extraInstructors: instructors }))
+              }
+            />
 
             {/* Phase Requirements */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Phase 1 Requirements
                 </label>
                 <textarea
@@ -373,12 +332,12 @@ export default function TemplateFormModal({
                   }
                   rows={3}
                   placeholder="Preliminary research requirements..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Phase 2 Requirements
                 </label>
                 <textarea
@@ -391,7 +350,7 @@ export default function TemplateFormModal({
                   }
                   rows={3}
                   placeholder="Implementation requirements..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                 />
               </div>
             </div>
@@ -407,7 +366,7 @@ export default function TemplateFormModal({
                   onClick={addReference}
                   className="flex items-center space-x-1 text-sm text-[#7C2946] hover:text-[#5a1f33]"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" strokeWidth={1.5} />
                   <span>Add Reference</span>
                 </button>
               </div>
@@ -420,22 +379,22 @@ export default function TemplateFormModal({
                         value={ref.text}
                         onChange={(e) => updateReference(index, 'text', e.target.value)}
                         placeholder="Reference text"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                       />
                       <input
                         type="url"
                         value={ref.url || ''}
                         onChange={(e) => updateReference(index, 'url', e.target.value)}
-                        placeholder="URL (optional)"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                        placeholder="URL"
+                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => removeReference(index)}
-                      className="p-2 text-red-500 hover:text-red-700"
+                      className="p-2 text-gray-500 hover:text-[#7C2946]"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 ))}

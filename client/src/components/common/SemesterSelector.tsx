@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Calendar, Check, AlertCircle } from 'lucide-react';
-import { useSemester, getSemesterStatusColor, getSemesterStatusLabel } from '../../contexts/SemesterContext';
+import { usePeriod, getPeriodStatusColor, getPeriodStatusLabel } from '../../contexts/PeriodContext';
 import { Semester } from '../../types';
 
 interface SemesterSelectorProps {
@@ -16,6 +16,10 @@ interface SemesterSelectorProps {
   registrationOnly?: boolean;
   onChange?: (semester: Semester) => void;
   className?: string;
+  /** Visual variant: 'light' for page-level, 'navbar' for dark navbar background */
+  variant?: 'light' | 'navbar';
+  /** Dropdown alignment: 'left' (default) or 'right' for navbar placement */
+  dropdownAlign?: 'left' | 'right';
 }
 
 export default function SemesterSelector({
@@ -23,21 +27,23 @@ export default function SemesterSelector({
   registrationOnly = false,
   onChange,
   className = '',
+  variant = 'light',
+  dropdownAlign = 'left',
 }: SemesterSelectorProps) {
   const {
-    currentSemester,
-    availableSemesters,
-    activeSemesters,
-    setCurrentSemester,
+    currentPeriod,
+    availablePeriods,
+    activePeriods,
+    setCurrentPeriod,
     loading,
     error,
-  } = useSemester();
+  } = usePeriod();
   
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   // Determine which semesters to show based on props
-  let semesters = showAll ? availableSemesters : activeSemesters;
+  let semesters = showAll ? availablePeriods : activePeriods;
   
   // Further filter if only registration semesters are requested
   if (registrationOnly) {
@@ -55,8 +61,8 @@ export default function SemesterSelector({
   
   semesters = [...semesters].sort((a, b) => {
     // Active semester always first
-    if (a.isActive && !b.isActive) return -1;
-    if (!a.isActive && b.isActive) return 1;
+    if (a.isCurrent && !b.isCurrent) return -1;
+    if (!a.isCurrent && b.isCurrent) return 1;
     // Then by status priority
     const statusDiff = (statusPriority[a.status] || 99) - (statusPriority[b.status] || 99);
     if (statusDiff !== 0) return statusDiff;
@@ -75,35 +81,45 @@ export default function SemesterSelector({
   }, []);
 
   const handleSelect = (semester: Semester) => {
-    setCurrentSemester(semester);
+    setCurrentPeriod(semester);
     onChange?.(semester);
     setIsOpen(false);
   };
 
+  const isNavbar = variant === 'navbar';
+
   if (loading) {
     return (
-      <div className={`flex items-center space-x-2 px-4 py-2 bg-gray-100 rounded-lg ${className}`}>
-        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
-        <span className="text-sm text-gray-600">Loading...</span>
+      <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
+        isNavbar ? 'bg-white/90' : 'bg-gray-100'
+      } ${className}`}>
+        <div className={`animate-spin rounded-full h-4 w-4 border-b-2 ${
+          isNavbar ? 'border-[#7C2946]' : 'border-gray-600'
+        }`}></div>
+        <span className={`text-sm ${isNavbar ? 'text-[#7C2946]/70' : 'text-gray-600'}`}>Loading...</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className={`flex items-center space-x-2 px-4 py-2 bg-red-50 text-red-700 rounded-lg ${className}`}>
+      <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
+        isNavbar ? 'bg-red-50 text-red-700' : 'bg-red-50 text-red-700'
+      } ${className}`}>
         <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
-        <span className="text-sm">Failed to load semesters</span>
+        <span className="text-sm">Failed to load periods</span>
       </div>
     );
   }
 
   if (semesters.length === 0) {
-    const message = registrationOnly 
-      ? 'No semesters open for registration' 
-      : 'No semesters available';
+    const message = registrationOnly
+      ? 'No periods open for registration'
+      : 'No periods available';
     return (
-      <div className={`flex items-center space-x-2 px-4 py-2 bg-yellow-50 text-yellow-700 rounded-lg ${className}`}>
+      <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${
+        isNavbar ? 'bg-white/90 text-[#7C2946]/70' : 'bg-yellow-50 text-yellow-700'
+      } ${className}`}>
         <Calendar className="h-4 w-4" strokeWidth={1.5} />
         <span className="text-sm">{message}</span>
       </div>
@@ -114,37 +130,41 @@ export default function SemesterSelector({
     <div ref={ref} className={`relative ${className}`}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-2 px-4 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+        className={`flex items-center space-x-2 px-3 py-1.5 text-sm rounded-lg transition-colors ${
+          isNavbar
+            ? 'bg-white hover:bg-gray-50 shadow-sm'
+            : 'bg-white border border-gray-300 hover:bg-gray-50'
+        }`}
       >
-        <Calendar className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
-        <span className="font-medium text-gray-900">
-          {currentSemester?.code || 'Select Semester'}
+        <Calendar className={`h-4 w-4 ${isNavbar ? 'text-[#7C2946]/60' : 'text-gray-500'}`} strokeWidth={1.5} />
+        <span className={`font-medium ${isNavbar ? 'text-[#7C2946]' : 'text-gray-900'}`}>
+          {currentPeriod?.code || 'Select Period'}
         </span>
-        {currentSemester && (
+        {currentPeriod && (
           <span
-            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSemesterStatusColor(
-              currentSemester.status
-            )}`}
+            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
           >
-            {getSemesterStatusLabel(currentSemester.status)}
+            {getPeriodStatusLabel(currentPeriod.status)}
           </span>
         )}
         <ChevronDown
-          className={`h-4 w-4 text-gray-500 transition-transform ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+          className={`h-4 w-4 transition-transform ${
+            isNavbar ? 'text-[#7C2946]/50' : 'text-gray-500'
+          } ${isOpen ? 'rotate-180' : ''}`}
           strokeWidth={1.5}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-96 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 max-h-96 overflow-y-auto">
+        <div className={`absolute top-full mt-2 w-96 bg-white rounded-lg shadow-lg py-2 z-50 max-h-96 overflow-y-auto border border-gray-200 ${
+          dropdownAlign === 'right' ? 'right-0' : 'left-0'
+        }`}>
           {semesters.map((semester) => (
             <button
               key={semester.id}
               onClick={() => handleSelect(semester)}
               className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors ${
-                currentSemester?.id === semester.id ? 'bg-gray-50' : ''
+                currentPeriod?.id === semester.id ? 'bg-gray-50' : ''
               }`}
             >
               <div className="flex items-center">
@@ -152,7 +172,7 @@ export default function SemesterSelector({
                 <div className="w-44 flex-shrink-0">
                   <div className="flex items-center space-x-2">
                     <span className="font-semibold text-gray-900">{semester.code}</span>
-                    {semester.isActive && (
+                    {semester.isCurrent && (
                       <span className="px-1.5 py-0.5 text-xs bg-[#7C2946] text-white rounded">
                         Active
                       </span>
@@ -165,16 +185,16 @@ export default function SemesterSelector({
                 {/* Right: Status badge - fixed width, right aligned */}
                 <div className="flex-1 flex items-center justify-end space-x-3">
                   <span
-                    className={`px-2.5 py-1 text-xs rounded-full font-medium w-28 text-center ${getSemesterStatusColor(
+                    className={`px-2.5 py-1 text-xs rounded-full font-medium w-28 text-center ${getPeriodStatusColor(
                       semester.status
                     )}`}
                   >
-                    {getSemesterStatusLabel(semester.status)}
+                    {getPeriodStatusLabel(semester.status)}
                   </span>
 
                   {/* Checkmark - always reserve space */}
                   <div className="w-5 flex-shrink-0">
-                    {currentSemester?.id === semester.id && (
+                    {currentPeriod?.id === semester.id && (
                       <Check className="h-4 w-4 text-green-600" strokeWidth={1.5} />
                     )}
                   </div>

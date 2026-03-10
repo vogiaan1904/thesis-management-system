@@ -24,7 +24,7 @@ export default function Button({
     secondary:
       'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 disabled:bg-gray-50 disabled:text-gray-400',
     danger:
-      'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
+      'bg-[#7C2946] text-white hover:bg-[#631d38] disabled:bg-[#7C2946]/50',
     success:
       'bg-green-600 text-white hover:bg-green-700 disabled:bg-green-300',
     outline:

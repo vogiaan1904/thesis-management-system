@@ -52,7 +52,6 @@ export const mockInstructors: Instructor[] = [
     fullName: 'Dr. Michael Chen',
     email: 'michael.chen@university.edu',
     role: 'instructor',
-    department: 'Computer Science',
     researchAreas: ['Machine Learning', 'Computer Vision'],
   },
   {
@@ -61,7 +60,6 @@ export const mockInstructors: Instructor[] = [
     fullName: 'Dr. Sarah Brown',
     email: 'sarah.brown@university.edu',
     role: 'instructor',
-    department: 'Software Engineering',
     researchAreas: ['Software Architecture', 'DevOps'],
   },
   {
@@ -70,7 +68,6 @@ export const mockInstructors: Instructor[] = [
     fullName: 'Dr. James Wilson',
     email: 'james.wilson@university.edu',
     role: 'instructor',
-    department: 'Data Science',
     researchAreas: ['Big Data', 'Data Mining'],
   },
 ];
@@ -82,7 +79,6 @@ export const mockAdmins: Admin[] = [
     fullName: 'Admin User',
     email: 'admin@university.edu',
     role: 'admin',
-    department: 'Academic Affairs',
   },
 ];
 
@@ -103,13 +99,11 @@ export const mockTopics: ThesisTopic[] = [
       userId: '003282',
       fullName: 'TS. Michael Chen',
       email: 'michael.chen@university.edu',
-      department: 'Khoa Khoa học Máy tính',
     },
     maxStudents: 3,
     currentStudents: 1,
     status: 'ACTIVE',
     programTypes: ['CQ', 'CN'],
-    department: 'Computer Science',
     phase1Requirements:
       'Tìm hiểu các kiến trúc CNN phổ biến (ResNet, VGG, U-Net). Nghiên cứu các bộ dataset y khoa công khai. Xây dựng baseline model và đánh giá hiệu suất ban đầu.',
     phase2Requirements:
@@ -137,13 +131,11 @@ export const mockTopics: ThesisTopic[] = [
       userId: '003145',
       fullName: 'PGS. TS. Sarah Brown',
       email: 'sarah.brown@university.edu',
-      department: 'Khoa Công nghệ Phần mềm',
     },
     maxStudents: 2,
     currentStudents: 1,
     status: 'ACTIVE',
     programTypes: ['CQ', 'CN', 'B2'],
-    department: 'Software Engineering',
     phase1Requirements:
       'Tìm hiểu các mẫu thiết kế microservices (Saga, CQRS, Event Sourcing). Phân tích các case study từ các công ty lớn (Netflix, Uber). Thiết kế kiến trúc hệ thống demo.',
     phase2Requirements:
@@ -171,13 +163,11 @@ export const mockTopics: ThesisTopic[] = [
       userId: '003567',
       fullName: 'ThS. James Wilson',
       email: 'james.wilson@university.edu',
-      department: 'Khoa Khoa học Dữ liệu',
     },
     maxStudents: 4,
     currentStudents: 0,
     status: 'ACTIVE',
     programTypes: ['CQ', 'CN', 'SN'],
-    department: 'Data Science',
     phase1Requirements:
       'Nghiên cứu kiến trúc Apache Kafka và các concepts cơ bản. Tìm hiểu Kafka Streams và KSQL. Thiết kế use case cụ thể (real-time analytics, event-driven architecture).',
     phase2Requirements:
@@ -205,13 +195,11 @@ export const mockTopics: ThesisTopic[] = [
       userId: '003282',
       fullName: 'TS. Michael Chen',
       email: 'michael.chen@university.edu',
-      department: 'Khoa Khoa học Máy tính',
     },
     maxStudents: 2,
     currentStudents: 2,
     status: 'FULL',
     programTypes: ['CQ', 'CN'],
-    department: 'Computer Science',
     phase1Requirements:
       'Tìm hiểu các phương pháp NLP truyền thống và hiện đại. Thu thập và tiền xử lý dataset tiếng Việt. Xây dựng baseline với các mô hình cơ bản (LSTM, GRU).',
     phase2Requirements:
@@ -234,7 +222,6 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-1',
     topicId: 'topic-1',
     status: 'PENDING_INSTRUCTOR_REVIEW',
-    creditsClaimed: 120,
     motivationLetter:
       'I am passionate about applying AI to healthcare and have completed relevant coursework in machine learning.',
     transcriptUrl: '/uploads/transcript.pdf',
@@ -261,8 +248,6 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-2',
     topicId: 'topic-2',
     status: 'INSTRUCTOR_ACCEPTED',
-    creditsClaimed: 115,
-    creditsVerified: 115,
     motivationLetter:
       'I have extensive experience with Docker and Kubernetes from my internship.',
     transcriptUrl: '/uploads/transcript2.pdf',
@@ -290,7 +275,6 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-3',
     topicId: 'topic-2',
     status: 'INSTRUCTOR_DENIED',
-    creditsClaimed: 95,
     motivationLetter: 'I want to learn about microservices.',
     transcriptUrl: '/uploads/transcript3.pdf',
     instructorComment: 'Insufficient credits and missing prerequisite skills.',
@@ -317,12 +301,10 @@ export const mockApplications: ThesisApplication[] = [
     studentId: 'student-1',
     topicId: 'topic-4',
     status: 'VERIFIED',
-    creditsClaimed: 120,
-    creditsVerified: 120,
     motivationLetter: 'I have strong interest in NLP and have completed related projects.',
     transcriptUrl: '/uploads/transcript4.pdf',
     instructorComment: 'Excellent candidate.',
-    departmentComment: 'Verified against EDUSoft records.',
+    adminComment: 'Verified against EDUSoft records.',
     student: {
       id: 'student-1',
       userId: 'STU001',

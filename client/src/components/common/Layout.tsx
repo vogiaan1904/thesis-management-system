@@ -10,8 +10,8 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const { user } = useAuth();
   
-  // Wider container for admin/department users
-  const isAdminUser = user?.role === 'admin' || user?.role === 'department';
+  // Wider container for admin users
+  const isAdminUser = user?.role === 'admin';
   const maxWidth = isAdminUser ? 'max-w-full px-6' : 'max-w-5xl px-4';
 
   return (

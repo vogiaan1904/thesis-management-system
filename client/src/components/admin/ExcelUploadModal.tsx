@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { verificationService } from '../../services/api';
+import { courseEnrollmentService } from '../../services/api';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { Upload, FileSpreadsheet, AlertCircle, CheckCircle } from 'lucide-react';
@@ -7,17 +7,19 @@ import { Upload, FileSpreadsheet, AlertCircle, CheckCircle } from 'lucide-react'
 interface ExcelUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
+  periodId?: string;
 }
 
 export default function ExcelUploadModal({
   isOpen,
   onClose,
+  periodId,
 }: ExcelUploadModalProps) {
   const [file, setFile] = useState<File | null>(null);
+  const [courseType, setCourseType] = useState<'PRE_THESIS' | 'THESIS'>('PRE_THESIS');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
-  const [semester, setSemester] = useState('HK251');
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -33,8 +35,8 @@ export default function ExcelUploadModal({
       return;
     }
 
-    if (!semester) {
-      setError('Please enter a semester');
+    if (!periodId) {
+      setError('No active period found. Please activate a period first.');
       return;
     }
 
@@ -42,7 +44,7 @@ export default function ExcelUploadModal({
     setLoading(true);
 
     try {
-      await verificationService.uploadFile(file, semester);
+      await courseEnrollmentService.uploadExcel(file, periodId, courseType);
       setSuccess(true);
       setTimeout(() => {
         onClose();
@@ -54,9 +56,16 @@ export default function ExcelUploadModal({
     }
   };
 
+  const handleClose = () => {
+    setFile(null);
+    setError('');
+    setSuccess(false);
+    onClose();
+  };
+
   if (success) {
     return (
-      <Modal isOpen={isOpen} onClose={onClose} title="Upload Complete">
+      <Modal isOpen={isOpen} onClose={handleClose} title="Upload Complete">
         <div className="text-center py-6">
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-8 h-8 text-green-600" />
@@ -75,7 +84,7 @@ export default function ExcelUploadModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title="Upload EDUSoft Excel File"
       size="lg"
     >
@@ -88,27 +97,40 @@ export default function ExcelUploadModal({
         )}
 
         <div>
-          <label
-            htmlFor="semester"
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
-            Semester
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Verification Type
           </label>
-          <input
-            type="text"
-            id="semester"
-            value={semester}
-            onChange={(e) => setSemester(e.target.value)}
-            placeholder="e.g., HK251"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md"
-          />
+          <div className="flex gap-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="courseType"
+                value="PRE_THESIS"
+                checked={courseType === 'PRE_THESIS'}
+                onChange={() => setCourseType('PRE_THESIS')}
+                className="text-[#7C2946]"
+              />
+              <span className="text-sm text-gray-700">Pre-Thesis</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="courseType"
+                value="THESIS"
+                checked={courseType === 'THESIS'}
+                onChange={() => setCourseType('THESIS')}
+                className="text-[#7C2946]"
+              />
+              <span className="text-sm text-gray-700">Thesis</span>
+            </label>
+          </div>
         </div>
 
         <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-[#7C2946]/30 transition-colors">
           <FileSpreadsheet className="h-12 w-12 text-gray-400 mx-auto mb-4" />
           <input
             type="file"
-            accept=".xlsx,.xls,.csv"
+            accept=".xlsx,.xls"
             onChange={handleFileChange}
             className="hidden"
             id="excel-upload"
@@ -120,7 +142,7 @@ export default function ExcelUploadModal({
             Click to select Excel file
           </label>
           <p className="text-sm text-gray-500 mt-2">
-            Supports .xlsx, .xls, or .csv files
+            Supports .xlsx and .xls files
           </p>
           {file && (
             <div className="mt-4 p-3 bg-[#7C2946]/10 rounded-md">
@@ -137,13 +159,10 @@ export default function ExcelUploadModal({
         <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
           <h4 className="font-medium text-yellow-800 mb-2">Important Notes</h4>
           <ul className="text-sm text-yellow-700 space-y-1">
-            <li>
-              - This file will be used to verify student eligibility
-            </li>
+            <li>- This file will be used to verify student eligibility</li>
             <li>- Ensure the file contains the latest data from EDUSoft</li>
-            <li>
-              - The verification process will run automatically after upload
-            </li>
+            <li>- The verification process will run automatically after upload</li>
+            <li>- Uploading a new file for the same period will replace previous results</li>
           </ul>
         </div>
 
@@ -151,7 +170,7 @@ export default function ExcelUploadModal({
           <Button
             type="button"
             variant="secondary"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={loading}
           >
             Cancel
@@ -159,7 +178,7 @@ export default function ExcelUploadModal({
           <Button
             onClick={handleUpload}
             isLoading={loading}
-            disabled={!file}
+            disabled={!file || !periodId}
             className="flex items-center space-x-1"
           >
             <Upload className="h-4 w-4" />

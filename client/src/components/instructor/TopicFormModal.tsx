@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
 import { ThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
-import { useSemester, getSemesterStatusLabel, getSemesterStatusColor } from '../../contexts/SemesterContext';
+import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
+import ExtraInstructorsForm from './ExtraInstructorsForm';
 
 interface TopicFormModalProps {
   isOpen: boolean;
@@ -29,26 +30,17 @@ const PROGRAM_TYPES = [
   { value: 'TX', label: 'Từ xa (TX)' },
 ];
 
-const DEPARTMENTS = [
-  'Information Technology',
-  'Computer Science',
-  'Software Engineering',
-  'Computer Networks',
-  'Data Science',
-  'Artificial Intelligence',
-];
-
 export default function TopicFormModal({
   isOpen,
   onClose,
   topic,
   onSuccess,
 }: TopicFormModalProps) {
-  const { currentSemester } = useSemester();
+  const { currentPeriod } = usePeriod();
   const isEditing = !!topic;
 
   // Check if the current semester allows topic creation/editing
-  const canCreateTopic = currentSemester?.status === 'PLANNING';
+  const canCreateTopic = currentPeriod?.status === 'PLANNING';
 
   // Use React Query hooks for templates and mutations
   const { data: templates = [] } = useTemplates();
@@ -57,17 +49,16 @@ export default function TopicFormModal({
 
   const [formData, setFormData] = useState<TopicFormData>({
     topicCode: '',
-    semesterId: '',
+    periodId: '',
     topicType: 'DCLV',
-    titleVn: '',
-    titleEn: '',
+    title: '',
     description: '',
     phase1Requirements: '',
     phase2Requirements: '',
     references: [],
+    extraInstructors: [],
     prerequisites: '',
     programTypes: ['CQ'],
-    department: 'Information Technology',
     maxStudents: 1,
   });
 
@@ -82,17 +73,16 @@ export default function TopicFormModal({
       // Reset to default when no template is selected
       setFormData({
         topicCode: '',
-        semesterId: currentSemester?.id || '',
+        periodId: currentPeriod?.id || '',
         topicType: 'DCLV',
-        titleVn: '',
-        titleEn: '',
+        title: '',
         description: '',
         phase1Requirements: '',
         phase2Requirements: '',
         references: [],
+        extraInstructors: [],
         prerequisites: '',
         programTypes: ['CQ'],
-        department: 'Information Technology',
         maxStudents: 1,
       });
       return;
@@ -102,17 +92,16 @@ export default function TopicFormModal({
     if (template) {
       setFormData({
         topicCode: '', // Keep empty for instructor to fill
-        semesterId: currentSemester?.id || '',
+        periodId: currentPeriod?.id || '',
         topicType: template.topicType,
-        titleVn: template.titleVn,
-        titleEn: template.titleEn || '',
+        title: template.title,
         description: template.description,
         phase1Requirements: template.phase1Requirements || '',
         phase2Requirements: template.phase2Requirements || '',
         references: template.references || [],
+        extraInstructors: template.extraInstructors || [],
         prerequisites: template.prerequisites || '',
         programTypes: template.programTypes,
-        department: template.department,
         maxStudents: template.defaultMaxStudents,
       });
     }
@@ -123,41 +112,39 @@ export default function TopicFormModal({
       // Editing existing topic
       setFormData({
         topicCode: topic.topicCode,
-        semesterId: topic.semesterId || '',
+        periodId: topic.periodId || '',
         semester: topic.semester,
         topicType: topic.topicType,
-        titleVn: topic.titleVn,
-        titleEn: topic.titleEn || '',
+        title: topic.title,
         description: topic.description,
         phase1Requirements: topic.phase1Requirements || '',
         phase2Requirements: topic.phase2Requirements || '',
         references: topic.references || [],
+        extraInstructors: topic.extraInstructors || [],
         prerequisites: topic.prerequisites || '',
         programTypes: topic.programTypes,
-        department: topic.department,
         maxStudents: topic.maxStudents,
       });
     } else {
-      // Reset form for new topic - use currentSemester
+      // Reset form for new topic - use currentPeriod
       setFormData({
         topicCode: '',
-        semesterId: currentSemester?.id || '',
+        periodId: currentPeriod?.id || '',
         topicType: 'DCLV',
-        titleVn: '',
-        titleEn: '',
+        title: '',
         description: '',
         phase1Requirements: '',
         phase2Requirements: '',
         references: [],
+        extraInstructors: [],
         prerequisites: '',
         programTypes: ['CQ'],
-        department: 'Information Technology',
         maxStudents: 1,
       });
     }
     setErrors({});
     setSelectedTemplateId('');
-  }, [topic, isOpen, currentSemester]);
+  }, [topic, isOpen, currentPeriod]);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -165,11 +152,11 @@ export default function TopicFormModal({
     if (!formData.topicCode.trim()) {
       newErrors.topicCode = 'Topic code is required';
     }
-    if (!formData.semesterId) {
+    if (!formData.periodId) {
       newErrors.semester = 'No semester selected. Please select a semester from the dropdown.';
     }
-    if (!formData.titleVn.trim()) {
-      newErrors.titleVn = 'Vietnamese title is required';
+    if (!formData.title.trim()) {
+      newErrors.title = 'Vietnamese title is required';
     }
     if (!formData.description.trim()) {
       newErrors.description = 'Description is required';
@@ -249,7 +236,7 @@ export default function TopicFormModal({
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
-            <X className="h-6 w-6" />
+            <X className="h-5 w-5" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -261,10 +248,10 @@ export default function TopicFormModal({
               <div>
                 <h4 className="text-sm font-medium text-red-800">Cannot Create Topics</h4>
                 <p className="text-sm text-red-700 mt-1">
-                  {currentSemester ? (
+                  {currentPeriod ? (
                     <>
-                      The current semester <strong>{currentSemester.code}</strong> is in{' '}
-                      <strong>{getSemesterStatusLabel(currentSemester.status)}</strong> phase.
+                      The current semester <strong>{currentPeriod.code}</strong> is in{' '}
+                      <strong>{getPeriodStatusLabel(currentPeriod.status)}</strong> phase.
                       Topics can only be created during the <strong>Planning</strong> phase.
                     </>
                   ) : (
@@ -286,19 +273,19 @@ export default function TopicFormModal({
                   <label className="block text-sm font-medium text-gray-700">
                     Semester
                   </label>
-                  {currentSemester ? (
+                  {currentPeriod ? (
                     <div className="flex items-center space-x-2 mt-1">
                       <span className="text-lg font-semibold text-gray-900">
-                        {currentSemester.code}
+                        {currentPeriod.code}
                       </span>
                       <span className="text-gray-500">-</span>
-                      <span className="text-gray-700">{currentSemester.name}</span>
+                      <span className="text-gray-700">{currentPeriod.name}</span>
                       <span
-                        className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSemesterStatusColor(
-                          currentSemester.status
+                        className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(
+                          currentPeriod.status
                         )}`}
                       >
-                        {getSemesterStatusLabel(currentSemester.status)}
+                        {getPeriodStatusLabel(currentPeriod.status)}
                       </span>
                     </div>
                   ) : (
@@ -315,9 +302,9 @@ export default function TopicFormModal({
 
             {/* Template Selector - Only show when creating new topic */}
             {!isEditing && templates.length > 0 && (
-              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <div className="bg-amber-50 rounded-lg p-4 border border-amber-200">
                 <div className="flex items-center space-x-3 mb-3">
-                  <BookTemplate className="h-5 w-5 text-blue-500" />
+                  <BookTemplate className="h-5 w-5 text-amber-600" />
                   <label className="block text-sm font-medium text-gray-700">
                     Use Existing Template (Optional)
                   </label>
@@ -330,11 +317,11 @@ export default function TopicFormModal({
                   <option value="">Create from scratch</option>
                   {templates.map((template) => (
                     <option key={template.id} value={template.id}>
-                      {template.titleVn} ({template.topicType})
+                      {template.title} ({template.topicType})
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-blue-700 mt-2">
+                <p className="text-xs text-amber-700 mt-2">
                   Select a template to pre-fill the form with its content. You can still customize any field after selecting a template.
                 </p>
               </div>
@@ -352,7 +339,7 @@ export default function TopicFormModal({
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, topicCode: e.target.value }))
                   }
-                  placeholder={`e.g., ${currentSemester?.code || 'HK251'}-DCLV-010`}
+                  placeholder={`e.g., ${currentPeriod?.code || 'HK251'}-DCLV-010`}
                   className={`w-full px-3 py-2 border rounded-lg ${
                     errors.topicCode ? 'border-red-500' : 'border-gray-300'
                   }`}
@@ -385,42 +372,25 @@ export default function TopicFormModal({
               </div>
             </div>
 
-            {/* Titles */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Vietnamese Title <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleVn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleVn: e.target.value }))
-                  }
-                  placeholder="Tiêu đề tiếng Việt"
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.titleVn ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.titleVn && (
-                  <p className="mt-1 text-sm text-red-500">{errors.titleVn}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  English Title
-                </label>
-                <input
-                  type="text"
-                  value={formData.titleEn}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, titleEn: e.target.value }))
-                  }
-                  placeholder="English title (optional)"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                />
-              </div>
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Title <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formData.title}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, title: e.target.value }))
+                }
+                placeholder="Topic title"
+                className={`w-full px-3 py-2 border rounded-lg ${
+                  errors.title ? 'border-red-500' : 'border-gray-300'
+                }`}
+              />
+              {errors.title && (
+                <p className="mt-1 text-sm text-red-500">{errors.title}</p>
+              )}
             </div>
 
             {/* Description */}
@@ -444,50 +414,29 @@ export default function TopicFormModal({
               )}
             </div>
 
-            {/* Department and Max Students */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Department <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={formData.department}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, department: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                >
-                  {DEPARTMENTS.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Max Students <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={formData.maxStudents}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      maxStudents: parseInt(e.target.value) || 1,
-                    }))
-                  }
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.maxStudents ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.maxStudents && (
-                  <p className="mt-1 text-sm text-red-500">{errors.maxStudents}</p>
-                )}
-              </div>
+            {/* Max Students */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Max Students <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={formData.maxStudents}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    maxStudents: parseInt(e.target.value) || 1,
+                  }))
+                }
+                className={`w-full px-3 py-2 border rounded-lg ${
+                  errors.maxStudents ? 'border-red-500' : 'border-gray-300'
+                }`}
+              />
+              {errors.maxStudents && (
+                <p className="mt-1 text-sm text-red-500">{errors.maxStudents}</p>
+              )}
             </div>
 
             {/* Program Types */}
@@ -531,6 +480,14 @@ export default function TopicFormModal({
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               />
             </div>
+
+            {/* Extra Instructors */}
+            <ExtraInstructorsForm
+              value={formData.extraInstructors || []}
+              onChange={(instructors) =>
+                setFormData((prev) => ({ ...prev, extraInstructors: instructors }))
+              }
+            />
 
             {/* Phase Requirements */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -608,7 +565,7 @@ export default function TopicFormModal({
                     <button
                       type="button"
                       onClick={() => removeReference(index)}
-                      className="p-2 text-red-500 hover:text-red-700"
+                      className="p-2 text-gray-500 hover:text-[#7C2946]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

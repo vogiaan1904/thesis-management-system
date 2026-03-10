@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { applicationService } from '../../services/api';
-import { useSemester } from '../../contexts/SemesterContext';
-import { ThesisTopic } from '../../types';
+import { usePeriod } from '../../contexts/PeriodContext';
+import { PreThesisTopic } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { AlertCircle, Calendar, Clock } from 'lucide-react';
@@ -9,7 +9,7 @@ import { AlertCircle, Calendar, Clock } from 'lucide-react';
 interface ApplicationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  topic: ThesisTopic;
+  topic: PreThesisTopic;
 }
 
 export default function ApplicationModal({
@@ -17,8 +17,7 @@ export default function ApplicationModal({
   onClose,
   topic,
 }: ApplicationModalProps) {
-  const { currentSemester, isRegistrationOpen } = useSemester();
-  const [credits, setCredits] = useState('');
+  const { currentPeriod, isRegistrationOpen } = usePeriod();
   const [motivation, setMotivation] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -37,14 +36,8 @@ export default function ApplicationModal({
     setLoading(true);
 
     try {
-      const creditsNum = parseInt(credits, 10);
-      if (isNaN(creditsNum) || creditsNum < 0) {
-        throw new Error('Please enter a valid number of credits');
-      }
-
       await applicationService.create({
         topicId: topic.id,
-        creditsClaimed: creditsNum,
         motivationLetter: motivation || undefined,
       });
 
@@ -95,7 +88,7 @@ export default function ApplicationModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Apply for: ${topic.titleVn}`}
+      title={`Apply for: ${topic.title}`}
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -120,14 +113,14 @@ export default function ApplicationModal({
         )}
 
         {/* Semester Info */}
-        {currentSemester && (
+        {currentPeriod && (
           <div className="bg-gray-50 border border-gray-200 rounded-md p-3 flex items-center space-x-3">
             <Calendar className="h-4 w-4 text-gray-500 flex-shrink-0" />
             <div className="text-sm">
               <span className="text-gray-600">Applying for semester:</span>{' '}
-              <span className="font-medium text-gray-900">{currentSemester.code}</span>
+              <span className="font-medium text-gray-900">{currentPeriod.code}</span>
               <span className="text-gray-400 mx-2">•</span>
-              <span className="text-gray-600">{currentSemester.name}</span>
+              <span className="text-gray-600">{currentPeriod.name}</span>
             </div>
           </div>
         )}
@@ -139,7 +132,7 @@ export default function ApplicationModal({
           <p className="text-gray-900">{topic.instructor.fullName}</p>
           <a
             href={`mailto:${topic.instructor.email}`}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-[#7C2946] hover:text-[#5a1d33] hover:underline"
           >
             {topic.instructor.email}
           </a>
@@ -147,31 +140,10 @@ export default function ApplicationModal({
 
         <div>
           <label
-            htmlFor="credits"
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
-            Total Credits Completed *
-          </label>
-          <input
-            type="number"
-            id="credits"
-            value={credits}
-            onChange={(e) => setCredits(e.target.value)}
-            required
-            min="0"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md"
-          />
-          <p className="text-xs text-gray-500 mt-1">
-            Enter the total number of credits you have completed
-          </p>
-        </div>
-
-        <div>
-          <label
             htmlFor="motivation"
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Motivation Letter (Optional)
+            Motivation Letter
           </label>
           <textarea
             id="motivation"

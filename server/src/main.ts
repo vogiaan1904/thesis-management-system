@@ -14,6 +14,10 @@ async function bootstrap() {
 
   app.useLogger(loggerService);
 
+  // Trust the first proxy hop so req.ip resolves to the real client IP
+  // behind nginx / load balancer (reads X-Forwarded-For)
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
   // Global prefix
   app.setGlobalPrefix(configService.appConfig.apiPrefix);
 

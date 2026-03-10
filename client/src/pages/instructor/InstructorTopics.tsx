@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSemester } from '../../contexts/SemesterContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructorTopics, useDeleteTopic } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
-import SemesterSelector from '../../components/common/SemesterSelector';
+
 import ConfirmModal from '../../components/common/ConfirmModal';
 import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
   FileText,
   Users,
   Tag,
-  Building2,
   Plus,
   Pencil,
   Trash2,
@@ -21,17 +20,20 @@ import {
   Lock,
 } from 'lucide-react';
 
+type StatusFilter = 'all' | 'active' | 'full';
+
 export default function InstructorTopics() {
   useAuth();
-  const { currentSemester } = useSemester();
+  const { currentPeriod } = usePeriod();
 
   // Use React Query hook for instructor topics - automatically caches and deduplicates
-  const { data: topics = [], isLoading: loading, refetch: fetchData } = useInstructorTopics(currentSemester?.id);
+  const { data: topics = [], isLoading: loading, refetch: fetchData } = useInstructorTopics(currentPeriod?.id);
   const deleteTopic = useDeleteTopic();
 
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
   const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const handleCreateTopic = () => {
     setSelectedTopic(null);
@@ -71,16 +73,22 @@ export default function InstructorTopics() {
     fetchData();
   };
 
-  const canManageTopics = currentSemester?.status === 'PLANNING';
+  const canManageTopics = currentPeriod?.status === 'PLANNING';
 
   const activeTopics = topics.filter(t => t.status === 'ACTIVE');
   const fullTopics = topics.filter(t => t.status === 'FULL');
 
+  // Filter topics based on selected status
+  const filteredTopics = statusFilter === 'all'
+    ? topics
+    : statusFilter === 'active'
+      ? activeTopics
+      : fullTopics;
+
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <SemesterSelector />
+      <div className="flex justify-end items-center">
         <div className="flex items-center space-x-3">
           <Button
             variant="secondary"
@@ -102,20 +110,41 @@ export default function InstructorTopics() {
         </div>
       </div>
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - CLICKABLE */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{topics.length}</div>
-          <div className="text-sm text-gray-600">Total Topics</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{activeTopics.length}</div>
-          <div className="text-sm text-green-600">Active Topics</div>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-          <div className="text-3xl font-semibold text-gray-900 mb-2 tabular-nums">{fullTopics.length}</div>
-          <div className="text-sm text-red-600">Full Topics</div>
-        </div>
+        <button
+          onClick={() => setStatusFilter('all')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'all'
+              ? 'bg-gray-200'
+              : 'bg-white hover:bg-gray-50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{topics.length}</div>
+          <div className="text-xs text-gray-600 mt-1">Total Topics</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('active')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'active'
+              ? 'bg-green-100'
+              : 'bg-white hover:bg-green-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{activeTopics.length}</div>
+          <div className="text-xs text-green-600 mt-1">Active Topics</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('full')}
+          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            statusFilter === 'full'
+              ? 'bg-red-100'
+              : 'bg-white hover:bg-red-50/50'
+          }`}
+        >
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{fullTopics.length}</div>
+          <div className="text-xs text-red-600 mt-1">Full Topics</div>
+        </button>
       </div>
 
       {/* Topics List */}
@@ -124,7 +153,7 @@ export default function InstructorTopics() {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
         </div>
       ) : topics.length === 0 ? (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12">
+        <div className="bg-white rounded-lg shadow-sm p-12">
           <div className="text-center">
             <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
             <p className="text-gray-600 mb-4">
@@ -138,15 +167,24 @@ export default function InstructorTopics() {
             )}
           </div>
         </div>
+      ) : filteredTopics.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-sm p-12">
+          <div className="text-center">
+            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-gray-600">
+              No {statusFilter === 'active' ? 'active' : 'full'} topics found.
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="space-y-3">
-          {topics.map((topic) => {
+          {filteredTopics.map((topic) => {
             const registrationProgress = topic.maxStudents > 0 
               ? (topic.currentStudents / topic.maxStudents) * 100 
               : 0;
             
             // Determine effective status considering semester status
-            const isExecutionSemester = currentSemester?.status === 'EXECUTION';
+            const isExecutionSemester = currentPeriod?.status === 'EXECUTION';
             const effectiveStatus = isExecutionSemester ? 'CLOSED' : topic.status;
 
             // Status color mapping
@@ -162,7 +200,7 @@ export default function InstructorTopics() {
             return (
               <div 
                 key={topic.id} 
-                className="bg-white rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all duration-200"
+                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200"
               >
                 <div className="p-5">
                   {/* Top Row: Code, Type, Status, Actions */}
@@ -193,7 +231,7 @@ export default function InstructorTopics() {
                       <button
                         onClick={() => handleDeleteClick(topic)}
                         disabled={!canManageTopics || topic.currentStudents > 0}
-                        className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         title={
                           !canManageTopics 
                             ? 'Can only delete during PLANNING phase' 
@@ -208,14 +246,9 @@ export default function InstructorTopics() {
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-base font-medium text-gray-900 mb-1 line-clamp-2 leading-snug">
-                    {topic.titleVn}
+                  <h3 className="text-base font-medium text-gray-900 mb-3 line-clamp-2 leading-snug">
+                    {topic.title}
                   </h3>
-                  {topic.titleEn && (
-                    <p className="text-sm text-gray-500 italic mb-3 line-clamp-1">
-                      {topic.titleEn}
-                    </p>
-                  )}
 
                   {/* Description Preview */}
                   {topic.description && (
@@ -233,12 +266,6 @@ export default function InstructorTopics() {
                   <div className="flex items-end justify-between gap-4">
                     {/* Left: Meta Info */}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                      {/* Department */}
-                      <div className="flex items-center gap-1.5 text-gray-600">
-                        <Building2 className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                        <span>{topic.department}</span>
-                      </div>
-                      
                       {/* Program Types */}
                       {topic.programTypes && topic.programTypes.length > 0 && (
                         <div className="flex items-center gap-1.5">
@@ -304,7 +331,7 @@ export default function InstructorTopics() {
         message={
           deleteConfirmTopic ? (
             <>
-              Are you sure you want to delete the topic "{deleteConfirmTopic.titleVn}"?
+              Are you sure you want to delete the topic "{deleteConfirmTopic.title}"?
               This action cannot be undone.
               {deleteConfirmTopic.currentStudents > 0 && (
                 <span className="block mt-2 text-yellow-700 font-medium">

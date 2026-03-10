@@ -3,75 +3,91 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
+import {
+  createPaginationMeta,
+  getPaginationParams,
+} from '../../common/utils/pagination.util';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
-import { UpdateThesisDto } from './dto/update-thesis.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
+import { CreateThesisDto } from './dto/create-thesis.dto';
+import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
 import {
   ThesisStatus,
   SubmissionType,
-  RegistrationStatus,
+  ThesisEnrollmentStatus,
+  Thesis,
+  UserRole,
 } from '@prisma/client';
+import { parseStudentId } from '../../shared/utils/student-id-parser';
 
 @Injectable()
 export class ThesisService {
+  private readonly logger = new Logger(ThesisService.name);
+
   constructor(private prisma: PrismaService) {}
 
   /**
    * Get the current student's thesis (for verified registrations)
+   * @param userUuid - The user's UUID (User.id), not the student ID string
    */
-  async getMyThesis(studentId: string, semesterId?: string) {
+  async getMyThesis(userUuid: string, periodId?: string) {
+    // Find thesis where student is either student1 or student2 (by UUID)
     const whereClause: any = {
-      registration: {
-        studentId,
-        status: RegistrationStatus.VERIFIED,
-      },
+      OR: [{ student1Id: userUuid }, { student2Id: userUuid }],
     };
 
-    // Filter by semester if provided
-    if (semesterId) {
-      whereClause.registration.topic = { semesterId };
+    // Filter by period if provided
+    if (periodId) {
+      whereClause.periodId = periodId;
     }
 
     const thesis = await this.prisma.thesis.findFirst({
       where: whereClause,
       include: {
-        registration: {
+        student1: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            major: true,
+            program: true,
+          },
+        },
+        student2: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            major: true,
+            program: true,
+          },
+        },
+        instructor: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+          },
+        },
+        period: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            status: true,
+            phase1Deadline: true,
+            phase2Deadline: true,
+          },
+        },
+        enrollments: {
           include: {
-            student: {
-              select: {
-                id: true,
-                userId: true,
-                fullName: true,
-                email: true,
-                major: true,
-                program: true,
-              },
-            },
-            topic: {
-              include: {
-                instructor: {
-                  select: {
-                    id: true,
-                    userId: true,
-                    fullName: true,
-                    email: true,
-                    department: true,
-                  },
-                },
-                semesterRef: {
-                  select: {
-                    id: true,
-                    code: true,
-                    name: true,
-                    status: true,
-                    phase1Deadline: true,
-                    phase2Deadline: true,
-                  },
-                },
-              },
-            },
+            student: true,
           },
         },
         submissions: {
@@ -91,41 +107,47 @@ export class ThesisService {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: {
-        registration: {
+        student1: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            major: true,
+            program: true,
+          },
+        },
+        student2: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            major: true,
+            program: true,
+          },
+        },
+        instructor: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+          },
+        },
+        period: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            status: true,
+            phase1Deadline: true,
+            phase2Deadline: true,
+          },
+        },
+        enrollments: {
           include: {
-            student: {
-              select: {
-                id: true,
-                userId: true,
-                fullName: true,
-                email: true,
-                major: true,
-                program: true,
-              },
-            },
-            topic: {
-              include: {
-                instructor: {
-                  select: {
-                    id: true,
-                    userId: true,
-                    fullName: true,
-                    email: true,
-                    department: true,
-                  },
-                },
-                semesterRef: {
-                  select: {
-                    id: true,
-                    code: true,
-                    name: true,
-                    status: true,
-                    phase1Deadline: true,
-                    phase2Deadline: true,
-                  },
-                },
-              },
-            },
+            student: true,
           },
         },
         submissions: {
@@ -142,27 +164,102 @@ export class ThesisService {
   }
 
   /**
-   * Create a submission (report or repository)
+   * Create thesis (instructor-created)
+   * Auto-creates Registration records for verification
    */
-  async createSubmission(
+  async createThesis(dto: CreateThesisDto, instructorId: string): Promise<any> {
+    // 1. Lookup students by their student ID strings to get UUIDs
+    const studentUserIds = [dto.student1Id, dto.student2Id].filter(
+      Boolean,
+    ) as string[];
+    this.logger.log(`Looking up students: ${studentUserIds.join(', ')}`);
+
+    const studentMap = await this.lookupStudentsByUserId(studentUserIds);
+
+    // Get student 1 data (required)
+    const student1 = studentMap.get(dto.student1Id.toUpperCase());
+    if (!student1) {
+      throw new BadRequestException(`Student ${dto.student1Id} not found`);
+    }
+
+    // Get student 2 data (optional)
+    const student2 = dto.student2Id
+      ? studentMap.get(dto.student2Id.toUpperCase())
+      : null;
+
+    // 2. Create thesis with UUID references and denormalized fields
+    const thesis = await this.prisma.thesis.create({
+      data: {
+        periodId: dto.periodId,
+        instructorId,
+        // UUID for FK (referential integrity)
+        student1Id: student1.id,
+        // Denormalized fields for display
+        student1UserId: student1.userId,
+        student1Name: dto.student1Name || student1.fullName,
+        // Student 2 (optional)
+        student2Id: student2?.id,
+        student2UserId: student2?.userId,
+        student2Name: dto.student2Name || student2?.fullName,
+        // Project details
+        thesisTitle: dto.thesisTitle,
+        goals: dto.goals,
+        agreedRequirements: dto.agreedRequirements,
+        extraInstructors: dto.extraInstructors || [],
+        status: ThesisStatus.IN_PROGRESS,
+      },
+    });
+
+    // 3. Auto-create ThesisEnrollment(s) with UUID references for admin verification
+    const enrollments = [];
+
+    // ThesisEnrollment for student 1 (using UUID)
+    enrollments.push({
+      periodId: dto.periodId,
+      studentId: student1.id,
+      thesisId: thesis.id,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+    });
+
+    // ThesisEnrollment for student 2 (if exists, using UUID)
+    if (student2) {
+      enrollments.push({
+        periodId: dto.periodId,
+        studentId: student2.id,
+        thesisId: thesis.id,
+        status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+      });
+    }
+
+    await this.prisma.thesisEnrollment.createMany({ data: enrollments });
+
+    return this.prisma.thesis.findUnique({
+      where: { id: thesis.id },
+      include: {
+        enrollments: true,
+        instructor: {
+          select: { id: true, fullName: true, email: true },
+        },
+      },
+    });
+  }
+
+  /**
+   * Update thesis information
+   * Both students (members of the thesis) and the main instructor can update all thesis fields
+   * @param userUuid - The user's UUID (User.id), not the student ID string
+   */
+  async updateThesisInfo(
     thesisId: string,
-    studentId: string,
-    dto: CreateSubmissionDto,
-    file?: Express.Multer.File,
-  ) {
-    // Get thesis and verify ownership
+    userUuid: string,
+    userRole: UserRole,
+    dto: UpdateThesisInfoDto,
+  ): Promise<any> {
+    // 1. Find thesis with instructor info
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: {
-        registration: {
-          include: {
-            topic: {
-              include: {
-                semesterRef: true,
-              },
-            },
-          },
-        },
+        instructor: true,
       },
     });
 
@@ -170,7 +267,114 @@ export class ThesisService {
       throw new NotFoundException('Thesis not found');
     }
 
-    if (thesis.registration.studentId !== studentId) {
+    // 2. Check permissions - students or instructor of this thesis
+    const isInstructor = thesis.instructorId === userUuid;
+    const isStudent1 = thesis.student1Id === userUuid;
+    const isStudent2 = thesis.student2Id === userUuid;
+    const isThesisMember = isInstructor || isStudent1 || isStudent2;
+
+    if (!isThesisMember) {
+      throw new ForbiddenException(
+        'You can only update theses you are a member of',
+      );
+    }
+
+    // 3. Build update data - all members can update all fields
+    const updateData: any = {};
+
+    // Thesis details (all members can update)
+    if (dto.thesisTitle !== undefined) updateData.thesisTitle = dto.thesisTitle;
+    if (dto.goals !== undefined) updateData.goals = dto.goals;
+    if (dto.agreedRequirements !== undefined)
+      updateData.agreedRequirements = dto.agreedRequirements;
+    if (dto.notes !== undefined) updateData.notes = dto.notes;
+    if (dto.extraInstructors !== undefined)
+      updateData.extraInstructors = dto.extraInstructors;
+
+    // Student contact info (all members can update)
+    if (dto.student1PersonalEmail !== undefined)
+      updateData.student1PersonalEmail = dto.student1PersonalEmail;
+    if (dto.student1Phone !== undefined)
+      updateData.student1Phone = dto.student1Phone;
+    if (dto.student2PersonalEmail !== undefined)
+      updateData.student2PersonalEmail = dto.student2PersonalEmail;
+    if (dto.student2Phone !== undefined)
+      updateData.student2Phone = dto.student2Phone;
+
+    // 4. Validate that there's something to update
+    if (Object.keys(updateData).length === 0) {
+      throw new BadRequestException('No valid fields to update');
+    }
+
+    // 5. Update thesis
+    return this.prisma.thesis.update({
+      where: { id: thesisId },
+      data: updateData,
+    });
+  }
+
+  /**
+   * Lookup students by their student ID strings (userId field)
+   * Returns User objects with UUID (id) and userId for denormalization
+   * Format: ITMMPPBBXXX (e.g., ITCSIU22999)
+   */
+  private async lookupStudentsByUserId(
+    studentUserIds: string[],
+  ): Promise<Map<string, { id: string; userId: string; fullName: string }>> {
+    const studentMap = new Map<
+      string,
+      { id: string; userId: string; fullName: string }
+    >();
+
+    for (const studentUserId of studentUserIds) {
+      const normalizedUserId = studentUserId.toUpperCase();
+
+      const user = await this.prisma.user.findUnique({
+        where: { userId: normalizedUserId },
+        select: { id: true, userId: true, fullName: true },
+      });
+
+      if (!user) {
+        throw new BadRequestException(
+          `Student ${studentUserId} not found in system. Students must have an account before thesis creation.`,
+        );
+      }
+
+      studentMap.set(normalizedUserId, user);
+    }
+
+    return studentMap;
+  }
+
+  /**
+   * Create a submission (report or repository)
+   * @param userUuid - The user's UUID (User.id), not the student ID string
+   */
+  async createSubmission(
+    thesisId: string,
+    userUuid: string,
+    dto: CreateSubmissionDto,
+    file?: Express.Multer.File,
+  ) {
+    // Get thesis and verify ownership
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+      include: {
+        period: true,
+        student1: true,
+        student2: true,
+      },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    // Check if student is either student1 or student2 (by UUID)
+    const isStudent1 = thesis.student1Id === userUuid;
+    const isStudent2 = thesis.student2Id === userUuid;
+
+    if (!isStudent1 && !isStudent2) {
       throw new ForbiddenException('You can only submit to your own thesis');
     }
 
@@ -187,15 +391,13 @@ export class ThesisService {
       );
     }
 
-    // Check deadline
-    const semester = thesis.registration.topic.semesterRef;
+    // Check deadline using period
+    const semester = thesis.period;
     if (semester) {
       const deadline =
         dto.phase === 1 ? semester.phase1Deadline : semester.phase2Deadline;
       if (deadline && new Date() > new Date(deadline)) {
-        throw new BadRequestException(
-          `Phase ${dto.phase} deadline has passed`,
-        );
+        throw new BadRequestException(`Phase ${dto.phase} deadline has passed`);
       }
     }
 
@@ -289,24 +491,17 @@ export class ThesisService {
 
   /**
    * Delete a submission (before deadline)
+   * @param userUuid - The user's UUID (User.id), not the student ID string
    */
   async deleteSubmission(
     thesisId: string,
     submissionId: string,
-    studentId: string,
+    userUuid: string,
   ) {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: {
-        registration: {
-          include: {
-            topic: {
-              include: {
-                semesterRef: true,
-              },
-            },
-          },
-        },
+        period: true,
       },
     });
 
@@ -314,7 +509,11 @@ export class ThesisService {
       throw new NotFoundException('Thesis not found');
     }
 
-    if (thesis.registration.studentId !== studentId) {
+    // Check if student is either student1 or student2 (by UUID)
+    const isStudent1 = thesis.student1Id === userUuid;
+    const isStudent2 = thesis.student2Id === userUuid;
+
+    if (!isStudent1 && !isStudent2) {
       throw new ForbiddenException(
         'You can only delete submissions from your own thesis',
       );
@@ -333,7 +532,7 @@ export class ThesisService {
     }
 
     // Check deadline
-    const semester = thesis.registration.topic.semesterRef;
+    const semester = thesis.period;
     if (semester) {
       const deadline =
         submission.phase === 1
@@ -354,42 +553,19 @@ export class ThesisService {
   }
 
   /**
-   * Update thesis notes/title
-   */
-  async updateThesis(thesisId: string, studentId: string, dto: UpdateThesisDto) {
-    const thesis = await this.prisma.thesis.findUnique({
-      where: { id: thesisId },
-      include: { registration: true },
-    });
-
-    if (!thesis) {
-      throw new NotFoundException('Thesis not found');
-    }
-
-    if (thesis.registration.studentId !== studentId) {
-      throw new ForbiddenException('You can only update your own thesis');
-    }
-
-    return this.prisma.thesis.update({
-      where: { id: thesisId },
-      data: dto,
-    });
-  }
-
-  /**
    * Get all theses for instructor's students
    */
-  async getInstructorStudents(instructorId: string, filterDto?: ThesisFilterDto) {
+  async getInstructorStudents(
+    instructorId: string,
+    filterDto?: ThesisFilterDto,
+  ) {
+    // NEW SCHEMA: Filter by instructor directly
     const whereClause: any = {
-      registration: {
-        topic: {
-          instructorId,
-        },
-      },
+      instructorId,
     };
 
-    if (filterDto?.semesterId) {
-      whereClause.registration.topic.semesterId = filterDto.semesterId;
+    if (filterDto?.periodId) {
+      whereClause.periodId = filterDto.periodId;
     }
 
     if (filterDto?.status) {
@@ -399,26 +575,43 @@ export class ThesisService {
     return this.prisma.thesis.findMany({
       where: whereClause,
       include: {
-        registration: {
+        student1: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            major: true,
+            program: true,
+          },
+        },
+        student2: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            major: true,
+            program: true,
+          },
+        },
+        instructor: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
+        period: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+          },
+        },
+        enrollments: {
           include: {
-            student: {
-              select: {
-                id: true,
-                userId: true,
-                fullName: true,
-                email: true,
-                major: true,
-                program: true,
-              },
-            },
-            topic: {
-              select: {
-                id: true,
-                topicCode: true,
-                titleVn: true,
-                titleEn: true,
-              },
-            },
+            student: true,
           },
         },
         submissions: {
@@ -435,12 +628,9 @@ export class ThesisService {
   async getAllTheses(filterDto?: ThesisFilterDto) {
     const whereClause: any = {};
 
-    if (filterDto?.semesterId) {
-      whereClause.registration = {
-        topic: {
-          semesterId: filterDto.semesterId,
-        },
-      };
+    // NEW SCHEMA: Filter by period directly
+    if (filterDto?.periodId) {
+      whereClause.periodId = filterDto.periodId;
     }
 
     if (filterDto?.status) {
@@ -450,51 +640,66 @@ export class ThesisService {
     if (filterDto?.search) {
       whereClause.OR = [
         {
-          registration: {
-            student: {
-              fullName: { contains: filterDto.search, mode: 'insensitive' },
-            },
+          student1: {
+            fullName: { contains: filterDto.search, mode: 'insensitive' },
           },
         },
         {
-          registration: {
-            topic: {
-              titleVn: { contains: filterDto.search, mode: 'insensitive' },
-            },
+          student2: {
+            fullName: { contains: filterDto.search, mode: 'insensitive' },
           },
+        },
+        {
+          thesisTitle: { contains: filterDto.search, mode: 'insensitive' },
         },
       ];
     }
 
+    const { skip, take } = getPaginationParams(filterDto);
+
     const [theses, total] = await Promise.all([
       this.prisma.thesis.findMany({
         where: whereClause,
-        skip: filterDto?.skip,
-        take: filterDto?.limit,
+        skip,
+        take,
         include: {
-          registration: {
+          student1: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+              major: true,
+              program: true,
+            },
+          },
+          student2: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+              major: true,
+              program: true,
+            },
+          },
+          instructor: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+            },
+          },
+          period: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+            },
+          },
+          enrollments: {
             include: {
-              student: {
-                select: {
-                  id: true,
-                  userId: true,
-                  fullName: true,
-                  email: true,
-                  major: true,
-                  program: true,
-                },
-              },
-              topic: {
-                include: {
-                  instructor: {
-                    select: {
-                      id: true,
-                      fullName: true,
-                      email: true,
-                    },
-                  },
-                },
-              },
+              student: true,
             },
           },
           submissions: {
@@ -508,12 +713,7 @@ export class ThesisService {
 
     return {
       data: theses,
-      meta: {
-        total,
-        page: filterDto?.page || 1,
-        limit: filterDto?.limit || 10,
-        totalPages: Math.ceil(total / (filterDto?.limit || 10)),
-      },
+      meta: createPaginationMeta(total, filterDto),
     };
   }
 
@@ -545,13 +745,10 @@ export class ThesisService {
   /**
    * Get thesis statistics for a semester
    */
-  async getStats(semesterId: string) {
+  async getStats(periodId: string) {
+    // NEW SCHEMA: Filter by periodId directly
     const whereClause = {
-      registration: {
-        topic: {
-          semesterId,
-        },
-      },
+      periodId,
     };
 
     const [total, inProgress, phase1Submitted, phase2Submitted, completed] =
@@ -580,25 +777,4 @@ export class ThesisService {
     };
   }
 
-  /**
-   * Create thesis for a verified registration (called after verification)
-   */
-  async createThesisForRegistration(registrationId: string) {
-    // Check if thesis already exists
-    const existing = await this.prisma.thesis.findUnique({
-      where: { registrationId },
-    });
-
-    if (existing) {
-      return existing;
-    }
-
-    return this.prisma.thesis.create({
-      data: {
-        registrationId,
-        status: ThesisStatus.IN_PROGRESS,
-      },
-    });
-  }
 }
-
