@@ -13,6 +13,8 @@ import {
   RefreshCw,
   FileText,
   Download,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Dropdown from '../../components/common/Dropdown';
 import { toast } from 'react-hot-toast';
@@ -298,51 +300,55 @@ const [selectedApplication, setSelectedApplication] = useState<ThesisApplication
         </button>
       </div>
 
-      {/* Results Count and Pagination - Above Table */}
+      {/* Pagination */}
       {!loading && filteredApplications.length > 0 && (
-        <div className="flex-shrink-0 flex items-center justify-between mb-2">
-          <div className="text-sm text-gray-600">
-            Results: <span className="font-medium text-gray-900">{startIndex + 1}</span> - <span className="font-medium text-gray-900">{Math.min(endIndex, filteredApplications.length)}</span> of <span className="font-medium text-gray-900">{filteredApplications.length}</span>
-          </div>
+        <div className="flex-shrink-0 bg-white rounded-lg shadow-sm px-4 py-3 flex items-center justify-between">
+          <p className="text-sm text-gray-600">
+            Showing{' '}
+            <span className="font-medium text-gray-900">{startIndex + 1}</span>
+            {' '}to{' '}
+            <span className="font-medium text-gray-900">{Math.min(endIndex, filteredApplications.length)}</span>
+            {' '}of{' '}
+            <span className="font-medium text-gray-900">{filteredApplications.length}</span>
+            {' '}applications
+          </p>
           {totalPages > 1 && (
             <div className="flex items-center space-x-1">
               <button
-                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700"
+                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                Previous
+                <ChevronLeft className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
               </button>
               <div className="flex items-center space-x-1">
                 {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((page) => page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1)
-                  .map((page, idx, arr) => {
-                    const prevPage = arr[idx - 1];
-                    const showEllipsis = prevPage && page - prevPage > 1;
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                  .map((p, idx, arr) => {
+                    const prev = arr[idx - 1];
                     return (
-                      <span key={page} className="flex items-center">
-                        {showEllipsis && <span className="px-2 text-gray-400 text-sm">...</span>}
+                      <span key={p} className="flex items-center">
+                        {prev && p - prev > 1 && <span className="px-1.5 text-gray-400 text-sm">...</span>}
                         <button
-                          onClick={() => setCurrentPage(page)}
-                          className={`min-w-[36px] px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            currentPage === page
+                          onClick={() => setCurrentPage(p)}
+                          className={`min-w-[32px] px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                            currentPage === p
                               ? 'bg-[#7C2946] text-white'
                               : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
                           }`}
                         >
-                          {page}
+                          {p}
                         </button>
                       </span>
                     );
                   })}
               </div>
-              <span className="text-sm text-gray-600 mx-2">of {totalPages}</span>
               <button
-                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700"
+                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                Next
+                <ChevronRight className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
               </button>
             </div>
           )}

@@ -3,12 +3,17 @@ import { courseEnrollmentService } from '../services/api';
 import type { CourseType } from '../types/enrollment';
 
 /**
- * Fetch course enrollment batches with optional filters
+ * Fetch course enrollment batches with optional filters and pagination
  */
-export const useCourseEnrollmentBatches = (periodId?: string, courseType?: CourseType) => {
+export const useCourseEnrollmentBatches = (
+  periodId?: string,
+  courseType?: CourseType,
+  page = 1,
+  limit = 10,
+) => {
   return useQuery({
-    queryKey: ['enrollment-batches', periodId, courseType],
-    queryFn: () => courseEnrollmentService.getBatches(periodId, courseType),
+    queryKey: ['enrollment-batches', periodId, courseType, page, limit],
+    queryFn: () => courseEnrollmentService.getBatches(periodId, courseType, page, limit),
     enabled: !!periodId,
   });
 };
@@ -50,22 +55,6 @@ export const useUploadCourseEnrollmentExcel = () => {
       // Invalidate all enrollment-related queries
       queryClient.invalidateQueries({ queryKey: ['enrollment-batches'] });
       queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
-      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
-    },
-  });
-};
-
-/**
- * Reprocess a batch
- */
-export const useReprocessBatch = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (batchId: string) => courseEnrollmentService.reprocessBatch(batchId),
-    onSuccess: () => {
-      // Invalidate enrollment batches and discrepancies
-      queryClient.invalidateQueries({ queryKey: ['enrollment-batches'] });
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
     },
   });

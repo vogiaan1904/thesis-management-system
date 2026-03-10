@@ -307,24 +307,32 @@ function App() {
               <AppRoutes />
               <Toaster
                 position="top-right"
+                gutter={8}
                 toastOptions={{
                   duration: 4000,
                   style: {
-                    background: "#363636",
-                    color: "#fff",
+                    background: "#ffffff",
+                    color: "#111827",
+                    fontSize: "13px",
+                    fontWeight: "400",
+                    padding: "10px 14px",
+                    borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.08)",
+                    maxWidth: "360px",
+                    lineHeight: "1.45",
                   },
                   success: {
                     duration: 3000,
                     iconTheme: {
-                      primary: "#10b981",
-                      secondary: "#fff",
+                      primary: "#16a34a",
+                      secondary: "#ffffff",
                     },
                   },
                   error: {
                     duration: 5000,
                     iconTheme: {
-                      primary: "#ef4444",
-                      secondary: "#fff",
+                      primary: "#7C2946",
+                      secondary: "#ffffff",
                     },
                   },
                 }}

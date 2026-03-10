@@ -121,9 +121,23 @@ export class CourseEnrollmentsController {
 
   @Get('batches')
   async getBatches(
-    @Query() filters: { periodId?: string; courseType?: string },
+    @Query()
+    query: {
+      periodId?: string;
+      courseType?: string;
+      page?: string;
+      limit?: string;
+    },
   ) {
-    return this.courseEnrollmentsService.findAllBatches(filters);
+    const { periodId, courseType, page, limit } = query;
+    const pagination = new PaginationDto();
+    if (page) pagination.page = parseInt(page, 10);
+    if (limit) pagination.limit = parseInt(limit, 10);
+
+    return this.courseEnrollmentsService.findAllBatches(
+      { periodId, courseType },
+      pagination,
+    );
   }
 
   @Get()
@@ -146,11 +160,6 @@ export class CourseEnrollmentsController {
       { periodId, courseType, batchId },
       pagination,
     );
-  }
-
-  @Post('batches/:id/reprocess')
-  async reprocessBatch(@Param('id') batchId: string) {
-    return this.courseEnrollmentsService.reprocessBatch(batchId);
   }
 
   /**

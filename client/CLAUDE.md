@@ -229,7 +229,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['periods', 'withStats', page, limit]
 ['batch-requirements', filters]
 ['thesis-enrollments', filters]
-['enrollment-batches', periodId, courseType]
+['enrollment-batches', periodId, courseType, page, limit]
 ['course-enrollments', periodId, courseType, batchId, page, limit]
 ['verification-discrepancies', filters]
 ['discrepancy-statistics', periodId]

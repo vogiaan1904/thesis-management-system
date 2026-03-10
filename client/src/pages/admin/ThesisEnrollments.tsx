@@ -9,6 +9,8 @@ import {
   CheckCircle,
   XCircle,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useThesisEnrollments, useVerifyThesisEnrollment, useRevokeThesisEnrollment } from '../../hooks';
@@ -220,30 +222,55 @@ export default function ThesisEnrollments() {
         </button>
       </div>
 
-      {/* Results Count and Pagination */}
+      {/* Pagination */}
       {!isLoading && filteredEnrollments.length > 0 && (
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            Results: <span className="font-medium text-gray-900">{startIndex + 1}</span> - <span className="font-medium text-gray-900">{Math.min(endIndex, filteredEnrollments.length)}</span> of <span className="font-medium text-gray-900">{filteredEnrollments.length}</span>
-          </div>
+        <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-center justify-between">
+          <p className="text-sm text-gray-600">
+            Showing{' '}
+            <span className="font-medium text-gray-900">{startIndex + 1}</span>
+            {' '}to{' '}
+            <span className="font-medium text-gray-900">{Math.min(endIndex, filteredEnrollments.length)}</span>
+            {' '}of{' '}
+            <span className="font-medium text-gray-900">{filteredEnrollments.length}</span>
+            {' '}enrollments
+          </p>
           {totalPages > 1 && (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-1">
               <button
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                Previous
+                <ChevronLeft className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
               </button>
-              <span className="text-sm text-gray-600">
-                Page {currentPage} of {totalPages}
-              </span>
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                  .map((p, idx, arr) => {
+                    const prev = arr[idx - 1];
+                    return (
+                      <span key={p} className="flex items-center">
+                        {prev && p - prev > 1 && <span className="px-1.5 text-gray-400 text-sm">...</span>}
+                        <button
+                          onClick={() => setCurrentPage(p)}
+                          className={`min-w-[32px] px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                            currentPage === p
+                              ? 'bg-[#7C2946] text-white'
+                              : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      </span>
+                    );
+                  })}
+              </div>
               <button
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                Next
+                <ChevronRight className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
               </button>
             </div>
           )}

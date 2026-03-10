@@ -1130,26 +1130,36 @@ periodId: string
 ```
 periodId: string (optional)
 courseType: "PRE_THESIS" | "THESIS" (optional)
+page: number (optional, default: 1)
+limit: number (optional, default: 10, max: 100)
 ```
 
 **Response (200):**
 
 ```json
-[
-  {
-    "id": "string",
-    "periodId": "string",
-    "courseType": "PRE_THESIS" | "THESIS",
-    "fileName": "string",
-    "uploadedAt": "string (ISO 8601)",
-    "totalStudents": "number",
-    "status": "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED",
-    "uploader": {
+{
+  "data": [
+    {
       "id": "string",
-      "fullName": "string"
+      "periodId": "string",
+      "courseType": "PRE_THESIS" | "THESIS",
+      "fileName": "string",
+      "uploadedAt": "string (ISO 8601)",
+      "totalStudents": "number",
+      "status": "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED",
+      "uploader": {
+        "id": "string",
+        "fullName": "string"
+      }
     }
+  ],
+  "meta": {
+    "total": "number",
+    "page": "number",
+    "limit": "number",
+    "totalPages": "number"
   }
-]
+}
 ```
 
 ### 9.4 Get Enrollments from Batch
@@ -1165,14 +1175,6 @@ periodId: string (optional)
 courseType: "PRE_THESIS" | "THESIS" (optional)
 batchId: string (optional)
 ```
-
-### 9.5 Reprocess Batch
-
-**POST** `/course-enrollments/batches/:id/reprocess`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-> **Note**: Reprocesses an existing batch. The verification is automatically triggered when uploading via `/pre-thesis/upload` or `/thesis/upload`.
 
 ---
 

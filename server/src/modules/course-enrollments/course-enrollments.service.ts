@@ -709,23 +709,40 @@ export class CourseEnrollmentsService {
     };
   }
 
-  async findAllBatches(filters: { periodId?: string; courseType?: string }) {
-    return this.prisma.enrollmentBatch.findMany({
-      where: {
-        periodId: filters.periodId,
-        courseType: filters.courseType as CourseType,
-      },
-      orderBy: { uploadedAt: 'desc' },
-      include: {
-        uploader: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
+  async findAllBatches(
+    filters: { periodId?: string; courseType?: string },
+    pagination?: PaginationDto,
+  ) {
+    const where = {
+      periodId: filters.periodId,
+      courseType: filters.courseType as CourseType,
+    };
+
+    const { skip, take } = getPaginationParams(pagination);
+
+    const [data, total] = await Promise.all([
+      this.prisma.enrollmentBatch.findMany({
+        where,
+        orderBy: { uploadedAt: 'desc' },
+        skip,
+        take,
+        include: {
+          uploader: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+            },
           },
         },
-      },
-    });
+      }),
+      this.prisma.enrollmentBatch.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: createPaginationMeta(total, pagination),
+    };
   }
 
   async findAllEnrollments(
@@ -760,27 +777,4 @@ export class CourseEnrollmentsService {
     };
   }
 
-  async reprocessBatch(batchId: string) {
-    const batch = await this.prisma.enrollmentBatch.findUnique({
-      where: { id: batchId },
-    });
-
-    if (!batch) {
-      throw new BadRequestException('Batch not found');
-    }
-
-    if (batch.status === BatchStatus.PROCESSING) {
-      throw new BadRequestException('Batch is already being processed');
-    }
-
-    // Queue reprocessing
-    await this.enrollmentQueue.add('process-enrollment-excel', {
-      batchId: batch.id,
-      fileUrl: batch.fileUrl,
-    });
-
-    return {
-      message: 'Batch reprocessing started',
-    };
-  }
 }
