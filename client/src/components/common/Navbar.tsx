@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import NotificationBell from './NotificationBell';
 import SemesterSelector from './SemesterSelector';
 
 export default function Navbar() {
@@ -42,7 +43,10 @@ export default function Navbar() {
 
           {/* Right side */}
           {user ? (
-            <SemesterSelector variant="navbar" dropdownAlign="right" />
+            <div className="flex items-center space-x-2">
+              <NotificationBell />
+              <SemesterSelector variant="navbar" dropdownAlign="right" />
+            </div>
           ) : (
             <Link
               to="/login"

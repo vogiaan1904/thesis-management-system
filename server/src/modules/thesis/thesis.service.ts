@@ -5,7 +5,14 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type {
+  ThesisCreatedEvent,
+  ThesisCompletedEvent,
+  DeliverableSubmittedEvent,
+} from '../notifications/notification-events';
 import {
   createPaginationMeta,
   getPaginationParams,
@@ -27,7 +34,10 @@ import { parseStudentId } from '../../shared/utils/student-id-parser';
 export class ThesisService {
   private readonly logger = new Logger(ThesisService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   /**
    * Get the current student's thesis (for verified registrations)
@@ -233,7 +243,7 @@ export class ThesisService {
 
     await this.prisma.thesisEnrollment.createMany({ data: enrollments });
 
-    return this.prisma.thesis.findUnique({
+    const result = await this.prisma.thesis.findUnique({
       where: { id: thesis.id },
       include: {
         enrollments: true,
@@ -242,6 +252,19 @@ export class ThesisService {
         },
       },
     });
+
+    // Emit notification event
+    const instructor = result.instructor;
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_CREATED, {
+      thesisId: thesis.id,
+      instructorId,
+      instructorName: instructor.fullName,
+      student1Id: student1.id,
+      student2Id: student2?.id,
+      thesisTitle: dto.thesisTitle,
+    } as ThesisCreatedEvent);
+
+    return result;
   }
 
   /**
@@ -438,6 +461,19 @@ export class ThesisService {
     if (dto.type === SubmissionType.REPORT) {
       await this.updateThesisStatusAfterSubmission(thesisId, dto.phase);
     }
+
+    // Emit notification
+    const submitter = isStudent1 ? thesis.student1 : thesis.student2;
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.DELIVERABLE_SUBMITTED, {
+      entityType: 'thesis',
+      entityId: thesisId,
+      studentId: userUuid,
+      studentName: submitter?.fullName || 'Student',
+      instructorId: thesis.instructorId,
+      phase: dto.phase,
+      submissionType: dto.type,
+      title: thesis.thesisTitle,
+    } as DeliverableSubmittedEvent);
 
     return submission;
   }
@@ -733,13 +769,23 @@ export class ThesisService {
       throw new BadRequestException('Thesis is already completed');
     }
 
-    return this.prisma.thesis.update({
+    const updated = await this.prisma.thesis.update({
       where: { id: thesisId },
       data: {
         status: ThesisStatus.COMPLETED,
         completedAt: new Date(),
       },
     });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_COMPLETED, {
+      thesisId: updated.id,
+      thesisTitle: updated.thesisTitle,
+      instructorId: updated.instructorId,
+      student1Id: updated.student1Id,
+      student2Id: updated.student2Id,
+    } as ThesisCompletedEvent);
+
+    return updated;
   }
 
   /**

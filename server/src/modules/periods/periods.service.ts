@@ -4,13 +4,19 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CreatePeriodDto, UpdatePeriodDto, PeriodStatus } from './dto';
 import { Prisma, PeriodStatus as PrismaPeriodStatus } from '@prisma/client';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type { PeriodTransitionedEvent } from '../notifications/notification-events';
 
 @Injectable()
 export class PeriodsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   // Valid status transitions
   private readonly validTransitions: Record<
@@ -319,7 +325,7 @@ export class PeriodsService {
     await this.validateTransition(period, targetStatus);
 
     // Update period status
-    return this.prisma.period.update({
+    const updated = await this.prisma.period.update({
       where: { id },
       data: { status: targetStatus },
       include: {
@@ -331,6 +337,16 @@ export class PeriodsService {
         },
       },
     });
+
+    // Emit notification event
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.PERIOD_TRANSITIONED, {
+      periodId: updated.id,
+      periodCode: updated.code,
+      periodName: updated.name,
+      newStatus: targetStatus,
+    } as PeriodTransitionedEvent);
+
+    return updated;
   }
 
   private async validateTransition(

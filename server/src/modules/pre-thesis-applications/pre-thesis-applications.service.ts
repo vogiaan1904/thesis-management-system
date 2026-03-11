@@ -13,8 +13,11 @@ import {
   UserRole,
 } from '@prisma/client';
 import { unlinkSync } from 'fs';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AppConfigService } from '../../shared/services/config.service';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type { ApplicationSubmittedEvent, ApplicationReviewedEvent } from '../notifications/notification-events';
 import {
   createPaginationMeta,
   getPaginationParams,
@@ -35,6 +38,7 @@ export class PreThesisApplicationsService {
     private prisma: PrismaService,
     private configService: AppConfigService,
     private applicationsGateway: PreThesisApplicationsGateway,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -196,6 +200,15 @@ export class PreThesisApplicationsService {
 
     // Step 6: Send notifications
     this.applicationsGateway.notifyNewApplication(application);
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.APPLICATION_SUBMITTED, {
+      applicationId: application.id,
+      studentId: application.student.id,
+      studentName: application.student.fullName,
+      studentUserId: application.student.userId,
+      instructorId: application.topic.instructor.id,
+      topicCode: application.topic.topicCode,
+      topicTitle: application.topic.title,
+    } as ApplicationSubmittedEvent);
 
     return application;
   }
@@ -341,6 +354,15 @@ export class PreThesisApplicationsService {
 
     // Step 4: Send notifications
     this.applicationsGateway.notifyStatusChange(updated);
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.APPLICATION_REVIEWED, {
+      applicationId: updated.id,
+      studentId: updated.student.id,
+      instructorId,
+      decision: reviewDto.decision === ReviewDecision.ACCEPT ? 'ACCEPT' : 'REJECT',
+      topicCode: updated.topic.topicCode,
+      topicTitle: updated.topic.title,
+      comment: reviewDto.comment,
+    } as ApplicationReviewedEvent);
 
     return updated;
   }

@@ -4,8 +4,11 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ThesisEnrollmentStatus } from '@prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type { EnrollmentRevokedEvent } from '../notifications/notification-events';
 import {
   createPaginationMeta,
   getPaginationParams,
@@ -16,7 +19,10 @@ import { BatchVerifyDto } from './dto/batch-verify.dto';
 
 @Injectable()
 export class ThesisEnrollmentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   /**
    * Find all thesis enrollments with filters (admin)
@@ -360,7 +366,7 @@ export class ThesisEnrollmentsService {
       throw new NotFoundException(`Enrollment ${id} not found`);
     }
 
-    return this.prisma.thesisEnrollment.update({
+    const updated = await this.prisma.thesisEnrollment.update({
       where: { id },
       data: {
         status: ThesisEnrollmentStatus.ADMIN_REVOKED,
@@ -368,6 +374,21 @@ export class ThesisEnrollmentsService {
         verifiedBy: adminId,
         verifiedAt: new Date(),
       },
+      include: {
+        thesis: {
+          select: { thesisTitle: true, instructorId: true },
+        },
+      },
     });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.ENROLLMENT_REVOKED, {
+      enrollmentId: updated.id,
+      studentId: updated.studentId,
+      instructorId: updated.thesis.instructorId,
+      thesisTitle: updated.thesis.thesisTitle,
+      comment,
+    } as EnrollmentRevokedEvent);
+
+    return updated;
   }
 }

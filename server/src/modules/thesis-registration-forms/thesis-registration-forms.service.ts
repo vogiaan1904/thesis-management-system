@@ -7,8 +7,15 @@ import {
 import Docxtemplater from 'docxtemplater';
 import * as fs from 'fs';
 import PizZip from 'pizzip';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MinioService } from '../../infra/minio/minio.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type {
+  SignatureUploadedEvent,
+  AllSignaturesCompleteEvent,
+  SignatureDeletedEvent,
+} from '../notifications/notification-events';
 
 // CommonJS import for docxtemplater-image-module-free
 const ImageModule = require('docxtemplater-image-module-free');
@@ -22,6 +29,7 @@ export class ThesisTopicRegistrationFormsService {
   constructor(
     private prisma: PrismaService,
     private minioService: MinioService,
+    private eventEmitter: EventEmitter2,
   ) {
     // Load template into memory on startup (saves 5ms per request)
     this.loadTemplate();
@@ -95,7 +103,20 @@ export class ThesisTopicRegistrationFormsService {
     });
 
     // Check if all required signatures are complete
-    await this.updateAllSignedStatus(thesisId);
+    const allSigned = await this.updateAllSignedStatus(thesisId);
+
+    // Emit signature notification
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_UPLOADED, {
+      thesisId,
+      thesisTitle: thesis.thesisTitle,
+      signerId: userId,
+      signerRole: 'student1',
+      signerName: thesis.student1Name,
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+      allSigned,
+    } as SignatureUploadedEvent);
 
     return form;
   }
@@ -162,7 +183,20 @@ export class ThesisTopicRegistrationFormsService {
     });
 
     // Check if all required signatures are complete
-    await this.updateAllSignedStatus(thesisId);
+    const allSigned = await this.updateAllSignedStatus(thesisId);
+
+    // Emit signature notification
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_UPLOADED, {
+      thesisId,
+      thesisTitle: thesis.thesisTitle,
+      signerId: userId,
+      signerRole: 'student2',
+      signerName: thesis.student2Name,
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+      allSigned,
+    } as SignatureUploadedEvent);
 
     return form;
   }
@@ -221,7 +255,25 @@ export class ThesisTopicRegistrationFormsService {
     });
 
     // Check if all required signatures are complete
-    await this.updateAllSignedStatus(thesisId);
+    const allSigned = await this.updateAllSignedStatus(thesisId);
+
+    // Emit signature notification
+    // Need instructor name — fetch it
+    const instructor = await this.prisma.user.findUnique({
+      where: { id: instructorId },
+      select: { fullName: true },
+    });
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_UPLOADED, {
+      thesisId,
+      thesisTitle: thesis.thesisTitle,
+      signerId: instructorId,
+      signerRole: 'instructor',
+      signerName: instructor?.fullName || 'Instructor',
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+      allSigned,
+    } as SignatureUploadedEvent);
 
     return form;
   }
@@ -231,13 +283,13 @@ export class ThesisTopicRegistrationFormsService {
    * - If thesis has 2 students: all 3 signatures required
    * - If thesis has 1 student: student1 + instructor required
    */
-  private async updateAllSignedStatus(thesisId: string): Promise<void> {
+  private async updateAllSignedStatus(thesisId: string): Promise<boolean> {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: { thesisTopicRegistrationForm: true },
     });
 
-    if (!thesis?.thesisTopicRegistrationForm) return;
+    if (!thesis?.thesisTopicRegistrationForm) return false;
 
     const form = thesis.thesisTopicRegistrationForm;
     const hasStudent1Signature = !!form.student1SignaturePath;
@@ -259,6 +311,19 @@ export class ThesisTopicRegistrationFormsService {
       where: { thesisId },
       data: { allSigned },
     });
+
+    // Emit ALL_SIGNATURES_COMPLETE if just became all signed
+    if (allSigned) {
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.ALL_SIGNATURES_COMPLETE, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as AllSignaturesCompleteEvent);
+    }
+
+    return allSigned;
   }
 
   /**
@@ -465,6 +530,16 @@ export class ThesisTopicRegistrationFormsService {
           allSigned: false,
         },
       });
+
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_DELETED, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        deletedByName: thesis.student1Name,
+        deletedRole: 'student1',
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as SignatureDeletedEvent);
     }
   }
 
@@ -504,6 +579,16 @@ export class ThesisTopicRegistrationFormsService {
           allSigned: false,
         },
       });
+
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_DELETED, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        deletedByName: thesis.student2Name,
+        deletedRole: 'student2',
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as SignatureDeletedEvent);
     }
   }
 
@@ -543,6 +628,20 @@ export class ThesisTopicRegistrationFormsService {
           allSigned: false,
         },
       });
+
+      const instructor = await this.prisma.user.findUnique({
+        where: { id: instructorId },
+        select: { fullName: true },
+      });
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_DELETED, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        deletedByName: instructor?.fullName || 'Instructor',
+        deletedRole: 'instructor',
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as SignatureDeletedEvent);
     }
   }
 
