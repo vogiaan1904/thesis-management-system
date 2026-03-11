@@ -1373,5 +1373,40 @@ export const thesisEnrollmentService = {
   },
 };
 
+// ============ Notifications ============
+import type { AppNotification } from "../types/notification";
+
+export const notificationService = {
+  async getNotifications(filters?: {
+    page?: number;
+    limit?: number;
+    unreadOnly?: boolean;
+  }): Promise<PaginatedResponse<AppNotification>> {
+    const params = new URLSearchParams();
+    if (filters?.page) params.append("page", String(filters.page));
+    if (filters?.limit) params.append("limit", String(filters.limit));
+    if (filters?.unreadOnly) params.append("unreadOnly", "true");
+    const response = await apiClient.get<PaginatedResponse<AppNotification>>(
+      `/notifications?${params.toString()}`
+    );
+    return response.data;
+  },
+
+  async getUnreadCount(): Promise<number> {
+    const response = await apiClient.get<{ count: number }>(
+      "/notifications/unread-count"
+    );
+    return response.data.count;
+  },
+
+  async markAsRead(id: string): Promise<void> {
+    await apiClient.patch(`/notifications/${id}/read`);
+  },
+
+  async markAllAsRead(): Promise<void> {
+    await apiClient.patch("/notifications/read-all");
+  },
+};
+
 // Export the API client for custom requests
 export default apiClient;

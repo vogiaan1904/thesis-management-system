@@ -79,6 +79,54 @@ enum DiscrepancyStatus {
   IGNORED // Admin marked as not important
 }
 
+// ============ NOTIFICATION ENUMS ============
+
+enum NotificationType {
+  // Pre-thesis workflow
+  NEW_APPLICATION              // Student applied to topic
+  APPLICATION_ACCEPTED         // Instructor accepted application
+  APPLICATION_DENIED           // Instructor denied application
+  APPLICATION_REVOKED          // Admin revoked application
+
+  // Verification
+  VERIFICATION_VERIFIED        // Student verified
+  VERIFICATION_INVALID_CREDITS // Invalid credits
+  VERIFICATION_NOT_ENROLLED    // Not enrolled in EDUSoft
+  VERIFICATION_PENDING_CREDIT  // Pending credit update
+
+  // Thesis workflow
+  THESIS_CREATED               // Instructor created thesis, notify students
+  THESIS_COMPLETED             // Thesis marked completed
+
+  // Submissions
+  DELIVERABLE_SUBMITTED        // Student submitted phase 1/2
+
+  // Signatures
+  SIGNATURE_UPLOADED           // Someone signed the registration form
+  ALL_SIGNATURES_COMPLETE      // All parties have signed
+  SIGNATURE_DELETED            // Signature deleted for re-signing
+
+  // Period lifecycle
+  PERIOD_REGISTRATION_OPEN     // Registration period opened
+  PERIOD_REVIEW_STARTED        // Review phase started
+  PERIOD_VERIFICATION_STARTED  // Verification phase started
+  PERIOD_EXECUTION_STARTED     // Execution phase started
+
+  // Admin
+  BATCH_PROCESSING_COMPLETE    // EDUSoft batch finished
+  DISCREPANCY_DETECTED         // Verification discrepancy found
+
+  // Enrollment
+  ENROLLMENT_REVOKED           // Thesis enrollment revoked
+  MANUAL_CREDIT_UPDATE         // Admin updated credits manually
+}
+
+enum NotificationPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
 // ============ NEW ENUMS FOR SEPARATION ============
 
 // Pre-thesis application status
@@ -135,6 +183,9 @@ model User {
   // COURSE ENROLLMENT RELATIONS
   uploadedEnrollmentBatches EnrollmentBatch[]
   resolvedDiscrepancies     VerificationDiscrepancy[]
+
+  // NOTIFICATION RELATIONS
+  notifications Notification[] @relation("UserNotifications")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -557,6 +608,29 @@ model BatchCreditRequirement {
   @@index([batchYear])
   @@index([major])
   @@map("batch_credit_requirements")
+}
+
+// ============ NOTIFICATION MODEL ============
+
+model Notification {
+  id         String               @id @default(uuid())
+  userId     String
+  user       User                 @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  priority   NotificationPriority @default(MEDIUM)
+  title      String
+  message    String               @db.Text
+  isRead     Boolean              @default(false)
+  readAt     DateTime?
+  entityId   String?              // ID of related entity (application, thesis, period, etc.)
+  entityType String?              // "pre-thesis-application", "thesis", "period", etc.
+  metadata   Json?                // Additional context data
+  createdAt  DateTime             @default(now())
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@index([type])
+  @@map("notifications")
 }
 
 // ============ LEGACY MODELS (keep for backwards compatibility) ============

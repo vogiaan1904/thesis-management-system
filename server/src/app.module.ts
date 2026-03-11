@@ -2,6 +2,7 @@ import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
 import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { join } from 'path';
 import { AppController } from './app.controller';
@@ -32,6 +33,7 @@ import { AppConfigService } from './shared/services/config.service';
     SharedModule,
     PrismaModule,
     MinioModule,
+    EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     MailerModule.forRootAsync({
       useFactory: (configService: AppConfigService) => ({
