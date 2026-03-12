@@ -43,8 +43,9 @@ npm run lint         # ESLint
 | `SignatureCanvas.tsx` | Signature drawing pad | `width`, `height`; exposes `isEmpty()`, `clear()`, `toBlob()` |
 | `SemesterSelector.tsx` | Period picker (Navbar only — never on pages) | `variant` (navbar/light), `dropdownAlign` |
 | `RegistrationPeriodBanner.tsx` | Registration open/closed/upcoming banner | none (reads PeriodContext) |
+| `NotificationBell.tsx` | Bell icon with unread badge + dropdown panel | none (self-contained, reads `useNotifications()`) |
 | `Layout.tsx` | Navbar + Sidebar wrapper | `children` |
-| `Navbar.tsx` | Fixed top bar | — |
+| `Navbar.tsx` | Fixed top bar — includes `NotificationBell` | — |
 | `Sidebar.tsx` | Role-based nav links + user info | — |
 | `ErrorBoundary.tsx` | Catches rendering errors | `children`, `fallback` |
 
@@ -202,6 +203,29 @@ Period lifecycle: `PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXE
 
 `SemesterSelector` renders **once** in Navbar only. Pages always read `usePeriod().currentPeriod` — never add a selector to a page.
 
+### Notification System
+
+Real-time notifications via Socket.io + persistent storage via REST API.
+
+**Hooks**:
+- `useNotificationSocket(onNotification, onUnreadCount)` — Socket.io connection to `/notifications` namespace with JWT auth
+- `useNotifications()` — Combined React Query + Socket hook. Exposes: `notifications`, `unreadCount`, `markAsRead(id)`, `markAllAsRead()`, `page`, `setPage`, `totalPages`, `isLoading`
+
+**Architecture**:
+```
+Backend Socket.io (/notifications namespace)
+  ↓ real-time push
+useNotificationSocket → invalidates React Query cache
+  ↓
+useNotifications → NotificationBell UI
+```
+
+**React Query cache keys**:
+```typescript
+['notifications', 'unread-count']      // Unread badge count
+['notifications', 'list', page]        // Paginated notification list
+```
+
 ### API Client (`src/services/api.ts`)
 Axios instance with `baseURL: VITE_API_BASE_URL`.
 - Request interceptor: adds `Authorization: Bearer {token}`
@@ -233,6 +257,8 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['course-enrollments', periodId, courseType, batchId, page, limit]
 ['verification-discrepancies', filters]
 ['discrepancy-statistics', periodId]
+['notifications', 'unread-count']           // Notification badge count
+['notifications', 'list', page]            // Paginated notification list
 ```
 Mutation pattern: invalidate related keys on `onSuccess`.
 `useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis-enrollments`, `all-applications`, `verification-discrepancies`.
@@ -306,8 +332,36 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 // Enrollment types: src/types/enrollment.ts (CourseEnrollment[credits: number|null], EnrollmentBatch, VerificationDiscrepancy, DiscrepancyStatistics)
 // ThesisEnrollmentStatus includes PENDING_CREDIT_UPDATE
 // All main types: src/types/index.ts (~669 lines)
+// Notification types: src/types/notification.ts
+```
+
+**Notification types** (`src/types/notification.ts`):
+```typescript
+type NotificationPriority = "HIGH" | "MEDIUM" | "LOW"
+type NotificationType =
+  | "NEW_APPLICATION" | "APPLICATION_ACCEPTED" | "APPLICATION_DENIED" | "APPLICATION_REVOKED"
+  | "VERIFICATION_VERIFIED" | "VERIFICATION_INVALID_CREDITS" | "VERIFICATION_NOT_ENROLLED" | "VERIFICATION_PENDING_CREDIT"
+  | "THESIS_CREATED" | "THESIS_COMPLETED" | "DELIVERABLE_SUBMITTED"
+  | "SIGNATURE_UPLOADED" | "ALL_SIGNATURES_COMPLETE" | "SIGNATURE_DELETED"
+  | "PERIOD_REGISTRATION_OPEN" | "PERIOD_REVIEW_STARTED" | "PERIOD_VERIFICATION_STARTED" | "PERIOD_EXECUTION_STARTED"
+  | "BATCH_PROCESSING_COMPLETE" | "DISCREPANCY_DETECTED" | "ENROLLMENT_REVOKED" | "MANUAL_CREDIT_UPDATE"
+
+interface AppNotification {
+  id: string
+  userId: string
+  type: NotificationType
+  priority: NotificationPriority
+  title: string
+  message: string
+  isRead: boolean
+  readAt?: string
+  entityId?: string
+  entityType?: string
+  metadata?: Record<string, unknown>
+  createdAt: string
+}
 ```
 
 ---
 
-**Last Updated**: March 9, 2026
+**Last Updated**: March 11, 2026
