@@ -8,6 +8,7 @@ import { AppConfigService } from '../../shared/services/config.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
+import { Prisma, UserRole } from '@prisma/client';
 import {
   parseStudentId,
   getShortMajorName,
@@ -54,7 +55,7 @@ export class AuthService {
     return result;
   }
 
-  async login(user: any) {
+  async login(user: { id: string; userId: string; email: string; role: UserRole; fullName: string; major?: string | null; program?: string | null }) {
     const payload = {
       sub: user.id,
       userId: user.userId,
@@ -192,7 +193,7 @@ export class AuthService {
         // UserId exists but email doesn't match - link by updating
         // Also extract and update major/program if not set
         const studentInfo = parseStudentId(extractedUserId);
-        const updateData: any = {
+        const updateData: Prisma.UserUpdateInput = {
           microsoftId,
           email, // Update email to match OAuth
           lastOAuthLogin: new Date(),

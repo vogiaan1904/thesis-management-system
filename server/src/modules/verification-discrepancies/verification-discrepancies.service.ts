@@ -1,6 +1,12 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { CourseType, DiscrepancyType, DiscrepancyStatus } from '@prisma/client';
+import {
+  CourseType,
+  DiscrepancyType,
+  DiscrepancyStatus,
+  PreThesisApplicationStatus,
+  ThesisEnrollmentStatus,
+} from '@prisma/client';
 import {
   getPaginationParams,
   createPaginationMeta,
@@ -101,7 +107,7 @@ export class VerificationDiscrepanciesService {
           await this.prisma.preThesisApplication.update({
             where: { id: record.id },
             data: {
-              status: 'NOT_ENROLLED_EDUSOFT' as any,
+              status: PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
               adminComment: 'Student not found in EDUSoft enrollment data',
             },
           });
@@ -109,7 +115,7 @@ export class VerificationDiscrepanciesService {
           await this.prisma.thesisEnrollment.update({
             where: { id: record.id },
             data: {
-              status: 'NOT_ENROLLED_EDUSOFT' as any,
+              status: ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
               adminComment: 'Student not found in EDUSoft enrollment data',
             },
           });

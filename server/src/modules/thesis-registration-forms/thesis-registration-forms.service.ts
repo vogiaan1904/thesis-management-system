@@ -20,6 +20,27 @@ import type {
 // CommonJS import for docxtemplater-image-module-free
 const ImageModule = require('docxtemplater-image-module-free');
 
+interface ThesisDocxData {
+  student1UserId: string;
+  student1Name: string;
+  student1PersonalEmail?: string | null;
+  student1Phone?: string | null;
+  student1Id: string;
+  student1?: { email?: string; major?: string | null; program?: string | null } | null;
+  student2Id?: string | null;
+  student2UserId?: string | null;
+  student2Name?: string | null;
+  student2PersonalEmail?: string | null;
+  student2Phone?: string | null;
+  student2?: { email?: string; major?: string | null; program?: string | null } | null;
+  thesisTitle: string;
+  goals: string;
+  agreedRequirements?: string | null;
+  notes?: string | null;
+  instructor?: { fullName?: string; email?: string } | null;
+  period?: { code?: string; name?: string; academicYear?: string } | null;
+}
+
 @Injectable()
 export class ThesisTopicRegistrationFormsService {
   private readonly templatePath =
@@ -649,7 +670,7 @@ export class ThesisTopicRegistrationFormsService {
    * Core: Generate DOCX with optional signatures
    */
   private async generateDocx(
-    thesis: any,
+    thesis: ThesisDocxData,
     student1SignatureBuffer: Buffer | null,
     student2SignatureBuffer: Buffer | null,
     instructorSignatureBuffer: Buffer | null,
@@ -662,7 +683,7 @@ export class ThesisTopicRegistrationFormsService {
       this.templateBuffer || fs.readFileSync(this.templatePath);
 
     // Prepare data for template
-    const templateData: any = {
+    const templateData: Record<string, string | boolean> = {
       // Student 1 info
       student1Id: thesis.student1UserId,
       student1Name: thesis.student1Name,

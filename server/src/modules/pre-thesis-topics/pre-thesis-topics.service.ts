@@ -64,7 +64,7 @@ export class PreThesisTopicsService {
         periodId: periodId,
         instructorId,
         currentStudents: 0,
-        extraInstructors: extraInstructors as any, // Prisma Json field
+        extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue
       },
       include: {
         instructor: {
@@ -88,8 +88,7 @@ export class PreThesisTopicsService {
   }
 
   async findAll(filterDto: PreThesisTopicFilterDto) {
-    const { topicType, status, search, programType } = filterDto;
-    const periodId = (filterDto as any).periodId;
+    const { topicType, status, search, programType, periodId } = filterDto;
 
     const where: Prisma.PreThesisTopicWhereInput = {};
 
@@ -289,7 +288,7 @@ export class PreThesisTopicsService {
       data: {
         ...restData,
         ...(extraInstructors !== undefined && {
-          extraInstructors: extraInstructors as any,
+          extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
         }),
       },
       include: {

@@ -54,7 +54,7 @@ export class NotificationsGateway
   }
 
   /** Send notification to a specific user via their room */
-  sendToUser(userId: string, notification: any) {
+  sendToUser(userId: string, notification: Record<string, unknown>) {
     this.server.to(`user-${userId}`).emit('notification', notification);
   }
 

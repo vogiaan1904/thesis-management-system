@@ -11,7 +11,7 @@ import {
   CloneTemplateDto,
   CloneBulkDto,
 } from './dto';
-import { TopicType } from '@prisma/client';
+import { TopicType, Prisma } from '@prisma/client';
 
 @Injectable()
 export class PreThesisTopicTemplatesService {
@@ -26,8 +26,8 @@ export class PreThesisTopicTemplatesService {
         phase1Requirements: dto.phase1Requirements,
         phase2Requirements: dto.phase2Requirements,
         prerequisites: dto.prerequisites,
-        references: dto.references as any,
-        extraInstructors: dto.extraInstructors as any, // Prisma Json field
+        references: dto.references as unknown as Prisma.InputJsonValue,
+        extraInstructors: dto.extraInstructors as unknown as Prisma.InputJsonValue, // Prisma Json field
         programTypes: dto.programTypes,
         defaultMaxStudents: dto.defaultMaxStudents ?? 1,
         instructorId,
@@ -116,9 +116,9 @@ export class PreThesisTopicTemplatesService {
       where: { id },
       data: {
         ...restDto,
-        ...(references !== undefined && { references: references as any }),
+        ...(references !== undefined && { references: references as unknown as Prisma.InputJsonValue }),
         ...(extraInstructors !== undefined && {
-          extraInstructors: extraInstructors as any,
+          extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
         }),
       },
       include: {

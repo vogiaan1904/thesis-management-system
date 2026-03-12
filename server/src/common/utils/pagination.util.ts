@@ -14,17 +14,19 @@ import { PaginatedResult, PaginationDto } from '../dto/pagination.dto';
  * }
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 type PrismaModel = {
   findMany: (args?: any) => Promise<any[]>;
   count: (args?: any) => Promise<number>;
 };
 
 interface PaginateOptions {
-  where?: any;
-  include?: any;
-  select?: any;
-  orderBy?: any;
+  where?: Record<string, unknown>;
+  include?: Record<string, unknown>;
+  select?: Record<string, unknown>;
+  orderBy?: Record<string, unknown> | Record<string, unknown>[];
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * Generic pagination function for Prisma models.
@@ -75,7 +77,7 @@ export async function paginate<T>(
 export function createPaginationMeta(
   total: number,
   pagination?: PaginationDto,
-): PaginatedResult<any>['meta'] {
+): PaginatedResult<unknown>['meta'] {
   const page = pagination?.page ?? 1;
   const limit = pagination?.limit ?? 10;
 

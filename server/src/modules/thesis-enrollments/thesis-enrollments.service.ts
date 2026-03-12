@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ThesisEnrollmentStatus } from '@prisma/client';
+import { ThesisEnrollmentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { EnrollmentRevokedEvent } from '../notifications/notification-events';
@@ -28,7 +28,7 @@ export class ThesisEnrollmentsService {
    * Find all thesis enrollments with filters (admin)
    */
   async findAll(filters?: EnrollmentFilterDto) {
-    const where: any = {};
+    const where: Prisma.ThesisEnrollmentWhereInput = {};
 
     if (filters?.periodId) {
       where.periodId = filters.periodId;

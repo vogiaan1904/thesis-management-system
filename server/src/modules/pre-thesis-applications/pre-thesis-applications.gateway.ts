@@ -9,6 +9,39 @@ import { Server, Socket } from 'socket.io';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { PreThesisApplicationStatus } from '@prisma/client';
 
+interface ApplicationStatusPayload {
+  id: string;
+  studentId: string;
+  topicId: string;
+  status: PreThesisApplicationStatus;
+  instructorComment?: string | null;
+  topic?: {
+    instructorId: string;
+    maxStudents: number;
+    currentStudents: number;
+  };
+}
+
+interface NewApplicationPayload {
+  id: string;
+  student: { fullName: string; userId: string };
+  topic?: {
+    instructorId: string;
+    topicCode: string;
+    title: string;
+  };
+}
+
+interface VerificationPayload {
+  id: string;
+  studentId: string;
+  status: PreThesisApplicationStatus;
+  topic?: {
+    instructorId: string;
+  };
+  student?: { fullName: string };
+}
+
 @WebSocketGateway({
   namespace: 'pre-thesis-applications',
   cors: { origin: '*' },
@@ -49,7 +82,7 @@ export class PreThesisApplicationsGateway {
   }
 
   // Called when instructor accepts/denies
-  notifyStatusChange(application: any) {
+  notifyStatusChange(application: ApplicationStatusPayload) {
     // Notify the specific student
     this.server.emit(`student-${application.studentId}`, {
       type: 'status-change',
@@ -73,7 +106,7 @@ export class PreThesisApplicationsGateway {
   }
 
   // Called when new application is submitted
-  notifyNewApplication(application: any) {
+  notifyNewApplication(application: NewApplicationPayload) {
     // Notify instructor
     if (application.topic && application.topic.instructorId) {
       this.server.emit(`instructor-${application.topic.instructorId}`, {
@@ -88,7 +121,7 @@ export class PreThesisApplicationsGateway {
   }
 
   // Called when verification is complete
-  notifyVerificationComplete(application: any) {
+  notifyVerificationComplete(application: VerificationPayload) {
     // Notify student
     this.server.emit(`student-${application.studentId}`, {
       type: 'verification-complete',
@@ -101,7 +134,7 @@ export class PreThesisApplicationsGateway {
       this.server.emit(`instructor-${application.topic.instructorId}`, {
         type: 'verification-complete',
         applicationId: application.id,
-        studentName: application.student.fullName,
+        studentName: application.student?.fullName,
         status: application.status,
       });
     }

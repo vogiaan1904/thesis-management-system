@@ -43,7 +43,7 @@ const multerConfig = {
       callback(null, `${uniqueSuffix}${extname(file.originalname)}`);
     },
   }),
-  fileFilter: (req: any, file: any, callback: any) => {
+  fileFilter: (req: Express.Request, file: Express.Multer.File, callback: (error: Error | null, acceptFile: boolean) => void) => {
     // Only allow PDF and DOCX
     const allowedMimes = [
       'application/pdf',
