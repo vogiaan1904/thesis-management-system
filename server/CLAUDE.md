@@ -85,6 +85,7 @@ server/
 AuthModule (global) → JwtStrategy, RolesGuard
 PrismaModule (global) → PrismaService
 MinioModule (global) → MinIO Client
+EventEmitterModule (global) → EventEmitter2 (injectable everywhere)
 
 # Pre-Thesis Workflow
 PreThesisTopicsModule → Topic CRUD
@@ -100,7 +101,30 @@ ThesisRegistrationFormsModule → Signatures, form generation
 CourseEnrollmentsModule → EDUSoft verification for BOTH workflows (includes WebSocket gateway for batch-complete notifications)
 BatchRequirementsModule → Credit requirements
 PeriodsModule → Period lifecycle
+NotificationsModule → Persistent notifications (DB + Socket.io + Email)
 ```
+
+### Notification System Architecture
+
+```
+Service method → this.eventEmitter.emit(EVENT_NAME, payload)
+                    ↓
+              NotificationListener (@OnEvent handlers)
+                    ↓
+              NotificationsService.createAndSend()
+              ├── Prisma: persist Notification to DB
+              ├── NotificationsGateway: Socket.io push to /notifications namespace
+              └── Email: only for HIGH priority events
+```
+
+**Key files**:
+| File | Purpose |
+|------|---------|
+| `modules/notifications/notification-events.ts` | Event name constants + typed payload interfaces |
+| `modules/notifications/notification.listener.ts` | `@OnEvent()` handlers → calls `createAndSend()` |
+| `modules/notifications/notifications.gateway.ts` | JWT-authenticated Socket.io gateway (`/notifications` namespace) |
+| `modules/notifications/notifications.controller.ts` | REST API for notification list, unread count, mark-as-read |
+| `modules/notifications/notifications.service.ts` | `createAndSend()`, `getUserNotifications()`, `getUnreadCount()`, `markAsRead()`, `markAllAsRead()`, `notifyPeriodTransition()` |
 
 ---
 
@@ -253,6 +277,60 @@ model ThesisTopicRegistrationForm {
 }
 ```
 
+#### Notification
+```prisma
+model Notification {
+  id         String               @id @default(uuid())
+  userId     String
+  user       User                 @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  priority   NotificationPriority @default(MEDIUM)
+  title      String
+  message    String               @db.Text
+  isRead     Boolean              @default(false)
+  readAt     DateTime?
+  entityId   String?              // ID of the related entity (e.g., applicationId, thesisId)
+  entityType String?              // "application" | "thesis" | "period" etc.
+  metadata   Json?
+  createdAt  DateTime             @default(now())
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+enum NotificationPriority {
+  HIGH    // Always email + socket
+  MEDIUM  // Socket only
+  LOW     // Socket only
+}
+
+enum NotificationType {
+  NEW_APPLICATION
+  APPLICATION_ACCEPTED
+  APPLICATION_DENIED
+  APPLICATION_REVOKED
+  VERIFICATION_VERIFIED
+  VERIFICATION_INVALID_CREDITS
+  VERIFICATION_NOT_ENROLLED
+  VERIFICATION_PENDING_CREDIT
+  THESIS_CREATED
+  THESIS_COMPLETED
+  DELIVERABLE_SUBMITTED
+  SIGNATURE_UPLOADED
+  ALL_SIGNATURES_COMPLETE
+  SIGNATURE_DELETED
+  PERIOD_REGISTRATION_OPEN
+  PERIOD_REVIEW_STARTED
+  PERIOD_VERIFICATION_STARTED
+  PERIOD_EXECUTION_STARTED
+  BATCH_PROCESSING_COMPLETE
+  DISCREPANCY_DETECTED
+  ENROLLMENT_REVOKED
+  MANUAL_CREDIT_UPDATE
+}
+```
+
 ---
 
 ## API Endpoints
@@ -360,6 +438,19 @@ POST   /periods/:id/activate       // Activate period
 POST   /periods/:id/archive        // Archive period
 ```
 
+### Notifications
+
+```typescript
+GET    /notifications                      // List notifications (paginated) — JWT required
+GET    /notifications/unread-count         // Get unread count — JWT required
+PATCH  /notifications/:id/read             // Mark single notification as read — JWT required
+PATCH  /notifications/read-all             // Mark all notifications as read — JWT required
+```
+
+**Socket.io** (namespace `/notifications`, JWT in handshake auth):
+- Server → Client events: `notification` (new notification object), `unread-count` (number)
+- Client connects with `{ auth: { token: "Bearer <jwt>" } }`
+
 ---
 
 ## Business Logic
@@ -411,6 +502,43 @@ Team project: student1 + student2 + instructor
 // Signature storage
 MinIO bucket: thesis-registration-forms
 Path: {thesisId}/signatures/{student1|student2|instructor}-signature.png
+```
+
+### Event-Driven Notifications
+
+Services emit events via `EventEmitter2` after business logic succeeds. `NotificationListener` handles all events:
+
+| Service | Method | Event emitted | Recipients |
+|---------|--------|---------------|------------|
+| `pre-thesis-applications` | `applyForTopic()` | `APPLICATION_SUBMITTED` | Instructor |
+| `pre-thesis-applications` | `reviewApplication()` | `APPLICATION_REVIEWED` | Student |
+| `thesis` | `createThesis()` | `THESIS_CREATED` | Student1 + Student2 |
+| `thesis` | `createSubmission()` | `DELIVERABLE_SUBMITTED` | Instructor |
+| `thesis` | `markCompleted()` | `THESIS_COMPLETED` | Students + Instructor |
+| `periods` | `transition()` | `PERIOD_TRANSITIONED` | Role-based bulk |
+| `thesis-registration-forms` | `uploadStudent1Signature()` | `SIGNATURE_UPLOADED` | Instructor + Student2 |
+| `thesis-registration-forms` | `uploadStudent2Signature()` | `SIGNATURE_UPLOADED` | Instructor + Student1 |
+| `thesis-registration-forms` | `uploadInstructorSignature()` | `SIGNATURE_UPLOADED` | Students |
+| `thesis-registration-forms` | any upload when allSigned | `ALL_SIGNATURES_COMPLETE` | All parties |
+| `thesis-registration-forms` | `delete*Signature()` | `SIGNATURE_DELETED` | Other parties |
+| `thesis-enrollments` | `revoke()` | `ENROLLMENT_REVOKED` | Student + Instructor |
+
+**Emitting pattern** (inject `EventEmitter2`, no module import needed since it's global):
+
+```typescript
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { NotificationEvents } from '../notifications/notification-events';
+
+constructor(private readonly eventEmitter: EventEmitter2) {}
+
+// After business logic succeeds:
+this.eventEmitter.emit(NotificationEvents.APPLICATION_SUBMITTED, {
+  applicationId: application.id,
+  studentId: student.id,
+  studentName: student.fullName,
+  topicTitle: topic.title,
+  instructorId: topic.instructorId,
+});
 ```
 
 ### Period Status Flow
@@ -518,6 +646,9 @@ npm run prisma:generate   # Generate Prisma Client
 9. **Verification**: CourseEnrollmentsModule handles BOTH pre-thesis and thesis verification
 10. **MinIO Config**: Ensure `MINIO_SECRET_KEY=minioadmin123` matches docker-compose.dev.yml
 11. **Optional Credits**: `CourseEnrollment.credits` is nullable. Missing credits → `PENDING_CREDIT_UPDATE` status. Admin uses `PATCH /course-enrollments/:id/credits` to fix, which re-triggers verification automatically
+12. **EventEmitter**: `EventEmitter2` is globally available (from `EventEmitterModule.forRoot()` in AppModule). Inject it directly in any service — no module import changes required
+13. **Notifications**: Never call `NotificationsService` directly from business logic services. Always use `EventEmitter2.emit()` and let `NotificationListener` handle it
+14. **NotificationsModule structure**: Imports `JwtModule` (forwardRef to AuthModule) for gateway auth. Registers `NotificationsGateway`, `NotificationsController`, `NotificationListener`
 
 ---
 
@@ -534,6 +665,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 9, 2026
+**Last Updated**: March 11, 2026
 
 _For complete API documentation, see API_DOC.md_

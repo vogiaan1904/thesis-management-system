@@ -12,6 +12,8 @@ import {
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import * as XLSX from 'xlsx';
 import { CourseEnrollmentsGateway } from './course-enrollments.gateway';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 
 const BUCKETS = {
   ENROLLMENT_FILES: 'enrollment-files',
@@ -27,6 +29,7 @@ export class CourseEnrollmentsService {
     private readonly creditChecker: CreditCheckerService,
     @InjectQueue('enrollment-queue') private readonly enrollmentQueue: Queue,
     private readonly gateway: CourseEnrollmentsGateway,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async uploadExcel(
@@ -192,7 +195,9 @@ export class CourseEnrollmentsService {
 
         const studentId =
           studentIdColIndex !== -1
-            ? String(row[studentIdColIndex] ?? '').trim().toUpperCase()
+            ? String(row[studentIdColIndex] ?? '')
+                .trim()
+                .toUpperCase()
             : '';
 
         const credits =
@@ -268,6 +273,12 @@ export class CourseEnrollmentsService {
         batch.courseType,
         enrollments.length,
       );
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.BATCH_PROCESSING_COMPLETE, {
+        batchId,
+        courseType: batch.courseType,
+        totalStudents: enrollments.length,
+        status: BatchStatus.COMPLETED,
+      });
 
       // Perform verification based on course type
       if (batch.courseType === CourseType.PRE_THESIS) {
@@ -326,7 +337,14 @@ export class CourseEnrollmentsService {
     const applications = await this.prisma.preThesisApplication.findMany({
       where: {
         periodId,
-        status: { in: ['INSTRUCTOR_ACCEPTED', 'NOT_ENROLLED_EDUSOFT', 'INVALID_CREDITS', 'PENDING_CREDIT_UPDATE'] as any[] },
+        status: {
+          in: [
+            'INSTRUCTOR_ACCEPTED',
+            'NOT_ENROLLED_EDUSOFT',
+            'INVALID_CREDITS',
+            'PENDING_CREDIT_UPDATE',
+          ] as any[],
+        },
       },
       include: {
         student: true,
@@ -360,6 +378,12 @@ export class CourseEnrollmentsService {
         this.logger.log(
           `Student ${application.student.userId} NOT_ENROLLED_EDUSOFT`,
         );
+        this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+          applicationId: application.id,
+          studentId: application.student.id,
+          status: 'NOT_ENROLLED_EDUSOFT',
+          courseType: 'PRE_THESIS',
+        });
       } else {
         // Student found in EDUSoft — check if credits are available
         const creditsVerified = enrollment.credits;
@@ -379,6 +403,12 @@ export class CourseEnrollmentsService {
           this.logger.warn(
             `Student ${application.student.userId} PENDING_CREDIT_UPDATE — no credit data in EDUSoft file`,
           );
+          this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+            applicationId: application.id,
+            studentId: application.student.id,
+            status: 'PENDING_CREDIT_UPDATE',
+            courseType: 'PRE_THESIS',
+          });
         } else {
           // Use CreditCheckerService to validate
           try {
@@ -402,6 +432,15 @@ export class CourseEnrollmentsService {
               );
               // Note: Pre-thesis and Thesis are SEPARATE workflows
               // NO thesis creation here - pre-thesis verification is complete
+              this.eventEmitter.emit(
+                NOTIFICATION_EVENTS.VERIFICATION_COMPLETE,
+                {
+                  applicationId: application.id,
+                  studentId: application.student.id,
+                  status: 'VERIFIED',
+                  courseType: 'PRE_THESIS',
+                },
+              );
             } else {
               await this.prisma.preThesisApplication.update({
                 where: { id: application.id },
@@ -415,6 +454,15 @@ export class CourseEnrollmentsService {
               invalidCredits++;
               this.logger.warn(
                 `Student ${application.student.userId} INVALID_CREDITS: ${validation.reason}`,
+              );
+              this.eventEmitter.emit(
+                NOTIFICATION_EVENTS.VERIFICATION_COMPLETE,
+                {
+                  applicationId: application.id,
+                  studentId: application.student.id,
+                  status: 'INVALID_CREDITS',
+                  courseType: 'PRE_THESIS',
+                },
               );
             }
           } catch (error) {
@@ -432,6 +480,12 @@ export class CourseEnrollmentsService {
               },
             });
             invalidCredits++;
+            this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+              applicationId: application.id,
+              studentId: application.student.id,
+              status: 'INVALID_CREDITS',
+              courseType: 'PRE_THESIS',
+            });
           }
         }
       }
@@ -464,7 +518,14 @@ export class CourseEnrollmentsService {
     const thesisEnrollments = await this.prisma.thesisEnrollment.findMany({
       where: {
         periodId,
-        status: { in: ['PENDING_VERIFICATION', 'NOT_ENROLLED_EDUSOFT', 'INVALID_CREDITS', 'PENDING_CREDIT_UPDATE'] as any[] },
+        status: {
+          in: [
+            'PENDING_VERIFICATION',
+            'NOT_ENROLLED_EDUSOFT',
+            'INVALID_CREDITS',
+            'PENDING_CREDIT_UPDATE',
+          ] as any[],
+        },
       },
       include: {
         student: true,
@@ -498,6 +559,12 @@ export class CourseEnrollmentsService {
         this.logger.log(
           `Student ${thesisEnrollment.student.userId} NOT_ENROLLED_EDUSOFT`,
         );
+        this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+          enrollmentId: thesisEnrollment.id,
+          studentId: thesisEnrollment.student.id,
+          status: 'NOT_ENROLLED_EDUSOFT',
+          courseType: 'THESIS',
+        });
       } else {
         // Student found in EDUSoft — check if credits are available
         const creditsVerified = enrollment.credits;
@@ -517,6 +584,12 @@ export class CourseEnrollmentsService {
           this.logger.warn(
             `Student ${thesisEnrollment.student.userId} PENDING_CREDIT_UPDATE — no credit data in EDUSoft file`,
           );
+          this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+            enrollmentId: thesisEnrollment.id,
+            studentId: thesisEnrollment.student.id,
+            status: 'PENDING_CREDIT_UPDATE',
+            courseType: 'THESIS',
+          });
         } else {
           // Use CreditCheckerService to validate
           try {
@@ -538,6 +611,15 @@ export class CourseEnrollmentsService {
               this.logger.log(
                 `Student ${thesisEnrollment.student.userId} VERIFIED (${creditsVerified} credits)`,
               );
+              this.eventEmitter.emit(
+                NOTIFICATION_EVENTS.VERIFICATION_COMPLETE,
+                {
+                  enrollmentId: thesisEnrollment.id,
+                  studentId: thesisEnrollment.student.id,
+                  status: 'VERIFIED',
+                  courseType: 'THESIS',
+                },
+              );
             } else {
               await this.prisma.thesisEnrollment.update({
                 where: { id: thesisEnrollment.id },
@@ -551,6 +633,15 @@ export class CourseEnrollmentsService {
               invalidCredits++;
               this.logger.warn(
                 `Student ${thesisEnrollment.student.userId} INVALID_CREDITS: ${validation.reason}`,
+              );
+              this.eventEmitter.emit(
+                NOTIFICATION_EVENTS.VERIFICATION_COMPLETE,
+                {
+                  enrollmentId: thesisEnrollment.id,
+                  studentId: thesisEnrollment.student.id,
+                  status: 'INVALID_CREDITS',
+                  courseType: 'THESIS',
+                },
               );
             }
           } catch (error) {
@@ -568,6 +659,12 @@ export class CourseEnrollmentsService {
               },
             });
             invalidCredits++;
+            this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+              enrollmentId: thesisEnrollment.id,
+              studentId: thesisEnrollment.student.id,
+              status: 'INVALID_CREDITS',
+              courseType: 'THESIS',
+            });
           }
         }
       }
@@ -592,7 +689,9 @@ export class CourseEnrollmentsService {
     });
 
     if (!courseEnrollment) {
-      throw new BadRequestException(`Course enrollment ${enrollmentId} not found`);
+      throw new BadRequestException(
+        `Course enrollment ${enrollmentId} not found`,
+      );
     }
 
     // Update the credit value
@@ -635,7 +734,9 @@ export class CourseEnrollmentsService {
           await this.prisma.preThesisApplication.update({
             where: { id: application.id },
             data: {
-              status: (validation.success ? 'VERIFIED' : 'INVALID_CREDITS') as any,
+              status: (validation.success
+                ? 'VERIFIED'
+                : 'INVALID_CREDITS') as any,
               creditsVerified: credits,
               adminComment: validation.success ? null : validation.reason,
               verifiedAt: new Date(),
@@ -681,7 +782,9 @@ export class CourseEnrollmentsService {
           await this.prisma.thesisEnrollment.update({
             where: { id: thesisEnrollment.id },
             data: {
-              status: (validation.success ? 'VERIFIED' : 'INVALID_CREDITS') as any,
+              status: (validation.success
+                ? 'VERIFIED'
+                : 'INVALID_CREDITS') as any,
               creditsVerified: credits,
               adminComment: validation.success ? null : validation.reason,
               verifiedBy: adminId,
@@ -776,5 +879,4 @@ export class CourseEnrollmentsService {
       meta: createPaginationMeta(total, pagination),
     };
   }
-
 }
