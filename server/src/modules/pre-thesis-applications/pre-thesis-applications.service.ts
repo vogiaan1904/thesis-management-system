@@ -11,6 +11,7 @@ import {
   SubmissionType,
   TopicStatus,
   UserRole,
+  Prisma,
 } from '@prisma/client';
 import { unlinkSync } from 'fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -140,7 +141,7 @@ export class PreThesisApplicationsService {
       this.configService.appConfig.maxApplicationsPerStudent;
 
     // Count applications for same period (or global if no period)
-    const applicationCountWhere: any = {
+    const applicationCountWhere: Prisma.PreThesisApplicationWhereInput = {
       studentId: studentId,
       status: {
         notIn: [
@@ -371,7 +372,7 @@ export class PreThesisApplicationsService {
     studentId: string,
     filterDto?: ApplicationFilterDto,
   ) {
-    const where: any = { studentId };
+    const where: Prisma.PreThesisApplicationWhereInput = { studentId };
 
     if (filterDto?.status) {
       where.status = filterDto.status;
@@ -408,7 +409,7 @@ export class PreThesisApplicationsService {
     instructorId: string,
     filterDto?: ApplicationFilterDto,
   ) {
-    const where: any = {
+    const where: Prisma.PreThesisApplicationWhereInput = {
       topic: {
         instructorId,
       },
@@ -534,7 +535,7 @@ export class PreThesisApplicationsService {
   }
 
   async getAllApplications(filterDto?: ApplicationFilterDto) {
-    const where: any = {};
+    const where: Prisma.PreThesisApplicationWhereInput = {};
 
     // Filter by period
     if (filterDto?.periodId) {
@@ -608,7 +609,7 @@ export class PreThesisApplicationsService {
     instructorId: string,
     filterDto?: ApplicationFilterDto,
   ) {
-    const where: any = {
+    const where: Prisma.PreThesisApplicationWhereInput = {
       topic: {
         instructorId,
       },
@@ -824,7 +825,7 @@ export class PreThesisApplicationsService {
     }
 
     // Step 5: Create submission record
-    const submissionData: any = {
+    const submissionData: Prisma.PreThesisSubmissionUncheckedCreateInput = {
       applicationId,
       type: dto.type,
       phase: dto.phase,
@@ -876,7 +877,7 @@ export class PreThesisApplicationsService {
     }
 
     // Build query
-    const where: any = { applicationId };
+    const where: Prisma.PreThesisSubmissionWhereInput = { applicationId };
     if (phase) {
       where.phase = phase;
     }

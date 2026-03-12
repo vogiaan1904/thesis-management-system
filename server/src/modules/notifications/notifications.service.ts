@@ -4,6 +4,7 @@ import {
   NotificationPriority,
   NotificationType,
   UserRole,
+  Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AppConfigService } from '../../shared/services/config.service';
@@ -18,7 +19,7 @@ interface CreateNotificationDto {
   message: string;
   entityId?: string;
   entityType?: string;
-  metadata?: any;
+  metadata?: Prisma.JsonValue;
   sendEmail?: boolean;
 }
 
@@ -29,7 +30,7 @@ interface NotifyAdminsDto {
   message: string;
   entityId?: string;
   entityType?: string;
-  metadata?: any;
+  metadata?: Prisma.JsonValue;
 }
 
 @Injectable()
@@ -109,7 +110,7 @@ export class NotificationsService {
   // ============ Bulk: Period Transition ============
 
   async notifyPeriodTransition(event: PeriodTransitionedEvent) {
-    let recipientWhere: any;
+    let recipientWhere: Prisma.UserWhereInput;
     let notificationType: NotificationType;
     let priority: NotificationPriority = 'HIGH';
 
@@ -142,7 +143,8 @@ export class NotificationsService {
         return;
     }
 
-    const statusLabel = event.newStatus.charAt(0) + event.newStatus.slice(1).toLowerCase();
+    const statusLabel =
+      event.newStatus.charAt(0) + event.newStatus.slice(1).toLowerCase();
     const title = `Period Update: ${statusLabel}`;
     const message = `Period "${event.periodName}" (${event.periodCode}) has entered the ${statusLabel} phase.`;
 
@@ -189,7 +191,7 @@ export class NotificationsService {
     userId: string,
     filters?: { page?: number; limit?: number; unreadOnly?: boolean },
   ) {
-    const where: any = { userId };
+    const where: Prisma.NotificationWhereInput = { userId };
     if (filters?.unreadOnly) {
       where.isRead = false;
     }
@@ -282,7 +284,11 @@ export class NotificationsService {
 
   // ============ Legacy Email Methods (kept for backward compatibility) ============
 
-  async notifyInstructor(registration: any) {
+  async notifyInstructor(registration: {
+    topic: { instructor: { email: string; fullName: string }; topicCode: string; titleVn: string };
+    student: { fullName: string; userId: string; program?: string | null };
+    motivationLetter?: string | null;
+  }) {
     try {
       await this.mailerService.sendMail({
         to: registration.topic.instructor.email,
@@ -306,13 +312,16 @@ export class NotificationsService {
         `Notification sent to instructor ${registration.topic.instructor.email}`,
       );
     } catch (error) {
-      this.logger.error(
-        `Failed to send email to instructor: ${error.message}`,
-      );
+      this.logger.error(`Failed to send email to instructor: ${error.message}`);
     }
   }
 
-  async notifyStudent(registration: any) {
+  async notifyStudent(registration: {
+    status: string;
+    student: { email: string; fullName: string };
+    topic: { topicCode: string; titleVn: string };
+    instructorComment?: string | null;
+  }) {
     try {
       const statusMessage = this.getStatusMessage(registration.status);
 
@@ -337,13 +346,15 @@ export class NotificationsService {
         `Notification sent to student ${registration.student.email}`,
       );
     } catch (error) {
-      this.logger.error(
-        `Failed to send email to student: ${error.message}`,
-      );
+      this.logger.error(`Failed to send email to student: ${error.message}`);
     }
   }
 
-  async notifyInvalidRegistration(registration: any) {
+  async notifyInvalidRegistration(registration: {
+    status: string;
+    student: { email: string; fullName: string };
+    topic: { topicCode: string; titleVn: string };
+  }) {
     try {
       const statusMessage = this.getStatusMessage(registration.status);
 
@@ -373,7 +384,12 @@ export class NotificationsService {
     }
   }
 
-  async notifyVerificationComplete(batchId: string, results: any) {
+  async notifyVerificationComplete(batchId: string, results: {
+    total: number;
+    verified: number;
+    invalidCredits: number;
+    notEnrolled: number;
+  }) {
     try {
       const departmentEmail = this.configService.get('MAIL_USER');
 

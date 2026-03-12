@@ -27,6 +27,7 @@ import {
   ThesisEnrollmentStatus,
   Thesis,
   UserRole,
+  Prisma,
 } from '@prisma/client';
 import { parseStudentId } from '../../shared/utils/student-id-parser';
 
@@ -45,7 +46,7 @@ export class ThesisService {
    */
   async getMyThesis(userUuid: string, periodId?: string) {
     // Find thesis where student is either student1 or student2 (by UUID)
-    const whereClause: any = {
+    const whereClause: Prisma.ThesisWhereInput = {
       OR: [{ student1Id: userUuid }, { student2Id: userUuid }],
     };
 
@@ -177,7 +178,7 @@ export class ThesisService {
    * Create thesis (instructor-created)
    * Auto-creates Registration records for verification
    */
-  async createThesis(dto: CreateThesisDto, instructorId: string): Promise<any> {
+  async createThesis(dto: CreateThesisDto, instructorId: string) {
     // 1. Lookup students by their student ID strings to get UUIDs
     const studentUserIds = [dto.student1Id, dto.student2Id].filter(
       Boolean,
@@ -215,7 +216,7 @@ export class ThesisService {
         thesisTitle: dto.thesisTitle,
         goals: dto.goals,
         agreedRequirements: dto.agreedRequirements,
-        extraInstructors: dto.extraInstructors || [],
+        extraInstructors: (dto.extraInstructors || []) as unknown as Prisma.InputJsonValue,
         status: ThesisStatus.IN_PROGRESS,
       },
     });
@@ -277,7 +278,7 @@ export class ThesisService {
     userUuid: string,
     userRole: UserRole,
     dto: UpdateThesisInfoDto,
-  ): Promise<any> {
+  ) {
     // 1. Find thesis with instructor info
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
@@ -303,7 +304,7 @@ export class ThesisService {
     }
 
     // 3. Build update data - all members can update all fields
-    const updateData: any = {};
+    const updateData: Prisma.ThesisUpdateInput = {};
 
     // Thesis details (all members can update)
     if (dto.thesisTitle !== undefined) updateData.thesisTitle = dto.thesisTitle;
@@ -312,7 +313,7 @@ export class ThesisService {
       updateData.agreedRequirements = dto.agreedRequirements;
     if (dto.notes !== undefined) updateData.notes = dto.notes;
     if (dto.extraInstructors !== undefined)
-      updateData.extraInstructors = dto.extraInstructors;
+      updateData.extraInstructors = dto.extraInstructors as unknown as Prisma.InputJsonValue;
 
     // Student contact info (all members can update)
     if (dto.student1PersonalEmail !== undefined)
@@ -436,7 +437,7 @@ export class ThesisService {
     }
 
     // Create submission
-    const submissionData: any = {
+    const submissionData: Prisma.ThesisSubmissionUncheckedCreateInput = {
       thesisId,
       type: dto.type,
       phase: dto.phase,
@@ -514,7 +515,7 @@ export class ThesisService {
    * Get all submissions for a thesis
    */
   async getSubmissions(thesisId: string, phase?: number) {
-    const whereClause: any = { thesisId };
+    const whereClause: Prisma.ThesisSubmissionWhereInput = { thesisId };
     if (phase) {
       whereClause.phase = phase;
     }
@@ -596,7 +597,7 @@ export class ThesisService {
     filterDto?: ThesisFilterDto,
   ) {
     // NEW SCHEMA: Filter by instructor directly
-    const whereClause: any = {
+    const whereClause: Prisma.ThesisWhereInput = {
       instructorId,
     };
 
@@ -662,7 +663,7 @@ export class ThesisService {
    * Get all theses for admin (with pagination)
    */
   async getAllTheses(filterDto?: ThesisFilterDto) {
-    const whereClause: any = {};
+    const whereClause: Prisma.ThesisWhereInput = {};
 
     // NEW SCHEMA: Filter by period directly
     if (filterDto?.periodId) {

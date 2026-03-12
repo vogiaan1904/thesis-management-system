@@ -1,9 +1,14 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, Logger, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { MinioService } from '../../infra/minio/minio.service';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
-import { CourseType, BatchStatus } from '@prisma/client';
+import {
+  CourseType,
+  BatchStatus,
+  PreThesisApplicationStatus,
+  ThesisEnrollmentStatus,
+} from '@prisma/client';
 import { CreditCheckerService } from '../../shared/services/credit-checker.service';
 import {
   getPaginationParams,
@@ -14,6 +19,7 @@ import * as XLSX from 'xlsx';
 import { CourseEnrollmentsGateway } from './course-enrollments.gateway';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import { VerificationDiscrepanciesService } from '../verification-discrepancies/verification-discrepancies.service';
 
 const BUCKETS = {
   ENROLLMENT_FILES: 'enrollment-files',
@@ -30,6 +36,8 @@ export class CourseEnrollmentsService {
     @InjectQueue('enrollment-queue') private readonly enrollmentQueue: Queue,
     private readonly gateway: CourseEnrollmentsGateway,
     private readonly eventEmitter: EventEmitter2,
+    @Inject(forwardRef(() => VerificationDiscrepanciesService))
+    private readonly verificationDiscrepanciesService: VerificationDiscrepanciesService,
   ) {}
 
   async uploadExcel(
@@ -118,7 +126,7 @@ export class CourseEnrollmentsService {
       // Parse Excel using raw arrays to handle merged cells and irregular headers
       const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rawRows: any[][] = XLSX.utils.sheet_to_json(worksheet, {
+      const rawRows: (string | number | boolean)[][] = XLSX.utils.sheet_to_json(worksheet, {
         header: 1,
         defval: '',
       });
@@ -288,13 +296,7 @@ export class CourseEnrollmentsService {
       }
 
       // Trigger verification discrepancy detection
-      const { VerificationDiscrepanciesService } = await import(
-        '../verification-discrepancies/verification-discrepancies.service'
-      );
-      const verificationService = new VerificationDiscrepanciesService(
-        this.prisma,
-      );
-      await verificationService.detectDiscrepancies(batchId);
+      await this.verificationDiscrepanciesService.detectDiscrepancies(batchId);
     } catch (error) {
       this.logger.error(`Failed to process batch ${batchId}:`, error);
 
@@ -339,11 +341,11 @@ export class CourseEnrollmentsService {
         periodId,
         status: {
           in: [
-            'INSTRUCTOR_ACCEPTED',
-            'NOT_ENROLLED_EDUSOFT',
-            'INVALID_CREDITS',
-            'PENDING_CREDIT_UPDATE',
-          ] as any[],
+            PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+            PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
+            PreThesisApplicationStatus.INVALID_CREDITS,
+            PreThesisApplicationStatus.PENDING_CREDIT_UPDATE,
+          ],
         },
       },
       include: {
@@ -369,7 +371,7 @@ export class CourseEnrollmentsService {
         await this.prisma.preThesisApplication.update({
           where: { id: application.id },
           data: {
-            status: 'NOT_ENROLLED_EDUSOFT' as any,
+            status: PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
             adminComment: 'Student not found in EDUSoft enrollment data',
             verifiedAt: new Date(),
           },
@@ -393,7 +395,7 @@ export class CourseEnrollmentsService {
           await this.prisma.preThesisApplication.update({
             where: { id: application.id },
             data: {
-              status: 'PENDING_CREDIT_UPDATE' as any,
+              status: PreThesisApplicationStatus.PENDING_CREDIT_UPDATE,
               adminComment:
                 'Student found in EDUSoft but credit data is not available yet. Please update credits manually.',
               verifiedAt: new Date(),
@@ -421,7 +423,7 @@ export class CourseEnrollmentsService {
               await this.prisma.preThesisApplication.update({
                 where: { id: application.id },
                 data: {
-                  status: 'VERIFIED' as any,
+                  status: PreThesisApplicationStatus.VERIFIED,
                   creditsVerified,
                   verifiedAt: new Date(),
                 },
@@ -445,7 +447,7 @@ export class CourseEnrollmentsService {
               await this.prisma.preThesisApplication.update({
                 where: { id: application.id },
                 data: {
-                  status: 'INVALID_CREDITS' as any,
+                  status: PreThesisApplicationStatus.INVALID_CREDITS,
                   creditsVerified,
                   adminComment: validation.reason,
                   verifiedAt: new Date(),
@@ -473,7 +475,7 @@ export class CourseEnrollmentsService {
             await this.prisma.preThesisApplication.update({
               where: { id: application.id },
               data: {
-                status: 'INVALID_CREDITS' as any,
+                status: PreThesisApplicationStatus.INVALID_CREDITS,
                 creditsVerified,
                 adminComment: `Credit validation error: ${error.message}`,
                 verifiedAt: new Date(),
@@ -520,11 +522,11 @@ export class CourseEnrollmentsService {
         periodId,
         status: {
           in: [
-            'PENDING_VERIFICATION',
-            'NOT_ENROLLED_EDUSOFT',
-            'INVALID_CREDITS',
-            'PENDING_CREDIT_UPDATE',
-          ] as any[],
+            ThesisEnrollmentStatus.PENDING_VERIFICATION,
+            ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
+            ThesisEnrollmentStatus.INVALID_CREDITS,
+            ThesisEnrollmentStatus.PENDING_CREDIT_UPDATE,
+          ],
         },
       },
       include: {
@@ -550,7 +552,7 @@ export class CourseEnrollmentsService {
         await this.prisma.thesisEnrollment.update({
           where: { id: thesisEnrollment.id },
           data: {
-            status: 'NOT_ENROLLED_EDUSOFT' as any,
+            status: ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
             adminComment: 'Student not found in EDUSoft enrollment data',
             verifiedAt: new Date(),
           },
@@ -574,7 +576,7 @@ export class CourseEnrollmentsService {
           await this.prisma.thesisEnrollment.update({
             where: { id: thesisEnrollment.id },
             data: {
-              status: 'PENDING_CREDIT_UPDATE' as any,
+              status: ThesisEnrollmentStatus.PENDING_CREDIT_UPDATE,
               adminComment:
                 'Student found in EDUSoft but credit data is not available yet. Please update credits manually.',
               verifiedAt: new Date(),
@@ -602,7 +604,7 @@ export class CourseEnrollmentsService {
               await this.prisma.thesisEnrollment.update({
                 where: { id: thesisEnrollment.id },
                 data: {
-                  status: 'VERIFIED' as any,
+                  status: ThesisEnrollmentStatus.VERIFIED,
                   creditsVerified,
                   verifiedAt: new Date(),
                 },
@@ -624,7 +626,7 @@ export class CourseEnrollmentsService {
               await this.prisma.thesisEnrollment.update({
                 where: { id: thesisEnrollment.id },
                 data: {
-                  status: 'INVALID_CREDITS' as any,
+                  status: ThesisEnrollmentStatus.INVALID_CREDITS,
                   creditsVerified,
                   adminComment: validation.reason,
                   verifiedAt: new Date(),
@@ -652,7 +654,7 @@ export class CourseEnrollmentsService {
             await this.prisma.thesisEnrollment.update({
               where: { id: thesisEnrollment.id },
               data: {
-                status: 'INVALID_CREDITS' as any,
+                status: ThesisEnrollmentStatus.INVALID_CREDITS,
                 creditsVerified,
                 adminComment: `Credit validation error: ${error.message}`,
                 verifiedAt: new Date(),
@@ -714,11 +716,11 @@ export class CourseEnrollmentsService {
           student: { userId: courseEnrollment.studentId },
           status: {
             in: [
-              'INSTRUCTOR_ACCEPTED',
-              'NOT_ENROLLED_EDUSOFT',
-              'INVALID_CREDITS',
-              'PENDING_CREDIT_UPDATE',
-            ] as any[],
+              PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+              PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
+              PreThesisApplicationStatus.INVALID_CREDITS,
+              PreThesisApplicationStatus.PENDING_CREDIT_UPDATE,
+            ],
           },
         },
         include: { student: true },
@@ -734,9 +736,9 @@ export class CourseEnrollmentsService {
           await this.prisma.preThesisApplication.update({
             where: { id: application.id },
             data: {
-              status: (validation.success
-                ? 'VERIFIED'
-                : 'INVALID_CREDITS') as any,
+              status: validation.success
+                ? PreThesisApplicationStatus.VERIFIED
+                : PreThesisApplicationStatus.INVALID_CREDITS,
               creditsVerified: credits,
               adminComment: validation.success ? null : validation.reason,
               verifiedAt: new Date(),
@@ -762,11 +764,11 @@ export class CourseEnrollmentsService {
           student: { userId: courseEnrollment.studentId },
           status: {
             in: [
-              'PENDING_VERIFICATION',
-              'NOT_ENROLLED_EDUSOFT',
-              'INVALID_CREDITS',
-              'PENDING_CREDIT_UPDATE',
-            ] as any[],
+              ThesisEnrollmentStatus.PENDING_VERIFICATION,
+              ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
+              ThesisEnrollmentStatus.INVALID_CREDITS,
+              ThesisEnrollmentStatus.PENDING_CREDIT_UPDATE,
+            ],
           },
         },
         include: { student: true },
@@ -782,9 +784,9 @@ export class CourseEnrollmentsService {
           await this.prisma.thesisEnrollment.update({
             where: { id: thesisEnrollment.id },
             data: {
-              status: (validation.success
-                ? 'VERIFIED'
-                : 'INVALID_CREDITS') as any,
+              status: validation.success
+                ? ThesisEnrollmentStatus.VERIFIED
+                : ThesisEnrollmentStatus.INVALID_CREDITS,
               creditsVerified: credits,
               adminComment: validation.success ? null : validation.reason,
               verifiedBy: adminId,
