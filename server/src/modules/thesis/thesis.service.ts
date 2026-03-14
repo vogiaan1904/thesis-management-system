@@ -30,6 +30,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { parseStudentId } from '../../shared/utils/student-id-parser';
+import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
 @Injectable()
 export class ThesisService {
@@ -179,6 +180,15 @@ export class ThesisService {
    * Auto-creates Registration records for verification
    */
   async createThesis(dto: CreateThesisDto, instructorId: string) {
+    // Validate period status
+    const period = await this.prisma.period.findUnique({
+      where: { id: dto.periodId },
+    });
+    if (!period) {
+      throw new NotFoundException(`Period ${dto.periodId} not found`);
+    }
+    assertPeriodStatus(period, ['REGISTRATION', 'REVIEW'], 'create thesis');
+
     // 1. Lookup students by their student ID strings to get UUIDs
     const studentUserIds = [dto.student1Id, dto.student2Id].filter(
       Boolean,
@@ -216,7 +226,8 @@ export class ThesisService {
         thesisTitle: dto.thesisTitle,
         goals: dto.goals,
         agreedRequirements: dto.agreedRequirements,
-        extraInstructors: (dto.extraInstructors || []) as unknown as Prisma.InputJsonValue,
+        extraInstructors: (dto.extraInstructors ||
+          []) as unknown as Prisma.InputJsonValue,
         status: ThesisStatus.IN_PROGRESS,
       },
     });
@@ -313,7 +324,8 @@ export class ThesisService {
       updateData.agreedRequirements = dto.agreedRequirements;
     if (dto.notes !== undefined) updateData.notes = dto.notes;
     if (dto.extraInstructors !== undefined)
-      updateData.extraInstructors = dto.extraInstructors as unknown as Prisma.InputJsonValue;
+      updateData.extraInstructors =
+        dto.extraInstructors as unknown as Prisma.InputJsonValue;
 
     // Student contact info (all members can update)
     if (dto.student1PersonalEmail !== undefined)
@@ -392,6 +404,15 @@ export class ThesisService {
 
     if (!thesis) {
       throw new NotFoundException('Thesis not found');
+    }
+
+    // Validate period is not archived
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'submit deliverables',
+      );
     }
 
     // Check if student is either student1 or student2 (by UUID)
@@ -760,10 +781,20 @@ export class ThesisService {
   async markCompleted(thesisId: string) {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
+      include: { period: true },
     });
 
     if (!thesis) {
       throw new NotFoundException('Thesis not found');
+    }
+
+    // Validate period is not archived
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'mark thesis as completed',
+      );
     }
 
     if (thesis.status === ThesisStatus.COMPLETED) {
@@ -823,5 +854,4 @@ export class ThesisService {
       completed,
     };
   }
-
 }

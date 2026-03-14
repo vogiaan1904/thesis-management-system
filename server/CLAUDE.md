@@ -480,9 +480,19 @@ minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minim
 
 ### Optional Credits in EDUSoft Excel
 
-`CourseEnrollment.credits` is nullable (`Int?`). The Excel upload now tolerates:
-- **No Credits column at all** — all rows stored with `credits = null`
-- **Partial credits** — rows with empty credit cell stored as `null`, others stored normally
+`CourseEnrollment.credits` is nullable (`Int?`) with a `@@unique([periodId, courseType, studentId])` constraint. The Excel upload supports a **two-stage workflow**:
+
+1. **Initial enrollment list** — Student ID + Full Name only (no credits column). Creates records with `credits = null`.
+2. **Credits update** — Upload a second file with Student ID, Full Name, and Credits. Updates credits via smart upsert (preserves manually-set credits).
+
+**Column header support** (English and Vietnamese):
+- Student ID: `Student ID` / `MSSV` / `Mã Số Sinh Viên`
+- Full Name: `Full Name` / `HoTen` / `Họ Tên`
+- Credits: `Credits` / `SoTCTL` / `Số Tín Chỉ Tích Luỹ`
+
+**Smart upsert behavior**: Re-uploading does NOT delete existing records. It upserts by `(periodId, courseType, studentId)`:
+- New students → created
+- Existing students → `studentName` and `batchId` updated; `credits` only updated if the new file provides a non-null value (manually-set credits are preserved)
 
 When a student is found in EDUSoft but their `credits` is `null`:
 - `PreThesisApplication` → status `PENDING_CREDIT_UPDATE`
@@ -550,6 +560,26 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 - Only `REGISTRATION`/`REVIEW`/`VERIFICATION` can be activated
 - `ARCHIVED` is terminal (cannot transition, update, or activate)
 - Archive requires all theses to be `COMPLETED`
+
+### Period Status Enforcement Rules
+
+Every mutating operation validates period status before proceeding. Helper: `assertPeriodStatus()` in `common/utils/period-status.util.ts`.
+
+| Operation | Allowed Statuses | Module | Method |
+|-----------|-----------------|--------|--------|
+| Student applies for topic | `REGISTRATION` | pre-thesis-applications | `applyForTopic()` |
+| Instructor reviews application | `REGISTRATION`, `REVIEW` | pre-thesis-applications | `reviewApplication()` |
+| Pre-thesis deliverable submission | All except `ARCHIVED` | pre-thesis-applications | `createSubmission()` |
+| Instructor creates thesis | `REGISTRATION`, `REVIEW` | thesis | `createThesis()` |
+| Thesis deliverable submission | All except `ARCHIVED` | thesis | `createSubmission()` |
+| Mark thesis completed | All except `ARCHIVED` | thesis | `markCompleted()` |
+| EDUSoft Excel upload | `REVIEW`, `VERIFICATION` | course-enrollments | `uploadExcel()` |
+| Manual credit update & re-verify | `REVIEW`, `VERIFICATION` | course-enrollments | `updateCreditsAndReverify()` |
+| Verify enrollment (single) | `REVIEW`, `VERIFICATION` | thesis-enrollments | `verify()` |
+| Batch verify enrollments | `REVIEW`, `VERIFICATION` | thesis-enrollments | `verifyBatch()` |
+| Revoke enrollment | All except `ARCHIVED` | thesis-enrollments | `revoke()` |
+
+**Rationale**: Instructors prepare theses during `REGISTRATION`/`REVIEW`, which auto-creates `ThesisEnrollment` records. Admin then uploads EDUSoft Excel during `REVIEW`/`VERIFICATION` to verify enrollments. Deliverables are submitted during `EXECUTION` but are gated by phase deadlines rather than strict status checks (only `ARCHIVED` is blocked).
 
 ### Slot Management
 
@@ -649,6 +679,7 @@ npm run prisma:generate   # Generate Prisma Client
 12. **EventEmitter**: `EventEmitter2` is globally available (from `EventEmitterModule.forRoot()` in AppModule). Inject it directly in any service — no module import changes required
 13. **Notifications**: Never call `NotificationsService` directly from business logic services. Always use `EventEmitter2.emit()` and let `NotificationListener` handle it
 14. **NotificationsModule structure**: Imports `JwtModule` (forwardRef to AuthModule) for gateway auth. Registers `NotificationsGateway`, `NotificationsController`, `NotificationListener`
+15. **Period Status Enforcement**: All mutating operations MUST validate period status using `assertPeriodStatus()` from `common/utils/period-status.util.ts`. See "Period Status Enforcement Rules" table in Business Logic section. Never allow operations against `ARCHIVED` periods
 
 ---
 
@@ -665,6 +696,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 11, 2026
+**Last Updated**: March 14, 2026
 
 _For complete API documentation, see API_DOC.md_
