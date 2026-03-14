@@ -32,6 +32,7 @@ import {
 import { UpdateApplicationDto } from './dto/update-application.dto';
 import { CreatePreThesisSubmissionDto } from './dto/create-pre-thesis-submission.dto';
 import { PreThesisApplicationsGateway } from './pre-thesis-applications.gateway';
+import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
 @Injectable()
 export class PreThesisApplicationsService {
@@ -253,6 +254,14 @@ export class PreThesisApplicationsService {
       PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW
     ) {
       throw new BadRequestException('Application already reviewed');
+    }
+
+    // Step 2.5: Validate period status
+    const period = await this.prisma.period.findUnique({
+      where: { id: application.topic.periodId },
+    });
+    if (period) {
+      assertPeriodStatus(period, ['REGISTRATION', 'REVIEW'], 'review application');
     }
 
     // Step 3: Handle acceptance or rejection using transaction
@@ -806,6 +815,11 @@ export class PreThesisApplicationsService {
     // Step 3: Check deadline if period has deadlines
     const period = application.period;
     if (period) {
+      assertPeriodStatus(
+        period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'submit deliverables',
+      );
       const deadline =
         dto.phase === 1 ? period.phase1Deadline : period.phase2Deadline;
       if (deadline && new Date() > new Date(deadline)) {

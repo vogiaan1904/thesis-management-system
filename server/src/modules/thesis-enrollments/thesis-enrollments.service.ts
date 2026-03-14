@@ -16,6 +16,7 @@ import {
 import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
 import { EnrollmentFilterDto } from './dto/enrollment-filter.dto';
 import { BatchVerifyDto } from './dto/batch-verify.dto';
+import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
 @Injectable()
 export class ThesisEnrollmentsService {
@@ -224,6 +225,14 @@ export class ThesisEnrollmentsService {
       throw new NotFoundException('Enrollment not found');
     }
 
+    // Validate period status
+    const period = await this.prisma.period.findUnique({
+      where: { id: enrollment.periodId },
+    });
+    if (period) {
+      assertPeriodStatus(period, ['REVIEW', 'VERIFICATION'], 'verify enrollment');
+    }
+
     // Update enrollment with verification details
     const updated = await this.prisma.thesisEnrollment.update({
       where: { id },
@@ -285,6 +294,8 @@ export class ThesisEnrollmentsService {
     if (!period) {
       throw new NotFoundException('Period not found');
     }
+
+    assertPeriodStatus(period, ['REVIEW', 'VERIFICATION'], 'batch verify enrollments');
 
     // Verify all enrollments exist and belong to the period
     const enrollmentIds = dto.enrollmentData.map((data) => data.enrollmentId);
@@ -364,6 +375,18 @@ export class ThesisEnrollmentsService {
 
     if (!enrollment) {
       throw new NotFoundException(`Enrollment ${id} not found`);
+    }
+
+    // Validate period is not archived
+    const period = await this.prisma.period.findUnique({
+      where: { id: enrollment.periodId },
+    });
+    if (period) {
+      assertPeriodStatus(
+        period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'revoke enrollment',
+      );
     }
 
     const updated = await this.prisma.thesisEnrollment.update({

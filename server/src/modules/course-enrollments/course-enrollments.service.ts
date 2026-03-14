@@ -1,4 +1,10 @@
-import { Injectable, BadRequestException, Logger, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  Logger,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { MinioService } from '../../infra/minio/minio.service';
 import { InjectQueue } from '@nestjs/bull';
@@ -20,6 +26,9 @@ import { CourseEnrollmentsGateway } from './course-enrollments.gateway';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import { VerificationDiscrepanciesService } from '../verification-discrepancies/verification-discrepancies.service';
+import { assertPeriodStatus } from '../../common/utils/period-status.util';
+
+const ALLOWED_ENROLLMENT_STATUSES = ['REVIEW', 'VERIFICATION'];
 
 const BUCKETS = {
   ENROLLMENT_FILES: 'enrollment-files',
@@ -60,6 +69,15 @@ export class CourseEnrollmentsService {
         'Another Excel file is currently being processed. Please wait.',
       );
     }
+
+    // Validate period status
+    const period = await this.prisma.period.findUnique({
+      where: { id: periodId },
+    });
+    if (!period) {
+      throw new BadRequestException(`Period ${periodId} not found`);
+    }
+    assertPeriodStatus(period, ALLOWED_ENROLLMENT_STATUSES, 'upload EDUSoft Excel');
 
     // Upload to MinIO
     const timestamp = Date.now();
@@ -123,17 +141,63 @@ export class CourseEnrollmentsService {
         fileUrl,
       );
 
-      // Parse Excel using raw arrays to handle merged cells and irregular headers
+      // Parse Excel — auto-detect the sheet containing student data
       const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
-      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rawRows: (string | number | boolean)[][] = XLSX.utils.sheet_to_json(worksheet, {
-        header: 1,
-        defval: '',
-      });
+
+      let worksheet: XLSX.WorkSheet | null = null;
+      let usedSheetName = '';
+
+      // Try each sheet until we find one with a "Student ID" / "MSSV" header
+      for (const sheetName of workbook.SheetNames) {
+        const ws = workbook.Sheets[sheetName];
+        const sampleRows: (string | number | boolean)[][] =
+          XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        const hasStudentIdHeader = sampleRows.some((row) =>
+          row.some(
+            (cell) =>
+              typeof cell === 'string' &&
+              /student\s*id|mssv|mã\s*số\s*sinh\s*viên/i.test(cell.trim()),
+          ),
+        );
+        if (hasStudentIdHeader) {
+          worksheet = ws;
+          usedSheetName = sheetName;
+          break;
+        }
+      }
+
+      if (!worksheet) {
+        throw new Error(
+          `No sheet found containing a "Student ID" (or "MSSV") header. Sheets in file: ${workbook.SheetNames.join(', ')}`,
+        );
+      }
+
+      this.logger.log(
+        `Using sheet "${usedSheetName}" (file has ${workbook.SheetNames.length} sheet(s))`,
+      );
+
+      const rawRows: (string | number | boolean)[][] =
+        XLSX.utils.sheet_to_json(worksheet, {
+          header: 1,
+          defval: '',
+        });
 
       this.logger.log(`Parsed ${rawRows.length} raw rows from Excel`);
 
-      // Find the header row by locating the row containing "Student ID"
+      // Header matching helpers (supports both English and Vietnamese)
+      const isStudentIdHeader = (cell: string | number | boolean): boolean =>
+        typeof cell === 'string' &&
+        /student\s*id|mssv|mã\s*số\s*sinh\s*viên/i.test(cell.trim());
+
+      const isCreditsHeader = (cell: string | number | boolean): boolean =>
+        typeof cell === 'string' &&
+        /^credits$|^số\s*tín\s*chỉ$|^tín\s*chỉ$/i.test(cell.trim());
+
+      const isFullNameHeader = (cell: string | number | boolean): boolean =>
+        typeof cell === 'string' &&
+        /full\s*name|họ\s*(và\s*)?tên/i.test(cell.trim());
+
+      // Find the header row by locating the row containing "Student ID" / "MSSV"
       let headerRowIndex = -1;
       let studentIdColIndex = -1;
       let creditsColIndex = -1;
@@ -142,28 +206,16 @@ export class CourseEnrollmentsService {
 
       for (let i = 0; i < rawRows.length; i++) {
         const row = rawRows[i];
-        const studentIdIdx = row.findIndex(
-          (cell) =>
-            typeof cell === 'string' &&
-            cell.trim().toLowerCase().includes('student id'),
-        );
+        const studentIdIdx = row.findIndex((cell) => isStudentIdHeader(cell));
         if (studentIdIdx !== -1) {
           headerRowIndex = i;
           studentIdColIndex = studentIdIdx;
 
           // Find Credits column
-          creditsColIndex = row.findIndex(
-            (cell) =>
-              typeof cell === 'string' &&
-              cell.trim().toLowerCase() === 'credits',
-          );
+          creditsColIndex = row.findIndex((cell) => isCreditsHeader(cell));
 
           // Find Full name column(s) — may span merged cells
-          nameStartColIndex = row.findIndex(
-            (cell) =>
-              typeof cell === 'string' &&
-              cell.trim().toLowerCase().includes('full name'),
-          );
+          nameStartColIndex = row.findIndex((cell) => isFullNameHeader(cell));
 
           // Name ends at the column before the next non-empty header after name
           if (nameStartColIndex !== -1) {
@@ -188,7 +240,7 @@ export class CourseEnrollmentsService {
 
       if (headerRowIndex === -1 || studentIdColIndex === -1) {
         throw new Error(
-          'Could not find "Student ID" header row in Excel file. Please ensure the file has a column named "Student ID".',
+          'Could not find "Student ID" (or "MSSV") header row in Excel file. Please ensure the file has a column named "Student ID" or "MSSV".',
         );
       }
 
@@ -197,9 +249,52 @@ export class CourseEnrollmentsService {
       );
 
       // Validate and create CourseEnrollment records
+      // EDUSoft files often have multiple groups stacked vertically in one sheet,
+      // separated by empty rows and repeated headers. We handle this by:
+      // 1. Re-calibrating column indices when a repeated header row is detected
+      // 2. Skipping non-student rows (metadata, headers, empty rows)
+      // 3. Stopping after MAX_CONSECUTIVE_EMPTY empty rows (trailing formatted cells)
+      const MAX_CONSECUTIVE_EMPTY = 20;
+      let consecutiveEmpty = 0;
+      let skippedRows = 0;
+      let nullCreditsCount = 0;
+      let sectionsFound = 1;
+
       const enrollments = [];
       for (let i = headerRowIndex + 1; i < rawRows.length; i++) {
         const row = rawRows[i];
+
+        // Check if this row is a repeated header (new section)
+        const repeatedStudentIdIdx = row.findIndex((cell) =>
+          isStudentIdHeader(cell),
+        );
+        if (repeatedStudentIdIdx !== -1) {
+          // Re-calibrate column indices for this section
+          sectionsFound++;
+          studentIdColIndex = repeatedStudentIdIdx;
+          creditsColIndex = row.findIndex((cell) => isCreditsHeader(cell));
+          nameStartColIndex = row.findIndex((cell) => isFullNameHeader(cell));
+          if (nameStartColIndex !== -1) {
+            nameEndColIndex = nameStartColIndex;
+            for (let j = nameStartColIndex + 1; j < row.length; j++) {
+              if (
+                row[j] !== '' &&
+                j !== creditsColIndex &&
+                j !== studentIdColIndex
+              ) {
+                break;
+              }
+              if (row[j] === '') {
+                nameEndColIndex = j;
+              }
+            }
+          }
+          consecutiveEmpty = 0;
+          this.logger.log(
+            `Found section ${sectionsFound} header at row ${i}: studentId col=${studentIdColIndex}, credits col=${creditsColIndex}`,
+          );
+          continue;
+        }
 
         const studentId =
           studentIdColIndex !== -1
@@ -207,6 +302,22 @@ export class CourseEnrollmentsService {
                 .trim()
                 .toUpperCase()
             : '';
+
+        // Skip rows without a valid student ID (empty rows, metadata, etc.)
+        if (!studentId || !/^[A-Z]{2,}[0-9]+/.test(studentId)) {
+          consecutiveEmpty++;
+          if (consecutiveEmpty >= MAX_CONSECUTIVE_EMPTY) {
+            this.logger.log(
+              `Stopping at row ${i} — ${MAX_CONSECUTIVE_EMPTY} consecutive non-student rows (likely end of data). Remaining ${rawRows.length - i - 1} rows skipped.`,
+            );
+            break;
+          }
+          skippedRows++;
+          continue;
+        }
+
+        // Valid student row — reset consecutive empty counter
+        consecutiveEmpty = 0;
 
         const credits =
           creditsColIndex !== -1 ? row[creditsColIndex] : undefined;
@@ -221,23 +332,13 @@ export class CourseEnrollmentsService {
         }
         const studentName = nameParts.join(' ').trim();
 
-        // Skip rows without a valid student ID
-        if (!studentId || !/^[A-Z]{2,}[0-9]+/.test(studentId)) {
-          this.logger.warn(
-            `Skipping row ${i} — invalid student ID: "${studentId}"`,
-          );
-          continue;
-        }
-
         const parsedCredits: number | null =
           creditsColIndex === -1 || credits === undefined || credits === ''
             ? null
             : parseInt(String(credits), 10);
 
         if (parsedCredits === null) {
-          this.logger.warn(
-            `Row ${i} — no credit value for student ${studentId}. Will be stored as null; admin must update manually.`,
-          );
+          nullCreditsCount++;
         }
 
         const enrollment = {
@@ -254,15 +355,44 @@ export class CourseEnrollmentsService {
         enrollments.push(enrollment);
       }
 
-      this.logger.log(`Creating ${enrollments.length} enrollment records`);
+      this.logger.log(
+        `Parsed ${sectionsFound} section(s), ${enrollments.length} students, ${skippedRows} non-student rows skipped` +
+          (nullCreditsCount > 0
+            ? `, ${nullCreditsCount} student(s) with no credits`
+            : ''),
+      );
 
-      // Bulk create (delete all existing enrollments for this period+courseType first)
-      await this.prisma.$transaction([
-        this.prisma.courseEnrollment.deleteMany({
-          where: { periodId: batch.periodId, courseType: batch.courseType },
-        }),
-        this.prisma.courseEnrollment.createMany({ data: enrollments }),
-      ]);
+      this.logger.log(
+        `Upserting ${enrollments.length} enrollment records (preserving manually-set credits)`,
+      );
+
+      // Upsert enrollments in batches to preserve manually-updated credits
+      const UPSERT_BATCH_SIZE = 100;
+      for (let i = 0; i < enrollments.length; i += UPSERT_BATCH_SIZE) {
+        const chunk = enrollments.slice(i, i + UPSERT_BATCH_SIZE);
+        await this.prisma.$transaction(
+          chunk.map((enrollment) =>
+            this.prisma.courseEnrollment.upsert({
+              where: {
+                periodId_courseType_studentId: {
+                  periodId: enrollment.periodId,
+                  courseType: enrollment.courseType,
+                  studentId: enrollment.studentId,
+                },
+              },
+              create: enrollment,
+              update: {
+                studentName: enrollment.studentName,
+                batchId: enrollment.batchId,
+                // Only overwrite credits if the new file has a non-null value
+                ...(enrollment.credits !== null
+                  ? { credits: enrollment.credits }
+                  : {}),
+              },
+            }),
+          ),
+        );
+      }
 
       // Update batch with total students and mark COMPLETED
       await this.prisma.enrollmentBatch.update({
@@ -695,6 +825,15 @@ export class CourseEnrollmentsService {
         `Course enrollment ${enrollmentId} not found`,
       );
     }
+
+    // Validate period status
+    const period = await this.prisma.period.findUnique({
+      where: { id: courseEnrollment.periodId },
+    });
+    if (!period) {
+      throw new BadRequestException(`Period ${courseEnrollment.periodId} not found`);
+    }
+    assertPeriodStatus(period, ALLOWED_ENROLLMENT_STATUSES, 'update credits');
 
     // Update the credit value
     const updated = await this.prisma.courseEnrollment.update({

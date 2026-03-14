@@ -536,7 +536,7 @@ model CourseEnrollment {
   batch       EnrollmentBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   createdAt   DateTime        @default(now())
 
-  @@index([periodId, courseType])
+  @@unique([periodId, courseType, studentId])
   @@index([studentId])
   @@index([batchId])
   @@map("course_enrollments")
