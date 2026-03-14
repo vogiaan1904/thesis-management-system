@@ -31,6 +31,15 @@ export class PeriodsService {
     ARCHIVED: [], // Terminal state
   };
 
+  private normalizeDateToMidnight(
+    dateStr: string | undefined,
+  ): Date | null {
+    if (!dateStr) return null;
+    const d = new Date(dateStr);
+    d.setUTCHours(0, 0, 0, 0);
+    return d;
+  }
+
   async create(dto: CreatePeriodDto) {
     // Check if period code already exists
     const existing = await this.prisma.period.findUnique({
@@ -49,31 +58,20 @@ export class PeriodsService {
         name: dto.name,
         academicYear: dto.academicYear,
         status: 'PLANNING',
-        planningStartDate: dto.planningStartDate
-          ? new Date(dto.planningStartDate)
-          : null,
-        planningEndDate: dto.planningEndDate
-          ? new Date(dto.planningEndDate)
-          : null,
-        registrationStartDate: dto.registrationStartDate
-          ? new Date(dto.registrationStartDate)
-          : null,
-        registrationEndDate: dto.registrationEndDate
-          ? new Date(dto.registrationEndDate)
-          : null,
-        reviewDeadline: dto.reviewDeadline
-          ? new Date(dto.reviewDeadline)
-          : null,
-        verificationDate: dto.verificationDate
-          ? new Date(dto.verificationDate)
-          : null,
-        phase1Deadline: dto.phase1Deadline
-          ? new Date(dto.phase1Deadline)
-          : null,
-        phase2Deadline: dto.phase2Deadline
-          ? new Date(dto.phase2Deadline)
-          : null,
+        planningStartDate: this.normalizeDateToMidnight(dto.planningStartDate),
+        planningEndDate: this.normalizeDateToMidnight(dto.planningEndDate),
+        registrationStartDate: this.normalizeDateToMidnight(
+          dto.registrationStartDate,
+        ),
+        registrationEndDate: this.normalizeDateToMidnight(
+          dto.registrationEndDate,
+        ),
+        reviewDeadline: this.normalizeDateToMidnight(dto.reviewDeadline),
+        verificationDate: this.normalizeDateToMidnight(dto.verificationDate),
+        phase1Deadline: this.normalizeDateToMidnight(dto.phase1Deadline),
+        phase2Deadline: this.normalizeDateToMidnight(dto.phase2Deadline),
         maxApplicationsPerStudent: dto.maxApplicationsPerStudent ?? 3,
+        autoTransition: dto.autoTransition ?? true,
         isCurrent: false,
       },
       include: {
@@ -252,47 +250,42 @@ export class PeriodsService {
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.academicYear !== undefined) data.academicYear = dto.academicYear;
     if (dto.planningStartDate !== undefined) {
-      data.planningStartDate = dto.planningStartDate
-        ? new Date(dto.planningStartDate)
-        : null;
+      data.planningStartDate = this.normalizeDateToMidnight(
+        dto.planningStartDate,
+      );
     }
     if (dto.planningEndDate !== undefined) {
-      data.planningEndDate = dto.planningEndDate
-        ? new Date(dto.planningEndDate)
-        : null;
+      data.planningEndDate = this.normalizeDateToMidnight(dto.planningEndDate);
     }
     if (dto.registrationStartDate !== undefined) {
-      data.registrationStartDate = dto.registrationStartDate
-        ? new Date(dto.registrationStartDate)
-        : null;
+      data.registrationStartDate = this.normalizeDateToMidnight(
+        dto.registrationStartDate,
+      );
     }
     if (dto.registrationEndDate !== undefined) {
-      data.registrationEndDate = dto.registrationEndDate
-        ? new Date(dto.registrationEndDate)
-        : null;
+      data.registrationEndDate = this.normalizeDateToMidnight(
+        dto.registrationEndDate,
+      );
     }
     if (dto.reviewDeadline !== undefined) {
-      data.reviewDeadline = dto.reviewDeadline
-        ? new Date(dto.reviewDeadline)
-        : null;
+      data.reviewDeadline = this.normalizeDateToMidnight(dto.reviewDeadline);
     }
     if (dto.verificationDate !== undefined) {
-      data.verificationDate = dto.verificationDate
-        ? new Date(dto.verificationDate)
-        : null;
+      data.verificationDate = this.normalizeDateToMidnight(
+        dto.verificationDate,
+      );
     }
     if (dto.maxApplicationsPerStudent !== undefined) {
       data.maxApplicationsPerStudent = dto.maxApplicationsPerStudent;
     }
+    if (dto.autoTransition !== undefined) {
+      data.autoTransition = dto.autoTransition;
+    }
     if (dto.phase1Deadline !== undefined) {
-      data.phase1Deadline = dto.phase1Deadline
-        ? new Date(dto.phase1Deadline)
-        : null;
+      data.phase1Deadline = this.normalizeDateToMidnight(dto.phase1Deadline);
     }
     if (dto.phase2Deadline !== undefined) {
-      data.phase2Deadline = dto.phase2Deadline
-        ? new Date(dto.phase2Deadline)
-        : null;
+      data.phase2Deadline = this.normalizeDateToMidnight(dto.phase2Deadline);
     }
 
     return this.prisma.period.update({

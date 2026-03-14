@@ -20,7 +20,8 @@ export type NotificationType =
   | 'BATCH_PROCESSING_COMPLETE'
   | 'DISCREPANCY_DETECTED'
   | 'ENROLLMENT_REVOKED'
-  | 'MANUAL_CREDIT_UPDATE';
+  | 'MANUAL_CREDIT_UPDATE'
+  | 'AUTO_TRANSITION_BLOCKED';
 
 export type NotificationPriority = 'HIGH' | 'MEDIUM' | 'LOW';
 

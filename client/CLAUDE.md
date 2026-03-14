@@ -344,6 +344,7 @@ type NotificationType =
   | "THESIS_CREATED" | "THESIS_COMPLETED" | "DELIVERABLE_SUBMITTED"
   | "SIGNATURE_UPLOADED" | "ALL_SIGNATURES_COMPLETE" | "SIGNATURE_DELETED"
   | "PERIOD_REGISTRATION_OPEN" | "PERIOD_REVIEW_STARTED" | "PERIOD_VERIFICATION_STARTED" | "PERIOD_EXECUTION_STARTED"
+  | "AUTO_TRANSITION_BLOCKED"
   | "BATCH_PROCESSING_COMPLETE" | "DISCREPANCY_DETECTED" | "ENROLLMENT_REVOKED" | "MANUAL_CREDIT_UPDATE"
 
 interface AppNotification {
@@ -362,6 +363,10 @@ interface AppNotification {
 }
 ```
 
+### Period Date Inputs
+
+All period date fields use `type="date"` (date-only, no time picker). Dates are normalized to midnight UTC on the backend. The `autoTransition` boolean controls whether the server cron auto-transitions the period when phase deadlines pass.
+
 ---
 
-**Last Updated**: March 11, 2026
+**Last Updated**: March 15, 2026

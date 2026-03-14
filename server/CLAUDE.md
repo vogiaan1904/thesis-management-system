@@ -100,7 +100,7 @@ ThesisRegistrationFormsModule → Signatures, form generation
 # Shared
 CourseEnrollmentsModule → EDUSoft verification for BOTH workflows (includes WebSocket gateway for batch-complete notifications)
 BatchRequirementsModule → Credit requirements
-PeriodsModule → Period lifecycle
+PeriodsModule → Period lifecycle + PeriodScheduler (daily cron auto-transition)
 NotificationsModule → Persistent notifications (DB + Socket.io + Email)
 ```
 
@@ -143,6 +143,7 @@ model Period {
   phase1Deadline        DateTime?
   phase2Deadline        DateTime?
   isActive              Boolean  @default(false)
+  autoTransition        Boolean  @default(true)  // Cron auto-transitions when phase dates expire
 }
 ```
 
@@ -324,6 +325,7 @@ enum NotificationType {
   PERIOD_REVIEW_STARTED
   PERIOD_VERIFICATION_STARTED
   PERIOD_EXECUTION_STARTED
+  AUTO_TRANSITION_BLOCKED
   BATCH_PROCESSING_COMPLETE
   DISCREPANCY_DETECTED
   ENROLLMENT_REVOKED
@@ -526,6 +528,7 @@ Services emit events via `EventEmitter2` after business logic succeeds. `Notific
 | `thesis` | `createSubmission()` | `DELIVERABLE_SUBMITTED` | Instructor |
 | `thesis` | `markCompleted()` | `THESIS_COMPLETED` | Students + Instructor |
 | `periods` | `transition()` | `PERIOD_TRANSITIONED` | Role-based bulk |
+| `periods` | `PeriodScheduler` cron | `AUTO_TRANSITION_BLOCKED` | All admins (HIGH) |
 | `thesis-registration-forms` | `uploadStudent1Signature()` | `SIGNATURE_UPLOADED` | Instructor + Student2 |
 | `thesis-registration-forms` | `uploadStudent2Signature()` | `SIGNATURE_UPLOADED` | Instructor + Student1 |
 | `thesis-registration-forms` | `uploadInstructorSignature()` | `SIGNATURE_UPLOADED` | Students |
@@ -560,6 +563,19 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 - Only `REGISTRATION`/`REVIEW`/`VERIFICATION` can be activated
 - `ARCHIVED` is terminal (cannot transition, update, or activate)
 - Archive requires all theses to be `COMPLETED`
+
+### Auto-Transition Cron Job
+
+`PeriodScheduler` (in `periods/period.scheduler.ts`) runs daily at 00:05 AM (Asia/Ho\_Chi\_Minh) via `@nestjs/schedule`. For each period with `autoTransition = true`:
+
+| Current Status | Trigger Date | Target Status |
+|---|---|---|
+| PLANNING | planningEndDate | REGISTRATION |
+| REGISTRATION | registrationEndDate | REVIEW |
+| REVIEW | reviewDeadline | VERIFICATION |
+| VERIFICATION | verificationDate | EXECUTION |
+
+Logic: if `triggerDate < startOfToday()`, calls `PeriodsService.transition()`. On failure (unmet prerequisites), emits `AUTO_TRANSITION_BLOCKED` event which notifies all admins with HIGH priority. EXECUTION never auto-transitions to ARCHIVED (requires all theses completed). All period dates are normalized to midnight UTC on save.
 
 ### Period Status Enforcement Rules
 
@@ -696,6 +712,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 14, 2026
+**Last Updated**: March 15, 2026
 
 _For complete API documentation, see API_DOC.md_

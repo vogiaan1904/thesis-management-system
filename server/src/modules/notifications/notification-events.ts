@@ -23,6 +23,7 @@ export const NOTIFICATION_EVENTS = {
 
   // Period
   PERIOD_TRANSITIONED: 'notification.period.transitioned',
+  AUTO_TRANSITION_BLOCKED: 'notification.period.auto-transition-blocked',
 
   // Admin
   BATCH_PROCESSING_COMPLETE: 'notification.batch.complete',
@@ -138,6 +139,15 @@ export interface PeriodTransitionedEvent {
   periodCode: string;
   periodName: string;
   newStatus: string;
+}
+
+export interface AutoTransitionBlockedEvent {
+  periodId: string;
+  periodCode: string;
+  periodName: string;
+  currentStatus: string;
+  targetStatus: string;
+  reason: string;
 }
 
 export interface BatchProcessingCompleteEvent {
