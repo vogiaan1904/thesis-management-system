@@ -77,6 +77,7 @@ export default function SemesterManagement() {
     phase1Deadline: undefined,
     phase2Deadline: undefined,
     maxApplicationsPerStudent: 3,
+    autoTransition: true,
   };
 
   const [formData, setFormData] = useState<SemesterFormData>(initialFormData);
@@ -94,30 +95,31 @@ export default function SemesterManagement() {
       name: semester.name,
       academicYear: semester.academicYear,
       planningStartDate: semester.planningStartDate
-        ? new Date(semester.planningStartDate).toISOString().slice(0, 16)
+        ? new Date(semester.planningStartDate).toISOString().slice(0, 10)
         : undefined,
       planningEndDate: semester.planningEndDate
-        ? new Date(semester.planningEndDate).toISOString().slice(0, 16)
+        ? new Date(semester.planningEndDate).toISOString().slice(0, 10)
         : undefined,
       registrationStartDate: semester.registrationStartDate
-        ? new Date(semester.registrationStartDate).toISOString().slice(0, 16)
+        ? new Date(semester.registrationStartDate).toISOString().slice(0, 10)
         : undefined,
       registrationEndDate: semester.registrationEndDate
-        ? new Date(semester.registrationEndDate).toISOString().slice(0, 16)
+        ? new Date(semester.registrationEndDate).toISOString().slice(0, 10)
         : undefined,
       reviewDeadline: semester.reviewDeadline
-        ? new Date(semester.reviewDeadline).toISOString().slice(0, 16)
+        ? new Date(semester.reviewDeadline).toISOString().slice(0, 10)
         : undefined,
       verificationDate: semester.verificationDate
-        ? new Date(semester.verificationDate).toISOString().slice(0, 16)
+        ? new Date(semester.verificationDate).toISOString().slice(0, 10)
         : undefined,
       phase1Deadline: semester.phase1Deadline
-        ? new Date(semester.phase1Deadline).toISOString().slice(0, 16)
+        ? new Date(semester.phase1Deadline).toISOString().slice(0, 10)
         : undefined,
       phase2Deadline: semester.phase2Deadline
-        ? new Date(semester.phase2Deadline).toISOString().slice(0, 16)
+        ? new Date(semester.phase2Deadline).toISOString().slice(0, 10)
         : undefined,
       maxApplicationsPerStudent: semester.maxApplicationsPerStudent,
+      autoTransition: semester.autoTransition,
     });
     setIsFormModalOpen(true);
   };
@@ -219,11 +221,13 @@ export default function SemesterManagement() {
     }
   };
 
-  const formatDate = (date: string | Date | null | undefined, short = false) => {
+  const formatDate = (date: string | Date | null | undefined) => {
     if (!date) return 'Not set';
-    const options: Intl.DateTimeFormatOptions = short
-      ? { month: 'short', day: 'numeric', year: 'numeric' }
-      : { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+    const options: Intl.DateTimeFormatOptions = {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    };
     return new Date(date).toLocaleDateString('en-US', options);
   };
 
@@ -413,7 +417,7 @@ export default function SemesterManagement() {
                         </div>
                         <span className="text-gray-900">
                           {semester.registrationStartDate
-                            ? `${formatDate(semester.registrationStartDate, true)} → ${formatDate(semester.registrationEndDate, true)}`
+                            ? `${formatDate(semester.registrationStartDate)} → ${formatDate(semester.registrationEndDate)}`
                             : 'Not set'}
                         </span>
                       </div>
@@ -423,7 +427,7 @@ export default function SemesterManagement() {
                           <Clock className="h-3.5 w-3.5" />
                           <span className="font-medium">Review:</span>
                         </div>
-                        <span className="text-gray-900">{formatDate(semester.reviewDeadline, true)}</span>
+                        <span className="text-gray-900">{formatDate(semester.reviewDeadline)}</span>
                       </div>
                       <div className="h-4 w-px bg-gray-300"></div>
                       <div className="flex items-center space-x-2">
@@ -431,7 +435,7 @@ export default function SemesterManagement() {
                           <CheckCircle className="h-3.5 w-3.5" />
                           <span className="font-medium">Verify:</span>
                         </div>
-                        <span className="text-gray-900">{formatDate(semester.verificationDate, true)}</span>
+                        <span className="text-gray-900">{formatDate(semester.verificationDate)}</span>
                       </div>
                     </div>
                   </div>
@@ -571,7 +575,7 @@ export default function SemesterManagement() {
                   Registration Start
                 </label>
                 <input
-                  type="datetime-local"
+                  type="date"
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
                   value={formData.registrationStartDate || ''}
                   onChange={(e) =>
@@ -584,7 +588,7 @@ export default function SemesterManagement() {
                   Registration End
                 </label>
                 <input
-                  type="datetime-local"
+                  type="date"
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
                   value={formData.registrationEndDate || ''}
                   onChange={(e) =>
@@ -597,7 +601,7 @@ export default function SemesterManagement() {
                   Review Deadline
                 </label>
                 <input
-                  type="datetime-local"
+                  type="date"
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
                   value={formData.reviewDeadline || ''}
                   onChange={(e) =>
@@ -610,7 +614,7 @@ export default function SemesterManagement() {
                   Verification Date
                 </label>
                 <input
-                  type="datetime-local"
+                  type="date"
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
                   value={formData.verificationDate || ''}
                   onChange={(e) =>
@@ -629,7 +633,7 @@ export default function SemesterManagement() {
                   Phase 1 Deadline (Preliminary Report)
                 </label>
                 <input
-                  type="datetime-local"
+                  type="date"
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
                   value={formData.phase1Deadline || ''}
                   onChange={(e) =>
@@ -642,7 +646,7 @@ export default function SemesterManagement() {
                   Phase 2 Deadline (Final Report)
                 </label>
                 <input
-                  type="datetime-local"
+                  type="date"
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
                   value={formData.phase2Deadline || ''}
                   onChange={(e) =>
@@ -653,20 +657,44 @@ export default function SemesterManagement() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Max Applications Per Student
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-              value={formData.maxApplicationsPerStudent || 3}
-              onChange={(e) =>
-                setFormData({ ...formData, maxApplicationsPerStudent: parseInt(e.target.value) })
-              }
-            />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                Max Applications Per Student
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+                value={formData.maxApplicationsPerStudent || 3}
+                onChange={(e) =>
+                  setFormData({ ...formData, maxApplicationsPerStudent: parseInt(e.target.value) })
+                }
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                Auto-Transition
+              </label>
+              <label className="flex items-center space-x-3 mt-2 cursor-pointer">
+                <div className="relative">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={formData.autoTransition ?? true}
+                    onChange={(e) =>
+                      setFormData({ ...formData, autoTransition: e.target.checked })
+                    }
+                  />
+                  <div className="w-10 h-5 bg-gray-300 rounded-full peer-checked:bg-[#7C2946] transition-colors"></div>
+                  <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-5 transition-transform"></div>
+                </div>
+                <span className="text-sm text-gray-600">
+                  Automatically transition phases when deadlines pass
+                </span>
+              </label>
+            </div>
           </div>
 
           <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">

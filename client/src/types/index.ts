@@ -74,6 +74,7 @@ export interface Period {
   phase1Deadline?: string | Date | null;
   phase2Deadline?: string | Date | null;
   maxApplicationsPerStudent: number;
+  autoTransition: boolean;
   isCurrent: boolean;
   _count?: {
     topics: number;
@@ -98,6 +99,7 @@ export interface PeriodFormData {
   phase1Deadline?: string;
   phase2Deadline?: string;
   maxApplicationsPerStudent?: number;
+  autoTransition?: boolean;
 }
 // Alias for backward compatibility
 export type SemesterFormData = PeriodFormData;

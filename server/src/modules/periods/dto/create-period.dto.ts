@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsDateString,
+  IsBoolean,
   IsInt,
   Min,
   Max,
@@ -115,4 +116,13 @@ export class CreatePeriodDto {
   @Min(1)
   @Max(10)
   maxApplicationsPerStudent?: number;
+
+  @ApiPropertyOptional({
+    description: 'Enable automatic phase transitions when deadlines pass',
+    example: true,
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  autoTransition?: boolean;
 }

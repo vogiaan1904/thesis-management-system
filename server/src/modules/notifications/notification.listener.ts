@@ -14,6 +14,7 @@ import {
   AllSignaturesCompleteEvent,
   SignatureDeletedEvent,
   PeriodTransitionedEvent,
+  AutoTransitionBlockedEvent,
   BatchProcessingCompleteEvent,
   DiscrepancyDetectedEvent,
   EnrollmentRevokedEvent,
@@ -296,6 +297,29 @@ export class NotificationListener {
   @OnEvent(NOTIFICATION_EVENTS.PERIOD_TRANSITIONED)
   async handlePeriodTransitioned(event: PeriodTransitionedEvent) {
     await this.notificationsService.notifyPeriodTransition(event);
+  }
+
+  @OnEvent(NOTIFICATION_EVENTS.AUTO_TRANSITION_BLOCKED)
+  async handleAutoTransitionBlocked(event: AutoTransitionBlockedEvent) {
+    const statusLabel =
+      event.targetStatus.charAt(0) +
+      event.targetStatus.slice(1).toLowerCase();
+
+    await this.notificationsService.notifyAdmins({
+      type: 'AUTO_TRANSITION_BLOCKED',
+      priority: 'HIGH',
+      title: `Auto-Transition Blocked: ${event.periodCode}`,
+      message:
+        `Period "${event.periodName}" (${event.periodCode}) could not auto-transition ` +
+        `to ${statusLabel}: ${event.reason}`,
+      entityId: event.periodId,
+      entityType: 'period',
+      metadata: {
+        currentStatus: event.currentStatus,
+        targetStatus: event.targetStatus,
+        reason: event.reason,
+      },
+    });
   }
 
   // ============ Admin Events ============

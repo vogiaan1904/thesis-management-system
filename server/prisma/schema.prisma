@@ -111,6 +111,7 @@ enum NotificationType {
   PERIOD_REVIEW_STARTED        // Review phase started
   PERIOD_VERIFICATION_STARTED  // Verification phase started
   PERIOD_EXECUTION_STARTED     // Execution phase started
+  AUTO_TRANSITION_BLOCKED      // Cron auto-transition failed due to unmet prerequisites
 
   // Admin
   BATCH_PROCESSING_COMPLETE    // EDUSoft batch finished
@@ -215,6 +216,7 @@ model Period {
   // Settings
   maxApplicationsPerStudent Int     @default(3)
   isCurrent                 Boolean @default(false) // Only one period can be current at a time
+  autoTransition            Boolean @default(true) // Cron auto-transitions when phase dates expire
 
   // PRE-THESIS RELATIONS
   preThesisTopics       PreThesisTopic[]
