@@ -32,6 +32,10 @@ export const NOTIFICATION_EVENTS = {
   // Enrollment
   ENROLLMENT_REVOKED: 'notification.enrollment.revoked',
   MANUAL_CREDIT_UPDATE: 'notification.credit.updated',
+
+  // Additional
+  APPLICATION_WITHDRAWN: 'notification.application.withdrawn',
+  THESIS_INFO_UPDATED: 'notification.thesis.info-updated',
 } as const;
 
 // ============ Event Payload Interfaces ============
@@ -179,4 +183,24 @@ export interface ManualCreditUpdateEvent {
   credits: number;
   resultStatus: string;
   courseType: string;
+}
+
+export interface ApplicationWithdrawnEvent {
+  applicationId: string;
+  studentId: string;
+  studentName: string;
+  instructorId: string;
+  topicCode: string;
+  previousStatus: string;
+}
+
+export interface ThesisInfoUpdatedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  updatedById: string;
+  updatedByName: string;
+  updatedFields: string[];
+  student1Id: string;
+  student2Id?: string;
+  instructorId: string;
 }

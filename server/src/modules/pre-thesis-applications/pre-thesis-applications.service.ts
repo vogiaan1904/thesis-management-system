@@ -18,7 +18,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AppConfigService } from '../../shared/services/config.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
-import type { ApplicationSubmittedEvent, ApplicationReviewedEvent } from '../notifications/notification-events';
+import type {
+  ApplicationSubmittedEvent,
+  ApplicationReviewedEvent,
+  ApplicationRevokedEvent,
+  ApplicationWithdrawnEvent,
+} from '../notifications/notification-events';
 import {
   createPaginationMeta,
   getPaginationParams,
@@ -470,6 +475,15 @@ export class PreThesisApplicationsService {
   async withdrawApplication(studentId: string, applicationId: string) {
     const application = await this.prisma.preThesisApplication.findUnique({
       where: { id: applicationId },
+      include: {
+        student: { select: { id: true, fullName: true } },
+        topic: {
+          select: {
+            topicCode: true,
+            instructorId: true,
+          },
+        },
+      },
     });
 
     if (!application) {
@@ -491,9 +505,20 @@ export class PreThesisApplicationsService {
       throw new BadRequestException('Cannot withdraw this application');
     }
 
+    const previousStatus = application.status;
+
     await this.prisma.preThesisApplication.delete({
       where: { id: applicationId },
     });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.APPLICATION_WITHDRAWN, {
+      applicationId,
+      studentId: application.student.id,
+      studentName: application.student.fullName,
+      instructorId: application.topic.instructorId,
+      topicCode: application.topic.topicCode,
+      previousStatus,
+    } as ApplicationWithdrawnEvent);
 
     return { message: 'Application withdrawn successfully' };
   }
@@ -971,5 +996,106 @@ export class PreThesisApplicationsService {
     });
 
     return { message: 'Submission deleted successfully' };
+  }
+
+  /**
+   * Revoke a pre-thesis application (admin only)
+   */
+  async revokeApplication(applicationId: string, adminComment?: string) {
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        student: { select: { id: true, fullName: true } },
+        topic: {
+          select: {
+            id: true,
+            topicCode: true,
+            title: true,
+            instructorId: true,
+            periodId: true,
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    // Can only revoke accepted or verification-stage applications
+    const revokableStatuses: PreThesisApplicationStatus[] = [
+      PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+      PreThesisApplicationStatus.VERIFIED,
+      PreThesisApplicationStatus.INVALID_CREDITS,
+      PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
+      PreThesisApplicationStatus.PENDING_CREDIT_UPDATE,
+    ];
+
+    if (!revokableStatuses.includes(application.status)) {
+      throw new BadRequestException(
+        'Can only revoke applications that have been accepted or are in verification',
+      );
+    }
+
+    // Validate period status
+    const period = await this.prisma.period.findUnique({
+      where: { id: application.topic.periodId },
+    });
+    if (period) {
+      assertPeriodStatus(
+        period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'revoke application',
+      );
+    }
+
+    const wasAccepted =
+      application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED ||
+      application.status === PreThesisApplicationStatus.VERIFIED;
+
+    const updated = await this.prisma.$transaction(async (prisma) => {
+      const result = await prisma.preThesisApplication.update({
+        where: { id: applicationId },
+        data: {
+          status: PreThesisApplicationStatus.ADMIN_REVOKED,
+          adminComment,
+        },
+        include: {
+          student: { select: { id: true, fullName: true } },
+          topic: {
+            select: {
+              id: true,
+              topicCode: true,
+              title: true,
+              instructorId: true,
+            },
+          },
+        },
+      });
+
+      // Decrement topic slot if was accepted/verified
+      if (wasAccepted) {
+        await prisma.preThesisTopic.update({
+          where: { id: application.topic.id },
+          data: {
+            currentStudents: { decrement: 1 },
+            status: TopicStatus.ACTIVE,
+          },
+        });
+      }
+
+      return result;
+    });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.APPLICATION_REVOKED, {
+      applicationId: updated.id,
+      studentId: updated.student.id,
+      instructorId: updated.topic.instructorId,
+      topicCode: updated.topic.topicCode,
+      topicTitle: updated.topic.title,
+      adminComment,
+    } as ApplicationRevokedEvent);
+
+    return updated;
   }
 }

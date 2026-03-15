@@ -183,6 +183,13 @@ Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 
 - Destructive buttons (`variant="danger"`) = same `#7C2946` color — **never `red-600`**
 - Inline destructive icons: `text-gray-500 hover:text-[#7C2946]` — **never `text-red-*`**
 
+**Toast notifications (react-hot-toast):**
+- Position: `top-right` with `containerStyle: { top: 70 }` — toasts render **below** the navbar (56px + 14px gap), never overlapping the navbar or notification bell
+- Left border accent: success = `#16a34a` green, error = `#7C2946` maroon
+- Max width: `340px`, font size `13px`, border-radius `8px`
+- Duration: success 3s, error 5s, default 4s
+- **NEVER change `containerStyle.top`** — this prevents toasts from covering the navbar
+
 ---
 
 ## Architecture

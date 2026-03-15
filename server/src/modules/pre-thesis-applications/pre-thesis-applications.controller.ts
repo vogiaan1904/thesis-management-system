@@ -222,6 +222,25 @@ export class PreThesisApplicationsController {
     return this.applicationsService.getAllApplications(filterDto);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Post(':id/revoke')
+  @ApiOperation({ summary: 'Revoke a pre-thesis application (Admin only)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Application revoked successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Application cannot be revoked in its current status',
+  })
+  revokeApplication(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { comment?: string },
+  ) {
+    return this.applicationsService.revokeApplication(id, body.comment);
+  }
+
   // ============ APPLICATION DETAIL ============
 
   @UseGuards(RolesGuard)

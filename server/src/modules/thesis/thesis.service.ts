@@ -12,6 +12,7 @@ import type {
   ThesisCreatedEvent,
   ThesisCompletedEvent,
   DeliverableSubmittedEvent,
+  ThesisInfoUpdatedEvent,
 } from '../notifications/notification-events';
 import {
   createPaginationMeta,
@@ -290,11 +291,13 @@ export class ThesisService {
     userRole: UserRole,
     dto: UpdateThesisInfoDto,
   ) {
-    // 1. Find thesis with instructor info
+    // 1. Find thesis with instructor and student info
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: {
-        instructor: true,
+        instructor: { select: { id: true, fullName: true } },
+        student1: { select: { id: true, fullName: true } },
+        student2: { select: { id: true, fullName: true } },
       },
     });
 
@@ -343,10 +346,34 @@ export class ThesisService {
     }
 
     // 5. Update thesis
-    return this.prisma.thesis.update({
+    const updated = await this.prisma.thesis.update({
       where: { id: thesisId },
       data: updateData,
     });
+
+    // 6. Notify other thesis members
+    const updatedFields = Object.keys(updateData);
+    let updatedByName: string;
+    if (isInstructor) {
+      updatedByName = thesis.instructor.fullName;
+    } else if (isStudent1) {
+      updatedByName = thesis.student1.fullName;
+    } else {
+      updatedByName = thesis.student2?.fullName || 'Student';
+    }
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_INFO_UPDATED, {
+      thesisId,
+      thesisTitle: updated.thesisTitle || thesis.thesisTitle,
+      updatedById: userUuid,
+      updatedByName,
+      updatedFields,
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+    } as ThesisInfoUpdatedEvent);
+
+    return updated;
   }
 
   /**

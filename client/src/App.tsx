@@ -308,6 +308,9 @@ function App() {
               <Toaster
                 position="top-right"
                 gutter={8}
+                containerStyle={{
+                  top: 70, // 56px navbar + 14px gap — prevents overlap with navbar
+                }}
                 toastOptions={{
                   duration: 4000,
                   style: {
@@ -318,11 +321,15 @@ function App() {
                     padding: "10px 14px",
                     borderRadius: "8px",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.08)",
-                    maxWidth: "360px",
+                    maxWidth: "340px",
                     lineHeight: "1.45",
+                    borderLeft: "3px solid transparent",
                   },
                   success: {
                     duration: 3000,
+                    style: {
+                      borderLeftColor: "#16a34a",
+                    },
                     iconTheme: {
                       primary: "#16a34a",
                       secondary: "#ffffff",
@@ -330,6 +337,9 @@ function App() {
                   },
                   error: {
                     duration: 5000,
+                    style: {
+                      borderLeftColor: "#7C2946",
+                    },
                     iconTheme: {
                       primary: "#7C2946",
                       secondary: "#ffffff",

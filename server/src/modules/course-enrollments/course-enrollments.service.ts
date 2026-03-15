@@ -24,7 +24,10 @@ import { PaginationDto } from '../../common/dto/pagination.dto';
 import * as XLSX from 'xlsx';
 import { CourseEnrollmentsGateway } from './course-enrollments.gateway';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import {
+  NOTIFICATION_EVENTS,
+  ManualCreditUpdateEvent,
+} from '../notifications/notification-events';
 import { VerificationDiscrepanciesService } from '../verification-discrepancies/verification-discrepancies.service';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
@@ -77,7 +80,11 @@ export class CourseEnrollmentsService {
     if (!period) {
       throw new BadRequestException(`Period ${periodId} not found`);
     }
-    assertPeriodStatus(period, ALLOWED_ENROLLMENT_STATUSES, 'upload EDUSoft Excel');
+    assertPeriodStatus(
+      period,
+      ALLOWED_ENROLLMENT_STATUSES,
+      'upload EDUSoft Excel',
+    );
 
     // Upload to MinIO
     const timestamp = Date.now();
@@ -176,11 +183,13 @@ export class CourseEnrollmentsService {
         `Using sheet "${usedSheetName}" (file has ${workbook.SheetNames.length} sheet(s))`,
       );
 
-      const rawRows: (string | number | boolean)[][] =
-        XLSX.utils.sheet_to_json(worksheet, {
+      const rawRows: (string | number | boolean)[][] = XLSX.utils.sheet_to_json(
+        worksheet,
+        {
           header: 1,
           defval: '',
-        });
+        },
+      );
 
       this.logger.log(`Parsed ${rawRows.length} raw rows from Excel`);
 
@@ -191,11 +200,13 @@ export class CourseEnrollmentsService {
 
       const isCreditsHeader = (cell: string | number | boolean): boolean =>
         typeof cell === 'string' &&
-        /^credits$|^số\s*tín\s*chỉ$|^tín\s*chỉ$/i.test(cell.trim());
+        /^credits$|^số\s*tín\s*chỉ$|^tín\s*chỉ$|^sotctl$|^so\s*tctl$/i.test(
+          cell.trim(),
+        );
 
       const isFullNameHeader = (cell: string | number | boolean): boolean =>
         typeof cell === 'string' &&
-        /full\s*name|họ\s*(và\s*)?tên/i.test(cell.trim());
+        /full\s*name|họ\s*(và\s*)?tên|^hoten$|^ho\s*ten$/i.test(cell.trim());
 
       // Find the header row by locating the row containing "Student ID" / "MSSV"
       let headerRowIndex = -1;
@@ -247,6 +258,16 @@ export class CourseEnrollmentsService {
       this.logger.log(
         `Header row at index ${headerRowIndex}: studentId col=${studentIdColIndex}, credits col=${creditsColIndex}, name cols=${nameStartColIndex}-${nameEndColIndex}`,
       );
+
+      // Reject files missing required columns
+      if (nameStartColIndex === -1) {
+        const headerRow = rawRows[headerRowIndex]
+          .filter((cell) => cell !== '')
+          .join(', ');
+        throw new Error(
+          `Could not find "Full Name" (or "HoTen" / "Họ Tên") column in header row. Found columns: [${headerRow}]. Please ensure the file has a recognizable name column.`,
+        );
+      }
 
       // Validate and create CourseEnrollment records
       // EDUSoft files often have multiple groups stacked vertically in one sheet,
@@ -831,7 +852,9 @@ export class CourseEnrollmentsService {
       where: { id: courseEnrollment.periodId },
     });
     if (!period) {
-      throw new BadRequestException(`Period ${courseEnrollment.periodId} not found`);
+      throw new BadRequestException(
+        `Period ${courseEnrollment.periodId} not found`,
+      );
     }
     assertPeriodStatus(period, ALLOWED_ENROLLMENT_STATUSES, 'update credits');
 
@@ -889,6 +912,14 @@ export class CourseEnrollmentsService {
           this.logger.log(
             `Re-verified pre-thesis application ${application.id}: ${summary.status}`,
           );
+
+          this.eventEmitter.emit(NOTIFICATION_EVENTS.MANUAL_CREDIT_UPDATE, {
+            applicationId: application.id,
+            studentId: application.student.id,
+            credits,
+            resultStatus: summary.status,
+            courseType: 'PRE_THESIS',
+          } as ManualCreditUpdateEvent);
         } catch (error) {
           this.logger.error(
             `Re-verification error for application ${application.id}:`,
@@ -938,6 +969,14 @@ export class CourseEnrollmentsService {
           this.logger.log(
             `Re-verified thesis enrollment ${thesisEnrollment.id}: ${summary.status}`,
           );
+
+          this.eventEmitter.emit(NOTIFICATION_EVENTS.MANUAL_CREDIT_UPDATE, {
+            enrollmentId: thesisEnrollment.id,
+            studentId: thesisEnrollment.student.id,
+            credits,
+            resultStatus: summary.status,
+            courseType: 'THESIS',
+          } as ManualCreditUpdateEvent);
         } catch (error) {
           this.logger.error(
             `Re-verification error for thesis enrollment ${thesisEnrollment.id}:`,
