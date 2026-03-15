@@ -109,7 +109,7 @@ export default function CourseEnrollments() {
         {/* Content below tabs */}
         <div className="grid grid-cols-5 gap-4 p-4 items-stretch">
           {/* Upload Zone */}
-          <div className="col-span-2 flex">
+          <div className="col-span-2 flex min-w-0">
             <FileUploadZone
               onUpload={handleFileUpload}
               isUploading={uploadMutation.isPending}

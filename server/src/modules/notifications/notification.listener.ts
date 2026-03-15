@@ -19,6 +19,8 @@ import {
   DiscrepancyDetectedEvent,
   EnrollmentRevokedEvent,
   ManualCreditUpdateEvent,
+  ApplicationWithdrawnEvent,
+  ThesisInfoUpdatedEvent,
 } from './notification-events';
 
 @Injectable()
@@ -407,5 +409,55 @@ export class NotificationListener {
         resultStatus: event.resultStatus,
       },
     });
+  }
+
+  // ============ Application Withdrawal Events ============
+
+  @OnEvent(NOTIFICATION_EVENTS.APPLICATION_WITHDRAWN)
+  async handleApplicationWithdrawn(event: ApplicationWithdrawnEvent) {
+    // Only notify instructor if application was pending review
+    if (event.previousStatus === 'PENDING_INSTRUCTOR_REVIEW') {
+      await this.notificationsService.createAndSend({
+        userId: event.instructorId,
+        type: 'APPLICATION_WITHDRAWN',
+        priority: 'LOW',
+        title: 'Application Withdrawn',
+        message: `${event.studentName} withdrew their application for ${event.topicCode}.`,
+        entityId: event.applicationId,
+        entityType: 'pre-thesis-application',
+        metadata: {
+          topicCode: event.topicCode,
+          studentName: event.studentName,
+        },
+      });
+    }
+  }
+
+  // ============ Thesis Info Updated Events ============
+
+  @OnEvent(NOTIFICATION_EVENTS.THESIS_INFO_UPDATED)
+  async handleThesisInfoUpdated(event: ThesisInfoUpdatedEvent) {
+    const fieldsText = event.updatedFields.join(', ');
+    const allParties = [
+      event.student1Id,
+      event.student2Id,
+      event.instructorId,
+    ].filter(Boolean);
+    const recipients = allParties.filter((id) => id !== event.updatedById);
+
+    for (const userId of recipients) {
+      await this.notificationsService.createAndSend({
+        userId,
+        type: 'THESIS_INFO_UPDATED',
+        priority: 'LOW',
+        title: 'Thesis Information Updated',
+        message: `${event.updatedByName} updated thesis info for "${event.thesisTitle}": ${fieldsText}.`,
+        entityId: event.thesisId,
+        entityType: 'thesis',
+        metadata: {
+          updatedFields: event.updatedFields,
+        },
+      });
+    }
   }
 }

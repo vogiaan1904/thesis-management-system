@@ -8,7 +8,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ThesisEnrollmentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
-import type { EnrollmentRevokedEvent } from '../notifications/notification-events';
+import type {
+  EnrollmentRevokedEvent,
+  VerificationCompleteEvent,
+} from '../notifications/notification-events';
 import {
   createPaginationMeta,
   getPaginationParams,
@@ -279,6 +282,16 @@ export class ThesisEnrollmentsService {
       },
     });
 
+    // Notify student of verification result
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+      enrollmentId: updated.id,
+      studentId: updated.student.id,
+      instructorId: updated.thesis.instructor.id,
+      status: dto.status,
+      thesisTitle: updated.thesis.thesisTitle,
+      courseType: 'THESIS',
+    } as VerificationCompleteEvent);
+
     return updated;
   }
 
@@ -304,6 +317,15 @@ export class ThesisEnrollmentsService {
         id: { in: enrollmentIds },
         periodId: dto.periodId,
       },
+      include: {
+        student: { select: { id: true } },
+        thesis: {
+          select: {
+            thesisTitle: true,
+            instructor: { select: { id: true } },
+          },
+        },
+      },
     });
 
     if (enrollments.length !== enrollmentIds.length) {
@@ -322,6 +344,8 @@ export class ThesisEnrollmentsService {
       errors: [] as string[],
     };
 
+    const enrollmentMap = new Map(enrollments.map((e) => [e.id, e]));
+
     const updatePromises = dto.enrollmentData.map(async (data) => {
       try {
         await this.prisma.thesisEnrollment.update({
@@ -334,6 +358,21 @@ export class ThesisEnrollmentsService {
             verifiedAt: new Date(),
           },
         });
+
+        // Notify student of verification result (skip ADMIN_REVOKED — has its own event)
+        if (data.status !== ThesisEnrollmentStatus.ADMIN_REVOKED) {
+          const enrollment = enrollmentMap.get(data.enrollmentId);
+          if (enrollment) {
+            this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+              enrollmentId: data.enrollmentId,
+              studentId: enrollment.student.id,
+              instructorId: enrollment.thesis?.instructor?.id,
+              status: data.status,
+              thesisTitle: enrollment.thesis?.thesisTitle,
+              courseType: 'THESIS',
+            } as VerificationCompleteEvent);
+          }
+        }
 
         // Count by status
         switch (data.status) {

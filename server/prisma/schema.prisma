@@ -120,6 +120,10 @@ enum NotificationType {
   // Enrollment
   ENROLLMENT_REVOKED           // Thesis enrollment revoked
   MANUAL_CREDIT_UPDATE         // Admin updated credits manually
+
+  // Additional
+  APPLICATION_WITHDRAWN        // Student withdrew their application
+  THESIS_INFO_UPDATED          // Thesis information updated by a member
 }
 
 enum NotificationPriority {

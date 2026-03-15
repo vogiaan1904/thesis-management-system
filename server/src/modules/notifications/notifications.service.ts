@@ -81,9 +81,9 @@ export class NotificationsService {
       this.gateway.sendUnreadCount(dto.userId, unreadCount);
 
       // 4. Optionally send email
-      if (dto.sendEmail) {
-        await this.sendEmailNotification(dto);
-      }
+      // if (dto.sendEmail) {
+      //   await this.sendEmailNotification(dto);
+      // }
 
       return notification;
     } catch (error) {
@@ -285,7 +285,11 @@ export class NotificationsService {
   // ============ Legacy Email Methods (kept for backward compatibility) ============
 
   async notifyInstructor(registration: {
-    topic: { instructor: { email: string; fullName: string }; topicCode: string; titleVn: string };
+    topic: {
+      instructor: { email: string; fullName: string };
+      topicCode: string;
+      titleVn: string;
+    };
     student: { fullName: string; userId: string; program?: string | null };
     motivationLetter?: string | null;
   }) {
@@ -384,12 +388,15 @@ export class NotificationsService {
     }
   }
 
-  async notifyVerificationComplete(batchId: string, results: {
-    total: number;
-    verified: number;
-    invalidCredits: number;
-    notEnrolled: number;
-  }) {
+  async notifyVerificationComplete(
+    batchId: string,
+    results: {
+      total: number;
+      verified: number;
+      invalidCredits: number;
+      notEnrolled: number;
+    },
+  ) {
     try {
       const departmentEmail = this.configService.get('MAIL_USER');
 

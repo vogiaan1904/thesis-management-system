@@ -330,6 +330,8 @@ enum NotificationType {
   DISCREPANCY_DETECTED
   ENROLLMENT_REVOKED
   MANUAL_CREDIT_UPDATE
+  APPLICATION_WITHDRAWN
+  THESIS_INFO_UPDATED
 }
 ```
 
@@ -489,8 +491,8 @@ minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minim
 
 **Column header support** (English and Vietnamese):
 - Student ID: `Student ID` / `MSSV` / `Mã Số Sinh Viên`
-- Full Name: `Full Name` / `HoTen` / `Họ Tên`
-- Credits: `Credits` / `SoTCTL` / `Số Tín Chỉ Tích Luỹ`
+- Full Name: `Full Name` / `HoTen` / `Ho Ten` / `Họ Tên`
+- Credits: `Credits` / `SoTCTL` / `So TCTL` / `Số Tín Chỉ` / `Tín Chỉ`
 
 **Smart upsert behavior**: Re-uploading does NOT delete existing records. It upserts by `(periodId, courseType, studentId)`:
 - New students → created
@@ -524,9 +526,12 @@ Services emit events via `EventEmitter2` after business logic succeeds. `Notific
 |---------|--------|---------------|------------|
 | `pre-thesis-applications` | `applyForTopic()` | `APPLICATION_SUBMITTED` | Instructor |
 | `pre-thesis-applications` | `reviewApplication()` | `APPLICATION_REVIEWED` | Student |
+| `pre-thesis-applications` | `withdrawApplication()` | `APPLICATION_WITHDRAWN` | Instructor (if pending) |
+| `pre-thesis-applications` | `revokeApplication()` | `APPLICATION_REVOKED` | Student (HIGH) + Instructor |
 | `thesis` | `createThesis()` | `THESIS_CREATED` | Student1 + Student2 |
 | `thesis` | `createSubmission()` | `DELIVERABLE_SUBMITTED` | Instructor |
 | `thesis` | `markCompleted()` | `THESIS_COMPLETED` | Students + Instructor |
+| `thesis` | `updateThesisInfo()` | `THESIS_INFO_UPDATED` | Other thesis members |
 | `periods` | `transition()` | `PERIOD_TRANSITIONED` | Role-based bulk |
 | `periods` | `PeriodScheduler` cron | `AUTO_TRANSITION_BLOCKED` | All admins (HIGH) |
 | `thesis-registration-forms` | `uploadStudent1Signature()` | `SIGNATURE_UPLOADED` | Instructor + Student2 |
@@ -534,7 +539,10 @@ Services emit events via `EventEmitter2` after business logic succeeds. `Notific
 | `thesis-registration-forms` | `uploadInstructorSignature()` | `SIGNATURE_UPLOADED` | Students |
 | `thesis-registration-forms` | any upload when allSigned | `ALL_SIGNATURES_COMPLETE` | All parties |
 | `thesis-registration-forms` | `delete*Signature()` | `SIGNATURE_DELETED` | Other parties |
+| `thesis-enrollments` | `verify()` | `VERIFICATION_COMPLETE` | Student |
+| `thesis-enrollments` | `verifyBatch()` | `VERIFICATION_COMPLETE` | Students (per enrollment) |
 | `thesis-enrollments` | `revoke()` | `ENROLLMENT_REVOKED` | Student + Instructor |
+| `course-enrollments` | `updateCreditsAndReverify()` | `MANUAL_CREDIT_UPDATE` | Student |
 
 **Emitting pattern** (inject `EventEmitter2`, no module import needed since it's global):
 
@@ -712,6 +720,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 15, 2026
+**Last Updated**: March 15, 2026 (notification emissions expanded)
 
 _For complete API documentation, see API_DOC.md_
