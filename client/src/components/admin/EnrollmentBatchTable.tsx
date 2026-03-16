@@ -22,15 +22,16 @@ export default function EnrollmentBatchTable({
 
   const getStatusBadge = (status: EnrollmentBatch['status']) => {
     const statusConfig = {
-      PENDING: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Pending' },
-      PROCESSING: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Processing' },
-      COMPLETED: { bg: 'bg-green-100', text: 'text-green-800', label: 'Completed' },
-      FAILED: { bg: 'bg-red-100', text: 'text-red-800', label: 'Failed' },
+      PENDING: { bg: 'bg-gray-50', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Pending' },
+      PROCESSING: { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-500', label: 'Processing' },
+      COMPLETED: { bg: 'bg-green-50', text: 'text-green-700', dot: 'bg-green-500', label: 'Completed' },
+      FAILED: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500', label: 'Failed' },
     };
 
     const config = statusConfig[status];
     return (
-      <span className={`px-2 py-1 text-xs font-medium rounded ${config.bg} ${config.text}`}>
+      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded-md ${config.bg} ${config.text}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
         {config.label}
       </span>
     );
@@ -53,23 +54,23 @@ export default function EnrollmentBatchTable({
       {/* Scrollable table — max 5 rows visible */}
       <div className="overflow-auto" style={{ maxHeight: '265px' }}>
         <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50 sticky top-0 z-10">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <thead className="sticky top-0 z-10 bg-white">
+            <tr className="border-b border-gray-100">
+              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                 Upload Date
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                 File Name
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                 Students
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                 Status
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-white divide-y divide-gray-50">
             {batches.map((batch) => (
               <tr key={batch.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 tabular-nums">
@@ -91,7 +92,7 @@ export default function EnrollmentBatchTable({
                   </div>
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 tabular-nums">
-                  {batch.totalRecords}
+                  {batch.totalStudents}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   {getStatusBadge(batch.status)}

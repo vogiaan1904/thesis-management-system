@@ -222,61 +222,6 @@ export default function ThesisEnrollments() {
         </button>
       </div>
 
-      {/* Pagination */}
-      {!isLoading && filteredEnrollments.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-center justify-between">
-          <p className="text-sm text-gray-600">
-            Showing{' '}
-            <span className="font-medium text-gray-900">{startIndex + 1}</span>
-            {' '}to{' '}
-            <span className="font-medium text-gray-900">{Math.min(endIndex, filteredEnrollments.length)}</span>
-            {' '}of{' '}
-            <span className="font-medium text-gray-900">{filteredEnrollments.length}</span>
-            {' '}enrollments
-          </p>
-          {totalPages > 1 && (
-            <div className="flex items-center space-x-1">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                disabled={currentPage === 1}
-                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronLeft className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
-              </button>
-              <div className="flex items-center space-x-1">
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
-                  .map((p, idx, arr) => {
-                    const prev = arr[idx - 1];
-                    return (
-                      <span key={p} className="flex items-center">
-                        {prev && p - prev > 1 && <span className="px-1.5 text-gray-400 text-sm">...</span>}
-                        <button
-                          onClick={() => setCurrentPage(p)}
-                          className={`min-w-[32px] px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            currentPage === p
-                              ? 'bg-[#7C2946] text-white'
-                              : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      </span>
-                    );
-                  })}
-              </div>
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronRight className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Table */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         {isLoading ? (
@@ -284,85 +229,132 @@ export default function ThesisEnrollments() {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
           </div>
         ) : filteredEnrollments.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500">No thesis enrollments found</p>
+          <div className="p-8 text-center">
+            <CheckCircle className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-gray-600 text-sm">No thesis enrollments found.</p>
+            <p className="text-gray-400 text-xs mt-1">Enrollments will appear here once theses are created for this period.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-100">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Thesis Title</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Instructor</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verified Date</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-20"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {paginatedEnrollments.map((enrollment) => (
-                  <tr key={enrollment.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-6 py-4">
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">{enrollment.student?.fullName}</div>
-                        <div className="text-xs text-gray-500">{enrollment.student?.userId}</div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900 max-w-md truncate">
-                        {enrollment.thesis?.thesisTitle || 'No title'}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900">
-                        {/* Instructor info would be in enrollment.thesis.instructor */}
-                        {enrollment.thesis ? 'Instructor' : 'N/A'}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <StatusBadge status={enrollment.status} />
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
-                      {enrollment.verifiedAt
-                        ? new Date(enrollment.verifiedAt).toLocaleDateString()
-                        : '-'}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end space-x-2">
-                        {enrollment.status === 'PENDING_VERIFICATION' && (
-                          <Button
-                            onClick={() => {
-                              setSelectedEnrollment(enrollment);
-                              setVerifyStatus('VERIFIED');
-                              setVerifyModalOpen(true);
-                            }}
-                            size="sm"
-                          >
-                            <CheckCircle className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
-                            Verify
-                          </Button>
-                        )}
-                        {enrollment.status === 'VERIFIED' && (
-                          <Button
-                            onClick={() => {
-                              setSelectedEnrollment(enrollment);
-                              setRevokeModalOpen(true);
-                            }}
-                            variant="secondary"
-                            size="sm"
-                          >
-                            <XCircle className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
-                            Revoke
-                          </Button>
-                        )}
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-100">
+                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Student</th>
+                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Thesis Title</th>
+                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Instructor</th>
+                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Status</th>
+                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Verified</th>
+                    <th className="px-5 py-2.5 w-20"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {paginatedEnrollments.map((enrollment) => (
+                    <tr key={enrollment.id} className="hover:bg-gray-50/50 transition-colors">
+                      <td className="px-5 py-3">
+                        <p className="text-sm font-medium text-gray-900">{enrollment.student?.fullName}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{enrollment.student?.userId}</p>
+                      </td>
+                      <td className="px-5 py-3">
+                        <p className="text-sm text-gray-900 max-w-md truncate">
+                          {enrollment.thesis?.thesisTitle || 'No title'}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3">
+                        <p className="text-sm text-gray-600">
+                          {enrollment.thesis ? 'Instructor' : 'N/A'}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3">
+                        <StatusBadge status={enrollment.status} />
+                      </td>
+                      <td className="px-5 py-3 text-sm text-gray-500 tabular-nums">
+                        {enrollment.verifiedAt
+                          ? (() => { const d = new Date(enrollment.verifiedAt); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; })()
+                          : '-'}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center justify-end gap-2">
+                          {enrollment.status === 'PENDING_VERIFICATION' && (
+                            <button
+                              onClick={() => {
+                                setSelectedEnrollment(enrollment);
+                                setVerifyStatus('VERIFIED');
+                                setVerifyModalOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#7C2946] rounded-lg hover:bg-[#631d38] transition-colors"
+                            >
+                              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              Verify
+                            </button>
+                          )}
+                          {enrollment.status === 'VERIFIED' && (
+                            <button
+                              onClick={() => {
+                                setSelectedEnrollment(enrollment);
+                                setRevokeModalOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
+                            >
+                              <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              Revoke
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination inside the table card */}
+            {filteredEnrollments.length > 0 && (
+              <div className="px-5 py-2.5 border-t border-gray-100 flex items-center justify-between">
+                <p className="text-xs text-gray-400">
+                  Showing <span className="text-gray-600 font-medium">{startIndex + 1}–{Math.min(endIndex, filteredEnrollments.length)}</span> of <span className="text-gray-600 font-medium">{filteredEnrollments.length}</span>
+                </p>
+                {totalPages > 1 && (
+                  <div className="flex items-center space-x-1">
+                    <button
+                      onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                      disabled={currentPage === 1}
+                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                      .map((p, idx, arr) => {
+                        const prev = arr[idx - 1];
+                        return (
+                          <span key={p} className="flex items-center">
+                            {prev && p - prev > 1 && <span className="px-1 text-gray-300 text-xs">...</span>}
+                            <button
+                              onClick={() => setCurrentPage(p)}
+                              className={`min-w-[28px] px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+                                currentPage === p
+                                  ? 'bg-[#7C2946] text-white'
+                                  : 'text-gray-600 hover:bg-gray-100'
+                              }`}
+                            >
+                              {p}
+                            </button>
+                          </span>
+                        );
+                      })}
+                    <button
+                      onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 

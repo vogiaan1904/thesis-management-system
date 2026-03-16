@@ -43,9 +43,9 @@ export default function Navbar() {
 
           {/* Right side */}
           {user ? (
-            <div className="flex items-center space-x-2">
-              <NotificationBell />
+            <div className="flex items-center space-x-3">
               <SemesterSelector variant="navbar" dropdownAlign="right" />
+              <NotificationBell />
             </div>
           ) : (
             <Link

@@ -18,7 +18,6 @@ import {
   Trash2,
   ChevronRight,
   RefreshCw,
-  Clock,
   CheckCircle,
   Users,
   FileText,
@@ -223,12 +222,11 @@ export default function SemesterManagement() {
 
   const formatDate = (date: string | Date | null | undefined) => {
     if (!date) return 'Not set';
-    const options: Intl.DateTimeFormatOptions = {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    };
-    return new Date(date).toLocaleDateString('en-US', options);
+    const d = new Date(date);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
   };
 
   const getNextStatuses = (status: SemesterStatus): SemesterStatus[] => {
@@ -343,167 +341,139 @@ export default function SemesterManagement() {
         ) : (
           semesters.map((semester: any) => {
             const nextStatuses = getNextStatuses(semester.status);
-            // Stats now come directly from the semester object (included in API response)
             const topicCount = semester._count?.topics || semester.stats?.totalTopics || 0;
             const registrationCount = semester.stats?.totalRegistrations || 0;
+            const isActive = semester.isActive;
+            const isEditable = semester.status !== 'EXECUTION' && semester.status !== 'ARCHIVED';
+            const isDeletable = semester.status === 'PLANNING' && (!semester._count?.topics || semester._count.topics === 0);
 
             return (
               <div
                 key={semester.id}
-                className={`bg-white rounded-xl border ${
-                  semester.isActive
-                    ? 'border-[#7C2946] ring-1 ring-[#7C2946]/20'
-                    : 'border-gray-200'
-                } overflow-hidden transition-shadow hover:shadow-md`}
+                className={`bg-white rounded-xl shadow-sm transition-all duration-200 hover:shadow-md ${
+                  isActive
+                    ? 'ring-1 ring-[#7C2946]/20 border border-[#7C2946]/30'
+                    : 'border border-gray-200'
+                }`}
               >
-                {/* Card Header */}
-                <div className="px-6 py-4 flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center space-x-3">
-                      <h3 className="text-lg font-semibold text-gray-900">{semester.code}</h3>
-                      {semester.isActive && (
-                        <span className="px-2.5 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full">
+                <div className="px-5 pt-4 pb-3">
+                  {/* Header: Identity + Stats + Status */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <h3 className="text-[15px] font-bold text-gray-900">{semester.code}</h3>
+                      <span className="text-sm text-gray-400 font-medium">·</span>
+                      <span className="text-sm text-gray-500">{semester.name}</span>
+                      {isActive && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-[#7C2946] text-white rounded">
+                          <span className="w-1.5 h-1.5 rounded-full bg-white/70 animate-pulse" />
                           Active
                         </span>
                       )}
+                      <span className="text-sm text-gray-400 font-medium">·</span>
+                      <span className="text-xs text-gray-500">{semester.academicYear}</span>
+                      <span className="text-sm text-gray-400 font-medium">·</span>
+                      <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+                        <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Max {semester.maxApplicationsPerStudent} apps
+                      </span>
                     </div>
-                    <span className="text-gray-300">•</span>
-                    <p className="text-gray-600">{semester.name}</p>
-                  </div>
-                  <span
-                    className={`px-3 py-1 text-sm font-medium rounded-full ${getPeriodStatusColor(semester.status)}`}
-                  >
-                    {getPeriodStatusLabel(semester.status)}
-                  </span>
-                </div>
-
-                {/* Card Body */}
-                <div className="px-6 pb-4 space-y-4">
-                  {/* Info Row */}
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center space-x-6 text-gray-600">
-                      <div className="flex items-center space-x-1.5">
-                        <Calendar className="h-4 w-4 text-gray-400" />
-                        <span>{semester.academicYear}</span>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                        <FileText className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                        <span className="font-semibold text-gray-900">{topicCount}</span>
+                        <span>topics</span>
                       </div>
-                      <div className="flex items-center space-x-1.5">
-                        <Users className="h-4 w-4 text-gray-400" />
-                        <span>Max {semester.maxApplicationsPerStudent} apps/student</span>
+                      <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                        <CheckCircle className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                        <span className="font-semibold text-gray-900">{registrationCount}</span>
+                        <span>regs</span>
                       </div>
-                    </div>
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-1.5">
-                        <FileText className="h-4 w-4 text-[#7C2946]" />
-                        <span className="text-gray-700">
-                          <span className="font-medium text-gray-900">{topicCount}</span> Topics
-                        </span>
-                      </div>
-                      <div className="flex items-center space-x-1.5">
-                        <CheckCircle className="h-4 w-4 text-[#7C2946]" />
-                        <span className="text-gray-700">
-                          <span className="font-medium text-gray-900">{registrationCount}</span> Registrations
-                        </span>
-                      </div>
+                      <span
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md ${getPeriodStatusColor(semester.status)}`}
+                      >
+                        {getPeriodStatusLabel(semester.status)}
+                      </span>
                     </div>
                   </div>
 
                   {/* Timeline */}
-                  <div className="bg-gray-50 rounded-lg px-4 py-3">
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center space-x-2">
-                        <div className="flex items-center space-x-1.5 text-gray-600">
-                          <Calendar className="h-3.5 w-3.5" />
-                          <span className="font-medium">Registration:</span>
-                        </div>
-                        <span className="text-gray-900">
-                          {semester.registrationStartDate
-                            ? `${formatDate(semester.registrationStartDate)} → ${formatDate(semester.registrationEndDate)}`
-                            : 'Not set'}
-                        </span>
-                      </div>
-                      <div className="h-4 w-px bg-gray-300"></div>
-                      <div className="flex items-center space-x-2">
-                        <div className="flex items-center space-x-1.5 text-gray-600">
-                          <Clock className="h-3.5 w-3.5" />
-                          <span className="font-medium">Review:</span>
-                        </div>
-                        <span className="text-gray-900">{formatDate(semester.reviewDeadline)}</span>
-                      </div>
-                      <div className="h-4 w-px bg-gray-300"></div>
-                      <div className="flex items-center space-x-2">
-                        <div className="flex items-center space-x-1.5 text-gray-600">
-                          <CheckCircle className="h-3.5 w-3.5" />
-                          <span className="font-medium">Verify:</span>
-                        </div>
-                        <span className="text-gray-900">{formatDate(semester.verificationDate)}</span>
-                      </div>
+                  <div className="grid grid-cols-3 gap-px bg-gray-100 rounded-lg overflow-hidden mt-3">
+                    <div className="bg-gray-50/60 px-3 py-2">
+                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Registration</p>
+                      <p className="text-[13px] text-gray-900 font-medium">
+                        {semester.registrationStartDate
+                          ? `${formatDate(semester.registrationStartDate)} — ${formatDate(semester.registrationEndDate)}`
+                          : 'Not set'}
+                      </p>
+                    </div>
+                    <div className="bg-gray-50/60 px-3 py-2">
+                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Review Deadline</p>
+                      <p className="text-[13px] text-gray-900 font-medium">{formatDate(semester.reviewDeadline)}</p>
+                    </div>
+                    <div className="bg-gray-50/60 px-3 py-2">
+                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Verification</p>
+                      <p className="text-[13px] text-gray-900 font-medium">{formatDate(semester.verificationDate)}</p>
                     </div>
                   </div>
                 </div>
 
-                {/* Card Actions */}
-                <div className="px-6 py-3 bg-gray-50/50 border-t border-gray-100 flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    {/* Status Transition Buttons */}
+                {/* Actions */}
+                <div className="px-5 py-2.5 border-t border-gray-100 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
                     {nextStatuses.map((status) => (
-                      <Button
+                      <button
                         key={status}
-                        variant="secondary"
-                        size="sm"
                         onClick={() => handleTransitionClick(semester, status)}
                         disabled={loading}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors disabled:opacity-40"
                       >
-                        <ChevronRight className="h-4 w-4 mr-1" />
+                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                         Move to {getPeriodStatusLabel(status)}
-                      </Button>
+                      </button>
                     ))}
 
-                    {/* Archive Button - for EXECUTION semesters */}
                     {semester.status === 'EXECUTION' && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
+                      <button
                         onClick={() => handleArchiveClick(semester)}
                         disabled={loading}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors disabled:opacity-40"
                       >
-                        <Archive className="h-4 w-4 mr-1" />
-                        Archive Period
-                      </Button>
+                        <Archive className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Archive
+                      </button>
                     )}
 
-                    {/* Activate Button */}
-                    {!semester.isActive && semester.status !== 'EXECUTION' && semester.status !== 'ARCHIVED' && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
+                    {!isActive && isEditable && (
+                      <button
                         onClick={() => handleActivate(semester)}
                         disabled={loading}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#7C2946] bg-[#7C2946]/5 border border-[#7C2946]/20 rounded-lg hover:bg-[#7C2946]/10 transition-colors disabled:opacity-40"
                       >
-                        <CheckCircle className="h-4 w-4 mr-1" />
+                        <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
                         Set as Active
-                      </Button>
+                      </button>
                     )}
                   </div>
 
-                  <div className="flex items-center space-x-1">
-                    <button
-                      onClick={() => handleEdit(semester)}
-                      className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                      title="Edit Period"
-                      disabled={semester.status === 'EXECUTION' || semester.status === 'ARCHIVED'}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    {semester.status === 'PLANNING' &&
-                      (!semester._count?.topics || semester._count.topics === 0) && (
-                        <button
-                          onClick={() => handleDeleteClick(semester)}
-                          className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-lg transition-colors"
-                          title="Delete Period"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
+                  <div className="flex items-center gap-0.5">
+                    {isEditable && (
+                      <button
+                        onClick={() => handleEdit(semester)}
+                        className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
+                        title="Edit Period"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </button>
+                    )}
+                    {isDeletable && (
+                      <button
+                        onClick={() => handleDeleteClick(semester)}
+                        className="p-1.5 text-gray-400 hover:text-[#7C2946] hover:bg-[#7C2946]/5 rounded-md transition-colors"
+                        title="Delete Period"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
