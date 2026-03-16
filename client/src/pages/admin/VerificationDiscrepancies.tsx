@@ -203,52 +203,44 @@ export default function VerificationDiscrepancies() {
             </div>
 
             {meta && meta.totalPages > 1 && !search && (
-              <div className="bg-white rounded-lg shadow-sm px-4 py-3 mt-4 flex items-center justify-between">
-                <p className="text-sm text-gray-600">
-                  Showing{' '}
-                  <span className="font-medium text-gray-900">{(meta.page - 1) * meta.limit + 1}</span>
-                  {' '}to{' '}
-                  <span className="font-medium text-gray-900">{Math.min(meta.page * meta.limit, meta.total)}</span>
-                  {' '}of{' '}
-                  <span className="font-medium text-gray-900">{meta.total}</span>
-                  {' '}discrepancies
+              <div className="bg-white rounded-lg shadow-sm px-5 py-2.5 mt-3 flex items-center justify-between">
+                <p className="text-xs text-gray-400">
+                  Showing <span className="text-gray-600 font-medium">{(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}</span> of <span className="text-gray-600 font-medium">{meta.total}</span>
                 </p>
                 <div className="flex items-center space-x-1">
                   <button
                     onClick={() => setPage((p) => p - 1)}
                     disabled={page <= 1}
-                    className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
-                    <ChevronLeft className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
+                    <ChevronLeft className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
                   </button>
-                  <div className="flex items-center space-x-1">
-                    {Array.from({ length: meta.totalPages }, (_, i) => i + 1)
-                      .filter((p) => p === 1 || p === meta.totalPages || Math.abs(p - page) <= 1)
-                      .map((p, idx, arr) => {
-                        const prev = arr[idx - 1];
-                        return (
-                          <span key={p} className="flex items-center">
-                            {prev && p - prev > 1 && <span className="px-1.5 text-gray-400 text-sm">...</span>}
-                            <button
-                              onClick={() => setPage(p)}
-                              className={`min-w-[32px] px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                                page === p
-                                  ? 'bg-[#7C2946] text-white'
-                                  : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
-                              }`}
-                            >
-                              {p}
-                            </button>
-                          </span>
-                        );
-                      })}
-                  </div>
+                  {Array.from({ length: meta.totalPages }, (_, i) => i + 1)
+                    .filter((p) => p === 1 || p === meta.totalPages || Math.abs(p - page) <= 1)
+                    .map((p, idx, arr) => {
+                      const prev = arr[idx - 1];
+                      return (
+                        <span key={p} className="flex items-center">
+                          {prev && p - prev > 1 && <span className="px-1 text-gray-300 text-xs">...</span>}
+                          <button
+                            onClick={() => setPage(p)}
+                            className={`min-w-[28px] px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+                              page === p
+                                ? 'bg-[#7C2946] text-white'
+                                : 'text-gray-600 hover:bg-gray-100'
+                            }`}
+                          >
+                            {p}
+                          </button>
+                        </span>
+                      );
+                    })}
                   <button
                     onClick={() => setPage((p) => p + 1)}
                     disabled={page >= meta.totalPages}
-                    className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
-                    <ChevronRight className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
+                    <ChevronRight className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>

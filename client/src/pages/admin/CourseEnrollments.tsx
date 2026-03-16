@@ -81,20 +81,17 @@ export default function CourseEnrollments() {
   return (
     <div className="space-y-4">
       {/* Info Banner */}
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-        <div className="flex items-start space-x-3">
-          <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-          <div className="text-sm text-amber-800">
-            <p className="font-medium mb-1">Course Enrollment Tracking</p>
-            <ul className="list-disc list-inside space-y-1 text-xs">
-              <li>Upload Excel files exported from EDUSoft to track course enrollments</li>
-              <li><strong>Pre-Thesis</strong>: Verifies Pre-Thesis Applications against pre-thesis course enrollment</li>
-              <li><strong>Thesis</strong>: Verifies Thesis Enrollments against thesis course enrollment</li>
-              <li>
-                Any discrepancies will be flagged for review in the Verification Discrepancies
-                page
-              </li>
-            </ul>
+      <div className="rounded-lg border border-gray-200 overflow-hidden">
+        <div className="px-4 py-2 bg-gray-50 border-b border-gray-100 flex items-center gap-1.5">
+          <Info className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Course Enrollment Tracking</p>
+        </div>
+        <div className="px-4 py-3 text-sm text-gray-600 space-y-1">
+          <p>Upload Excel files exported from EDUSoft to track course enrollments.</p>
+          <div className="flex items-center gap-4 text-xs text-gray-500">
+            <span><span className="font-medium text-gray-700">Pre-Thesis</span> — verifies applications against course enrollment</span>
+            <span className="text-gray-300">|</span>
+            <span><span className="font-medium text-gray-700">Thesis</span> — verifies thesis enrollments against course enrollment</span>
           </div>
         </div>
       </div>
@@ -141,8 +138,7 @@ export default function CourseEnrollments() {
       </div>
 
       {/* Current Enrollments */}
-      <div className="mt-2">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Current Enrollments</h2>
+      <div>
         {enrollmentsLoading ? (
           <div className="bg-white rounded-lg shadow-sm p-8">
             <div className="animate-pulse space-y-4">

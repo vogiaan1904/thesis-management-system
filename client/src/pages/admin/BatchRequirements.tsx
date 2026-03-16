@@ -1,11 +1,19 @@
-import React, { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import React, { useState, useMemo } from "react";
+import { Plus, Search, GraduationCap, Calculator } from "lucide-react";
 import { useBatchRequirements, useDeleteBatchRequirement } from "../../hooks";
 import { FilterBatchRequirementsDto, BatchRequirement } from "../../types";
 import Button from "../../components/common/Button";
 import Dropdown from "../../components/common/Dropdown";
 import BatchRequirementModal from "../../components/admin/BatchRequirementModal";
 import BatchRequirementDetailModal from "../../components/admin/BatchRequirementDetailModal";
+
+const MAJOR_COLORS: Record<string, string> = {
+  IT: "bg-sky-50 text-sky-700 ring-sky-600/10",
+  CS: "bg-violet-50 text-violet-700 ring-violet-600/10",
+  DS: "bg-amber-50 text-amber-700 ring-amber-600/10",
+  CE: "bg-emerald-50 text-emerald-700 ring-emerald-600/10",
+  NE: "bg-rose-50 text-rose-700 ring-rose-600/10",
+};
 
 const BatchRequirements: React.FC = () => {
   const [filters, setFilters] = useState<FilterBatchRequirementsDto>({});
@@ -18,13 +26,26 @@ const BatchRequirements: React.FC = () => {
   const { data: requirements = [], isLoading } = useBatchRequirements(filters);
   const deleteRequirement = useDeleteBatchRequirement();
 
-  // Filter requirements by search term
   const filteredRequirements = requirements.filter(
     (req) =>
       req.major.toLowerCase().includes(searchTerm.toLowerCase()) ||
       req.batchYear.toString().includes(searchTerm) ||
       req.curriculumVersion?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
+
+  const groupedByYear = useMemo(() => {
+    const groups: Record<number, BatchRequirement[]> = {};
+    filteredRequirements.forEach((req) => {
+      if (!groups[req.batchYear]) groups[req.batchYear] = [];
+      groups[req.batchYear].push(req);
+    });
+    return Object.entries(groups)
+      .sort(([a], [b]) => Number(b) - Number(a))
+      .map(([year, items]) => ({
+        year: Number(year),
+        items: items.sort((a, b) => a.major.localeCompare(b.major)),
+      }));
+  }, [filteredRequirements]);
 
   const handleDelete = async (id: string) => {
     if (
@@ -56,9 +77,8 @@ const BatchRequirements: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Header with Search, Filters, and Actions */}
+      {/* Toolbar */}
       <div className="flex items-center space-x-3">
-        {/* Search */}
         <div className="relative flex-1">
           <Search
             className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4"
@@ -117,100 +137,93 @@ const BatchRequirements: React.FC = () => {
         </Button>
       </div>
 
-      {/* Requirements Table */}
-      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
-          </div>
-        ) : filteredRequirements.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="text-gray-600 text-sm">No batch requirements found.</p>
-            <Button onClick={() => setIsCreateModalOpen(true)} className="mt-3">
-              Create First Requirement
-            </Button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Batch/Major
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Credit Requirements
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Formula
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Version
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {filteredRequirements.map((requirement) => {
-                  const minCredits = Math.ceil(
-                    (requirement.totalRequiredCredits -
-                      requirement.thesisCourseCredits) *
-                      requirement.minimumPercentage,
-                  );
+      {/* Content */}
+      {isLoading ? (
+        <div className="flex items-center justify-center py-20">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+        </div>
+      ) : filteredRequirements.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-sm p-12 text-center">
+          <Calculator className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+          <p className="text-gray-600 text-sm">No batch requirements found.</p>
+          <p className="text-gray-400 text-xs mt-1">Create one to define credit thresholds for thesis eligibility.</p>
+          <Button onClick={() => setIsCreateModalOpen(true)} className="mt-4">
+            <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.5} />
+            Create First Requirement
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {groupedByYear.map(({ year, items }) => (
+            <div key={year}>
+              {/* Year group header */}
+              <div className="flex items-center gap-2 mb-2">
+                <GraduationCap className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                <h3 className="text-sm font-semibold text-gray-900">Batch {year}</h3>
+                <span className="text-xs text-gray-400">{items.length} {items.length === 1 ? 'major' : 'majors'}</span>
+                <div className="flex-1 border-t border-gray-100 ml-2" />
+              </div>
+
+              {/* Cards grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {items.map((requirement) => {
+                  const nonThesis = requirement.totalRequiredCredits - requirement.thesisCourseCredits;
+                  const minCredits = Math.ceil(nonThesis * requirement.minimumPercentage);
+                  const pct = Math.round(requirement.minimumPercentage * 100);
+                  const majorColor = MAJOR_COLORS[requirement.major] || "bg-gray-50 text-gray-700 ring-gray-600/10";
 
                   return (
-                    <tr key={requirement.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div>
-                          <div className="text-sm font-medium text-gray-900">
-                            {requirement.batchYear} Batch
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            {requirement.major}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
-                          Total: {requirement.totalRequiredCredits} credits
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          Thesis: {requirement.thesisCourseCredits} credits
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
-                          ≥ {minCredits} credits
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          ({requirement.minimumPercentage * 100}% of{" "}
-                          {requirement.totalRequiredCredits -
-                            requirement.thesisCourseCredits}
-                          )
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
+                    <button
+                      key={requirement.id}
+                      onClick={() => setViewingRequirement(requirement)}
+                      className="bg-white rounded-lg border border-gray-200 p-4 text-left hover:shadow-md hover:border-gray-300 transition-all duration-150 group"
+                    >
+                      {/* Card header */}
+                      <div className="flex items-center justify-between mb-3">
+                        <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md ring-1 ring-inset ${majorColor}`}>
+                          {requirement.major}
+                        </span>
+                        <span className="text-[11px] text-gray-400 font-medium">
                           {requirement.curriculumVersion || "Default"}
+                        </span>
+                      </div>
+
+                      {/* Threshold — hero number */}
+                      <div className="mb-3">
+                        <p className="text-2xl font-bold text-gray-900 tabular-nums tracking-tight">
+                          ≥ {minCredits}
+                          <span className="text-sm font-medium text-gray-400 ml-1">credits</span>
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {pct}% of {nonThesis} non-thesis credits
+                        </p>
+                      </div>
+
+                      {/* Footer stats */}
+                      <div className="flex items-center gap-3 pt-2.5 border-t border-gray-100">
+                        <div className="flex-1">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Total</p>
+                          <p className="text-sm font-semibold text-gray-900 tabular-nums">{requirement.totalRequiredCredits}</p>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <button
-                          onClick={() => setViewingRequirement(requirement)}
-                          className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors"
-                        >
-                          View
-                        </button>
-                      </td>
-                    </tr>
+                        <div className="w-px h-6 bg-gray-100" />
+                        <div className="flex-1">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Thesis</p>
+                          <p className="text-sm font-semibold text-gray-900 tabular-nums">{requirement.thesisCourseCredits}</p>
+                        </div>
+                        <div className="w-px h-6 bg-gray-100" />
+                        <div className="flex-1">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Threshold</p>
+                          <p className="text-sm font-semibold text-gray-900 tabular-nums">{pct}%</p>
+                        </div>
+                      </div>
+                    </button>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Modals */}
       <BatchRequirementModal
