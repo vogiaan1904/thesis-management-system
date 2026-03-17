@@ -1,21 +1,31 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-jest.mock('fs', () => ({
-  readFileSync: jest.fn().mockReturnValue(Buffer.from('mock-template')),
+jest.mock('minio', () => ({
+  Client: jest.fn().mockImplementation(() => ({})),
 }));
 
+jest.mock('fs', () => {
+  const actual = jest.requireActual('fs');
+  return {
+    ...actual,
+    readFileSync: jest.fn().mockReturnValue(Buffer.from('mock-template')),
+  };
+});
+
 jest.mock('pizzip', () => {
-  return jest.fn().mockImplementation(() => ({
+  const MockPizZip = jest.fn().mockImplementation(() => ({
     generate: jest.fn().mockReturnValue(Buffer.from('mock-docx')),
   }));
+  return { __esModule: true, default: MockPizZip };
 });
 
 jest.mock('docxtemplater', () => {
-  return jest.fn().mockImplementation(() => ({
+  const MockDocxtemplater = jest.fn().mockImplementation(() => ({
     render: jest.fn(),
     getZip: jest.fn().mockReturnValue({
       generate: jest.fn().mockReturnValue(Buffer.from('mock-docx-output')),
     }),
   }));
+  return { __esModule: true, default: MockDocxtemplater };
 });
 
 jest.mock('docxtemplater-image-module-free', () => {

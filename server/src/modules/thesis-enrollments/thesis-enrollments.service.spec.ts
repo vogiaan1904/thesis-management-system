@@ -93,7 +93,7 @@ describe('ThesisEnrollmentsService', () => {
 
       await service.findAll({
         status: ThesisEnrollmentStatus.VERIFIED,
-      });
+      } as any);
 
       expect(prisma.thesisEnrollment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -106,7 +106,7 @@ describe('ThesisEnrollmentsService', () => {
       prisma.thesisEnrollment.findMany.mockResolvedValue([]);
       prisma.thesisEnrollment.count.mockResolvedValue(0);
 
-      await service.findAll({ studentId: 'student-1' });
+      await service.findAll({ studentId: 'student-1' } as any);
 
       expect(prisma.thesisEnrollment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -123,7 +123,7 @@ describe('ThesisEnrollmentsService', () => {
         periodId: 'period-1',
         status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
         studentId: 'student-1',
-      });
+      } as any);
 
       expect(prisma.thesisEnrollment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -140,7 +140,7 @@ describe('ThesisEnrollmentsService', () => {
       prisma.thesisEnrollment.findMany.mockResolvedValue([]);
       prisma.thesisEnrollment.count.mockResolvedValue(25);
 
-      const result = await service.findAll({ page: 3, limit: 5 });
+      const result = await service.findAll({ page: 3, limit: 5 } as any);
 
       expect(prisma.thesisEnrollment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

@@ -583,13 +583,15 @@ export interface CreateBatchRequirementDto {
 }
 
 export interface UpdateBatchRequirementDto {
-  batchYear?: number;
-  major?: string;
   totalRequiredCredits?: number;
   thesisCourseCredits?: number;
   minimumPercentage?: number;
   curriculumVersion?: string;
   notes?: string;
+}
+
+export interface CreateBatchYearDto {
+  batchYear: number;
 }
 
 export interface BatchRequirementLookupDto {

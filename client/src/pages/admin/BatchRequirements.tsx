@@ -1,9 +1,14 @@
 import React, { useState, useMemo } from "react";
 import { Plus, Search, GraduationCap, Calculator } from "lucide-react";
-import { useBatchRequirements, useDeleteBatchRequirement } from "../../hooks";
+import {
+  useBatchRequirements,
+  useDeleteBatchRequirement,
+  useCreateBatchYear,
+} from "../../hooks";
 import { FilterBatchRequirementsDto, BatchRequirement } from "../../types";
 import Button from "../../components/common/Button";
 import Dropdown from "../../components/common/Dropdown";
+import Modal from "../../components/common/Modal";
 import BatchRequirementModal from "../../components/admin/BatchRequirementModal";
 import BatchRequirementDetailModal from "../../components/admin/BatchRequirementDetailModal";
 
@@ -18,13 +23,17 @@ const MAJOR_COLORS: Record<string, string> = {
 const BatchRequirements: React.FC = () => {
   const [filters, setFilters] = useState<FilterBatchRequirementsDto>({});
   const [searchTerm, setSearchTerm] = useState("");
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isAddBatchOpen, setIsAddBatchOpen] = useState(false);
+  const [selectedBatchYear, setSelectedBatchYear] = useState(
+    new Date().getFullYear().toString(),
+  );
   const [editingRequirement, setEditingRequirement] =
     useState<BatchRequirement | null>(null);
   const [viewingRequirement, setViewingRequirement] =
     useState<BatchRequirement | null>(null);
   const { data: requirements = [], isLoading } = useBatchRequirements(filters);
   const deleteRequirement = useDeleteBatchRequirement();
+  const createBatchYear = useCreateBatchYear();
 
   const filteredRequirements = requirements.filter(
     (req) =>
@@ -47,6 +56,11 @@ const BatchRequirements: React.FC = () => {
       }));
   }, [filteredRequirements]);
 
+  const existingYears = useMemo(
+    () => new Set(requirements.map((r) => r.batchYear)),
+    [requirements],
+  );
+
   const handleDelete = async (id: string) => {
     if (
       window.confirm(
@@ -54,6 +68,15 @@ const BatchRequirements: React.FC = () => {
       )
     ) {
       await deleteRequirement.mutateAsync(id);
+    }
+  };
+
+  const handleAddBatch = async () => {
+    try {
+      await createBatchYear.mutateAsync(parseInt(selectedBatchYear));
+      setIsAddBatchOpen(false);
+    } catch {
+      // Error handled by hooks
     }
   };
 
@@ -74,6 +97,11 @@ const BatchRequirements: React.FC = () => {
       return { value: year.toString(), label: year.toString() };
     }),
   ];
+
+  const batchYearOptions = Array.from({ length: 13 }, (_, i) => {
+    const year = currentYear - i;
+    return { value: year.toString(), label: year.toString() };
+  });
 
   return (
     <div className="space-y-4">
@@ -129,11 +157,11 @@ const BatchRequirements: React.FC = () => {
         )}
 
         <Button
-          onClick={() => setIsCreateModalOpen(true)}
+          onClick={() => setIsAddBatchOpen(true)}
           className="flex items-center space-x-2"
         >
           <Plus className="w-4 h-4" strokeWidth={1.5} />
-          <span>Add Requirement</span>
+          <span>Add Batch Requirement</span>
         </Button>
       </div>
 
@@ -144,12 +172,22 @@ const BatchRequirements: React.FC = () => {
         </div>
       ) : filteredRequirements.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-12 text-center">
-          <Calculator className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
-          <p className="text-gray-600 text-sm">No batch requirements found.</p>
-          <p className="text-gray-400 text-xs mt-1">Create one to define credit thresholds for thesis eligibility.</p>
-          <Button onClick={() => setIsCreateModalOpen(true)} className="mt-4">
+          <Calculator
+            className="h-12 w-12 text-gray-300 mx-auto mb-3"
+            strokeWidth={1.5}
+          />
+          <p className="text-gray-600 text-sm">
+            No batch requirements found.
+          </p>
+          <p className="text-gray-400 text-xs mt-1">
+            Add a batch year to create credit thresholds for all majors.
+          </p>
+          <Button
+            onClick={() => setIsAddBatchOpen(true)}
+            className="mt-4"
+          >
             <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.5} />
-            Create First Requirement
+            Add Batch Requirement
           </Button>
         </div>
       ) : (
@@ -158,19 +196,34 @@ const BatchRequirements: React.FC = () => {
             <div key={year}>
               {/* Year group header */}
               <div className="flex items-center gap-2 mb-2">
-                <GraduationCap className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
-                <h3 className="text-sm font-semibold text-gray-900">Batch {year}</h3>
-                <span className="text-xs text-gray-400">{items.length} {items.length === 1 ? 'major' : 'majors'}</span>
+                <GraduationCap
+                  className="h-4 w-4 text-gray-400"
+                  strokeWidth={1.5}
+                />
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Batch {year}
+                </h3>
+                <span className="text-xs text-gray-400">
+                  {items.length} {items.length === 1 ? "major" : "majors"}
+                </span>
                 <div className="flex-1 border-t border-gray-100 ml-2" />
               </div>
 
               {/* Cards grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {items.map((requirement) => {
-                  const nonThesis = requirement.totalRequiredCredits - requirement.thesisCourseCredits;
-                  const minCredits = Math.ceil(nonThesis * requirement.minimumPercentage);
-                  const pct = Math.round(requirement.minimumPercentage * 100);
-                  const majorColor = MAJOR_COLORS[requirement.major] || "bg-gray-50 text-gray-700 ring-gray-600/10";
+                  const nonThesis =
+                    requirement.totalRequiredCredits -
+                    requirement.thesisCourseCredits;
+                  const minCredits = Math.ceil(
+                    nonThesis * requirement.minimumPercentage,
+                  );
+                  const pct = Math.round(
+                    requirement.minimumPercentage * 100,
+                  );
+                  const majorColor =
+                    MAJOR_COLORS[requirement.major] ||
+                    "bg-gray-50 text-gray-700 ring-gray-600/10";
 
                   return (
                     <button
@@ -180,7 +233,9 @@ const BatchRequirements: React.FC = () => {
                     >
                       {/* Card header */}
                       <div className="flex items-center justify-between mb-3">
-                        <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md ring-1 ring-inset ${majorColor}`}>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md ring-1 ring-inset ${majorColor}`}
+                        >
                           {requirement.major}
                         </span>
                         <span className="text-[11px] text-gray-400 font-medium">
@@ -192,7 +247,9 @@ const BatchRequirements: React.FC = () => {
                       <div className="mb-3">
                         <p className="text-2xl font-bold text-gray-900 tabular-nums tracking-tight">
                           ≥ {minCredits}
-                          <span className="text-sm font-medium text-gray-400 ml-1">credits</span>
+                          <span className="text-sm font-medium text-gray-400 ml-1">
+                            credits
+                          </span>
                         </p>
                         <p className="text-xs text-gray-500 mt-0.5">
                           {pct}% of {nonThesis} non-thesis credits
@@ -202,18 +259,30 @@ const BatchRequirements: React.FC = () => {
                       {/* Footer stats */}
                       <div className="flex items-center gap-3 pt-2.5 border-t border-gray-100">
                         <div className="flex-1">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Total</p>
-                          <p className="text-sm font-semibold text-gray-900 tabular-nums">{requirement.totalRequiredCredits}</p>
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                            Total
+                          </p>
+                          <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                            {requirement.totalRequiredCredits}
+                          </p>
                         </div>
                         <div className="w-px h-6 bg-gray-100" />
                         <div className="flex-1">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Thesis</p>
-                          <p className="text-sm font-semibold text-gray-900 tabular-nums">{requirement.thesisCourseCredits}</p>
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                            Thesis
+                          </p>
+                          <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                            {requirement.thesisCourseCredits}
+                          </p>
                         </div>
                         <div className="w-px h-6 bg-gray-100" />
                         <div className="flex-1">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Threshold</p>
-                          <p className="text-sm font-semibold text-gray-900 tabular-nums">{pct}%</p>
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                            Threshold
+                          </p>
+                          <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                            {pct}%
+                          </p>
                         </div>
                       </div>
                     </button>
@@ -225,18 +294,66 @@ const BatchRequirements: React.FC = () => {
         </div>
       )}
 
-      {/* Modals */}
-      <BatchRequirementModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-      />
+      {/* Add Batch Year Modal */}
+      <Modal
+        isOpen={isAddBatchOpen}
+        onClose={() => setIsAddBatchOpen(false)}
+        title="Add Batch Requirement"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Select a batch year to create credit requirements for all majors
+            (CE, CS, DS, IT, NE) with default values. You can edit each
+            major's requirements afterwards.
+          </p>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Batch Year
+            </label>
+            <Dropdown
+              options={batchYearOptions}
+              value={selectedBatchYear}
+              onChange={setSelectedBatchYear}
+              placeholder="Select Year"
+            />
+            {existingYears.has(parseInt(selectedBatchYear)) && (
+              <p className="text-xs text-[#7C2946] mt-1.5">
+                Requirements already exist for batch {selectedBatchYear}.
+              </p>
+            )}
+          </div>
+
+          <div className="flex justify-end space-x-3 pt-2 border-t border-gray-100">
+            <Button
+              variant="outline"
+              onClick={() => setIsAddBatchOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddBatch}
+              disabled={
+                createBatchYear.isPending ||
+                existingYears.has(parseInt(selectedBatchYear))
+              }
+              isLoading={createBatchYear.isPending}
+            >
+              Create
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Edit Modal */}
       <BatchRequirementModal
         isOpen={!!editingRequirement}
         onClose={() => setEditingRequirement(null)}
         requirement={editingRequirement}
       />
 
+      {/* Detail Modal */}
       <BatchRequirementDetailModal
         isOpen={!!viewingRequirement}
         onClose={() => setViewingRequirement(null)}
