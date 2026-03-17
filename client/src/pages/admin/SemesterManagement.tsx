@@ -21,7 +21,6 @@ import {
   CheckCircle,
   Users,
   FileText,
-  AlertCircle,
   ChevronLeft,
   Archive,
 } from 'lucide-react';
@@ -707,22 +706,21 @@ export default function SemesterManagement() {
             </span>
           </div>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-            <div className="flex">
-              <AlertCircle className="h-5 w-5 text-amber-600 mr-3 flex-shrink-0" />
-              <div>
-                <h4 className="text-sm font-medium text-amber-800">Important</h4>
-                <p className="text-sm text-amber-700 mt-1">
-                  {targetStatus === 'REGISTRATION' &&
-                    'This will open registration for students. Make sure all topics are configured.'}
-                  {targetStatus === 'REVIEW' &&
-                    'This will close registration. Students will no longer be able to apply.'}
-                  {targetStatus === 'VERIFICATION' &&
-                    'This will close the review period. Instructors will no longer be able to review applications.'}
-                  {targetStatus === 'EXECUTION' &&
-                    'This will move the period to execution phase. Students will begin thesis work and submissions.'}
-                </p>
-              </div>
+          <div className="rounded-lg border border-gray-200 overflow-hidden">
+            <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Important</p>
+            </div>
+            <div className="px-4 py-3">
+              <p className="text-sm text-gray-700">
+                {targetStatus === 'REGISTRATION' &&
+                  'This will open registration for students. Make sure all topics are configured.'}
+                {targetStatus === 'REVIEW' &&
+                  'This will close registration. Students will no longer be able to apply.'}
+                {targetStatus === 'VERIFICATION' &&
+                  'This will close the review period. Instructors will no longer be able to review applications.'}
+                {targetStatus === 'EXECUTION' &&
+                  'This will move the period to execution phase. Students will begin thesis work and submissions.'}
+              </p>
             </div>
           </div>
 
@@ -745,13 +743,10 @@ export default function SemesterManagement() {
         title="Delete Period"
         message={
           <div>
-            <p className="font-medium text-gray-900 mb-1">
-              Are you sure you want to delete this period?
+            <p className="text-gray-900 font-medium">
+              Period <span className="font-semibold">{selectedSemester?.code}</span> will be permanently deleted.
             </p>
-            <p>
-              Period <span className="font-medium">{selectedSemester?.code}</span> will be permanently deleted.
-              This action cannot be undone.
-            </p>
+            <p className="text-gray-500 mt-1">This action cannot be undone.</p>
           </div>
         }
         confirmText="Delete"
@@ -768,25 +763,23 @@ export default function SemesterManagement() {
         title="Archive Period"
         message={
           <div>
-            <p className="font-medium text-gray-900 mb-2">
-              Are you sure you want to archive this period?
+            <p className="text-gray-900 font-medium">
+              Period <span className="font-semibold">{selectedSemester?.code}</span> will be permanently archived.
             </p>
-            <p className="mb-3">
-              Period <span className="font-medium">{selectedSemester?.code}</span> will be moved to ARCHIVED status.
-            </p>
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <div className="flex">
-                <AlertCircle className="h-5 w-5 text-amber-600 mr-2 flex-shrink-0" />
-                <div className="text-sm text-amber-700">
-                  <p className="font-medium text-amber-800 mb-1">Requirements:</p>
-                  <ul className="list-disc list-inside space-y-0.5">
-                    <li>Period must be in EXECUTION status</li>
-                    <li>All theses must be marked as COMPLETED</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+            <p className="text-gray-500 mt-1">This action cannot be undone.</p>
           </div>
+        }
+        details={
+          <ul className="space-y-1.5">
+            <li className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0" />
+              Period must be in EXECUTION status
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0" />
+              All theses must be marked as COMPLETED
+            </li>
+          </ul>
         }
         confirmText="Archive"
         cancelText="Cancel"

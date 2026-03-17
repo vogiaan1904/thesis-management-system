@@ -24,9 +24,10 @@ import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import { ReviewDecision } from './dto/review-application.dto';
 import * as fs from 'fs';
 
-jest.mock('fs', () => ({
-  unlinkSync: jest.fn(),
-}));
+jest.mock('fs', () => {
+  const actual = jest.requireActual('fs');
+  return { ...actual, unlinkSync: jest.fn() };
+});
 
 // ---------------------------------------------------------------------------
 // Helpers / Fixtures
@@ -617,7 +618,7 @@ describe('PreThesisApplicationsService', () => {
       await service.getInstructorApplications(INSTRUCTOR_ID, {
         status: PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW,
         periodId: PERIOD_ID,
-      });
+      } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -637,7 +638,7 @@ describe('PreThesisApplicationsService', () => {
       const result = await service.getInstructorApplications(INSTRUCTOR_ID, {
         page: 2,
         limit: 5,
-      });
+      } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 5, take: 5 }),
@@ -814,7 +815,7 @@ describe('PreThesisApplicationsService', () => {
 
       await service.getAllApplications({
         status: PreThesisApplicationStatus.VERIFIED,
-      });
+      } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -829,7 +830,7 @@ describe('PreThesisApplicationsService', () => {
       prisma.preThesisApplication.findMany.mockResolvedValue([]);
       prisma.preThesisApplication.count.mockResolvedValue(0);
 
-      await service.getAllApplications({ periodId: PERIOD_ID });
+      await service.getAllApplications({ periodId: PERIOD_ID } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -842,7 +843,7 @@ describe('PreThesisApplicationsService', () => {
       prisma.preThesisApplication.findMany.mockResolvedValue([]);
       prisma.preThesisApplication.count.mockResolvedValue(30);
 
-      const result = await service.getAllApplications({ page: 3, limit: 5 });
+      const result = await service.getAllApplications({ page: 3, limit: 5 } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 10, take: 5 }),
@@ -886,7 +887,7 @@ describe('PreThesisApplicationsService', () => {
 
       await service.getInstructorPreThesisStudents(INSTRUCTOR_ID, {
         periodId: PERIOD_ID,
-      });
+      } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

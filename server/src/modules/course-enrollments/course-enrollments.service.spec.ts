@@ -342,7 +342,7 @@ describe('CourseEnrollmentsService', () => {
 
       const result = await service.findAllBatches(
         { periodId: 'period-1' },
-        { page: 1, limit: 10 },
+        { page: 1, limit: 10 } as any,
       );
 
       expect(result.data).toHaveLength(2);
@@ -402,7 +402,7 @@ describe('CourseEnrollmentsService', () => {
 
       const result = await service.findAllBatches(
         {},
-        { page: 2, limit: 5 },
+        { page: 2, limit: 5 } as any,
       );
 
       expect(prisma.enrollmentBatch.findMany).toHaveBeenCalledWith(
@@ -467,7 +467,7 @@ describe('CourseEnrollmentsService', () => {
 
       const result = await service.findAllEnrollments(
         { periodId: 'period-1' },
-        { page: 1, limit: 10 },
+        { page: 1, limit: 10 } as any,
       );
 
       expect(result.data).toHaveLength(2);

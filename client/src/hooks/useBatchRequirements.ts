@@ -63,6 +63,22 @@ export function useCreateBatchRequirement() {
 }
 
 /**
+ * Hook to create batch requirements for all majors at once
+ */
+export function useCreateBatchYear() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (batchYear: number) => {
+      return await batchRequirementService.createBatch(batchYear);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["batch-requirements"] });
+    },
+  });
+}
+
+/**
  * Hook to update a batch requirement
  */
 export function useUpdateBatchRequirement() {

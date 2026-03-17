@@ -13,6 +13,19 @@ import { FilterBatchRequirementsDto } from './dto/filter-batch-requirements.dto'
 export class BatchRequirementsService {
   constructor(private prisma: PrismaService) {}
 
+  private static readonly ALL_MAJORS = ['CE', 'CS', 'DS', 'IT', 'NE'];
+
+  private static readonly DEFAULT_CREDITS: Record<
+    string,
+    { totalRequiredCredits: number }
+  > = {
+    CE: { totalRequiredCredits: 126 },
+    CS: { totalRequiredCredits: 126 },
+    DS: { totalRequiredCredits: 126 },
+    IT: { totalRequiredCredits: 126 },
+    NE: { totalRequiredCredits: 126 },
+  };
+
   async create(dto: CreateBatchRequirementDto, createdBy: string) {
     // Check if requirement already exists
     const existing = await this.prisma.batchCreditRequirement.findUnique({
@@ -43,6 +56,38 @@ export class BatchRequirementsService {
         ...dto,
         createdBy,
       },
+    });
+  }
+
+  async createBatch(batchYear: number, createdBy: string) {
+    // Check if any requirements already exist for this batch year
+    const existing = await this.prisma.batchCreditRequirement.findMany({
+      where: { batchYear },
+      select: { major: true },
+    });
+
+    if (existing.length > 0) {
+      const existingMajors = existing.map((e) => e.major).join(', ');
+      throw new ConflictException(
+        `Batch credit requirements already exist for batch ${batchYear} (majors: ${existingMajors}). Delete the existing batch first.`,
+      );
+    }
+
+    const data = BatchRequirementsService.ALL_MAJORS.map((major) => ({
+      batchYear,
+      major,
+      totalRequiredCredits:
+        BatchRequirementsService.DEFAULT_CREDITS[major].totalRequiredCredits,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      createdBy,
+    }));
+
+    await this.prisma.batchCreditRequirement.createMany({ data });
+
+    return this.prisma.batchCreditRequirement.findMany({
+      where: { batchYear },
+      orderBy: { major: 'asc' },
     });
   }
 
@@ -92,32 +137,6 @@ export class BatchRequirementsService {
   async update(id: string, dto: UpdateBatchRequirementDto) {
     // Check if requirement exists
     await this.findOne(id);
-
-    // If updating core fields, check for conflicts
-    if (dto.batchYear || dto.major) {
-      const current = await this.prisma.batchCreditRequirement.findUnique({
-        where: { id },
-      });
-
-      const newBatchYear = dto.batchYear ?? current.batchYear;
-      const newMajor = dto.major ?? current.major;
-
-      // Check if new combination already exists (excluding current record)
-      const existing = await this.prisma.batchCreditRequirement.findUnique({
-        where: {
-          batchYear_major: {
-            batchYear: newBatchYear,
-            major: newMajor,
-          },
-        },
-      });
-
-      if (existing && existing.id !== id) {
-        throw new ConflictException(
-          `Batch credit requirement already exists for ${newMajor} batch ${newBatchYear}`,
-        );
-      }
-    }
 
     // Validate credits if provided
     if (dto.totalRequiredCredits || dto.thesisCourseCredits) {

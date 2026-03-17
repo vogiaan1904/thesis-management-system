@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { X } from "lucide-react";
-import { BatchRequirement, CreateBatchRequirementDto } from "../../types";
+import {
+  BatchRequirement,
+  CreateBatchRequirementDto,
+  UpdateBatchRequirementDto,
+} from "../../types";
 import {
   useCreateBatchRequirement,
   useUpdateBatchRequirement,
@@ -62,9 +66,10 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
 
     try {
       if (isEditing && requirement) {
+        const { batchYear, major, ...updateData } = formData;
         await updateMutation.mutateAsync({
           id: requirement.id,
-          data: formData,
+          data: updateData as UpdateBatchRequirementDto,
         });
       } else {
         await createMutation.mutateAsync(formData);
@@ -122,38 +127,62 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Batch Information */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Batch Year *
-                  </label>
-                  <Dropdown
-                    options={yearOptions}
-                    value={formData.batchYear.toString()}
-                    onChange={(value) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        batchYear: parseInt(value),
-                      }))
-                    }
-                    placeholder="Select Year"
-                  />
+              {isEditing ? (
+                <div className="bg-gray-50 rounded-md p-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="block text-sm font-medium text-gray-500 mb-1">
+                        Batch Year
+                      </span>
+                      <span className="text-lg font-semibold text-gray-900">
+                        {formData.batchYear}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-sm font-medium text-gray-500 mb-1">
+                        Major
+                      </span>
+                      <span className="text-lg font-semibold text-gray-900">
+                        {majorOptions.find((m) => m.value === formData.major)
+                          ?.label || formData.major}
+                      </span>
+                    </div>
+                  </div>
                 </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Batch Year *
+                    </label>
+                    <Dropdown
+                      options={yearOptions}
+                      value={formData.batchYear.toString()}
+                      onChange={(value) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          batchYear: parseInt(value),
+                        }))
+                      }
+                      placeholder="Select Year"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Major *
-                  </label>
-                  <Dropdown
-                    options={majorOptions}
-                    value={formData.major}
-                    onChange={(value) =>
-                      setFormData((prev) => ({ ...prev, major: value }))
-                    }
-                    placeholder="Select Major"
-                  />
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Major *
+                    </label>
+                    <Dropdown
+                      options={majorOptions}
+                      value={formData.major}
+                      onChange={(value) =>
+                        setFormData((prev) => ({ ...prev, major: value }))
+                      }
+                      placeholder="Select Major"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Credit Configuration */}
               <div className="bg-gray-50 rounded-md p-4 space-y-4">

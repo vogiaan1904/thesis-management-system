@@ -276,7 +276,7 @@ describe('PeriodsService', () => {
       const result = await service.findAll(undefined, true);
 
       expect(result.data[0]).toHaveProperty('stats');
-      expect(result.data[0].stats).toEqual({
+      expect((result.data[0] as any).stats).toEqual({
         totalTopics: 5,
         totalApplications: 10,
       });
@@ -289,7 +289,7 @@ describe('PeriodsService', () => {
 
       const result = await service.findAll(undefined, true);
 
-      expect(result.data[0].stats).toEqual({
+      expect((result.data[0] as any).stats).toEqual({
         totalTopics: 0,
         totalApplications: 0,
       });
@@ -681,7 +681,9 @@ describe('PeriodsService', () => {
         prisma.period.findUnique.mockResolvedValue(period);
         prisma.preThesisTopic.count
           .mockResolvedValueOnce(5) // topicCount > 0
-          .mockResolvedValueOnce(2); // inactiveTopics > 0
+          .mockResolvedValueOnce(2) // inactiveTopics > 0
+          .mockResolvedValueOnce(5) // topicCount > 0 (second call)
+          .mockResolvedValueOnce(2); // inactiveTopics > 0 (second call)
 
         await expect(
           service.transition('period-1', 'REGISTRATION' as any),

@@ -1175,6 +1175,17 @@ export const batchRequirementService = {
     return response.data;
   },
 
+  async createBatch(batchYear: number): Promise<BatchRequirement[]> {
+    const response = await apiClient.post<BatchRequirement[]>(
+      "/batch-requirements/batch",
+      { batchYear },
+    );
+    toast.success(
+      `Batch requirements created for all majors (Batch ${batchYear})`,
+    );
+    return response.data;
+  },
+
   async update(
     id: string,
     data: UpdateBatchRequirementDto,

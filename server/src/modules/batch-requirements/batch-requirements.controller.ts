@@ -23,6 +23,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
 import { BatchRequirementsService } from './batch-requirements.service';
 import { CreateBatchRequirementDto } from './dto/create-batch-requirement.dto';
+import { CreateBatchYearDto } from './dto/create-batch-year.dto';
 import { UpdateBatchRequirementDto } from './dto/update-batch-requirement.dto';
 import { FilterBatchRequirementsDto } from './dto/filter-batch-requirements.dto';
 
@@ -47,6 +48,28 @@ export class BatchRequirementsController {
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   create(@Body() dto: CreateBatchRequirementDto, @Request() req) {
     return this.batchRequirementsService.create(dto, req.user.userId);
+  }
+
+  @Post('batch')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Create batch requirements for all majors',
+    description:
+      'Admin only. Creates credit requirements for all majors (CE, CS, DS, IT, NE) for a given batch year with default values.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Requirements created for all majors',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Requirements already exist for this batch year',
+  })
+  createBatch(@Body() dto: CreateBatchYearDto, @Request() req) {
+    return this.batchRequirementsService.createBatch(
+      dto.batchYear,
+      req.user.userId,
+    );
   }
 
   @Get()
