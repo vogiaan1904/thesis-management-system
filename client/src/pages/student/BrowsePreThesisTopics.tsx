@@ -8,6 +8,7 @@ import Button from '../../components/common/Button';
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
 import TopicDetailModal from '../../components/student/TopicDetailModal';
+import InfoBox from '../../components/common/InfoBox';
 import { getTopicAvailability } from '../../utils/topicAvailability';
 import {
   Search,
@@ -21,7 +22,6 @@ import {
   XCircle,
   Lock,
   FileText,
-  Info,
 } from 'lucide-react';
 
 export default function BrowsePreThesisTopics() {
@@ -113,19 +113,12 @@ export default function BrowsePreThesisTopics() {
       {/* Registration Period Banner */}
       <RegistrationPeriodBanner />
 
-      {/* Pre-Thesis Info Banner */}
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-        <div className="flex items-start space-x-3">
-          <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-          <div className="text-sm text-amber-800">
-            <p className="font-medium mb-1">Pre-Thesis Topic Browsing</p>
-            <p className="text-xs">
-              Topics listed here are for Pre-thesis course applications. For thesis projects, your
-              instructor will create a project for you directly.
-            </p>
-          </div>
-        </div>
-      </div>
+      <InfoBox title="Pre-Thesis Topic Browsing">
+        <p className="text-xs text-gray-500">
+          Topics listed here are for Pre-thesis course applications. For thesis projects, your
+          instructor will create a project for you directly.
+        </p>
+      </InfoBox>
 
       {/* Loading State */}
       {loading ? (

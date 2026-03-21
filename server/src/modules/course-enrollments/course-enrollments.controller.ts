@@ -3,14 +3,17 @@ import {
   Post,
   Get,
   Patch,
+  Delete,
   Body,
   Query,
   Param,
+  Res,
   UseGuards,
   UseInterceptors,
   UploadedFile,
   BadRequestException,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -140,6 +143,35 @@ export class CourseEnrollmentsController {
     );
   }
 
+  @Get('export')
+  async exportEnrollments(
+    @Query()
+    query: {
+      periodId?: string;
+      courseType?: string;
+      search?: string;
+      creditsFilter?: 'all' | 'no_credits' | 'has_credits';
+    },
+    @Res() res: Response,
+  ) {
+    const data = await this.courseEnrollmentsService.exportEnrollments(query);
+
+    // Build CSV
+    const header = 'Student ID,Full Name,Credits,Created At';
+    const rows = data.map(
+      (e) =>
+        `"${e.studentId}","${e.studentName}",${e.credits ?? ''},"${e.createdAt?.toISOString() ?? ''}"`,
+    );
+    const csv = [header, ...rows].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="course-enrollments-${Date.now()}.csv"`,
+    );
+    res.send('\uFEFF' + csv);
+  }
+
   @Get()
   async getEnrollments(
     @Query()
@@ -147,18 +179,50 @@ export class CourseEnrollmentsController {
       periodId?: string;
       courseType?: string;
       batchId?: string;
+      search?: string;
+      creditsFilter?: 'all' | 'no_credits' | 'has_credits';
       page?: string;
       limit?: string;
+      sortBy?: string;
+      sortOrder?: 'asc' | 'desc';
     },
   ) {
-    const { periodId, courseType, batchId, page, limit } = query;
+    const { periodId, courseType, batchId, search, creditsFilter, page, limit, sortBy, sortOrder } = query;
     const pagination = new PaginationDto();
     if (page) pagination.page = parseInt(page, 10);
     if (limit) pagination.limit = parseInt(limit, 10);
+    if (sortBy) pagination.sortBy = sortBy;
+    if (sortOrder) pagination.sortOrder = sortOrder;
 
     return this.courseEnrollmentsService.findAllEnrollments(
-      { periodId, courseType, batchId },
+      { periodId, courseType, batchId, search, creditsFilter },
       pagination,
+    );
+  }
+
+  @Delete('bulk')
+  async bulkDelete(@Body() body: { ids: string[] }) {
+    if (!body.ids?.length) {
+      throw new BadRequestException('ids array is required');
+    }
+    return this.courseEnrollmentsService.bulkDelete(body.ids);
+  }
+
+  @Patch('bulk-credits')
+  async bulkUpdateCredits(
+    @Body() body: { ids: string[]; credits: number },
+    @CurrentUser() user: User,
+  ) {
+    if (!body.ids?.length) {
+      throw new BadRequestException('ids array is required');
+    }
+    if (body.credits === undefined || body.credits === null) {
+      throw new BadRequestException('credits is required');
+    }
+    return this.courseEnrollmentsService.bulkUpdateCredits(
+      body.ids,
+      body.credits,
+      user.id,
     );
   }
 

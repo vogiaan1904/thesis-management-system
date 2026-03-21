@@ -31,32 +31,182 @@ export class PeriodsService {
     ARCHIVED: [], // Terminal state
   };
 
-  private normalizeDateToMidnight(
-    dateStr: string | undefined,
-  ): Date | null {
+  private generateCodeAndName(academicYear: string, semester: number) {
+    const [y1Str, y2Str] = academicYear.split('-');
+    const code = `HK${semester}${y1Str.substring(2)}${y2Str.substring(2)}`;
+    const name = `Semester ${semester}`;
+    return { code, name };
+  }
+
+  private normalizeDateToMidnight(dateStr: string | undefined): Date | null {
     if (!dateStr) return null;
     const d = new Date(dateStr);
     d.setUTCHours(0, 0, 0, 0);
     return d;
   }
 
-  async create(dto: CreatePeriodDto) {
-    // Check if period code already exists
-    const existing = await this.prisma.period.findUnique({
-      where: { code: dto.code },
-    });
+  private validateDateOrdering(dates: {
+    planningStartDate?: string | null;
+    planningEndDate?: string | null;
+    registrationStartDate?: string | null;
+    registrationEndDate?: string | null;
+    reviewDeadline?: string | null;
+    verificationDate?: string | null;
+    phase1Deadline?: string | null;
+    phase2Deadline?: string | null;
+  }): void {
+    const parse = (d: string | null | undefined): Date | null =>
+      d ? new Date(d) : null;
 
-    if (existing) {
-      throw new ConflictException(
-        `Period with code ${dto.code} already exists`,
+    const ps = parse(dates.planningStartDate);
+    const pe = parse(dates.planningEndDate);
+    const rs = parse(dates.registrationStartDate);
+    const re = parse(dates.registrationEndDate);
+    const rd = parse(dates.reviewDeadline);
+    const vd = parse(dates.verificationDate);
+    const p1 = parse(dates.phase1Deadline);
+    const p2 = parse(dates.phase2Deadline);
+
+    const check = (
+      a: Date | null,
+      b: Date | null,
+      aLabel: string,
+      bLabel: string,
+    ) => {
+      if (a && b && a > b) {
+        throw new BadRequestException(
+          `Date ordering violation: ${aLabel} (${a.toISOString().split('T')[0]}) must be ≤ ${bLabel} (${b.toISOString().split('T')[0]})`,
+        );
+      }
+    };
+
+    check(ps, pe, 'planningStartDate', 'planningEndDate');
+    check(pe, rs, 'planningEndDate', 'registrationStartDate');
+    check(rs, re, 'registrationStartDate', 'registrationEndDate');
+    check(re, rd, 'registrationEndDate', 'reviewDeadline');
+    check(rd, vd, 'reviewDeadline', 'verificationDate');
+    check(vd, p1, 'verificationDate', 'phase1Deadline');
+    check(p1, p2, 'phase1Deadline', 'phase2Deadline');
+
+    // Registration window must be >= 7 days
+    if (rs && re) {
+      const diffDays = (re.getTime() - rs.getTime()) / (1000 * 60 * 60 * 24);
+      if (diffDays < 7) {
+        throw new BadRequestException(
+          `Registration window must be at least 7 days (current: ${Math.floor(diffDays)} day(s))`,
+        );
+      }
+    }
+  }
+
+  private async validatePeriodCreation(
+    dto: CreatePeriodDto,
+  ): Promise<string[]> {
+    const warnings: string[] = [];
+
+    // Check A: Academic year must have consecutive years (Y2 = Y1 + 1)
+    const [y1Str, y2Str] = dto.academicYear.split('-');
+    const y1 = parseInt(y1Str);
+    const y2 = parseInt(y2Str);
+    if (y2 !== y1 + 1) {
+      throw new BadRequestException(
+        `Academic year "${dto.academicYear}" is invalid — Y2 must be Y1 + 1 (expected "${y1 + 1}")`,
       );
     }
 
-    return this.prisma.period.create({
-      data: {
-        code: dto.code,
-        name: dto.name,
+    // Check B: (removed — code is now auto-generated from academicYear + semester)
+
+    // Check C: Date ordering
+    this.validateDateOrdering(dto);
+
+    // Check D: Batch credit requirements coverage
+    const relevantBatchYears = Array.from({ length: 6 }, (_, i) => y1 - 7 + i);
+    const MAJORS = ['CE', 'CS', 'DS', 'IT', 'NE'];
+
+    const existing = await this.prisma.batchCreditRequirement.findMany({
+      where: { batchYear: { in: relevantBatchYears } },
+      select: { batchYear: true, major: true },
+    });
+
+    const coveredKeys = new Set(
+      existing.map((r) => `${r.batchYear}-${r.major}`),
+    );
+    const missingPairs: { year: number; major: string }[] = [];
+    for (const year of relevantBatchYears) {
+      for (const major of MAJORS) {
+        if (!coveredKeys.has(`${year}-${major}`)) {
+          missingPairs.push({ year, major });
+        }
+      }
+    }
+
+    if (missingPairs.length > 0) {
+      const missingStr = missingPairs
+        .map((p) => `${p.year}-${p.major}`)
+        .join(', ');
+      if (dto.force !== true) {
+        throw new BadRequestException(
+          `Missing batch credit requirements for ${missingPairs.length} cohort(s). ` +
+            `The following (batchYear, major) pairs have no credit requirements: ` +
+            missingStr +
+            '. ' +
+            'Add the missing requirements first, or pass force=true to create the period anyway.',
+        );
+      } else {
+        warnings.push(
+          `WARNING: ${missingPairs.length} batch cohort(s) have no credit requirements: ` +
+            missingStr +
+            '. ' +
+            'Students from these cohorts will fail credit verification unless requirements are added.',
+        );
+      }
+    }
+
+    // Check E: Duplicate semester warning (soft)
+    const duplicatePeriod = await this.prisma.period.findFirst({
+      where: {
         academicYear: dto.academicYear,
+        status: { not: 'ARCHIVED' },
+      },
+    });
+    if (duplicatePeriod) {
+      const existingSemester =
+        duplicatePeriod.semester ?? parseInt(duplicatePeriod.code[2]);
+      if (existingSemester === dto.semester) {
+        warnings.push(
+          `A period for Semester ${dto.semester} of academic year ${dto.academicYear} already exists (code: ${duplicatePeriod.code}). Consider whether a duplicate is intended.`,
+        );
+      }
+    }
+
+    return warnings;
+  }
+
+  async create(dto: CreatePeriodDto) {
+    // Auto-generate code and name from academicYear + semester
+    const { code, name } = this.generateCodeAndName(
+      dto.academicYear,
+      dto.semester,
+    );
+
+    // Check if period code already exists
+    const existing = await this.prisma.period.findUnique({
+      where: { code },
+    });
+
+    if (existing) {
+      throw new ConflictException(`Period with code ${code} already exists`);
+    }
+
+    // Run deep validation (may throw for hard blocks)
+    const warnings = await this.validatePeriodCreation(dto);
+
+    const period = await this.prisma.period.create({
+      data: {
+        code,
+        name,
+        academicYear: dto.academicYear,
+        semester: dto.semester,
         status: 'PLANNING',
         planningStartDate: this.normalizeDateToMidnight(dto.planningStartDate),
         planningEndDate: this.normalizeDateToMidnight(dto.planningEndDate),
@@ -83,6 +233,8 @@ export class PeriodsService {
         },
       },
     });
+
+    return { period, warnings };
   }
 
   async findAll(
@@ -137,26 +289,31 @@ export class PeriodsService {
       };
     }
 
-    // Fetch application stats for all periods in a single query
+    // Fetch application and enrollment stats for all periods in a single query
     const periodIds = periods.map((p) => p.id);
 
-    // Get application counts per period (only if we have periods)
     let periodAppCounts: Record<string, number> = {};
+    let periodEnrollmentCounts: Record<string, number> = {};
 
     if (periodIds.length > 0) {
-      // Get application counts directly per period (no need to go through topics)
-      const applicationCountsByPeriod =
-        await this.prisma.preThesisApplication.groupBy({
+      const [applicationCounts, enrollmentCounts] = await Promise.all([
+        this.prisma.preThesisApplication.groupBy({
           by: ['periodId'],
-          where: {
-            periodId: { in: periodIds },
-          },
+          where: { periodId: { in: periodIds } },
           _count: true,
-        });
+        }),
+        this.prisma.thesisEnrollment.groupBy({
+          by: ['periodId'],
+          where: { periodId: { in: periodIds } },
+          _count: true,
+        }),
+      ]);
 
-      // Build a map of period -> application count
-      for (const appCount of applicationCountsByPeriod) {
-        periodAppCounts[appCount.periodId] = appCount._count;
+      for (const c of applicationCounts) {
+        periodAppCounts[c.periodId] = c._count;
+      }
+      for (const c of enrollmentCounts) {
+        periodEnrollmentCounts[c.periodId] = c._count;
       }
     }
 
@@ -166,6 +323,7 @@ export class PeriodsService {
       stats: {
         totalTopics: period._count?.preThesisTopics || 0,
         totalApplications: periodAppCounts[period.id] || 0,
+        totalThesisEnrollments: periodEnrollmentCounts[period.id] || 0,
       },
     }));
 
@@ -247,8 +405,6 @@ export class PeriodsService {
 
     const data: Prisma.PeriodUpdateInput = {};
 
-    if (dto.name !== undefined) data.name = dto.name;
-    if (dto.academicYear !== undefined) data.academicYear = dto.academicYear;
     if (dto.planningStartDate !== undefined) {
       data.planningStartDate = this.normalizeDateToMidnight(
         dto.planningStartDate,
@@ -287,6 +443,28 @@ export class PeriodsService {
     if (dto.phase2Deadline !== undefined) {
       data.phase2Deadline = this.normalizeDateToMidnight(dto.phase2Deadline);
     }
+
+    // Validate date ordering by merging existing dates with the incoming patch
+    const effectiveDates = {
+      planningStartDate:
+        dto.planningStartDate ?? period.planningStartDate?.toISOString(),
+      planningEndDate:
+        dto.planningEndDate ?? period.planningEndDate?.toISOString(),
+      registrationStartDate:
+        dto.registrationStartDate ??
+        period.registrationStartDate?.toISOString(),
+      registrationEndDate:
+        dto.registrationEndDate ?? period.registrationEndDate?.toISOString(),
+      reviewDeadline:
+        dto.reviewDeadline ?? period.reviewDeadline?.toISOString(),
+      verificationDate:
+        dto.verificationDate ?? period.verificationDate?.toISOString(),
+      phase1Deadline:
+        dto.phase1Deadline ?? period.phase1Deadline?.toISOString(),
+      phase2Deadline:
+        dto.phase2Deadline ?? period.phase2Deadline?.toISOString(),
+    };
+    this.validateDateOrdering(effectiveDates);
 
     return this.prisma.period.update({
       where: { id },
@@ -346,6 +524,7 @@ export class PeriodsService {
     period: {
       id: string;
       status: PrismaPeriodStatus;
+      academicYear: string;
       registrationStartDate: Date | null;
       registrationEndDate: Date | null;
     },
@@ -382,6 +561,36 @@ export class PeriodsService {
           `Cannot open registration: ${inactiveTopics} topic(s) are still inactive`,
         );
       }
+
+      // Check batch credit requirements for the relevant cohorts
+      const Y1 = parseInt(period.academicYear.split('-')[0]);
+      const relevantYears = Array.from({ length: 6 }, (_, i) => Y1 - 7 + i);
+      const MAJORS = ['CE', 'CS', 'DS', 'IT', 'NE'];
+
+      const existingReqs = await this.prisma.batchCreditRequirement.findMany({
+        where: { batchYear: { in: relevantYears } },
+        select: { batchYear: true, major: true },
+      });
+
+      const coveredKeys = new Set(
+        existingReqs.map((r) => `${r.batchYear}-${r.major}`),
+      );
+      const missing: string[] = [];
+      for (const year of relevantYears) {
+        for (const major of MAJORS) {
+          if (!coveredKeys.has(`${year}-${major}`)) {
+            missing.push(`${year}/${major}`);
+          }
+        }
+      }
+
+      if (missing.length > 0) {
+        throw new BadRequestException(
+          `Cannot open registration: ${missing.length} batch cohort(s) are missing credit requirements: ` +
+            missing.join(', ') +
+            '. Add requirements via POST /batch-requirements/batch or individually.',
+        );
+      }
     }
 
     if (targetStatus === 'REVIEW') {
@@ -402,17 +611,41 @@ export class PeriodsService {
     }
 
     if (targetStatus === 'VERIFICATION') {
-      // Check that review phase has some accepted applications
-      const acceptedCount = await this.prisma.preThesisApplication.count({
+      // Check that there are applications that went through acceptance
+      // (either still awaiting verification OR already verified during REVIEW phase)
+      const eligibleCount = await this.prisma.preThesisApplication.count({
+        where: {
+          periodId: period.id,
+          status: {
+            in: [
+              'INSTRUCTOR_ACCEPTED',
+              'VERIFIED',
+              'INVALID_CREDITS',
+              'NOT_ENROLLED_EDUSOFT',
+              'PENDING_CREDIT_UPDATE',
+            ],
+          },
+        },
+      });
+
+      if (eligibleCount === 0) {
+        throw new BadRequestException(
+          'Cannot start verification: No accepted or verified applications found',
+        );
+      }
+
+      // Warn if some accepted apps haven't been verified yet
+      const stillAccepted = await this.prisma.preThesisApplication.count({
         where: {
           periodId: period.id,
           status: 'INSTRUCTOR_ACCEPTED',
         },
       });
 
-      if (acceptedCount === 0) {
-        throw new BadRequestException(
-          'Cannot start verification: No accepted applications found',
+      if (stillAccepted > 0) {
+        console.warn(
+          `Warning: ${stillAccepted} application(s) are still INSTRUCTOR_ACCEPTED ` +
+            `and have not been verified via EDUSoft upload`,
         );
       }
     }
@@ -597,13 +830,17 @@ export class PeriodsService {
           verified: getAppCount('VERIFIED'),
           invalidCredits: getAppCount('INVALID_CREDITS'),
           notEnrolled: getAppCount('NOT_ENROLLED_EDUSOFT'),
+          pendingCreditUpdate: getAppCount('PENDING_CREDIT_UPDATE'),
           revoked: getAppCount('ADMIN_REVOKED'),
         },
         enrollments: {
           total: totalEnrollments,
-          active: getEnrollmentCount('ACTIVE'),
-          completed: getEnrollmentCount('COMPLETED'),
-          dropped: getEnrollmentCount('DROPPED'),
+          pendingVerification: getEnrollmentCount('PENDING_VERIFICATION'),
+          verified: getEnrollmentCount('VERIFIED'),
+          invalidCredits: getEnrollmentCount('INVALID_CREDITS'),
+          notEnrolled: getEnrollmentCount('NOT_ENROLLED_EDUSOFT'),
+          pendingCreditUpdate: getEnrollmentCount('PENDING_CREDIT_UPDATE'),
+          revoked: getEnrollmentCount('ADMIN_REVOKED'),
         },
       },
     };

@@ -5,8 +5,10 @@ import {
   Body,
   Param,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -42,6 +44,54 @@ export class ThesisEnrollmentsController {
   })
   findAll(@Query() filters: EnrollmentFilterDto) {
     return this.enrollmentsService.findAll(filters);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('stats')
+  @ApiOperation({ summary: 'Get enrollment statistics for a period (Admin only)' })
+  getStats(@Query('periodId') periodId: string) {
+    return this.enrollmentsService.getStats(periodId);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('export')
+  @ApiOperation({ summary: 'Export thesis enrollments as CSV (Admin only)' })
+  async exportEnrollments(
+    @Query('periodId') periodId: string,
+    @Query('status') status: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.enrollmentsService.exportEnrollments(
+      periodId,
+      status as any,
+    );
+
+    const header = 'Student ID,Student Name,Major,Thesis Title,Status,Credits Verified,Verified At';
+    const rows = data.map(
+      (e) =>
+        `"${e.student.userId}","${e.student.fullName}","${e.student.major ?? ''}","${e.thesis?.thesisTitle ?? ''}","${e.status}",${e.creditsVerified ?? ''},"${e.verifiedAt?.toISOString() ?? ''}"`,
+    );
+    const csv = [header, ...rows].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="thesis-enrollments-${Date.now()}.csv"`,
+    );
+    res.send('\uFEFF' + csv);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Post('bulk-revoke')
+  @ApiOperation({ summary: 'Bulk revoke thesis enrollments (Admin only)' })
+  bulkRevoke(
+    @Body() dto: { ids: string[]; comment?: string },
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.enrollmentsService.bulkRevoke(dto.ids, adminId, dto.comment);
   }
 
   @UseGuards(RolesGuard)

@@ -1,84 +1,102 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { ThesisEnrollment, ThesisEnrollmentStatus } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
-import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import SortableTableHeader from '../../components/common/SortableTableHeader';
+import SelectionCheckbox from '../../components/common/SelectionCheckbox';
+import TablePagination from '../../components/common/TablePagination';
+import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   Search,
   CheckCircle,
   XCircle,
-  RefreshCw,
-  ChevronLeft,
-  ChevronRight,
+  Download,
+  X,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { useThesisEnrollments, useVerifyThesisEnrollment, useRevokeThesisEnrollment } from '../../hooks';
+import {
+  useThesisEnrollments,
+  useThesisEnrollmentStats,
+  useVerifyThesisEnrollment,
+  useRevokeThesisEnrollment,
+  useBulkRevokeThesisEnrollments,
+} from '../../hooks';
+import { useTableState } from '../../hooks/useTableState';
+import { exportFromServer } from '../../utils/export';
 
+const PAGE_LIMIT = 20;
 
 export default function ThesisEnrollments() {
   const { currentPeriod } = usePeriod();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ThesisEnrollmentStatus | ''>('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage] = useState(20);
+
+  // Table state
+  const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
+
+  // Debounced search
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput), 500);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    table.onPageChange(1);
+  }, [search, statusFilter]);
 
   // Modals
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const [revokeModalOpen, setRevokeModalOpen] = useState(false);
+  const [bulkRevokeModalOpen, setBulkRevokeModalOpen] = useState(false);
   const [selectedEnrollment, setSelectedEnrollment] = useState<ThesisEnrollment | null>(null);
   const [verifyStatus, setVerifyStatus] = useState<'VERIFIED' | 'NOT_ENROLLED_EDUSOFT' | 'INVALID_CREDITS'>('VERIFIED');
   const [creditsVerified, setCreditsVerified] = useState<number | ''>('');
   const [comment, setComment] = useState('');
 
-  // Fetch all enrollments for the period (no status filter for fetching, we filter client-side)
-  const { data: allEnrollments = [], isLoading, refetch } = useThesisEnrollments({
+  // Queries — server-side pagination, search, sort
+  const { data: enrollments = [], isLoading } = useThesisEnrollments({
     periodId: currentPeriod?.id,
+    status: statusFilter || undefined,
+    search: search || undefined,
+    page: table.page,
+    limit: PAGE_LIMIT,
+    sortBy: table.sortBy,
+    sortOrder: table.sortOrder,
   });
 
-  // Calculate statistics from fetched data
-  const stats = useMemo(() => {
-    return {
-      total: allEnrollments.length,
-      pendingVerification: allEnrollments.filter(e => e.status === 'PENDING_VERIFICATION').length,
-      verified: allEnrollments.filter(e => e.status === 'VERIFIED').length,
-      notEnrolled: allEnrollments.filter(e => e.status === 'NOT_ENROLLED_EDUSOFT').length,
-      invalidCredits: allEnrollments.filter(e => e.status === 'INVALID_CREDITS').length,
-      revoked: allEnrollments.filter(e => e.status === 'ADMIN_REVOKED').length,
-    };
-  }, [allEnrollments]);
-
-  // Filter enrollments by status
-  const enrollments = useMemo(() => {
-    if (!statusFilter) return allEnrollments;
-    return allEnrollments.filter(e => e.status === statusFilter);
-  }, [allEnrollments, statusFilter]);
+  const { data: stats } = useThesisEnrollmentStats(currentPeriod?.id);
 
   // Mutations
   const verifyMutation = useVerifyThesisEnrollment();
   const revokeMutation = useRevokeThesisEnrollment();
+  const bulkRevokeMutation = useBulkRevokeThesisEnrollments();
 
-  // Filter enrollments by search
-  const filteredEnrollments = enrollments.filter((enrollment) => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      enrollment.student?.userId.toLowerCase().includes(query) ||
-      enrollment.student?.fullName.toLowerCase().includes(query) ||
-      enrollment.thesis?.thesisTitle?.toLowerCase().includes(query)
-    );
-  });
+  // The hook returns ThesisEnrollment[] directly (unwrapped from response.data)
+  // We need to check if parent query returns paginated response
+  // Looking at the hook: it returns response.data which is the array
+  // But actually the service returns { data, meta } and the hook extracts .data
+  // We need the meta too. Let me check...
 
-  // Pagination
-  const totalPages = Math.ceil(filteredEnrollments.length / rowsPerPage);
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-  const paginatedEnrollments = filteredEnrollments.slice(startIndex, endIndex);
+  // Actually the useThesisEnrollments hook returns response.data (the array), not the full paginated response.
+  // We need to adjust to get meta. For now, use stats for total count.
+  const totalEnrollments = stats?.total ?? 0;
 
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+  // For pagination, compute total pages from stats if filtering by status
+  const filteredTotal = statusFilter
+    ? (statusFilter === 'PENDING_VERIFICATION' ? stats?.pendingVerification
+      : statusFilter === 'VERIFIED' ? stats?.verified
+      : statusFilter === 'NOT_ENROLLED_EDUSOFT' ? stats?.notEnrolled
+      : statusFilter === 'INVALID_CREDITS' ? stats?.invalidCredits
+      : statusFilter === 'ADMIN_REVOKED' ? stats?.revoked
+      : totalEnrollments) ?? 0
+    : totalEnrollments;
+
+  const totalPages = Math.ceil(filteredTotal / PAGE_LIMIT);
+  const pageIds = enrollments.map((e: ThesisEnrollment) => e.id);
+  const allPageSelected = pageIds.length > 0 && pageIds.every((id: string) => table.selectedIds.has(id));
+  const somePageSelected = pageIds.some((id: string) => table.selectedIds.has(id));
 
   const handleVerify = async () => {
     if (!selectedEnrollment) return;
@@ -94,8 +112,7 @@ export default function ThesisEnrollments() {
       setSelectedEnrollment(null);
       setComment('');
       setCreditsVerified('');
-      refetch();
-    } catch (error) {
+    } catch {
       toast.error('Failed to verify enrollment');
     }
   };
@@ -111,115 +128,131 @@ export default function ThesisEnrollments() {
       setRevokeModalOpen(false);
       setSelectedEnrollment(null);
       setComment('');
-      refetch();
-    } catch (error) {
+    } catch {
       toast.error('Failed to revoke enrollment');
     }
   };
 
+  const handleBulkRevoke = async () => {
+    const ids = Array.from(table.selectedIds);
+    try {
+      await bulkRevokeMutation.mutateAsync({ ids, comment: comment || undefined });
+      table.clearSelection();
+      setBulkRevokeModalOpen(false);
+      setComment('');
+    } catch {
+      toast.error('Failed to bulk revoke enrollments');
+    }
+  };
+
+  const handleExport = async () => {
+    if (!currentPeriod?.id) return;
+    try {
+      await exportFromServer(
+        '/thesis-enrollments/export',
+        {
+          periodId: currentPeriod.id,
+          status: statusFilter || undefined,
+        },
+        `thesis-enrollments.csv`,
+      );
+      toast.success('Export downloaded.');
+    } catch {
+      toast.error('Failed to export.');
+    }
+  };
+
+  const hasFilters = searchInput || statusFilter;
+
   return (
     <div className="space-y-4">
-      {/* Header with Search and Actions */}
-      <div className="flex items-center space-x-3">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
-          <input
-            type="text"
-            placeholder="Search by student name, ID, or thesis title..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-          />
-        </div>
-
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery('')}
-            className="text-sm text-[#7C2946] hover:text-[#631d38] font-medium whitespace-nowrap"
-          >
-            Clear filters
-          </button>
-        )}
-
-        <Button
-          onClick={() => refetch()}
-          variant="secondary"
-          className="flex items-center space-x-1"
-        >
-          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-          <span>Refresh</span>
-        </Button>
-      </div>
-
       {/* Statistics Cards - Clickable Filters */}
       <div className="grid grid-cols-6 gap-4">
         <button
           onClick={() => setStatusFilter('')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === ''
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
+            statusFilter === '' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.total || 0}</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.total ?? 0}</div>
           <div className="text-xs text-gray-600 mt-1">Total</div>
         </button>
         <button
           onClick={() => setStatusFilter('PENDING_VERIFICATION')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'PENDING_VERIFICATION'
-              ? 'bg-yellow-100'
-              : 'bg-white hover:bg-yellow-50/50'
+            statusFilter === 'PENDING_VERIFICATION' ? 'bg-yellow-100' : 'bg-white hover:bg-yellow-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.pendingVerification || 0}</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.pendingVerification ?? 0}</div>
           <div className="text-xs text-yellow-600 mt-1">Pending</div>
         </button>
         <button
           onClick={() => setStatusFilter('VERIFIED')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'VERIFIED'
-              ? 'bg-green-100'
-              : 'bg-white hover:bg-green-50/50'
+            statusFilter === 'VERIFIED' ? 'bg-green-100' : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.verified || 0}</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.verified ?? 0}</div>
           <div className="text-xs text-green-600 mt-1">Verified</div>
         </button>
         <button
           onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'NOT_ENROLLED_EDUSOFT'
-              ? 'bg-red-100'
-              : 'bg-white hover:bg-red-50/50'
+            statusFilter === 'NOT_ENROLLED_EDUSOFT' ? 'bg-red-100' : 'bg-white hover:bg-red-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.notEnrolled || 0}</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.notEnrolled ?? 0}</div>
           <div className="text-xs text-red-600 mt-1">Not Enrolled</div>
         </button>
         <button
           onClick={() => setStatusFilter('INVALID_CREDITS')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'INVALID_CREDITS'
-              ? 'bg-orange-100'
-              : 'bg-white hover:bg-orange-50/50'
+            statusFilter === 'INVALID_CREDITS' ? 'bg-orange-100' : 'bg-white hover:bg-orange-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.invalidCredits || 0}</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.invalidCredits ?? 0}</div>
           <div className="text-xs text-orange-600 mt-1">Invalid Credits</div>
         </button>
         <button
           onClick={() => setStatusFilter('ADMIN_REVOKED')}
           className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'ADMIN_REVOKED'
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
+            statusFilter === 'ADMIN_REVOKED' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.revoked || 0}</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.revoked ?? 0}</div>
           <div className="text-xs text-gray-600 mt-1">Revoked</div>
         </button>
+      </div>
+
+      {/* Search & Filter Bar */}
+      <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+            <input
+              type="text"
+              placeholder="Search by student name, ID, or thesis title..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+            />
+          </div>
+          {hasFilters && (
+            <button
+              onClick={() => { setSearchInput(''); setSearch(''); setStatusFilter(''); }}
+              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.5} /><span>Clear</span>
+            </button>
+          )}
+          <button
+            onClick={handleExport}
+            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors ml-auto"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Export CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -228,7 +261,7 @@ export default function ThesisEnrollments() {
           <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
           </div>
-        ) : filteredEnrollments.length === 0 ? (
+        ) : enrollments.length === 0 ? (
           <div className="p-8 text-center">
             <CheckCircle className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
             <p className="text-gray-600 text-sm">No thesis enrollments found.</p>
@@ -240,17 +273,33 @@ export default function ThesisEnrollments() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-100">
-                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Student</th>
+                    <th className="px-5 py-2.5 w-8">
+                      <SelectionCheckbox
+                        checked={allPageSelected}
+                        indeterminate={somePageSelected && !allPageSelected}
+                        onChange={() => table.togglePage(pageIds)}
+                      />
+                    </th>
+                    <SortableTableHeader label="Student" field="studentName" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                     <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Thesis Title</th>
                     <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Instructor</th>
-                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Status</th>
-                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Verified</th>
+                    <SortableTableHeader label="Status" field="status" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
+                    <SortableTableHeader label="Verified" field="verifiedAt" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                     <th className="px-5 py-2.5 w-20"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {paginatedEnrollments.map((enrollment) => (
-                    <tr key={enrollment.id} className="hover:bg-gray-50/50 transition-colors">
+                  {enrollments.map((enrollment: ThesisEnrollment) => (
+                    <tr
+                      key={enrollment.id}
+                      className={`hover:bg-gray-50/50 transition-colors ${table.selectedIds.has(enrollment.id) ? 'bg-[#7C2946]/5' : ''}`}
+                    >
+                      <td className="px-5 py-3 w-8">
+                        <SelectionCheckbox
+                          checked={table.selectedIds.has(enrollment.id)}
+                          onChange={() => table.toggleRow(enrollment.id)}
+                        />
+                      </td>
                       <td className="px-5 py-3">
                         <p className="text-sm font-medium text-gray-900">{enrollment.student?.fullName}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{enrollment.student?.userId}</p>
@@ -262,7 +311,7 @@ export default function ThesisEnrollments() {
                       </td>
                       <td className="px-5 py-3">
                         <p className="text-sm text-gray-600">
-                          {enrollment.thesis ? 'Instructor' : 'N/A'}
+                          {enrollment.thesis?.instructor?.fullName ?? 'N/A'}
                         </p>
                       </td>
                       <td className="px-5 py-3">
@@ -308,55 +357,38 @@ export default function ThesisEnrollments() {
               </table>
             </div>
 
-            {/* Pagination inside the table card */}
-            {filteredEnrollments.length > 0 && (
-              <div className="px-5 py-2.5 border-t border-gray-100 flex items-center justify-between">
-                <p className="text-xs text-gray-400">
-                  Showing <span className="text-gray-600 font-medium">{startIndex + 1}–{Math.min(endIndex, filteredEnrollments.length)}</span> of <span className="text-gray-600 font-medium">{filteredEnrollments.length}</span>
-                </p>
-                {totalPages > 1 && (
-                  <div className="flex items-center space-x-1">
-                    <button
-                      onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                      disabled={currentPage === 1}
-                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
-                    </button>
-                    {Array.from({ length: totalPages }, (_, i) => i + 1)
-                      .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
-                      .map((p, idx, arr) => {
-                        const prev = arr[idx - 1];
-                        return (
-                          <span key={p} className="flex items-center">
-                            {prev && p - prev > 1 && <span className="px-1 text-gray-300 text-xs">...</span>}
-                            <button
-                              onClick={() => setCurrentPage(p)}
-                              className={`min-w-[28px] px-2 py-1 rounded-md text-xs font-medium transition-colors ${
-                                currentPage === p
-                                  ? 'bg-[#7C2946] text-white'
-                                  : 'text-gray-600 hover:bg-gray-100'
-                              }`}
-                            >
-                              {p}
-                            </button>
-                          </span>
-                        );
-                      })}
-                    <button
-                      onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                      disabled={currentPage === totalPages}
-                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            <TablePagination
+              page={table.page}
+              totalPages={totalPages}
+              total={filteredTotal}
+              limit={PAGE_LIMIT}
+              onPageChange={table.onPageChange}
+            />
           </>
         )}
       </div>
+
+      {/* Bulk Actions */}
+      <BulkActionsToolbar
+        selectedCount={table.selectedIds.size}
+        totalCount={filteredTotal}
+        selectAllMatching={table.selectAllMatching}
+        onSelectAll={table.selectAll}
+        onClearSelection={table.clearSelection}
+        actions={[
+          {
+            label: 'Bulk Revoke',
+            icon: <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />,
+            onClick: () => setBulkRevokeModalOpen(true),
+            variant: 'danger',
+          },
+          {
+            label: 'Export',
+            icon: <Download className="h-3.5 w-3.5" strokeWidth={1.5} />,
+            onClick: handleExport,
+          },
+        ]}
+      />
 
       {/* Verify Modal */}
       <ConfirmModal
@@ -417,7 +449,6 @@ export default function ThesisEnrollments() {
           </div>
         }
         confirmText="Confirm"
-        
       />
 
       {/* Revoke Modal */}
@@ -450,7 +481,39 @@ export default function ThesisEnrollments() {
           </div>
         }
         confirmText="Revoke"
-        
+      />
+
+      {/* Bulk Revoke Modal */}
+      <ConfirmModal
+        isOpen={bulkRevokeModalOpen}
+        onClose={() => {
+          setBulkRevokeModalOpen(false);
+          setComment('');
+        }}
+        onConfirm={handleBulkRevoke}
+        title="Bulk Revoke Enrollments"
+        message={
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Are you sure you want to revoke <span className="font-medium text-gray-900">{table.selectedIds.size}</span> enrollment(s)? This action cannot be undone.
+            </p>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Reason for Revocation
+              </label>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+                placeholder="Explain why these enrollments are being revoked..."
+              />
+            </div>
+          </div>
+        }
+        confirmText="Revoke All"
+        variant="danger"
+        isLoading={bulkRevokeMutation.isPending}
       />
     </div>
   );

@@ -27,13 +27,11 @@ export class BatchRequirementsService {
   };
 
   async create(dto: CreateBatchRequirementDto, createdBy: string) {
-    // Check if requirement already exists
-    const existing = await this.prisma.batchCreditRequirement.findUnique({
+    // Check if requirement already exists for this batch year and major
+    const existing = await this.prisma.batchCreditRequirement.findFirst({
       where: {
-        batchYear_major: {
-          batchYear: dto.batchYear,
-          major: dto.major,
-        },
+        batchYear: dto.batchYear,
+        major: dto.major,
       },
     });
 
@@ -43,17 +41,19 @@ export class BatchRequirementsService {
       );
     }
 
-    // Validate that totalRequiredCredits > thesisCourseCredits
-    const thesisCourseCredits = dto.thesisCourseCredits ?? 10;
-    if (dto.totalRequiredCredits <= thesisCourseCredits) {
-      throw new BadRequestException(
-        `Total required credits (${dto.totalRequiredCredits}) must be greater than thesis course credits (${thesisCourseCredits})`,
-      );
-    }
-
     return this.prisma.batchCreditRequirement.create({
       data: {
-        ...dto,
+        batchYear: dto.batchYear,
+        major: dto.major,
+        totalRequiredCredits:
+          dto.totalRequiredCredits ??
+          BatchRequirementsService.DEFAULT_CREDITS[dto.major]
+            ?.totalRequiredCredits ??
+          126,
+        thesisCourseCredits: dto.thesisCourseCredits ?? 10,
+        minimumPercentage: dto.minimumPercentage ?? 0.9,
+        curriculumVersion: dto.curriculumVersion,
+        notes: dto.notes,
         createdBy,
       },
     });
@@ -101,7 +101,7 @@ export class BatchRequirementsService {
     });
   }
 
-  async findOne(id: string) {
+  private async findOne(id: string) {
     const requirement = await this.prisma.batchCreditRequirement.findUnique({
       where: { id },
     });
@@ -109,25 +109,6 @@ export class BatchRequirementsService {
     if (!requirement) {
       throw new NotFoundException(
         `Batch credit requirement with ID ${id} not found`,
-      );
-    }
-
-    return requirement;
-  }
-
-  async lookup(batchYear: number, major: string, program: string) {
-    const requirement = await this.prisma.batchCreditRequirement.findUnique({
-      where: {
-        batchYear_major: {
-          batchYear,
-          major,
-        },
-      },
-    });
-
-    if (!requirement) {
-      throw new NotFoundException(
-        `No credit requirement found for ${major} ${program} batch ${batchYear}`,
       );
     }
 
@@ -169,5 +150,19 @@ export class BatchRequirementsService {
     return this.prisma.batchCreditRequirement.delete({
       where: { id },
     });
+  }
+
+  async removeBatch(batchYear: number) {
+    const result = await this.prisma.batchCreditRequirement.deleteMany({
+      where: { batchYear },
+    });
+
+    if (result.count === 0) {
+      throw new NotFoundException(
+        `No batch credit requirements found for batch ${batchYear}`,
+      );
+    }
+
+    return { deleted: result.count, batchYear };
   }
 }

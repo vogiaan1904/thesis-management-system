@@ -18,4 +18,11 @@ export class ApplicationFilterDto extends PaginationDto {
   @IsOptional()
   @IsString()
   periodId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Search by student name, student ID, or topic title',
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
 }

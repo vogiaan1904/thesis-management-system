@@ -1,30 +1,64 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   useCourseEnrollmentBatches,
   useCourseEnrollments,
   useUploadCourseEnrollmentExcel,
+  useBulkDeleteEnrollments,
+  useBulkUpdateCredits,
 } from '../../hooks/useCourseEnrollments';
 import { useEnrollmentSocket, BatchCompleteEvent } from '../../hooks/useEnrollmentSocket';
+import { useTableState } from '../../hooks/useTableState';
 import type { CourseType } from '../../types/enrollment';
 import toast from 'react-hot-toast';
+import { Trash2, Pencil, Download } from 'lucide-react';
 
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
+import Dropdown from '../../components/common/Dropdown';
 import FileUploadZone from '../../components/admin/FileUploadZone';
 import EnrollmentBatchTable from '../../components/admin/EnrollmentBatchTable';
 import EnrollmentsTable from '../../components/admin/EnrollmentsTable';
-import { Info } from 'lucide-react';
+import InfoBox from '../../components/common/InfoBox';
+import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
+import ConfirmModal from '../../components/common/ConfirmModal';
+import Modal from '../../components/common/Modal';
+import Button from '../../components/common/Button';
+import { exportFromServer } from '../../utils/export';
 
 const BATCH_PAGE_LIMIT = 10;
 const ENROLLMENT_PAGE_LIMIT = 20;
+
+const CREDITS_FILTER_OPTIONS = [
+  { value: 'all', label: 'All Credits' },
+  { value: 'no_credits', label: 'No Credits' },
+  { value: 'has_credits', label: 'Has Credits' },
+];
 
 export default function CourseEnrollments() {
   const { currentPeriod } = usePeriod();
   const queryClient = useQueryClient();
   const [courseType, setCourseType] = useState<CourseType>('PRE_THESIS');
   const [batchPage, setBatchPage] = useState(1);
-  const [enrollmentPage, setEnrollmentPage] = useState(1);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [creditsFilter, setCreditsFilter] = useState<'all' | 'no_credits' | 'has_credits'>('all');
+
+  // Bulk action modals
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showBulkCreditsModal, setShowBulkCreditsModal] = useState(false);
+  const [bulkCreditsValue, setBulkCreditsValue] = useState('');
+
+  const table = useTableState({ defaultSortBy: 'studentId', defaultSortOrder: 'asc' });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput), 500);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    table.onPageChange(1);
+  }, [search, creditsFilter]);
 
   const handleBatchComplete = useCallback((data: BatchCompleteEvent) => {
     if (data.status === 'COMPLETED') {
@@ -53,40 +87,77 @@ export default function CourseEnrollments() {
     currentPeriod?.id,
     courseType,
     undefined,
-    enrollmentPage,
+    table.page,
     ENROLLMENT_PAGE_LIMIT,
+    search || undefined,
+    table.sortBy,
+    table.sortOrder,
+    creditsFilter,
   );
 
   // Mutations
   const uploadMutation = useUploadCourseEnrollmentExcel();
+  const bulkDeleteMutation = useBulkDeleteEnrollments();
+  const bulkUpdateCreditsMutation = useBulkUpdateCredits();
 
   const handleFileUpload = async (file: File) => {
-    if (!currentPeriod?.id) {
-      return;
-    }
-
-    await uploadMutation.mutateAsync({
-      periodId: currentPeriod.id,
-      courseType,
-      file,
-    });
+    if (!currentPeriod?.id) return;
+    await uploadMutation.mutateAsync({ periodId: currentPeriod.id, courseType, file });
   };
 
   const handleCourseTypeChange = (ct: CourseType) => {
     setCourseType(ct);
     setBatchPage(1);
-    setEnrollmentPage(1);
+    setSearchInput('');
+    setSearch('');
+    setCreditsFilter('all');
+    table.resetAll();
   };
+
+  const handleBulkDelete = async () => {
+    const ids = Array.from(table.selectedIds);
+    await bulkDeleteMutation.mutateAsync(ids);
+    table.clearSelection();
+    setShowDeleteConfirm(false);
+  };
+
+  const handleBulkUpdateCredits = async () => {
+    const credits = parseInt(bulkCreditsValue, 10);
+    if (isNaN(credits) || credits < 0) {
+      toast.error('Please enter a valid credit value.');
+      return;
+    }
+    const ids = Array.from(table.selectedIds);
+    await bulkUpdateCreditsMutation.mutateAsync({ ids, credits });
+    table.clearSelection();
+    setShowBulkCreditsModal(false);
+    setBulkCreditsValue('');
+  };
+
+  const handleExport = async () => {
+    try {
+      await exportFromServer(
+        '/course-enrollments/export',
+        {
+          periodId: currentPeriod?.id,
+          courseType,
+          search: search || undefined,
+          creditsFilter: creditsFilter !== 'all' ? creditsFilter : undefined,
+        },
+        `course-enrollments-${courseType.toLowerCase()}.csv`,
+      );
+      toast.success('Export downloaded successfully.');
+    } catch {
+      toast.error('Failed to export enrollments.');
+    }
+  };
+
+  const totalCount = enrollmentsData?.meta.total ?? 0;
 
   return (
     <div className="space-y-4">
-      {/* Info Banner */}
-      <div className="rounded-lg border border-gray-200 overflow-hidden">
-        <div className="px-4 py-2 bg-gray-50 border-b border-gray-100 flex items-center gap-1.5">
-          <Info className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Course Enrollment Tracking</p>
-        </div>
-        <div className="px-4 py-3 text-sm text-gray-600 space-y-1">
+      <InfoBox title="Course Enrollment Tracking">
+        <div className="space-y-1">
           <p>Upload Excel files exported from EDUSoft to track course enrollments.</p>
           <div className="flex items-center gap-4 text-xs text-gray-500">
             <span><span className="font-medium text-gray-700">Pre-Thesis</span> — verifies applications against course enrollment</span>
@@ -94,7 +165,7 @@ export default function CourseEnrollments() {
             <span><span className="font-medium text-gray-700">Thesis</span> — verifies thesis enrollments against course enrollment</span>
           </div>
         </div>
-      </div>
+      </InfoBox>
 
       {/* Course Type Tabs + Upload + Batch History */}
       <div className="bg-white rounded-lg shadow-sm">
@@ -137,6 +208,26 @@ export default function CourseEnrollments() {
         </div>
       </div>
 
+      {/* Credits Filter */}
+      <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+        <div className="flex items-center gap-3">
+          <Dropdown
+            options={CREDITS_FILTER_OPTIONS}
+            value={creditsFilter}
+            onChange={(val) => setCreditsFilter(val as 'all' | 'no_credits' | 'has_credits')}
+            placeholder="All Credits"
+            minWidth="140px"
+          />
+          <button
+            onClick={handleExport}
+            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors ml-auto"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
       {/* Current Enrollments */}
       <div>
         {enrollmentsLoading ? (
@@ -150,11 +241,92 @@ export default function CourseEnrollments() {
         ) : enrollmentsData ? (
           <EnrollmentsTable
             data={enrollmentsData}
-            page={enrollmentPage}
-            onPageChange={setEnrollmentPage}
+            page={table.page}
+            onPageChange={table.onPageChange}
+            search={searchInput}
+            onSearchChange={setSearchInput}
+            sortBy={table.sortBy}
+            sortOrder={table.sortOrder}
+            onSort={table.onSort}
+            selectedIds={table.selectedIds}
+            onToggleRow={table.toggleRow}
+            onTogglePage={table.togglePage}
           />
         ) : null}
       </div>
+
+      {/* Bulk Actions Toolbar */}
+      <BulkActionsToolbar
+        selectedCount={table.selectedIds.size}
+        totalCount={totalCount}
+        selectAllMatching={table.selectAllMatching}
+        onSelectAll={table.selectAll}
+        onClearSelection={table.clearSelection}
+        actions={[
+          {
+            label: 'Update Credits',
+            icon: <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />,
+            onClick: () => setShowBulkCreditsModal(true),
+          },
+          {
+            label: 'Delete Selected',
+            icon: <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />,
+            onClick: () => setShowDeleteConfirm(true),
+            variant: 'danger',
+          },
+        ]}
+      />
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleBulkDelete}
+        title="Delete Enrollments"
+        message={`Are you sure you want to delete ${table.selectedIds.size} enrollment record(s)? This action cannot be undone.`}
+        variant="danger"
+        isLoading={bulkDeleteMutation.isPending}
+      />
+
+      {/* Bulk Credits Update Modal */}
+      <Modal
+        isOpen={showBulkCreditsModal}
+        onClose={() => { setShowBulkCreditsModal(false); setBulkCreditsValue(''); }}
+        title="Update Credits in Bulk"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Set credits for {table.selectedIds.size} selected enrollment(s). This will also re-trigger verification for linked records.
+          </p>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Credits</label>
+            <input
+              type="number"
+              min={0}
+              value={bulkCreditsValue}
+              onChange={(e) => setBulkCreditsValue(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              placeholder="Enter credit value"
+              autoFocus
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => { setShowBulkCreditsModal(false); setBulkCreditsValue(''); }}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleBulkUpdateCredits}
+              isLoading={bulkUpdateCreditsMutation.isPending}
+              disabled={!bulkCreditsValue}
+            >
+              Update Credits
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

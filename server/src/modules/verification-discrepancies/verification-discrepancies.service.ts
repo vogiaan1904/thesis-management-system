@@ -10,6 +10,7 @@ import {
 import {
   getPaginationParams,
   createPaginationMeta,
+  getSortParams,
 } from '../../common/utils/pagination.util';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
@@ -142,6 +143,7 @@ export class VerificationDiscrepanciesService {
       courseType?: CourseType;
       status?: DiscrepancyStatus;
       discrepancyType?: DiscrepancyType;
+      search?: string;
     },
     pagination?: PaginationDto,
   ) {
@@ -150,6 +152,14 @@ export class VerificationDiscrepanciesService {
       courseType: filters.courseType,
       status: filters.status,
       discrepancyType: filters.discrepancyType,
+      ...(filters.search
+        ? {
+            OR: [
+              { studentId: { contains: filters.search, mode: 'insensitive' as const } },
+              { studentName: { contains: filters.search, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
     };
 
     const { skip, take } = getPaginationParams(pagination);
@@ -174,7 +184,7 @@ export class VerificationDiscrepanciesService {
     const [data, total] = await Promise.all([
       this.prisma.verificationDiscrepancy.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: getSortParams(pagination, ['createdAt', 'studentId', 'discrepancyType', 'status'], 'createdAt', 'desc'),
         include,
         skip,
         take,
@@ -189,13 +199,10 @@ export class VerificationDiscrepanciesService {
   }
 
   async getStatistics(periodId: string) {
-    const [total, pending, inEdusoftNotTms, inTmsNotEdusoft] =
+    const [total, typeA, typeB, pending, resolved, ignored] =
       await Promise.all([
         this.prisma.verificationDiscrepancy.count({
           where: { periodId },
-        }),
-        this.prisma.verificationDiscrepancy.count({
-          where: { periodId, status: DiscrepancyStatus.PENDING },
         }),
         this.prisma.verificationDiscrepancy.count({
           where: {
@@ -209,13 +216,24 @@ export class VerificationDiscrepanciesService {
             discrepancyType: DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT,
           },
         }),
+        this.prisma.verificationDiscrepancy.count({
+          where: { periodId, status: DiscrepancyStatus.PENDING },
+        }),
+        this.prisma.verificationDiscrepancy.count({
+          where: { periodId, status: DiscrepancyStatus.RESOLVED },
+        }),
+        this.prisma.verificationDiscrepancy.count({
+          where: { periodId, status: DiscrepancyStatus.IGNORED },
+        }),
       ]);
 
     return {
       total,
+      typeA,
+      typeB,
       pending,
-      inEdusoftNotTms,
-      inTmsNotEdusoft,
+      resolved,
+      ignored,
     };
   }
 
@@ -239,6 +257,64 @@ export class VerificationDiscrepanciesService {
         resolvedBy,
         resolvedAt: new Date(),
       },
+    });
+  }
+
+  async bulkResolve(ids: string[], resolution: string, adminId: string) {
+    const result = await this.prisma.verificationDiscrepancy.updateMany({
+      where: { id: { in: ids } },
+      data: {
+        status: DiscrepancyStatus.RESOLVED,
+        resolution,
+        resolvedBy: adminId,
+        resolvedAt: new Date(),
+      },
+    });
+
+    return { resolved: result.count };
+  }
+
+  async bulkIgnore(ids: string[], adminId: string) {
+    const result = await this.prisma.verificationDiscrepancy.updateMany({
+      where: { id: { in: ids } },
+      data: {
+        status: DiscrepancyStatus.IGNORED,
+        resolvedBy: adminId,
+        resolvedAt: new Date(),
+      },
+    });
+
+    return { ignored: result.count };
+  }
+
+  async exportDiscrepancies(
+    periodId: string,
+    courseType?: string,
+    status?: string,
+  ) {
+    const where: Record<string, unknown> = { periodId };
+    if (courseType) where.courseType = courseType;
+    if (status) where.status = status;
+
+    return this.prisma.verificationDiscrepancy.findMany({
+      where,
+      include: {
+        batch: {
+          select: {
+            id: true,
+            fileName: true,
+            uploadedAt: true,
+          },
+        },
+        resolver: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
     });
   }
 }

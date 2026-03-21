@@ -1,19 +1,47 @@
 import { useState } from 'react';
-import { Users, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { Users, Pencil, Search, X } from 'lucide-react';
 import type { CourseEnrollment, EnrollmentPaginatedResponse } from '../../types/enrollment';
 import UpdateCreditsModal from './UpdateCreditsModal';
+import SortableTableHeader from '../common/SortableTableHeader';
+import SelectionCheckbox from '../common/SelectionCheckbox';
+import TablePagination from '../common/TablePagination';
 
 interface EnrollmentsTableProps {
   data: EnrollmentPaginatedResponse<CourseEnrollment>;
   page: number;
   onPageChange: (page: number) => void;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string, order: 'asc' | 'desc' | undefined) => void;
+  selectedIds?: Set<string>;
+  onToggleRow?: (id: string) => void;
+  onTogglePage?: (ids: string[]) => void;
 }
 
-export default function EnrollmentsTable({ data, page, onPageChange }: EnrollmentsTableProps) {
+export default function EnrollmentsTable({
+  data,
+  page,
+  onPageChange,
+  search = '',
+  onSearchChange,
+  sortBy,
+  sortOrder,
+  onSort,
+  selectedIds,
+  onToggleRow,
+  onTogglePage,
+}: EnrollmentsTableProps) {
   const { data: enrollments, meta } = data;
   const [editingEnrollment, setEditingEnrollment] = useState<CourseEnrollment | null>(null);
 
-  if (enrollments.length === 0 && page === 1) {
+  const hasSelection = !!selectedIds && !!onToggleRow && !!onTogglePage;
+  const pageIds = enrollments.map((e) => e.id);
+  const allPageSelected = hasSelection && pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
+  const somePageSelected = hasSelection && pageIds.some((id) => selectedIds.has(id));
+
+  if (enrollments.length === 0 && page === 1 && !search) {
     return (
       <div className="bg-white rounded-lg shadow-sm p-8 text-center">
         <Users className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
@@ -29,12 +57,34 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
     <>
     <div className="bg-white rounded-lg shadow-sm">
       <div className="px-5 py-3 border-b border-gray-100">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-gray-900">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-gray-900 shrink-0">
             Current Enrollments
             <span className="text-xs font-normal text-gray-400 ml-1.5">({meta.total})</span>
           </h3>
-          <p className="text-xs text-gray-400">From latest batch upload</p>
+          <div className="flex items-center gap-2">
+            {onSearchChange && (
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  placeholder="Search by ID or name..."
+                  className="pl-8 pr-7 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] w-52"
+                />
+                {search && (
+                  <button
+                    onClick={() => onSearchChange('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="h-3 w-3" strokeWidth={1.5} />
+                  </button>
+                )}
+              </div>
+            )}
+            <p className="text-xs text-gray-400 shrink-0">From latest batch upload</p>
+          </div>
         </div>
       </div>
 
@@ -42,23 +92,49 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-100">
-              <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                Student ID
-              </th>
-              <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                Full Name
-              </th>
-              <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                Credits
-              </th>
-              <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                Uploaded At
-              </th>
+              {hasSelection && (
+                <th className="px-5 py-2.5 w-8">
+                  <SelectionCheckbox
+                    checked={allPageSelected}
+                    indeterminate={somePageSelected && !allPageSelected}
+                    onChange={() => onTogglePage(pageIds)}
+                  />
+                </th>
+              )}
+              {onSort ? (
+                <>
+                  <SortableTableHeader label="Student ID" field="studentId" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={onSort} />
+                  <SortableTableHeader label="Full Name" field="studentName" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={onSort} />
+                  <SortableTableHeader label="Credits" field="credits" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={onSort} />
+                  <SortableTableHeader label="Uploaded At" field="createdAt" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={onSort} />
+                </>
+              ) : (
+                <>
+                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Student ID</th>
+                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Full Name</th>
+                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Credits</th>
+                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Uploaded At</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
-            {enrollments.map((enrollment) => (
-              <tr key={enrollment.id} className="hover:bg-gray-50/50 transition-colors">
+            {enrollments.length === 0 ? (
+              <tr>
+                <td colSpan={hasSelection ? 5 : 4} className="px-5 py-8 text-center text-sm text-gray-500">
+                  No students match &quot;{search}&quot;.
+                </td>
+              </tr>
+            ) : enrollments.map((enrollment) => (
+              <tr key={enrollment.id} className={`hover:bg-gray-50/50 transition-colors ${hasSelection && selectedIds.has(enrollment.id) ? 'bg-[#7C2946]/5' : ''}`}>
+                {hasSelection && (
+                  <td className="px-5 py-3 w-8">
+                    <SelectionCheckbox
+                      checked={selectedIds.has(enrollment.id)}
+                      onChange={() => onToggleRow(enrollment.id)}
+                    />
+                  </td>
+                )}
                 <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                   {enrollment.studentId}
                 </td>
@@ -95,49 +171,13 @@ export default function EnrollmentsTable({ data, page, onPageChange }: Enrollmen
         </table>
       </div>
 
-      {meta.totalPages > 1 && (
-        <div className="px-5 py-2.5 border-t border-gray-100 flex items-center justify-between">
-          <p className="text-xs text-gray-400">
-            Showing <span className="text-gray-600 font-medium">{(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}</span> of <span className="text-gray-600 font-medium">{meta.total}</span>
-          </p>
-          <div className="flex items-center space-x-1">
-            <button
-              onClick={() => onPageChange(page - 1)}
-              disabled={page <= 1}
-              className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
-            </button>
-            {Array.from({ length: meta.totalPages }, (_, i) => i + 1)
-              .filter((p) => p === 1 || p === meta.totalPages || Math.abs(p - page) <= 1)
-              .map((p, idx, arr) => {
-                const prev = arr[idx - 1];
-                return (
-                  <span key={p} className="flex items-center">
-                    {prev && p - prev > 1 && <span className="px-1 text-gray-300 text-xs">...</span>}
-                    <button
-                      onClick={() => onPageChange(p)}
-                      className={`min-w-[28px] px-2 py-1 rounded-md text-xs font-medium transition-colors ${
-                        page === p
-                          ? 'bg-[#7C2946] text-white'
-                          : 'text-gray-600 hover:bg-gray-100'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  </span>
-                );
-              })}
-            <button
-              onClick={() => onPageChange(page + 1)}
-              disabled={page >= meta.totalPages}
-              className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
-            </button>
-          </div>
-        </div>
-      )}
+      <TablePagination
+        page={page}
+        totalPages={meta.totalPages}
+        total={meta.total}
+        limit={meta.limit}
+        onPageChange={onPageChange}
+      />
     </div>
 
     {editingEnrollment && (

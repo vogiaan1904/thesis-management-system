@@ -52,12 +52,20 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 | `EXECUTION` | Students submit Phase 1/2 deliverables. Digital signature workflow active. |
 | `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be COMPLETED. |
 
-**Period key dates:**
-- `registrationStartDate` / `registrationEndDate` — Application window
+**Period key dates (must be provided in this chronological order):**
+- `planningStartDate` / `planningEndDate` — Admin configuration window
+- `registrationStartDate` / `registrationEndDate` — Application window (minimum 7 days)
 - `reviewDeadline` — Instructor must complete reviews by this date
 - `verificationDate` — Admin verification target
 - `phase1Deadline` / `phase2Deadline` — Student submission deadlines
 - `maxApplicationsPerStudent` — Limits concurrent pre-thesis applications
+
+**Date ordering rule:** All dates must satisfy:
+```
+planningStart ≤ planningEnd ≤ registrationStart ≤ registrationEnd
+  ≤ reviewDeadline ≤ verificationDate ≤ phase1Deadline ≤ phase2Deadline
+```
+Violation throws `400 Bad Request` with the exact pair and dates that are out of order. This is enforced on both `POST /periods` and `PATCH /periods/:id`.
 
 ---
 
@@ -84,10 +92,75 @@ Example: 2019 IT batch
 
 Admin creates a new period with all date boundaries and transitions it through statuses as the semester progresses.
 
+#### Period Code Format
+
+Period codes follow the pattern `HKxYYYY`:
+- `HK` — fixed prefix
+- `x` — semester digit (`1` = Semester 1, `2` = Semester 2)
+- `YYYY` — last 2 digits of `academicYear` Y1 concatenated with last 2 digits of Y2
+
+**Example:** Code `HK12526` → Semester 1 of academic year `2025-2026`
+- Semester digit: `1`
+- Year part: `25` (from 2025) + `26` (from 2026) = `2526`
+
+**Code regex:** `/^HK\d{5}$/` (validated by DTO)
+
+#### Academic Year Format
+
+`academicYear` must be in the format `YYYY-YYYY` where **Y2 = Y1 + 1** (consecutive years).
+
+Valid: `2025-2026`, `2024-2025`
+Invalid: `2024-2026`, `2020-2030`
+
+#### Period Creation Validation Rules
+
+`POST /periods` runs deep validation before writing to the database. All hard blocks throw `400 Bad Request`:
+
+| Check | Severity | Bypassable? | Error example |
+|-------|----------|-------------|---------------|
+| Academic year consecutive (Y2 = Y1 + 1) | HARD BLOCK | No | `Academic year "2024-2026" is invalid — Y2 must be Y1 + 1 (expected "2025")` |
+| Code ↔ academic year consistency | HARD BLOCK | No | `Code "HK12526" is inconsistent with academic year "2024-2025" — code year part must be "2425"` |
+| Date ordering (all 7 pairs) | HARD BLOCK | No | `Date ordering violation: registrationEndDate (2025-02-01) must be ≤ reviewDeadline (2025-01-15)` |
+| Registration window ≥ 7 days | HARD BLOCK | No | `Registration window must be at least 7 days (current: 3 day(s))` |
+| Batch credit requirements coverage | HARD BLOCK → warn if `force=true` | Yes (`force=true`) | `Missing batch credit requirements for 30 cohort(s)...` |
+| Duplicate semester in same academic year | WARN only | N/A | Warning returned in response |
+
+#### Batch Requirements Coverage Check
+
+Before creating a period for academic year `Y1-Y2`, the system checks that `BatchCreditRequirement` records exist for all relevant student cohorts. Students can stay up to 8 years, so the relevant batch years are `[Y1-7, Y1-6, Y1-5, Y1-4, Y1-3, Y1-2]` across all 5 majors (`CE`, `CS`, `DS`, `IT`, `NE`) — 30 pairs total.
+
+If any pair is missing:
+- Without `force=true` → `400 Bad Request` listing all missing `(batchYear, major)` pairs
+- With `force=true` → period created, response includes `warnings[]` listing the missing pairs
+
+#### `POST /periods` Response Shape
+
+```json
+{
+  "period": { ...periodObject },
+  "warnings": [
+    "WARNING: 5 batch cohort(s) have no credit requirements: 2018-CE, 2018-CS, ..."
+  ]
+}
+```
+
+`warnings` is always present (empty array if no warnings).
+
+#### PLANNING → REGISTRATION Transition Batch Check
+
+When transitioning `PLANNING → REGISTRATION`, the same batch requirements coverage check runs again — but this time it is **not bypassable** (no `force` option). All 30 `(batchYear, major)` pairs must have requirements or the transition is blocked with `400 Bad Request`.
+
+This acts as a second safety net: even if a period was created with `force=true`, the admin must add the missing requirements before opening registration.
+
+#### Update Validation
+
+`PATCH /periods/:id` also enforces date ordering. The incoming patch is merged with the existing period's dates and the full ordering constraint is checked on the merged result. This prevents an update that breaks the ordering even when only some dates are provided.
+
 **API:**
-- `POST /periods` — Create period
-- `POST /periods/:id/transition` — Advance status (e.g., PLANNING → REGISTRATION)
-- `POST /periods/:id/activate` — Mark as current active period
+- `POST /periods` — Create period (returns `{ period, warnings }`)
+- `PATCH /periods/:id` — Update period dates/settings (validates merged date ordering)
+- `PATCH /periods/:id/transition` — Advance status (e.g., PLANNING → REGISTRATION)
+- `POST /periods/:id/set-current` — Mark as current active period
 
 ---
 
@@ -515,4 +588,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 9, 2026
+**Last Updated**: March 18, 2026

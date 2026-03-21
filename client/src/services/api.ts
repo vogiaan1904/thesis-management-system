@@ -11,6 +11,7 @@ import {
   DashboardStats,
   PaginatedResponse,
   Period,
+  PeriodStats,
   PeriodFormData,
   TopicTemplate,
   TopicTemplateFormData,
@@ -22,7 +23,6 @@ import {
   CreateBatchRequirementDto,
   UpdateBatchRequirementDto,
   FilterBatchRequirementsDto,
-  BatchRequirementLookupDto,
   CreateManualThesisData,
   StudentContactData,
 } from "../types";
@@ -215,8 +215,8 @@ export const periodService = {
     return response.data;
   },
 
-  async getStats(id: string): Promise<any> {
-    const response = await apiClient.get(`/periods/${id}/stats`);
+  async getStats(id: string): Promise<{ period: Period; stats: PeriodStats }> {
+    const response = await apiClient.get<{ period: Period; stats: PeriodStats }>(`/periods/${id}/stats`);
     return response.data;
   },
 
@@ -420,8 +420,11 @@ export const applicationService = {
     status?: string;
     topicId?: string;
     periodId?: string;
+    search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<PaginatedResponse<PreThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
@@ -1149,29 +1152,14 @@ export const batchRequirementService = {
     return response.data;
   },
 
-  async getById(id: string): Promise<BatchRequirement> {
-    const response = await apiClient.get<BatchRequirement>(
-      `/batch-requirements/${id}`,
-    );
-    return response.data;
-  },
-
-  async lookup(
-    params: BatchRequirementLookupDto,
-  ): Promise<BatchRequirement | null> {
-    const response = await apiClient.get<BatchRequirement | null>(
-      "/batch-requirements/lookup",
-      { params },
-    );
-    return response.data;
-  },
-
   async create(data: CreateBatchRequirementDto): Promise<BatchRequirement> {
     const response = await apiClient.post<BatchRequirement>(
       "/batch-requirements",
       data,
     );
-    toast.success("Batch requirement created successfully!");
+    toast.success(
+      `Credit requirement created for ${data.major} batch ${data.batchYear}`,
+    );
     return response.data;
   },
 
@@ -1201,6 +1189,13 @@ export const batchRequirementService = {
   async delete(id: string): Promise<void> {
     await apiClient.delete(`/batch-requirements/${id}`);
     toast.success("Batch requirement deleted successfully!");
+  },
+
+  async deleteBatch(batchYear: number): Promise<void> {
+    await apiClient.delete(`/batch-requirements/batch/${batchYear}`);
+    toast.success(
+      `All requirements for Batch ${batchYear} deleted successfully!`,
+    );
   },
 };
 
@@ -1249,16 +1244,49 @@ export const courseEnrollmentService = {
     batchId?: string,
     page?: number,
     limit?: number,
+    search?: string,
+    sortBy?: string,
+    sortOrder?: 'asc' | 'desc',
+    creditsFilter?: 'all' | 'no_credits' | 'has_credits',
   ): Promise<EnrollmentPaginatedResponse<CourseEnrollment>> {
     const response = await apiClient.get<EnrollmentPaginatedResponse<CourseEnrollment>>(
       "/course-enrollments",
       {
-        params: { periodId, courseType, batchId, page, limit },
+        params: {
+          periodId,
+          courseType,
+          batchId,
+          page,
+          limit,
+          search: search || undefined,
+          sortBy: sortBy || undefined,
+          sortOrder: sortOrder || undefined,
+          creditsFilter: creditsFilter && creditsFilter !== 'all' ? creditsFilter : undefined,
+        },
       },
     );
     return response.data;
   },
 
+  async bulkDelete(ids: string[]): Promise<{ deleted: number }> {
+    const response = await apiClient.delete("/course-enrollments/bulk", {
+      data: { ids },
+    });
+    toast.success(`${response.data.deleted} enrollment(s) deleted.`);
+    return response.data;
+  },
+
+  async bulkUpdateCredits(
+    ids: string[],
+    credits: number,
+  ): Promise<{ updated: number; reverified: number }> {
+    const response = await apiClient.patch("/course-enrollments/bulk-credits", {
+      ids,
+      credits,
+    });
+    toast.success(`Credits updated for ${response.data.updated} enrollment(s).`);
+    return response.data;
+  },
 
   async updateCredits(
     enrollmentId: string,
@@ -1280,6 +1308,7 @@ export const verificationDiscrepancyService = {
     courseType?: CourseType;
     status?: DiscrepancyStatus;
     discrepancyType?: DiscrepancyType;
+    search?: string;
     page?: number;
     limit?: number;
   }): Promise<EnrollmentPaginatedResponse<VerificationDiscrepancy>> {
@@ -1319,6 +1348,26 @@ export const verificationDiscrepancyService = {
       `/verification-discrepancies/${id}/ignore`,
     );
     toast.success("Discrepancy ignored!");
+    return response.data;
+  },
+
+  async bulkResolve(
+    ids: string[],
+    resolution: string,
+  ): Promise<{ resolved: number }> {
+    const response = await apiClient.post("/verification-discrepancies/bulk-resolve", {
+      ids,
+      resolution,
+    });
+    toast.success(`${response.data.resolved} discrepancy(ies) resolved.`);
+    return response.data;
+  },
+
+  async bulkIgnore(ids: string[]): Promise<{ ignored: number }> {
+    const response = await apiClient.post("/verification-discrepancies/bulk-ignore", {
+      ids,
+    });
+    toast.success(`${response.data.ignored} discrepancy(ies) ignored.`);
     return response.data;
   },
 };
@@ -1380,6 +1429,28 @@ export const thesisEnrollmentService = {
       { comment },
     );
     toast.success("Thesis enrollment revoked!");
+    return response.data;
+  },
+
+  async getStats(
+    periodId: string,
+  ): Promise<import("../types").ThesisEnrollmentStats> {
+    const response = await apiClient.get<import("../types").ThesisEnrollmentStats>(
+      "/thesis-enrollments/stats",
+      { params: { periodId } },
+    );
+    return response.data;
+  },
+
+  async bulkRevoke(
+    ids: string[],
+    comment?: string,
+  ): Promise<{ revoked: number }> {
+    const response = await apiClient.post("/thesis-enrollments/bulk-revoke", {
+      ids,
+      comment,
+    });
+    toast.success(`${response.data.revoked} enrollment(s) revoked.`);
     return response.data;
   },
 };

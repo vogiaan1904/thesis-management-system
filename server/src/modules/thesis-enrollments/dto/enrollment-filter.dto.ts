@@ -25,4 +25,11 @@ export class EnrollmentFilterDto extends PaginationDto {
   @IsOptional()
   @IsString()
   studentId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Search by student name, student ID, or thesis title',
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
 }

@@ -122,7 +122,37 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 6 users (1 Admin, 2 Instructors, 3 Students)');
+  const student5 = await prisma.user.upsert({
+    where: { email: 'student5@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITITIU21005',
+      fullName: 'Tran Minh Duc',
+      email: 'student5@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Information Technology',
+      program: 'CQ',
+      authProvider: 'local',
+    },
+  });
+
+  const student6 = await prisma.user.upsert({
+    where: { email: 'student6@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITCSIU22006',
+      fullName: 'Nguyen Hoang Nam',
+      email: 'student6@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Computer Science',
+      program: 'CN',
+      authProvider: 'local',
+    },
+  });
+
+  console.log('[SEED] Created 8 users (1 Admin, 2 Instructors, 5 Students)');
 
   // ============ PERIODS ============
   console.log('[SEED] Creating periods...');
@@ -180,6 +210,7 @@ async function main() {
     create: {
       code: 'HK12324',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2023-2024',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates231.planningStart,
@@ -203,6 +234,7 @@ async function main() {
     create: {
       code: 'HK22324',
       name: 'Semester 2',
+      semester: 2,
       academicYear: '2023-2024',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates232.planningStart,
@@ -226,6 +258,7 @@ async function main() {
     create: {
       code: 'HK12425',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2024-2025',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates241.planningStart,
@@ -249,6 +282,7 @@ async function main() {
     create: {
       code: 'HK22425',
       name: 'Semester 2',
+      semester: 2,
       academicYear: '2024-2025',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates242.planningStart,
@@ -300,6 +334,7 @@ async function main() {
     create: {
       code: 'HK12526',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2025-2026',
       status: PeriodStatus.EXECUTION,
       planningStartDate: hk12526_planningStart,
@@ -341,7 +376,7 @@ async function main() {
   HK22526_phase2Deadline.setDate(now.getDate() + 120); // In 4 months
 
   const period252 = await prisma.period.upsert({
-    where: { code: 'HK22525' },
+    where: { code: 'HK22526' },
     update: {
       status: PeriodStatus.REGISTRATION,
       registrationStartDate: HK22526_regStart,
@@ -349,8 +384,9 @@ async function main() {
       isCurrent: true,
     },
     create: {
-      code: 'HK22525',
+      code: 'HK22526',
       name: 'Semester 2',
+      semester: 2,
       academicYear: '2025-2026',
       status: PeriodStatus.REGISTRATION,
       planningStartDate: HK22526_planningStart,
@@ -387,6 +423,7 @@ async function main() {
     create: {
       code: 'HK12627',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2026-2027',
       status: PeriodStatus.PLANNING,
       planningStartDate: hk261_planningStart,
@@ -399,7 +436,7 @@ async function main() {
   });
 
   console.log(
-    '[SEED] Created 7 periods (4 historical EXECUTION, 1 current REGISTRATION, 2 future PLANNING)',
+    '[SEED] Created 6 periods (4 historical EXECUTION, 1 current REGISTRATION, 1 future PLANNING)',
   );
 
   // ============ PRE-THESIS TOPIC TEMPLATES ============
@@ -753,7 +790,58 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 1 thesis');
+  // Thesis 2: student3 solo project in current period (HK22526)
+  const thesis2 = await prisma.thesis.upsert({
+    where: {
+      periodId_student1Id: {
+        periodId: period252.id,
+        student1Id: student3.id,
+      },
+    },
+    update: {},
+    create: {
+      periodId: period252.id,
+      instructorId: instructor1.id,
+      student1Id: student3.id,
+      student1UserId: student3.userId,
+      student1Name: student3.fullName,
+      thesisTitle: 'Blockchain-based Document Verification System for Academic Credentials',
+      goals:
+        'Thiết kế và xây dựng hệ thống xác minh văn bằng sử dụng công nghệ Blockchain, đảm bảo tính minh bạch và chống giả mạo.',
+      agreedRequirements:
+        'Phase 1: Research blockchain platforms, design smart contracts, prototype\nPhase 2: Full implementation, testing, deployment on testnet',
+      status: ThesisStatus.IN_PROGRESS,
+    },
+  });
+
+  // Thesis 3: student4 + student5 team project in current period (HK22526)
+  const thesis3 = await prisma.thesis.upsert({
+    where: {
+      periodId_student1Id: {
+        periodId: period252.id,
+        student1Id: student4.id,
+      },
+    },
+    update: {},
+    create: {
+      periodId: period252.id,
+      instructorId: instructor1.id,
+      student1Id: student4.id,
+      student1UserId: student4.userId,
+      student1Name: student4.fullName,
+      student2Id: student5.id,
+      student2UserId: student5.userId,
+      student2Name: student5.fullName,
+      thesisTitle: 'AI-Powered Campus Navigation and Event Recommendation System',
+      goals:
+        'Phát triển ứng dụng mobile sử dụng AI để hỗ trợ sinh viên tìm đường trong khuôn viên trường và gợi ý sự kiện phù hợp.',
+      agreedRequirements:
+        'Phase 1: Campus mapping, AI model for recommendation, UI/UX design\nPhase 2: Full mobile app, backend API, integration testing',
+      status: ThesisStatus.IN_PROGRESS,
+    },
+  });
+
+  console.log('[SEED] Created 3 theses (1 completed in HK12526, 2 in-progress in HK22526)');
 
   // ============ THESIS ENROLLMENTS ============
   console.log('[SEED] Creating thesis enrollments...');
@@ -778,7 +866,58 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 1 thesis enrollment');
+  // Enrollment for thesis2 - student3 (pending verification)
+  const enrollment2 = await prisma.thesisEnrollment.upsert({
+    where: {
+      studentId_thesisId: {
+        studentId: student3.id,
+        thesisId: thesis2.id,
+      },
+    },
+    update: {},
+    create: {
+      studentId: student3.id,
+      thesisId: thesis2.id,
+      periodId: period252.id,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+    },
+  });
+
+  // Enrollment for thesis3 - student4 (pending verification)
+  const enrollment3 = await prisma.thesisEnrollment.upsert({
+    where: {
+      studentId_thesisId: {
+        studentId: student4.id,
+        thesisId: thesis3.id,
+      },
+    },
+    update: {},
+    create: {
+      studentId: student4.id,
+      thesisId: thesis3.id,
+      periodId: period252.id,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+    },
+  });
+
+  // Enrollment for thesis3 - student5 (pending verification)
+  const enrollment4 = await prisma.thesisEnrollment.upsert({
+    where: {
+      studentId_thesisId: {
+        studentId: student5.id,
+        thesisId: thesis3.id,
+      },
+    },
+    update: {},
+    create: {
+      studentId: student5.id,
+      thesisId: thesis3.id,
+      periodId: period252.id,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+    },
+  });
+
+  console.log('[SEED] Created 4 thesis enrollments (1 verified, 3 pending)');
 
   // ============ THESIS SUBMISSIONS ============
   console.log('[SEED] Creating thesis submissions...');
@@ -831,84 +970,59 @@ async function main() {
   // ============ BATCH CREDIT REQUIREMENTS ============
   console.log('[SEED] Creating batch credit requirements...');
 
+  // Business rule: For academic year Y1-Y2, batch requirements must exist for all
+  // [Y1-7 ... Y1-2] batch years × 5 majors (CE, CS, DS, IT, NE) = 30 pairs.
+  // For 2025-2026: batches 2018, 2019, 2020, 2021, 2022, 2023 × 5 majors.
+  // For 2026-2027 (planning): batches 2019, 2020, 2021, 2022, 2023, 2024 × 5 majors.
   const batchRequirements = [
-    // 2018 Batch
-    {
-      batchYear: 2018,
-      major: 'IT',
-      totalRequiredCredits: 120,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2018',
-    },
-    {
-      batchYear: 2018,
-      major: 'DS',
-      totalRequiredCredits: 113,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2018',
-    },
+    // 2018 Batch (Curriculum 2018)
+    { batchYear: 2018, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
+    { batchYear: 2018, major: 'CS', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
+    { batchYear: 2018, major: 'DS', totalRequiredCredits: 113, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
+    { batchYear: 2018, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
+    { batchYear: 2018, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
 
-    // 2019 Batch
-    {
-      batchYear: 2019,
-      major: 'CS',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
-    {
-      batchYear: 2019,
-      major: 'CE',
-      totalRequiredCredits: 125,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
-    {
-      batchYear: 2019,
-      major: 'DS',
-      totalRequiredCredits: 114,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
+    // 2019 Batch (Curriculum 2019)
+    { batchYear: 2019, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
+    { batchYear: 2019, major: 'CS', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
+    { batchYear: 2019, major: 'DS', totalRequiredCredits: 114, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
+    { batchYear: 2019, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
+    { batchYear: 2019, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
 
-    // 2021 Batch
-    {
-      batchYear: 2021,
-      major: 'NE',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-    {
-      batchYear: 2021,
-      major: 'CE',
-      totalRequiredCredits: 125,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-    {
-      batchYear: 2021,
-      major: 'CS',
-      totalRequiredCredits: 120,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-    {
-      batchYear: 2021,
-      major: 'DS',
-      totalRequiredCredits: 110,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
+    // 2020 Batch (Curriculum 2020)
+    { batchYear: 2020, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
+    { batchYear: 2020, major: 'CS', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
+    { batchYear: 2020, major: 'DS', totalRequiredCredits: 112, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
+    { batchYear: 2020, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
+    { batchYear: 2020, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
+
+    // 2021 Batch (Curriculum 2021)
+    { batchYear: 2021, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
+    { batchYear: 2021, major: 'CS', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
+    { batchYear: 2021, major: 'DS', totalRequiredCredits: 110, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
+    { batchYear: 2021, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
+    { batchYear: 2021, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
+
+    // 2022 Batch (Curriculum 2022)
+    { batchYear: 2022, major: 'IT', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2022, major: 'CS', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2022, major: 'DS', totalRequiredCredits: 111, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2022, major: 'CE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2022, major: 'NE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+
+    // 2023 Batch (Curriculum 2022)
+    { batchYear: 2023, major: 'IT', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2023, major: 'CS', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2023, major: 'DS', totalRequiredCredits: 111, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2023, major: 'CE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2023, major: 'NE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+
+    // 2024 Batch (Curriculum 2022) — needed for 2026-2027 planning period
+    { batchYear: 2024, major: 'IT', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2024, major: 'CS', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2024, major: 'DS', totalRequiredCredits: 111, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2024, major: 'CE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    { batchYear: 2024, major: 'NE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
   ];
 
   for (const requirement of batchRequirements) {
@@ -928,7 +1042,7 @@ async function main() {
   }
 
   console.log(
-    `[SEED] Created ${batchRequirements.length} batch credit requirements`,
+    `[SEED] Created ${batchRequirements.length} batch credit requirements (batches 2018–2024 × 5 majors)`,
   );
 
   console.log('[SEED] Database seeded successfully');
@@ -939,6 +1053,8 @@ async function main() {
   console.log('  - Student: student2@student.hcmiu.edu.vn (student123)');
   console.log('  - Student: student3@student.hcmiu.edu.vn (student123)');
   console.log('  - Student: student4@student.hcmiu.edu.vn (student123)');
+  console.log('  - Student: student5@student.hcmiu.edu.vn (student123)');
+  console.log('  - Student: student6@student.hcmiu.edu.vn (student123)');
   console.log('');
 }
 

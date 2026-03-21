@@ -113,6 +113,40 @@ export class PreThesisApplicationsController {
   }
 
   @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('export')
+  @ApiOperation({ summary: 'Export pre-thesis applications as CSV (Admin only)' })
+  @ApiResponse({
+    status: 200,
+    description: 'CSV file with application data',
+  })
+  async exportApplications(
+    @Query('periodId') periodId: string,
+    @Query('status') status: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.applicationsService.exportApplications(
+      periodId,
+      status as any,
+    );
+
+    const header =
+      'Student ID,Student Name,Email,Program,Major,Topic,Instructor,Status,Applied At';
+    const rows = data.map(
+      (app) =>
+        `"${app.student.userId}","${app.student.fullName}","${app.student.email}","${app.student.program ?? ''}","${app.student.major ?? ''}","${app.topic.title}","${app.topic.instructor.fullName}","${app.status}","${app.createdAt?.toISOString() ?? ''}"`,
+    );
+    const csv = [header, ...rows].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="pre-thesis-applications-${Date.now()}.csv"`,
+    );
+    res.send('\uFEFF' + csv);
+  }
+
+  @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
   @Delete(':id')
   @ApiOperation({ summary: 'Withdraw application (Student only)' })
