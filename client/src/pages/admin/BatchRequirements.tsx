@@ -1,28 +1,38 @@
 import React, { useState, useMemo } from "react";
-import { Plus, Search, GraduationCap, Calculator } from "lucide-react";
+import { Plus, Calculator, Trash2 } from "lucide-react";
 import {
   useBatchRequirements,
   useDeleteBatchRequirement,
   useCreateBatchYear,
+  useDeleteBatchYear,
 } from "../../hooks";
-import { FilterBatchRequirementsDto, BatchRequirement } from "../../types";
+import { BatchRequirement } from "../../types";
 import Button from "../../components/common/Button";
 import Dropdown from "../../components/common/Dropdown";
 import Modal from "../../components/common/Modal";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import BatchRequirementModal from "../../components/admin/BatchRequirementModal";
 import BatchRequirementDetailModal from "../../components/admin/BatchRequirementDetailModal";
 
-const MAJOR_COLORS: Record<string, string> = {
-  IT: "bg-sky-50 text-sky-700 ring-sky-600/10",
-  CS: "bg-violet-50 text-violet-700 ring-violet-600/10",
-  DS: "bg-amber-50 text-amber-700 ring-amber-600/10",
-  CE: "bg-emerald-50 text-emerald-700 ring-emerald-600/10",
-  NE: "bg-rose-50 text-rose-700 ring-rose-600/10",
+const MAJORS = ["CE", "CS", "DS", "IT", "NE"] as const;
+
+const MAJOR_HEADER_COLORS: Record<string, string> = {
+  CE: "text-emerald-700",
+  CS: "text-violet-700",
+  DS: "text-amber-700",
+  IT: "text-sky-700",
+  NE: "text-rose-700",
+};
+
+const MAJOR_CELL_HOVER: Record<string, string> = {
+  CE: "hover:bg-emerald-50/60",
+  CS: "hover:bg-violet-50/60",
+  DS: "hover:bg-amber-50/60",
+  IT: "hover:bg-sky-50/60",
+  NE: "hover:bg-rose-50/60",
 };
 
 const BatchRequirements: React.FC = () => {
-  const [filters, setFilters] = useState<FilterBatchRequirementsDto>({});
-  const [searchTerm, setSearchTerm] = useState("");
   const [isAddBatchOpen, setIsAddBatchOpen] = useState(false);
   const [selectedBatchYear, setSelectedBatchYear] = useState(
     new Date().getFullYear().toString(),
@@ -31,43 +41,51 @@ const BatchRequirements: React.FC = () => {
     useState<BatchRequirement | null>(null);
   const [viewingRequirement, setViewingRequirement] =
     useState<BatchRequirement | null>(null);
-  const { data: requirements = [], isLoading } = useBatchRequirements(filters);
+  const [deletingBatchYear, setDeletingBatchYear] = useState<number | null>(
+    null,
+  );
+  const [creatingFor, setCreatingFor] = useState<{
+    batchYear: number;
+    major: string;
+  } | null>(null);
+  const { data: requirements = [], isLoading } = useBatchRequirements({});
   const deleteRequirement = useDeleteBatchRequirement();
   const createBatchYear = useCreateBatchYear();
+  const deleteBatchYear = useDeleteBatchYear();
 
-  const filteredRequirements = requirements.filter(
-    (req) =>
-      req.major.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      req.batchYear.toString().includes(searchTerm) ||
-      req.curriculumVersion?.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
-
-  const groupedByYear = useMemo(() => {
-    const groups: Record<number, BatchRequirement[]> = {};
-    filteredRequirements.forEach((req) => {
-      if (!groups[req.batchYear]) groups[req.batchYear] = [];
-      groups[req.batchYear].push(req);
+  // Build matrix: year → major → requirement
+  const { years, matrix } = useMemo(() => {
+    const map = new Map<number, Map<string, BatchRequirement>>();
+    requirements.forEach((req) => {
+      if (!map.has(req.batchYear)) map.set(req.batchYear, new Map());
+      map.get(req.batchYear)!.set(req.major, req);
     });
-    return Object.entries(groups)
-      .sort(([a], [b]) => Number(b) - Number(a))
-      .map(([year, items]) => ({
-        year: Number(year),
-        items: items.sort((a, b) => a.major.localeCompare(b.major)),
-      }));
-  }, [filteredRequirements]);
+    const sortedYears = Array.from(map.keys()).sort((a, b) => b - a);
+    return { years: sortedYears, matrix: map };
+  }, [requirements]);
 
   const existingYears = useMemo(
     () => new Set(requirements.map((r) => r.batchYear)),
     [requirements],
   );
 
-  const handleDelete = async (id: string) => {
+  const handleDeleteRequirement = async (id: string) => {
     if (
       window.confirm(
         "Are you sure you want to delete this batch requirement? This action cannot be undone.",
       )
     ) {
       await deleteRequirement.mutateAsync(id);
+    }
+  };
+
+  const handleDeleteBatchYear = async () => {
+    if (deletingBatchYear === null) return;
+    try {
+      await deleteBatchYear.mutateAsync(deletingBatchYear);
+      setDeletingBatchYear(null);
+    } catch {
+      // Error handled by hooks
     }
   };
 
@@ -80,24 +98,7 @@ const BatchRequirements: React.FC = () => {
     }
   };
 
-  const majorOptions = [
-    { value: "", label: "All Majors" },
-    { value: "IT", label: "Information Technology" },
-    { value: "CS", label: "Computer Science" },
-    { value: "DS", label: "Data Science" },
-    { value: "CE", label: "Computer Engineering" },
-    { value: "NE", label: "Network Engineering" },
-  ];
-
   const currentYear = new Date().getFullYear();
-  const yearOptions = [
-    { value: "", label: "All Years" },
-    ...Array.from({ length: 13 }, (_, i) => {
-      const year = currentYear - i;
-      return { value: year.toString(), label: year.toString() };
-    }),
-  ];
-
   const batchYearOptions = Array.from({ length: 13 }, (_, i) => {
     const year = currentYear - i;
     return { value: year.toString(), label: year.toString() };
@@ -106,62 +107,13 @@ const BatchRequirements: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex items-center space-x-3">
-        <div className="relative flex-1">
-          <Search
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4"
-            strokeWidth={1.5}
-          />
-          <input
-            type="text"
-            placeholder="Search by major, year, or version..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-          />
-        </div>
-
-        <Dropdown
-          options={yearOptions}
-          value={filters.batchYear?.toString() || ""}
-          onChange={(value) =>
-            setFilters((prev) => ({
-              ...prev,
-              batchYear: value ? parseInt(value) : undefined,
-            }))
-          }
-          placeholder="Filter by Year"
-          minWidth="150px"
-        />
-
-        <Dropdown
-          options={majorOptions}
-          value={filters.major || ""}
-          onChange={(value) =>
-            setFilters((prev) => ({ ...prev, major: value || undefined }))
-          }
-          placeholder="Filter by Major"
-          minWidth="200px"
-        />
-
-        {(filters.batchYear || filters.major || searchTerm) && (
-          <button
-            onClick={() => {
-              setFilters({});
-              setSearchTerm("");
-            }}
-            className="text-sm text-[#7C2946] hover:text-[#631d38] font-medium whitespace-nowrap"
-          >
-            Clear filters
-          </button>
-        )}
-
+      <div className="flex items-center justify-end">
         <Button
           onClick={() => setIsAddBatchOpen(true)}
           className="flex items-center space-x-2"
         >
           <Plus className="w-4 h-4" strokeWidth={1.5} />
-          <span>Add Batch Requirement</span>
+          <span>Add Batch Year</span>
         </Button>
       </div>
 
@@ -170,7 +122,7 @@ const BatchRequirements: React.FC = () => {
         <div className="flex items-center justify-center py-20">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
         </div>
-      ) : filteredRequirements.length === 0 ? (
+      ) : requirements.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-12 text-center">
           <Calculator
             className="h-12 w-12 text-gray-300 mx-auto mb-3"
@@ -187,118 +139,130 @@ const BatchRequirements: React.FC = () => {
             className="mt-4"
           >
             <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.5} />
-            Add Batch Requirement
+            Add Batch Year
           </Button>
         </div>
       ) : (
-        <div className="space-y-5">
-          {groupedByYear.map(({ year, items }) => (
-            <div key={year}>
-              {/* Year group header */}
-              <div className="flex items-center gap-2 mb-2">
-                <GraduationCap
-                  className="h-4 w-4 text-gray-400"
-                  strokeWidth={1.5}
-                />
-                <h3 className="text-sm font-semibold text-gray-900">
-                  Batch {year}
-                </h3>
-                <span className="text-xs text-gray-400">
-                  {items.length} {items.length === 1 ? "major" : "majors"}
-                </span>
-                <div className="flex-1 border-t border-gray-100 ml-2" />
-              </div>
-
-              {/* Cards grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                {items.map((requirement) => {
-                  const nonThesis =
-                    requirement.totalRequiredCredits -
-                    requirement.thesisCourseCredits;
-                  const minCredits = Math.ceil(
-                    nonThesis * requirement.minimumPercentage,
-                  );
-                  const pct = Math.round(
-                    requirement.minimumPercentage * 100,
-                  );
-                  const majorColor =
-                    MAJOR_COLORS[requirement.major] ||
-                    "bg-gray-50 text-gray-700 ring-gray-600/10";
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="w-28 px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    Batch
+                  </th>
+                  {MAJORS.map((major) => (
+                    <th
+                      key={major}
+                      className={`px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider ${MAJOR_HEADER_COLORS[major]}`}
+                    >
+                      {major}
+                    </th>
+                  ))}
+                  <th className="w-14 px-3 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {years.map((year) => {
+                  const yearMajors = matrix.get(year);
+                  const majorCount = yearMajors?.size || 0;
 
                   return (
-                    <button
-                      key={requirement.id}
-                      onClick={() => setViewingRequirement(requirement)}
-                      className="bg-white rounded-lg border border-gray-200 p-4 text-left hover:shadow-md hover:border-gray-300 transition-all duration-150 group"
-                    >
-                      {/* Card header */}
-                      <div className="flex items-center justify-between mb-3">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md ring-1 ring-inset ${majorColor}`}
+                    <tr key={year} className="group">
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="text-sm font-semibold text-gray-900 tabular-nums">
+                          {year}
+                        </span>
+                        <span className="text-xs text-gray-400 ml-1.5">
+                          {majorCount}/{MAJORS.length}
+                        </span>
+                      </td>
+                      {MAJORS.map((major) => {
+                        const req = yearMajors?.get(major);
+                        if (!req) {
+                          return (
+                            <td
+                              key={major}
+                              className="px-4 py-4 text-center"
+                            >
+                              <button
+                                onClick={() =>
+                                  setCreatingFor({ batchYear: year, major })
+                                }
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-300 hover:text-[#7C2946] hover:bg-[#7C2946]/5 transition-colors"
+                                title={`Add credit requirement for ${major} batch ${year}`}
+                              >
+                                <Plus
+                                  className="h-4 w-4"
+                                  strokeWidth={1.5}
+                                />
+                              </button>
+                            </td>
+                          );
+                        }
+                        const nonThesis =
+                          req.totalRequiredCredits - req.thesisCourseCredits;
+                        const minCredits = Math.ceil(
+                          nonThesis * req.minimumPercentage,
+                        );
+                        return (
+                          <td
+                            key={major}
+                            onClick={() => setViewingRequirement(req)}
+                            className={`px-4 py-4 text-center cursor-pointer transition-colors ${MAJOR_CELL_HOVER[major]}`}
+                          >
+                            <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                              ≥ {minCredits}
+                            </p>
+                            <p className="text-xs text-gray-400 tabular-nums mt-0.5">
+                              {req.totalRequiredCredits} cr ·{" "}
+                              {Math.round(req.minimumPercentage * 100)}%
+                            </p>
+                          </td>
+                        );
+                      })}
+                      <td className="px-3 py-4 text-center">
+                        <button
+                          onClick={() => setDeletingBatchYear(year)}
+                          className="p-1.5 text-gray-300 hover:text-[#7C2946] rounded-md opacity-0 group-hover:opacity-100 transition-all"
+                          title={`Delete all requirements for batch ${year}`}
                         >
-                          {requirement.major}
-                        </span>
-                        <span className="text-[11px] text-gray-400 font-medium">
-                          {requirement.curriculumVersion || "Default"}
-                        </span>
-                      </div>
-
-                      {/* Threshold — hero number */}
-                      <div className="mb-3">
-                        <p className="text-2xl font-bold text-gray-900 tabular-nums tracking-tight">
-                          ≥ {minCredits}
-                          <span className="text-sm font-medium text-gray-400 ml-1">
-                            credits
-                          </span>
-                        </p>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {pct}% of {nonThesis} non-thesis credits
-                        </p>
-                      </div>
-
-                      {/* Footer stats */}
-                      <div className="flex items-center gap-3 pt-2.5 border-t border-gray-100">
-                        <div className="flex-1">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                            Total
-                          </p>
-                          <p className="text-sm font-semibold text-gray-900 tabular-nums">
-                            {requirement.totalRequiredCredits}
-                          </p>
-                        </div>
-                        <div className="w-px h-6 bg-gray-100" />
-                        <div className="flex-1">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                            Thesis
-                          </p>
-                          <p className="text-sm font-semibold text-gray-900 tabular-nums">
-                            {requirement.thesisCourseCredits}
-                          </p>
-                        </div>
-                        <div className="w-px h-6 bg-gray-100" />
-                        <div className="flex-1">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                            Threshold
-                          </p>
-                          <p className="text-sm font-semibold text-gray-900 tabular-nums">
-                            {pct}%
-                          </p>
-                        </div>
-                      </div>
-                    </button>
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </button>
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
-            </div>
-          ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
+
+      {/* Delete Batch Year Confirm Modal */}
+      <ConfirmModal
+        isOpen={deletingBatchYear !== null}
+        onClose={() => setDeletingBatchYear(null)}
+        onConfirm={handleDeleteBatchYear}
+        title="Delete Batch Year"
+        message={
+          <>
+            Are you sure you want to delete <strong>all</strong> credit
+            requirements for batch{" "}
+            <strong>{deletingBatchYear}</strong>? This will remove requirements
+            for all majors and cannot be undone.
+          </>
+        }
+        confirmText="Delete Batch"
+        variant="danger"
+        isLoading={deleteBatchYear.isPending}
+      />
 
       {/* Add Batch Year Modal */}
       <Modal
         isOpen={isAddBatchOpen}
         onClose={() => setIsAddBatchOpen(false)}
-        title="Add Batch Requirement"
+        title="Add Batch Year"
         size="sm"
       >
         <div className="space-y-4">
@@ -346,11 +310,16 @@ const BatchRequirements: React.FC = () => {
         </div>
       </Modal>
 
-      {/* Edit Modal */}
+      {/* Edit/Create Modal */}
       <BatchRequirementModal
-        isOpen={!!editingRequirement}
-        onClose={() => setEditingRequirement(null)}
+        isOpen={!!editingRequirement || !!creatingFor}
+        onClose={() => {
+          setEditingRequirement(null);
+          setCreatingFor(null);
+        }}
         requirement={editingRequirement}
+        createForBatchYear={creatingFor?.batchYear}
+        createForMajor={creatingFor?.major}
       />
 
       {/* Detail Modal */}
@@ -364,7 +333,7 @@ const BatchRequirements: React.FC = () => {
         }}
         onDelete={(id) => {
           setViewingRequirement(null);
-          handleDelete(id);
+          handleDeleteRequirement(id);
         }}
       />
     </div>

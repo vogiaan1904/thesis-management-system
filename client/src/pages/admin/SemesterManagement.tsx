@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { periodService } from '../../services/api';
 import {
   usePeriod,
@@ -11,6 +11,7 @@ import { Semester, SemesterFormData, SemesterStatus } from '../../types';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import Dropdown from '../../components/common/Dropdown';
 import {
   Calendar,
   Plus,
@@ -18,11 +19,13 @@ import {
   Trash2,
   ChevronRight,
   RefreshCw,
-  CheckCircle,
   Users,
   FileText,
   ChevronLeft,
   Archive,
+  CheckCircle,
+  ClipboardList,
+  BookOpen,
 } from 'lucide-react';
 
 // Valid status transitions
@@ -39,21 +42,21 @@ const ITEMS_PER_PAGE = 5;
 
 export default function SemesterManagement() {
   const { currentPeriod, refreshPeriods } = usePeriod();
-  
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  
+
   // Use React Query to fetch semesters with stats - single API call, cached, paginated
   const { data: semestersResponse, refetch: refetchSemesters } = usePeriodsWithStats({
     page: currentPage,
     limit: ITEMS_PER_PAGE,
     includeStats: true,
   });
-  
+
   // Extract data and pagination from response
   const semesters = semestersResponse?.data || [];
   const pagination = semestersResponse?.pagination || { page: 1, total: 0, totalPages: 1, hasMore: false };
-  
+
   const [loading, setLoading] = useState(false);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isTransitionModalOpen, setIsTransitionModalOpen] = useState(false);
@@ -63,8 +66,7 @@ export default function SemesterManagement() {
   const [targetStatus, setTargetStatus] = useState<SemesterStatus | null>(null);
 
   const initialFormData: SemesterFormData = {
-    code: '',
-    name: '',
+    semester: 0,
     academicYear: '',
     planningStartDate: undefined,
     planningEndDate: undefined,
@@ -80,6 +82,25 @@ export default function SemesterManagement() {
 
   const [formData, setFormData] = useState<SemesterFormData>(initialFormData);
 
+  // Generate academic year options: current year ± 1
+  const academicYearOptions = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    return [
+      `${currentYear - 1}-${currentYear}`,
+      `${currentYear}-${currentYear + 1}`,
+      `${currentYear + 1}-${currentYear + 2}`,
+    ];
+  }, []);
+
+  // Auto-generate code from academicYear + semester
+  const generatedCode = useMemo(() => {
+    if (!formData.academicYear || !formData.semester) return '';
+    const [y1, y2] = formData.academicYear.split('-');
+    return `HK${formData.semester}${y1.substring(2)}${y2.substring(2)}`;
+  }, [formData.academicYear, formData.semester]);
+
+  const isEditMode = !!selectedSemester;
+
   const handleCreate = () => {
     setSelectedSemester(null);
     setFormData(initialFormData);
@@ -88,9 +109,9 @@ export default function SemesterManagement() {
 
   const handleEdit = (semester: Semester) => {
     setSelectedSemester(semester);
+    const derivedSemester = semester.semester ?? parseInt(semester.code[2]);
     setFormData({
-      code: semester.code,
-      name: semester.name,
+      semester: derivedSemester,
       academicYear: semester.academicYear,
       planningStartDate: semester.planningStartDate
         ? new Date(semester.planningStartDate).toISOString().slice(0, 10)
@@ -128,7 +149,9 @@ export default function SemesterManagement() {
 
     try {
       if (selectedSemester) {
-        await periodService.update(selectedSemester.id, formData);
+        // Edit mode: only send editable fields (exclude semester/academicYear)
+        const { semester: _s, academicYear: _a, ...editableFields } = formData;
+        await periodService.update(selectedSemester.id, editableFields);
       } else {
         await periodService.create(formData);
       }
@@ -340,11 +363,12 @@ export default function SemesterManagement() {
         ) : (
           semesters.map((semester: any) => {
             const nextStatuses = getNextStatuses(semester.status);
-            const topicCount = semester._count?.topics || semester.stats?.totalTopics || 0;
-            const registrationCount = semester.stats?.totalRegistrations || 0;
+            const topicCount = semester._count?.preThesisTopics || semester.stats?.totalTopics || 0;
+            const applicationCount = semester.stats?.totalApplications || 0;
+            const thesisEnrollmentCount = semester.stats?.totalThesisEnrollments || 0;
             const isActive = semester.isActive;
             const isEditable = semester.status !== 'EXECUTION' && semester.status !== 'ARCHIVED';
-            const isDeletable = semester.status === 'PLANNING' && (!semester._count?.topics || semester._count.topics === 0);
+            const isDeletable = semester.status === 'PLANNING' && (!semester._count?.preThesisTopics || semester._count.preThesisTopics === 0);
 
             return (
               <div
@@ -383,9 +407,14 @@ export default function SemesterManagement() {
                         <span>topics</span>
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                        <CheckCircle className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        <span className="font-semibold text-gray-900">{registrationCount}</span>
-                        <span>regs</span>
+                        <ClipboardList className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                        <span className="font-semibold text-gray-900">{applicationCount}</span>
+                        <span>apps</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                        <BookOpen className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                        <span className="font-semibold text-gray-900">{thesisEnrollmentCount}</span>
+                        <span>theses</span>
                       </div>
                       <span
                         className={`px-2.5 py-1 text-xs font-semibold rounded-md ${getPeriodStatusColor(semester.status)}`}
@@ -486,59 +515,82 @@ export default function SemesterManagement() {
         isOpen={isFormModalOpen}
         onClose={() => setIsFormModalOpen(false)}
         title={selectedSemester ? 'Edit Period' : 'Create New Period'}
-        size="lg"
+        size="xl"
       >
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Period Code *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g., HK252"
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-                value={formData.code}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                disabled={!!selectedSemester}
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Format: HK + Year (2 digits) + Semester (1 digit)
-              </p>
-            </div>
+          {/* Academic Year + Semester + Code Preview */}
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Academic Year *
               </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g., 2024-2025"
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+              <Dropdown
+                options={academicYearOptions.map((year) => ({ value: year, label: year }))}
                 value={formData.academicYear}
-                onChange={(e) => setFormData({ ...formData, academicYear: e.target.value })}
+                onChange={(val) => setFormData({ ...formData, academicYear: val, semester: 0 })}
+                placeholder="Select year..."
+                disabled={isEditMode}
+                minWidth="auto"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Period Name *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g., Học kỳ 2 năm 2025"
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            />
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                Semester *
+              </label>
+              <Dropdown
+                options={[
+                  { value: '1', label: 'Semester 1' },
+                  { value: '2', label: 'Semester 2' },
+                ]}
+                value={formData.semester ? String(formData.semester) : ''}
+                onChange={(val) => setFormData({ ...formData, semester: parseInt(val) })}
+                placeholder="Select semester..."
+                disabled={isEditMode || !formData.academicYear}
+                minWidth="auto"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                Period Code
+              </label>
+              <div className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-500">
+                {generatedCode || (isEditMode ? selectedSemester?.code : 'Auto-generated')}
+              </div>
+              <p className="text-xs text-gray-400 mt-1">
+                Generated from year + semester
+              </p>
+            </div>
           </div>
 
           <div className="border-t border-gray-200 pt-6">
             <h4 className="text-sm font-semibold text-gray-900 mb-4">Period Configuration</h4>
             <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Planning Start
+                </label>
+                <input
+                  type="date"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+                  value={formData.planningStartDate || ''}
+                  onChange={(e) =>
+                    setFormData({ ...formData, planningStartDate: e.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Planning End
+                </label>
+                <input
+                  type="date"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
+                  value={formData.planningEndDate || ''}
+                  onChange={(e) =>
+                    setFormData({ ...formData, planningEndDate: e.target.value })
+                  }
+                />
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   Registration Start
@@ -596,7 +648,7 @@ export default function SemesterManagement() {
 
           <div className="border-t border-gray-200 pt-6">
             <h4 className="text-sm font-semibold text-gray-900 mb-4">Thesis Deadlines</h4>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   Phase 1 Deadline (Preliminary Report)
@@ -674,7 +726,10 @@ export default function SemesterManagement() {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button
+              type="submit"
+              disabled={loading || (!isEditMode && (!formData.academicYear || !formData.semester))}
+            >
               {loading ? 'Saving...' : selectedSemester ? 'Update Period' : 'Create Period'}
             </Button>
           </div>

@@ -203,6 +203,7 @@ model Period {
   code         String       @unique // "HK12526", "HK22526"
   name         String // "Semester 1"
   academicYear String // "2025-2026"
+  semester     Int? // 1 or 2 (nullable for legacy periods)
   status       PeriodStatus @default(PLANNING)
 
   // Period Configuration

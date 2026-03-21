@@ -2,7 +2,7 @@ import {
   Controller,
   Get,
   Post,
-  Put,
+  Patch,
   Delete,
   Body,
   Param,
@@ -15,7 +15,6 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -39,13 +38,18 @@ export class BatchRequirementsController {
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Create a new batch credit requirement',
+    summary: 'Create a single batch credit requirement',
     description:
-      'Admin only. Creates a new credit requirement for a specific batch/major/program combination.',
+      'Admin only. Creates a credit requirement for a specific batch year and major.',
   })
-  @ApiResponse({ status: 201, description: 'Requirement created successfully' })
-  @ApiResponse({ status: 409, description: 'Requirement already exists' })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({
+    status: 201,
+    description: 'Requirement created successfully',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Requirement already exists for this batch year and major',
+  })
   create(@Body() dto: CreateBatchRequirementDto, @Request() req) {
     return this.batchRequirementsService.create(dto, req.user.userId);
   }
@@ -87,43 +91,7 @@ export class BatchRequirementsController {
     return this.batchRequirementsService.findAll(filters);
   }
 
-  @Get('lookup')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({
-    summary: 'Lookup credit requirement by batch/major/program',
-    description:
-      'Admin only. Find a specific requirement using batch year, major, and program codes.',
-  })
-  @ApiQuery({ name: 'batchYear', type: Number, example: 2020 })
-  @ApiQuery({ name: 'major', type: String, example: 'ITITIT' })
-  @ApiQuery({ name: 'program', type: String, example: 'CQ' })
-  @ApiResponse({ status: 200, description: 'Requirement found' })
-  @ApiResponse({ status: 404, description: 'Requirement not found' })
-  lookup(
-    @Query('batchYear') batchYear: string,
-    @Query('major') major: string,
-    @Query('program') program: string,
-  ) {
-    return this.batchRequirementsService.lookup(
-      parseInt(batchYear, 10),
-      major,
-      program,
-    );
-  }
-
-  @Get(':id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({
-    summary: 'Get a single batch credit requirement by ID',
-    description: 'Admin only. Retrieves a specific requirement by its ID.',
-  })
-  @ApiResponse({ status: 200, description: 'Requirement found' })
-  @ApiResponse({ status: 404, description: 'Requirement not found' })
-  findOne(@Param('id') id: string) {
-    return this.batchRequirementsService.findOne(id);
-  }
-
-  @Put(':id')
+  @Patch(':id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: 'Update a batch credit requirement',
@@ -131,9 +99,24 @@ export class BatchRequirementsController {
   })
   @ApiResponse({ status: 200, description: 'Requirement updated successfully' })
   @ApiResponse({ status: 404, description: 'Requirement not found' })
-  @ApiResponse({ status: 409, description: 'Conflict with existing requirement' })
   update(@Param('id') id: string, @Body() dto: UpdateBatchRequirementDto) {
     return this.batchRequirementsService.update(id, dto);
+  }
+
+  @Delete('batch/:year')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Delete all requirements for a batch year',
+    description:
+      'Admin only. Removes all credit requirements for a given batch year.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'All requirements for the batch year deleted',
+  })
+  @ApiResponse({ status: 404, description: 'No requirements found for year' })
+  removeBatch(@Param('year') year: string) {
+    return this.batchRequirementsService.removeBatch(parseInt(year, 10));
   }
 
   @Delete(':id')

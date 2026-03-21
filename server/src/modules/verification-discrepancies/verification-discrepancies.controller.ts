@@ -1,12 +1,15 @@
 import {
   Controller,
   Get,
+  Post,
   Put,
   Body,
   Param,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -64,12 +67,17 @@ export class VerificationDiscrepanciesController {
     @Query('courseType') courseType?: CourseType,
     @Query('status') status?: DiscrepancyStatus,
     @Query('discrepancyType') discrepancyType?: string,
+    @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('sortOrder') sortOrder?: 'asc' | 'desc',
   ) {
     const pagination = new PaginationDto();
     if (page) pagination.page = parseInt(page, 10);
     if (limit) pagination.limit = parseInt(limit, 10);
+    if (sortBy) pagination.sortBy = sortBy;
+    if (sortOrder) pagination.sortOrder = sortOrder;
 
     return this.verificationDiscrepanciesService.findAll(
       {
@@ -77,6 +85,7 @@ export class VerificationDiscrepanciesController {
         courseType,
         status,
         discrepancyType: normalizeDiscrepancyType(discrepancyType),
+        search: search || undefined,
       },
       pagination,
     );
@@ -85,6 +94,76 @@ export class VerificationDiscrepanciesController {
   @Get('statistics')
   async getStatistics(@Query('periodId') periodId: string) {
     return this.verificationDiscrepanciesService.getStatistics(periodId);
+  }
+
+  @Post('bulk-resolve')
+  async bulkResolve(
+    @Body() dto: { ids: string[]; resolution: string },
+    @CurrentUser() user: User,
+  ) {
+    return this.verificationDiscrepanciesService.bulkResolve(
+      dto.ids,
+      dto.resolution,
+      user.id,
+    );
+  }
+
+  @Post('bulk-ignore')
+  async bulkIgnore(
+    @Body() dto: { ids: string[] },
+    @CurrentUser() user: User,
+  ) {
+    return this.verificationDiscrepanciesService.bulkIgnore(dto.ids, user.id);
+  }
+
+  @Get('export')
+  async exportDiscrepancies(
+    @Query('periodId') periodId: string,
+    @Query('courseType') courseType?: string,
+    @Query('status') status?: string,
+    @Res() res?: Response,
+  ) {
+    const discrepancies =
+      await this.verificationDiscrepanciesService.exportDiscrepancies(
+        periodId,
+        courseType,
+        status,
+      );
+
+    const header = [
+      'Student ID',
+      'Student Name',
+      'Discrepancy Type',
+      'Course Type',
+      'Status',
+      'Resolution',
+      'Resolved By',
+      'Resolved At',
+      'Created At',
+    ].join(',');
+
+    const rows = discrepancies.map((d) =>
+      [
+        d.studentId,
+        `"${(d.studentName || '').replace(/"/g, '""')}"`,
+        d.discrepancyType,
+        d.courseType,
+        d.status,
+        `"${(d.resolution || '').replace(/"/g, '""')}"`,
+        d.resolver?.fullName || '',
+        d.resolvedAt ? new Date(d.resolvedAt).toISOString() : '',
+        new Date(d.createdAt).toISOString(),
+      ].join(','),
+    );
+
+    const csv = [header, ...rows].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=discrepancies-${periodId}.csv`,
+    );
+    res.send(csv);
   }
 
   @Put(':id/resolve')

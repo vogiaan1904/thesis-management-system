@@ -1,44 +1,55 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   useDiscrepancyStatistics,
   useIgnoreDiscrepancy,
   useResolveDiscrepancy,
   useVerificationDiscrepancies,
+  useBulkResolveDiscrepancies,
+  useBulkIgnoreDiscrepancies,
 } from '../../hooks/useVerificationDiscrepancies';
 import type { CourseType, DiscrepancyStatus, DiscrepancyType } from '../../types/enrollment';
 
-import { AlertTriangle, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { AlertTriangle, Search, X, Download, CheckCircle, XCircle } from 'lucide-react';
 import DiscrepancyCard from '../../components/admin/DiscrepancyCard';
 import DiscrepancyStatistics from '../../components/admin/DiscrepancyStatistics';
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
-import Dropdown from '../../components/common/Dropdown';
+import SelectionCheckbox from '../../components/common/SelectionCheckbox';
+import TablePagination from '../../components/common/TablePagination';
+import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
+import Modal from '../../components/common/Modal';
+import Button from '../../components/common/Button';
+import { toast } from 'react-hot-toast';
+import { exportFromServer } from '../../utils/export';
 
 const PAGE_LIMIT = 10;
+const SEARCH_DEBOUNCE_MS = 400;
 
-type StatFilterKey = 'total' | 'typeA' | 'typeB' | 'pending';
-
-const STATUS_OPTIONS = [
-  { value: '', label: 'All Statuses' },
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'RESOLVED', label: 'Resolved' },
-  { value: 'IGNORED', label: 'Ignored' },
-];
-
-const TYPE_OPTIONS = [
-  { value: '', label: 'All Types' },
-  { value: 'STUDENT_IN_EDUSOFT_NOT_TMS', label: 'In EDUSoft, Not TMS' },
-  { value: 'STUDENT_IN_TMS_NOT_EDUSOFT', label: 'In TMS, Not EDUSoft' },
-];
+type StatFilterKey = 'total' | 'typeA' | 'typeB' | 'resolved' | 'ignored';
 
 export default function VerificationDiscrepancies() {
   const { currentPeriod } = usePeriod();
   const [courseType, setCourseType] = useState<CourseType>('PRE_THESIS');
   const [statusFilter, setStatusFilter] = useState<DiscrepancyStatus | undefined>(undefined);
   const [typeFilter, setTypeFilter] = useState<DiscrepancyType | undefined>(undefined);
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [activeStatFilter, setActiveStatFilter] = useState<StatFilterKey>('total');
   const [page, setPage] = useState(1);
+
+  // Selection
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkResolveModalOpen, setBulkResolveModalOpen] = useState(false);
+  const [bulkResolution, setBulkResolution] = useState('');
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   // Queries
   const { data: statistics } = useDiscrepancyStatistics(currentPeriod?.id);
@@ -47,24 +58,19 @@ export default function VerificationDiscrepancies() {
     courseType,
     status: statusFilter,
     discrepancyType: typeFilter,
+    search: search || undefined,
     page,
     limit: PAGE_LIMIT,
   });
 
-  const allDiscrepancies = result?.data ?? [];
+  const discrepancies = result?.data ?? [];
   const meta = result?.meta;
-
-  // Client-side search filter
-  const discrepancies = search.trim()
-    ? allDiscrepancies.filter((d) => {
-        const q = search.toLowerCase();
-        return d.studentId.toLowerCase().includes(q) || d.studentName.toLowerCase().includes(q);
-      })
-    : allDiscrepancies;
 
   // Mutations
   const resolveMutation = useResolveDiscrepancy();
   const ignoreMutation = useIgnoreDiscrepancy();
+  const bulkResolveMutation = useBulkResolveDiscrepancies();
+  const bulkIgnoreMutation = useBulkIgnoreDiscrepancies();
 
   const handleResolve = async (id: string, resolution: string) => {
     await resolveMutation.mutateAsync({ id, resolution });
@@ -76,6 +82,7 @@ export default function VerificationDiscrepancies() {
 
   const handleStatFilterChange = (discrepancyType?: DiscrepancyType, status?: DiscrepancyStatus) => {
     setPage(1);
+    setSelectedIds(new Set());
     if (discrepancyType === undefined && status === undefined) {
       setActiveStatFilter('total');
       setTypeFilter(undefined);
@@ -88,9 +95,13 @@ export default function VerificationDiscrepancies() {
       setActiveStatFilter('typeB');
       setTypeFilter('STUDENT_IN_TMS_NOT_EDUSOFT');
       setStatusFilter(undefined);
-    } else if (status === 'PENDING') {
-      setActiveStatFilter('pending');
-      setStatusFilter('PENDING');
+    } else if (status === 'RESOLVED') {
+      setActiveStatFilter('resolved');
+      setStatusFilter('RESOLVED');
+      setTypeFilter(undefined);
+    } else if (status === 'IGNORED') {
+      setActiveStatFilter('ignored');
+      setStatusFilter('IGNORED');
       setTypeFilter(undefined);
     }
   };
@@ -98,15 +109,89 @@ export default function VerificationDiscrepancies() {
   const handleCourseTypeChange = (ct: CourseType) => {
     setCourseType(ct);
     setPage(1);
+    setSelectedIds(new Set());
   };
 
-  const hasActiveFilters = !!(statusFilter || typeFilter || search);
+  const hasActiveFilters = !!(statusFilter || typeFilter || searchInput);
 
   const handleClearAll = () => {
     setStatusFilter(undefined);
     setTypeFilter(undefined);
+    setSearchInput('');
     setSearch('');
+    setActiveStatFilter('total');
     setPage(1);
+    setSelectedIds(new Set());
+  };
+
+  // Selection helpers
+  const toggleRow = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const togglePage = () => {
+    const pageIds = discrepancies.map(d => d.id);
+    setSelectedIds(prev => {
+      const allSelected = pageIds.every(id => prev.has(id));
+      if (allSelected) {
+        const next = new Set(prev);
+        pageIds.forEach(id => next.delete(id));
+        return next;
+      } else {
+        const next = new Set(prev);
+        pageIds.forEach(id => next.add(id));
+        return next;
+      }
+    });
+  };
+
+  const pageIds = discrepancies.map(d => d.id);
+  const allPageSelected = pageIds.length > 0 && pageIds.every(id => selectedIds.has(id));
+  const somePageSelected = pageIds.some(id => selectedIds.has(id));
+
+  const handleBulkResolve = async () => {
+    const ids = Array.from(selectedIds);
+    try {
+      await bulkResolveMutation.mutateAsync({ ids, resolution: bulkResolution });
+      setSelectedIds(new Set());
+      setBulkResolveModalOpen(false);
+      setBulkResolution('');
+    } catch {
+      toast.error('Failed to bulk resolve.');
+    }
+  };
+
+  const handleBulkIgnore = async () => {
+    const ids = Array.from(selectedIds);
+    try {
+      await bulkIgnoreMutation.mutateAsync(ids);
+      setSelectedIds(new Set());
+    } catch {
+      toast.error('Failed to bulk ignore.');
+    }
+  };
+
+  const handleExport = async () => {
+    if (!currentPeriod?.id) return;
+    try {
+      await exportFromServer(
+        '/verification-discrepancies/export',
+        {
+          periodId: currentPeriod.id,
+          courseType,
+          status: statusFilter,
+        },
+        `discrepancies-${courseType.toLowerCase()}.csv`,
+      );
+      toast.success('Export downloaded.');
+    } catch {
+      toast.error('Failed to export.');
+    }
   };
 
   return (
@@ -127,39 +212,40 @@ export default function VerificationDiscrepancies() {
         </div>
         <div className="px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
               <input
                 type="text"
-                placeholder="Search by student ID or name..."
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+                placeholder="Search by ID or name..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="pl-8 pr-7 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] w-52"
               />
+              {searchInput && (
+                <button
+                  onClick={() => { setSearchInput(''); setSearch(''); }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.5} />
+                </button>
+              )}
             </div>
-            <Dropdown
-              options={STATUS_OPTIONS}
-              value={statusFilter ?? ''}
-              onChange={(v) => { setStatusFilter((v as DiscrepancyStatus) || undefined); setPage(1); }}
-              placeholder="All Statuses"
-              minWidth="140px"
-            />
-            <Dropdown
-              options={TYPE_OPTIONS}
-              value={typeFilter ?? ''}
-              onChange={(v) => { setTypeFilter((v as DiscrepancyType) || undefined); setPage(1); }}
-              placeholder="All Types"
-              minWidth="180px"
-            />
             {hasActiveFilters && (
               <button
                 onClick={handleClearAll}
                 className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                <span>Clear</span>
+                <span>Clear all</span>
               </button>
             )}
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors ml-auto"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Export CSV</span>
+            </button>
           </div>
         </div>
       </div>
@@ -189,65 +275,118 @@ export default function VerificationDiscrepancies() {
           </div>
         ) : (
           <>
+            {/* Select all on page */}
+            <div className="flex items-center gap-2 mb-2">
+              <SelectionCheckbox
+                checked={allPageSelected}
+                indeterminate={somePageSelected && !allPageSelected}
+                onChange={togglePage}
+              />
+              <span className="text-xs text-gray-500">Select all on this page</span>
+            </div>
+
             <div className="space-y-2">
               {discrepancies.map((discrepancy) => (
-                <DiscrepancyCard
-                  key={discrepancy.id}
-                  discrepancy={discrepancy}
-                  onResolve={handleResolve}
-                  onIgnore={handleIgnore}
-                  isResolving={resolveMutation.isPending}
-                  isIgnoring={ignoreMutation.isPending}
-                />
+                <div key={discrepancy.id} className="flex items-start gap-2">
+                  <div className="pt-3">
+                    <SelectionCheckbox
+                      checked={selectedIds.has(discrepancy.id)}
+                      onChange={() => toggleRow(discrepancy.id)}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <DiscrepancyCard
+                      discrepancy={discrepancy}
+                      onResolve={handleResolve}
+                      onIgnore={handleIgnore}
+                      isResolving={resolveMutation.isPending}
+                      isIgnoring={ignoreMutation.isPending}
+                    />
+                  </div>
+                </div>
               ))}
             </div>
 
-            {meta && meta.totalPages > 1 && !search && (
-              <div className="bg-white rounded-lg shadow-sm px-5 py-2.5 mt-3 flex items-center justify-between">
-                <p className="text-xs text-gray-400">
-                  Showing <span className="text-gray-600 font-medium">{(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}</span> of <span className="text-gray-600 font-medium">{meta.total}</span>
-                </p>
-                <div className="flex items-center space-x-1">
-                  <button
-                    onClick={() => setPage((p) => p - 1)}
-                    disabled={page <= 1}
-                    className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
-                  </button>
-                  {Array.from({ length: meta.totalPages }, (_, i) => i + 1)
-                    .filter((p) => p === 1 || p === meta.totalPages || Math.abs(p - page) <= 1)
-                    .map((p, idx, arr) => {
-                      const prev = arr[idx - 1];
-                      return (
-                        <span key={p} className="flex items-center">
-                          {prev && p - prev > 1 && <span className="px-1 text-gray-300 text-xs">...</span>}
-                          <button
-                            onClick={() => setPage(p)}
-                            className={`min-w-[28px] px-2 py-1 rounded-md text-xs font-medium transition-colors ${
-                              page === p
-                                ? 'bg-[#7C2946] text-white'
-                                : 'text-gray-600 hover:bg-gray-100'
-                            }`}
-                          >
-                            {p}
-                          </button>
-                        </span>
-                      );
-                    })}
-                  <button
-                    onClick={() => setPage((p) => p + 1)}
-                    disabled={page >= meta.totalPages}
-                    className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
-                  </button>
-                </div>
+            {meta && meta.totalPages > 1 && (
+              <div className="bg-white rounded-lg shadow-sm mt-3">
+                <TablePagination
+                  page={page}
+                  totalPages={meta.totalPages}
+                  total={meta.total}
+                  limit={meta.limit}
+                  onPageChange={(p) => { setPage(p); setSelectedIds(new Set()); }}
+                />
               </div>
             )}
           </>
         )}
       </div>
+
+      {/* Bulk Actions */}
+      <BulkActionsToolbar
+        selectedCount={selectedIds.size}
+        totalCount={meta?.total ?? 0}
+        selectAllMatching={false}
+        onSelectAll={() => {}}
+        onClearSelection={() => setSelectedIds(new Set())}
+        actions={[
+          {
+            label: 'Bulk Resolve',
+            icon: <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />,
+            onClick: () => setBulkResolveModalOpen(true),
+          },
+          {
+            label: 'Bulk Ignore',
+            icon: <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />,
+            onClick: handleBulkIgnore,
+            isLoading: bulkIgnoreMutation.isPending,
+          },
+          {
+            label: 'Export',
+            icon: <Download className="h-3.5 w-3.5" strokeWidth={1.5} />,
+            onClick: handleExport,
+          },
+        ]}
+      />
+
+      {/* Bulk Resolve Modal */}
+      <Modal
+        isOpen={bulkResolveModalOpen}
+        onClose={() => { setBulkResolveModalOpen(false); setBulkResolution(''); }}
+        title="Bulk Resolve Discrepancies"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Resolve {selectedIds.size} selected discrepancy(ies) with a shared resolution note.
+          </p>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Resolution</label>
+            <textarea
+              value={bulkResolution}
+              onChange={(e) => setBulkResolution(e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              placeholder="Explain how these discrepancies were resolved..."
+              autoFocus
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => { setBulkResolveModalOpen(false); setBulkResolution(''); }}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleBulkResolve}
+              isLoading={bulkResolveMutation.isPending}
+              disabled={!bulkResolution.trim()}
+            >
+              Resolve All
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

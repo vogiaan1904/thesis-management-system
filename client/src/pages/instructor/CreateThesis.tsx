@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Info, Plus, X } from 'lucide-react';
+import { ArrowLeft, Plus, X } from 'lucide-react';
+import InfoBox from '../../components/common/InfoBox';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useCreateManualThesis } from '../../hooks/useThesis';
 import type { CreateManualThesisData, ExtraInstructor } from '../../types';
@@ -155,23 +156,14 @@ export default function CreateThesis() {
         </p>
       </div>
 
-      {/* Info Banner */}
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
-        <div className="flex items-start space-x-3">
-          <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-          <div className="text-sm text-amber-800">
-            <p className="font-medium mb-1">Thesis Project Creation Workflow</p>
-            <ul className="list-disc list-inside space-y-1 text-xs">
-              <li>
-                Create thesis projects directly with student IDs from EDUSoft enrollment
-              </li>
-              <li>System will auto-generate registration records for students</li>
-              <li>Students will fill in their contact info (email, phone) after logging in</li>
-              <li>Students can then sign the registration form and submit reports</li>
-            </ul>
-          </div>
-        </div>
-      </div>
+      <InfoBox title="Thesis Project Creation Workflow" className="mb-6">
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Create thesis projects directly with student IDs from EDUSoft enrollment</li>
+          <li>System will auto-generate registration records for students</li>
+          <li>Students will fill in their contact info (email, phone) after logging in</li>
+          <li>Students can then sign the registration form and submit reports</li>
+        </ul>
+      </InfoBox>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">

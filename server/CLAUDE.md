@@ -136,7 +136,10 @@ Service method → this.eventEmitter.emit(EVENT_NAME, payload)
 ```prisma
 model Period {
   id                    String   @id @default(uuid())
-  code                  String   @unique  // e.g., "HK22525"
+  code                  String   @unique  // e.g., "HK12526" — auto-generated from academicYear + semester
+  name                  String   // "Semester 1" — auto-generated
+  academicYear          String   // "2025-2026"
+  semester              Int?     // 1 or 2 (nullable for legacy periods)
   status                PeriodStatus  // PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
   registrationStartDate DateTime
   registrationEndDate   DateTime
@@ -146,6 +149,8 @@ model Period {
   autoTransition        Boolean  @default(true)  // Cron auto-transitions when phase dates expire
 }
 ```
+
+**Period creation**: `code` and `name` are auto-generated from `academicYear` + `semester`. The frontend sends only `semester` (1 or 2) and `academicYear` (e.g., "2025-2026"). The backend generates `code` = `HK{semester}{y1last2}{y2last2}` and `name` = `Semester {1|2}`. After creation, `semester` and `academicYear` are immutable (excluded from `UpdatePeriodDto`).
 
 #### PreThesisTopic
 ```prisma
@@ -362,7 +367,10 @@ POST   /pre-thesis-applications/review                    // Accept/deny applica
        // Body: { applicationId, decision: 'ACCEPT' | 'REJECT', comment? }
 
 // Admin endpoints
-GET    /pre-thesis-applications                 // All applications (paginated)
+GET    /pre-thesis-applications                 // All applications (paginated, sortable, searchable)
+       // Query: periodId, status, search, page, limit, sortBy, sortOrder
+GET    /pre-thesis-applications/export          // Export CSV (Admin only)
+       // Query: periodId, status?
 POST   /pre-thesis-applications/:id/revoke      // Revoke application
 DELETE /pre-thesis-applications/:id             // Delete application
 ```
@@ -400,11 +408,18 @@ GET    /thesis-registration-forms/:thesisId/download/signed     // Download sign
 ### Thesis Enrollments
 
 ```typescript
-GET    /thesis-enrollments                      // All enrollments (paginated, Admin only)
+GET    /thesis-enrollments                      // All enrollments (paginated, sortable, searchable, Admin only)
+       // Query: periodId, status, search, page, limit, sortBy, sortOrder
+GET    /thesis-enrollments/stats                // Stats by status for a period (Admin only)
+       // Query: periodId → { pending, verified, notEnrolled, invalidCredits, revoked, pendingCredit }
+GET    /thesis-enrollments/export               // Export CSV (Admin only)
+       // Query: periodId, status?
 GET    /thesis-enrollments/period/:periodId     // Enrollments by period (Admin only)
 GET    /thesis-enrollments/thesis/:thesisId     // Enrollments for thesis (Instructor/Admin)
 POST   /thesis-enrollments/:id/verify           // Verify single enrollment (Admin only)
 POST   /thesis-enrollments/verify-batch         // Batch verify from EDUSoft (Admin only)
+POST   /thesis-enrollments/bulk-revoke          // Bulk revoke enrollments (Admin only)
+       // Body: { ids: string[], comment?: string }
 ```
 
 ### Course Enrollments (EDUSoft Verification)
@@ -413,7 +428,14 @@ POST   /thesis-enrollments/verify-batch         // Batch verify from EDUSoft (Ad
 POST   /course-enrollments/pre-thesis/upload    // Upload Excel for PRE_THESIS verification
 POST   /course-enrollments/thesis/upload        // Upload Excel for THESIS verification
 GET    /course-enrollments/batches              // List verification batches
-GET    /course-enrollments                      // List enrollments
+GET    /course-enrollments/export               // Export CSV (Admin only)
+       // Query: periodId, courseType, batchId?
+GET    /course-enrollments                      // List enrollments (sortable)
+       // Query: periodId, courseType, batchId, page, limit, sortBy, sortOrder, creditsFilter (ALL|NO_CREDITS|HAS_CREDITS)
+DELETE /course-enrollments/bulk                 // Bulk delete enrollments (Admin only)
+       // Body: { ids: string[] }
+PATCH  /course-enrollments/bulk-credits         // Bulk update credits (Admin only)
+       // Body: { ids: string[], credits: number }
 PATCH  /course-enrollments/:id/credits          // Manually update credits & re-trigger verification (Admin only)
        // Body: { credits: number }
        // Returns: { courseEnrollment, summary: { updatedEnrollments, status } }
@@ -454,6 +476,23 @@ PATCH  /notifications/read-all             // Mark all notifications as read —
 **Socket.io** (namespace `/notifications`, JWT in handshake auth):
 - Server → Client events: `notification` (new notification object), `unread-count` (number)
 - Client connects with `{ auth: { token: "Bearer <jwt>" } }`
+
+### Verification Discrepancies
+
+```typescript
+GET    /verification-discrepancies              // All discrepancies (paginated, sortable)
+       // Query: periodId, courseType, status, discrepancyType, search, page, limit, sortBy, sortOrder
+GET    /verification-discrepancies/statistics   // Stats for a period
+       // Query: periodId
+GET    /verification-discrepancies/export       // Export CSV (Admin only)
+       // Query: periodId, courseType?, status?
+POST   /verification-discrepancies/bulk-resolve // Bulk resolve (Admin only)
+       // Body: { ids: string[], resolution: string }
+POST   /verification-discrepancies/bulk-ignore  // Bulk ignore (Admin only)
+       // Body: { ids: string[] }
+PATCH  /verification-discrepancies/:id/resolve  // Resolve single
+POST   /verification-discrepancies/:id/ignore   // Ignore single
+```
 
 ---
 
@@ -621,16 +660,17 @@ Every mutating operation validates period status before proceeding. Helper: `ass
 - **Explain Then Confirm**: Describe solution, get approval, then implement
 - Present options with pros/cons when applicable
 
-### Pagination Pattern
+### Pagination & Sorting Pattern
 
 ```typescript
-import { createPaginationMeta, getPaginationParams } from '../../common/utils/pagination.util';
+import { createPaginationMeta, getPaginationParams, getSortParams } from '../../common/utils/pagination.util';
 
 async findAll(filterDto?: FilterDto) {
   const { skip, take } = getPaginationParams(filterDto);
+  const orderBy = getSortParams(filterDto, ['createdAt', 'studentId', 'status'], 'createdAt', 'desc');
 
   const [data, total] = await Promise.all([
-    this.prisma.model.findMany({ where, skip, take, orderBy: { createdAt: 'desc' } }),
+    this.prisma.model.findMany({ where, skip, take, orderBy }),
     this.prisma.model.count({ where }),
   ]);
 
@@ -646,6 +686,10 @@ async findAll(filterDto?: FilterDto) {
   meta: { total, page, limit, totalPages }
 }
 ```
+
+**`PaginationDto`** includes optional `sortBy?: string` and `sortOrder?: 'asc' | 'desc'` fields.
+
+**`getSortParams(pagination, allowedFields[], defaultField, defaultOrder)`** — builds Prisma `orderBy` with field whitelisting. Supports nested fields via dot notation (e.g., `'student.fullName'` → `{ student: { fullName: order } }`).
 
 ### Error Handling
 
@@ -696,7 +740,7 @@ npm run prisma:generate   # Generate Prisma Client
 5. **Signatures**: Thesis only (NOT pre-thesis). PNG format, max 2MB, stored in MinIO
 6. **Period vs Semester**: Use `periodRef` for Period relation
 7. **Student IDs**: Use `student1UserId`/`student2UserId` for display, `student1Id`/`student2Id` for database UUIDs
-8. **Pagination**: Always use `getPaginationParams()` and `createPaginationMeta()` from `common/utils/pagination.util.ts`
+8. **Pagination & Sorting**: Always use `getPaginationParams()`, `createPaginationMeta()`, and `getSortParams()` from `common/utils/pagination.util.ts`. `PaginationDto` includes optional `sortBy`/`sortOrder` fields
 9. **Verification**: CourseEnrollmentsModule handles BOTH pre-thesis and thesis verification
 10. **MinIO Config**: Ensure `MINIO_SECRET_KEY=minioadmin123` matches docker-compose.dev.yml
 11. **Optional Credits**: `CourseEnrollment.credits` is nullable. Missing credits → `PENDING_CREDIT_UPDATE` status. Admin uses `PATCH /course-enrollments/:id/credits` to fix, which re-triggers verification automatically
@@ -704,6 +748,8 @@ npm run prisma:generate   # Generate Prisma Client
 13. **Notifications**: Never call `NotificationsService` directly from business logic services. Always use `EventEmitter2.emit()` and let `NotificationListener` handle it
 14. **NotificationsModule structure**: Imports `JwtModule` (forwardRef to AuthModule) for gateway auth. Registers `NotificationsGateway`, `NotificationsController`, `NotificationListener`
 15. **Period Status Enforcement**: All mutating operations MUST validate period status using `assertPeriodStatus()` from `common/utils/period-status.util.ts`. See "Period Status Enforcement Rules" table in Business Logic section. Never allow operations against `ARCHIVED` periods
+16. **Bulk Endpoints**: Place bulk/export/stats routes BEFORE `:id` parameterized routes to avoid NestJS route conflicts
+17. **CSV Export Pattern**: Export endpoints return `text/csv` with BOM prefix (`\uFEFF`) and `Content-Disposition: attachment` header. Use `@Res() res: Response` from express
 
 ---
 
@@ -720,6 +766,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 15, 2026 (notification emissions expanded)
+**Last Updated**: March 21, 2026 (table features: sorting, bulk actions, export across all admin modules)
 
 _For complete API documentation, see API_DOC.md_

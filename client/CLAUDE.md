@@ -33,9 +33,10 @@ npm run lint         # ESLint
 | Component | What it does | Key props |
 |-----------|-------------|-----------|
 | `Button.tsx` | Styled button | `variant` (primary/secondary/danger/success/outline), `size` (sm/md/lg), `isLoading`, `disabled` |
+| **`InfoBox.tsx`** | **Collapsible info banner — USE THIS for all instructional/info boxes** | `title` (displayed always), `children` (content shown when expanded), `defaultOpen?` (false), `className?` |
 | `Modal.tsx` | Dialog wrapper with close button | `isOpen`, `onClose`, `title`, `size` (sm/md/lg/xl/2xl/4xl/6xl) |
 | `ConfirmModal.tsx` | Confirmation dialog | `isOpen`, `onClose`, `onConfirm`, `title`, `message`, `variant` (warning/danger/info), `isLoading` |
-| **`Dropdown.tsx`** | **Custom-styled dropdown — USE THIS, never raw `<select>`** | `options[]`, `value`, `onChange`, `placeholder`, `minWidth` |
+| **`Dropdown.tsx`** | **Custom-styled dropdown — USE THIS, never raw `<select>`** | `options[]`, `value`, `onChange`, `placeholder`, `minWidth`, `disabled` |
 | `StatusBadge.tsx` | Application/enrollment status badge with icon | `status` (RegistrationStatus), `size` |
 | `CourseTypeSelector.tsx` | PRE_THESIS / THESIS toggle | `value`, `onChange` |
 | `CollapsibleText.tsx` | Expandable text block | `text`, `maxLines`; also exports `FormattedLongText` for read-only |
@@ -48,6 +49,10 @@ npm run lint         # ESLint
 | `Navbar.tsx` | Fixed top bar — includes `NotificationBell` | — |
 | `Sidebar.tsx` | Role-based nav links + user info | — |
 | `ErrorBoundary.tsx` | Catches rendering errors | `children`, `fallback` |
+| **`SortableTableHeader.tsx`** | **Clickable sortable column header — USE THIS for all sortable tables** | `label`, `field`, `currentSortBy`, `currentSortOrder`, `onSort`, `className?` |
+| **`SelectionCheckbox.tsx`** | **Row/page checkbox with indeterminate support** | `checked`, `indeterminate?`, `onChange` |
+| **`BulkActionsToolbar.tsx`** | **Fixed bottom toolbar for bulk operations — appears when selection > 0** | `selectedCount`, `totalCount`, `selectAllMatching`, `onSelectAll`, `onClearSelection`, `actions: BulkAction[]` |
+| **`TablePagination.tsx`** | **Reusable pagination with smart ellipsis — USE THIS for all paginated tables** | `page`, `totalPages`, `total`, `limit`, `onPageChange` |
 
 ### `src/components/admin/`
 `AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `UpdateCreditsModal`
@@ -67,6 +72,13 @@ npm run lint         # ESLint
 | `badges.tsx` | `getCourseTypeBadge()`, `getDiscrepancyTypeBadge()`, `getDiscrepancyStatusBadge()`, `getCourseTypeColor()` |
 | `topicAvailability.ts` | `getTopicAvailability(topic, period)` → `{canApply, effectiveStatus, unavailabilityReason}` |
 | `studentIdParser.ts` | `parseStudentId(id)` → `{major, program, year}`, `extractStudentIdFromEmail(email)` |
+| **`export.ts`** | **`exportFromServer(endpoint, params, filename)` — server CSV download; `exportToCsv(data, columns, filename)` — client-side CSV** |
+
+### `src/hooks/` — Reusable Hooks
+| Hook | Use for |
+|------|---------|
+| **`useTableState.ts`** | **Manages sort, page, selection for server-side tables. Returns: `sortBy`, `sortOrder`, `page`, `selectedIds`, `onSort`, `onPageChange`, `toggleRow`, `togglePage`, `selectAll`, `clearSelection`, `resetAll`** |
+| `useAdminApplications.ts` | React Query hook for admin pre-thesis applications (server-side pagination/search/sort) |
 
 ---
 
@@ -135,6 +147,8 @@ className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outl
 // NEVER use focus:border-transparent
 ```
 File drop zone: `border-2 border-dashed border-gray-300` idle → `border-[#7C2946] bg-purple-50` dragging.
+**NEVER use `font-mono`** on read-only/disabled form fields — use the same `text-sm` sans-serif font as other inputs for visual consistency.
+**Form grid alignment**: when labels in a 2-column grid may wrap differently, add `items-end` to the grid so inputs stay aligned regardless of label height.
 
 ### Icons
 All from `lucide-react`, always `strokeWidth={1.5}`.
@@ -160,6 +174,16 @@ Use `badges.tsx` utilities for course type and discrepancy badges.
 ```
 Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 pt-14 bg-gray-50` · Container `max-w-5xl px-4` (student/instructor) or `max-w-full px-6` (admin).
 
+### Information Box (InfoBox)
+Use `<InfoBox>` from `components/common/InfoBox.tsx` for all instructional/context banners on pages. Always gray, collapsible — collapsed by default showing just the title.
+```tsx
+<InfoBox title="Section Name">
+  <p className="text-xs text-gray-500">Descriptive content here.</p>
+</InfoBox>
+```
+- **Never** use raw `bg-amber-50`, `bg-yellow-50`, or colored info divs for static instructional text
+- Consistent gray style: `border-gray-200`, `bg-gray-50` header, `text-gray-400` icon/title
+
 ### Common Patterns
 **Loading:**
 ```tsx
@@ -174,7 +198,21 @@ Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 
   <p className="text-gray-600 text-sm">No records found.</p>
 </div>
 ```
-**Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-200">` · `<tr className="hover:bg-gray-50">`. Last column: empty `<th>` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer.
+**Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-200">` · `<tr className="hover:bg-gray-50">`. Last column: empty `<th>` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer. Selected rows: `bg-[#7C2946]/5`.
+
+**Sortable table pattern:**
+```tsx
+import SortableTableHeader from '../../components/common/SortableTableHeader';
+import SelectionCheckbox from '../../components/common/SelectionCheckbox';
+import TablePagination from '../../components/common/TablePagination';
+import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
+import { useTableState } from '../../hooks/useTableState';
+
+const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
+// Pass table.sortBy, table.sortOrder to API hook
+// Use table.toggleRow, table.togglePage, table.selectedIds for selection
+// Render <SortableTableHeader>, <SelectionCheckbox>, <TablePagination>, <BulkActionsToolbar>
+```
 
 **Modal rules:**
 - Always use `<Modal>` from common — never inline custom modal markup
@@ -259,9 +297,10 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['templates', includeInactive]
 ['periods', 'withStats', page, limit]
 ['batch-requirements', filters]
-['thesis-enrollments', filters]
+['thesis-enrollments', filters]             // includes search, sortBy, sortOrder
+['thesis-enrollment-stats', periodId]       // stats by status (30s staleTime)
 ['enrollment-batches', periodId, courseType, page, limit]
-['course-enrollments', periodId, courseType, batchId, page, limit]
+['course-enrollments', periodId, courseType, batchId, page, limit]  // includes sortBy, sortOrder, creditsFilter
 ['verification-discrepancies', filters]
 ['discrepancy-statistics', periodId]
 ['notifications', 'unread-count']           // Notification badge count
@@ -269,7 +308,16 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ```
 Mutation pattern: invalidate related keys on `onSuccess`.
 `useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis-enrollments`, `all-applications`, `verification-discrepancies`.
-StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `useThesisStats`/`useAllPeriods` (5min).
+StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `useThesisStats`/`useAllPeriods` (5min), `useThesisEnrollmentStats` (30s).
+
+### Bulk Mutation Hooks
+| Hook | Module | Invalidates |
+|------|--------|-------------|
+| `useBulkDeleteEnrollments` | `useCourseEnrollments.ts` | `course-enrollments` |
+| `useBulkUpdateCredits` | `useCourseEnrollments.ts` | `course-enrollments` |
+| `useBulkRevokeThesisEnrollments` | `useThesisEnrollments.ts` | `thesis-enrollments`, `thesis-enrollment-stats` |
+| `useBulkResolveDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
+| `useBulkIgnoreDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
 
 ---
 
@@ -370,10 +418,46 @@ interface AppNotification {
 }
 ```
 
+### Period Creation
+
+Period creation uses structured dropdowns instead of free-text inputs:
+- **Academic Year**: dropdown (current year ± 1)
+- **Semester**: select (1 or 2), enabled after year selection
+- **Code**: auto-generated (`HK{semester}{y1last2}{y2last2}`), shown as read-only preview
+- **Name**: auto-generated on backend (`Semester {1|2}`), not in form
+
+`PeriodFormData` has `semester: number` and `academicYear: string` (no `code`/`name`). When editing, academic year and semester are read-only. `UpdatePeriodDto` excludes `semester` and `academicYear`.
+
 ### Period Date Inputs
 
 All period date fields use `type="date"` (date-only, no time picker). Dates are normalized to midnight UTC on the backend. The `autoTransition` boolean controls whether the server cron auto-transitions the period when phase deadlines pass.
 
 ---
 
-**Last Updated**: March 15, 2026
+### API Service Methods (Bulk & Export)
+
+```typescript
+// courseEnrollmentService (api.ts)
+courseEnrollmentService.getEnrollments({ ..., sortBy, sortOrder, creditsFilter })
+courseEnrollmentService.bulkDelete(ids: string[])
+courseEnrollmentService.bulkUpdateCredits(ids: string[], credits: number)
+
+// thesisEnrollmentService (api.ts)
+thesisEnrollmentService.getStats(periodId: string)
+thesisEnrollmentService.bulkRevoke(ids: string[], comment?: string)
+
+// verificationDiscrepancyService (api.ts)
+verificationDiscrepancyService.bulkResolve(ids: string[], resolution: string)
+verificationDiscrepancyService.bulkIgnore(ids: string[])
+
+// applicationService (api.ts)
+applicationService.getAll({ ..., search, sortBy, sortOrder })
+
+// Export utility (utils/export.ts)
+exportFromServer(endpoint: string, params: Record<string, string>, filename: string)
+exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename: string)
+```
+
+---
+
+**Last Updated**: March 21, 2026 (table features: sorting, selection, bulk actions, export across all admin pages)

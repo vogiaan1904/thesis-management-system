@@ -27,6 +27,7 @@ import type {
 import {
   createPaginationMeta,
   getPaginationParams,
+  getSortParams,
 } from '../../common/utils/pagination.util';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
 import { ApplicationFilterDto } from './dto/application-filter.dto';
@@ -593,7 +594,31 @@ export class PreThesisApplicationsService {
       };
     }
 
+    // Search support: student name, student ID, or topic title
+    if (filterDto?.search) {
+      where.OR = [
+        { student: { fullName: { contains: filterDto.search, mode: 'insensitive' } } },
+        { student: { userId: { contains: filterDto.search, mode: 'insensitive' } } },
+        { topic: { title: { contains: filterDto.search, mode: 'insensitive' } } },
+      ];
+    }
+
     const { skip, take } = getPaginationParams(filterDto);
+
+    // Dynamic sorting with field whitelisting
+    const allowedSortFields = ['status', 'createdAt', 'studentName'];
+    const sortField =
+      filterDto?.sortBy && allowedSortFields.includes(filterDto.sortBy)
+        ? filterDto.sortBy
+        : null;
+    let orderBy: Record<string, unknown> | Record<string, unknown>[];
+
+    if (sortField === 'studentName') {
+      const order = filterDto?.sortOrder ?? 'desc';
+      orderBy = { student: { fullName: order } };
+    } else {
+      orderBy = getSortParams(filterDto, ['status', 'createdAt'], 'createdAt', 'desc');
+    }
 
     const [applications, total] = await Promise.all([
       this.prisma.preThesisApplication.findMany({
@@ -624,9 +649,7 @@ export class PreThesisApplicationsService {
             },
           },
         },
-        orderBy: {
-          createdAt: 'desc',
-        },
+        orderBy,
       }),
       this.prisma.preThesisApplication.count({ where }),
     ]);
@@ -1097,5 +1120,47 @@ export class PreThesisApplicationsService {
     } as ApplicationRevokedEvent);
 
     return updated;
+  }
+
+  /**
+   * Export applications for a given period (optionally filtered by status)
+   */
+  async exportApplications(periodId: string, status?: PreThesisApplicationStatus) {
+    const where: Prisma.PreThesisApplicationWhereInput = { periodId };
+
+    if (status) {
+      where.status = status;
+    }
+
+    return this.prisma.preThesisApplication.findMany({
+      where,
+      include: {
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            fullName: true,
+            email: true,
+            program: true,
+            major: true,
+          },
+        },
+        topic: {
+          include: {
+            instructor: {
+              select: {
+                id: true,
+                userId: true,
+                fullName: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
   }
 }

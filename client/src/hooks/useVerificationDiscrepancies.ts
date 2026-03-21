@@ -10,6 +10,7 @@ export const useVerificationDiscrepancies = (filters?: {
   courseType?: CourseType;
   status?: DiscrepancyStatus;
   discrepancyType?: DiscrepancyType;
+  search?: string;
   page?: number;
   limit?: number;
 }) => {
@@ -57,7 +58,38 @@ export const useIgnoreDiscrepancy = () => {
   return useMutation({
     mutationFn: (id: string) => verificationDiscrepancyService.ignore(id),
     onSuccess: () => {
-      // Invalidate discrepancies and statistics
+      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+      queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
+    },
+  });
+};
+
+/**
+ * Bulk resolve discrepancies
+ */
+export const useBulkResolveDiscrepancies = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ ids, resolution }: { ids: string[]; resolution: string }) =>
+      verificationDiscrepancyService.bulkResolve(ids, resolution),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+      queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
+    },
+  });
+};
+
+/**
+ * Bulk ignore discrepancies
+ */
+export const useBulkIgnoreDiscrepancies = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      verificationDiscrepancyService.bulkIgnore(ids),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
       queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
     },

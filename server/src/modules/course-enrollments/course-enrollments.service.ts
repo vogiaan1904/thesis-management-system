@@ -19,6 +19,7 @@ import { CreditCheckerService } from '../../shared/services/credit-checker.servi
 import {
   getPaginationParams,
   createPaginationMeta,
+  getSortParams,
 } from '../../common/utils/pagination.util';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import * as XLSX from 'xlsx';
@@ -1033,6 +1034,8 @@ export class CourseEnrollmentsService {
       periodId?: string;
       courseType?: string;
       batchId?: string;
+      search?: string;
+      creditsFilter?: 'all' | 'no_credits' | 'has_credits';
     },
     pagination?: PaginationDto,
   ) {
@@ -1040,14 +1043,43 @@ export class CourseEnrollmentsService {
       periodId: filters.periodId,
       courseType: filters.courseType as CourseType,
       batchId: filters.batchId,
+      ...(filters.search
+        ? {
+            OR: [
+              {
+                studentId: {
+                  contains: filters.search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                studentName: {
+                  contains: filters.search,
+                  mode: 'insensitive' as const,
+                },
+              },
+            ],
+          }
+        : {}),
+      ...(filters.creditsFilter === 'no_credits'
+        ? { credits: null }
+        : filters.creditsFilter === 'has_credits'
+          ? { credits: { not: null } }
+          : {}),
     };
 
     const { skip, take } = getPaginationParams(pagination);
+    const orderBy = getSortParams(
+      pagination,
+      ['studentId', 'studentName', 'credits', 'createdAt'],
+      'studentId',
+      'asc',
+    );
 
     const [data, total] = await Promise.all([
       this.prisma.courseEnrollment.findMany({
         where,
-        orderBy: { studentId: 'asc' },
+        orderBy,
         skip,
         take,
       }),
@@ -1058,5 +1090,151 @@ export class CourseEnrollmentsService {
       data,
       meta: createPaginationMeta(total, pagination),
     };
+  }
+
+  async bulkDelete(ids: string[]) {
+    const result = await this.prisma.courseEnrollment.deleteMany({
+      where: { id: { in: ids } },
+    });
+    return { deleted: result.count };
+  }
+
+  async bulkUpdateCredits(ids: string[], credits: number, adminId: string) {
+    // Get all enrollments first for re-verification
+    const enrollments = await this.prisma.courseEnrollment.findMany({
+      where: { id: { in: ids } },
+    });
+
+    // Update credits
+    await this.prisma.courseEnrollment.updateMany({
+      where: { id: { in: ids } },
+      data: { credits },
+    });
+
+    // Re-verify each enrollment's linked records
+    let reverifiedCount = 0;
+    for (const enrollment of enrollments) {
+      try {
+        if (enrollment.courseType === CourseType.PRE_THESIS) {
+          const applications = await this.prisma.preThesisApplication.findMany({
+            where: {
+              periodId: enrollment.periodId,
+              student: { userId: enrollment.studentId },
+              status: {
+                in: [
+                  PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+                  PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
+                  PreThesisApplicationStatus.INVALID_CREDITS,
+                  PreThesisApplicationStatus.PENDING_CREDIT_UPDATE,
+                ],
+              },
+            },
+            include: { student: true },
+          });
+
+          for (const application of applications) {
+            const validation = await this.creditChecker.verifyStudentCredits(
+              application.student.userId,
+              credits,
+            );
+            await this.prisma.preThesisApplication.update({
+              where: { id: application.id },
+              data: {
+                status: validation.success
+                  ? PreThesisApplicationStatus.VERIFIED
+                  : PreThesisApplicationStatus.INVALID_CREDITS,
+                creditsVerified: credits,
+                adminComment: validation.success ? null : validation.reason,
+                verifiedAt: new Date(),
+              },
+            });
+            reverifiedCount++;
+          }
+        } else if (enrollment.courseType === CourseType.THESIS) {
+          const thesisEnrollments = await this.prisma.thesisEnrollment.findMany({
+            where: {
+              periodId: enrollment.periodId,
+              student: { userId: enrollment.studentId },
+              status: {
+                in: [
+                  ThesisEnrollmentStatus.PENDING_VERIFICATION,
+                  ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
+                  ThesisEnrollmentStatus.INVALID_CREDITS,
+                  ThesisEnrollmentStatus.PENDING_CREDIT_UPDATE,
+                ],
+              },
+            },
+            include: { student: true },
+          });
+
+          for (const te of thesisEnrollments) {
+            const validation = await this.creditChecker.verifyStudentCredits(
+              te.student.userId,
+              credits,
+            );
+            await this.prisma.thesisEnrollment.update({
+              where: { id: te.id },
+              data: {
+                status: validation.success
+                  ? ThesisEnrollmentStatus.VERIFIED
+                  : ThesisEnrollmentStatus.INVALID_CREDITS,
+                creditsVerified: credits,
+                adminComment: validation.success ? null : validation.reason,
+                verifiedBy: adminId,
+                verifiedAt: new Date(),
+              },
+            });
+            reverifiedCount++;
+          }
+        }
+      } catch (error) {
+        this.logger.error(
+          `Bulk credit re-verification error for enrollment ${enrollment.id}:`,
+          error,
+        );
+      }
+    }
+
+    return { updated: enrollments.length, reverified: reverifiedCount };
+  }
+
+  async exportEnrollments(filters: {
+    periodId?: string;
+    courseType?: string;
+    search?: string;
+    creditsFilter?: 'all' | 'no_credits' | 'has_credits';
+  }) {
+    const where = {
+      periodId: filters.periodId,
+      courseType: filters.courseType as CourseType,
+      ...(filters.search
+        ? {
+            OR: [
+              {
+                studentId: {
+                  contains: filters.search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                studentName: {
+                  contains: filters.search,
+                  mode: 'insensitive' as const,
+                },
+              },
+            ],
+          }
+        : {}),
+      ...(filters.creditsFilter === 'no_credits'
+        ? { credits: null }
+        : filters.creditsFilter === 'has_credits'
+          ? { credits: { not: null } }
+          : {}),
+    };
+
+    return this.prisma.courseEnrollment.findMany({
+      where,
+      orderBy: { studentId: 'asc' },
+    });
   }
 }

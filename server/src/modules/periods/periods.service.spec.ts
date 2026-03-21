@@ -77,8 +77,7 @@ describe('PeriodsService', () => {
   // =========================================================================
   describe('create', () => {
     const dto = {
-      code: 'HK12526',
-      name: 'Semester 1',
+      semester: 1,
       academicYear: '2025-2026',
       planningStartDate: '2025-01-01T12:34:56.789Z',
       planningEndDate: '2025-01-15T18:00:00.000Z',
@@ -99,13 +98,14 @@ describe('PeriodsService', () => {
 
       expect(result).toEqual(created);
       expect(prisma.period.findUnique).toHaveBeenCalledWith({
-        where: { code: dto.code },
+        where: { code: 'HK12526' },
       });
       expect(prisma.period.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            code: dto.code,
-            name: dto.name,
+            code: 'HK12526',
+            name: 'Semester 1',
+            semester: 1,
             academicYear: dto.academicYear,
             status: 'PLANNING',
             isCurrent: false,
@@ -124,7 +124,7 @@ describe('PeriodsService', () => {
 
       await expect(service.create(dto)).rejects.toThrow(ConflictException);
       await expect(service.create(dto)).rejects.toThrow(
-        `Period with code ${dto.code} already exists`,
+        'Period with code HK12526 already exists',
       );
       expect(prisma.period.create).not.toHaveBeenCalled();
     });
@@ -165,8 +165,7 @@ describe('PeriodsService', () => {
       prisma.period.create.mockResolvedValue(makePeriod());
 
       const minimalDto = {
-        code: 'HK12526',
-        name: 'Semester 1',
+        semester: 1,
         academicYear: '2025-2026',
       };
 
@@ -453,16 +452,16 @@ describe('PeriodsService', () => {
     it('should update a period in PLANNING status', async () => {
       const period = makePeriod({ status: 'PLANNING' });
       prisma.period.findUnique.mockResolvedValue(period);
-      const updated = makePeriod({ name: 'Updated Name' });
+      const updated = makePeriod({ maxApplicationsPerStudent: 5 });
       prisma.period.update.mockResolvedValue(updated);
 
-      const result = await service.update('period-1', { name: 'Updated Name' });
+      const result = await service.update('period-1', { maxApplicationsPerStudent: 5 });
 
       expect(result).toEqual(updated);
       expect(prisma.period.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'period-1' },
-          data: { name: 'Updated Name' },
+          data: { maxApplicationsPerStudent: 5 },
           include: {
             _count: { select: { preThesisTopics: true, verificationBatches: true } },
           },
@@ -476,7 +475,7 @@ describe('PeriodsService', () => {
       prisma.period.update.mockResolvedValue(makePeriod({ status: 'REGISTRATION' }));
 
       await expect(
-        service.update('period-1', { name: 'New Name' }),
+        service.update('period-1', { maxApplicationsPerStudent: 5 }),
       ).resolves.toBeDefined();
     });
 
@@ -486,7 +485,7 @@ describe('PeriodsService', () => {
       prisma.period.update.mockResolvedValue(makePeriod({ status: 'REVIEW' }));
 
       await expect(
-        service.update('period-1', { name: 'New Name' }),
+        service.update('period-1', { maxApplicationsPerStudent: 5 }),
       ).resolves.toBeDefined();
     });
 
@@ -496,7 +495,7 @@ describe('PeriodsService', () => {
       prisma.period.update.mockResolvedValue(makePeriod({ status: 'VERIFICATION' }));
 
       await expect(
-        service.update('period-1', { name: 'New Name' }),
+        service.update('period-1', { maxApplicationsPerStudent: 5 }),
       ).resolves.toBeDefined();
     });
 
@@ -505,10 +504,10 @@ describe('PeriodsService', () => {
       prisma.period.findUnique.mockResolvedValue(period);
 
       await expect(
-        service.update('period-1', { name: 'Blocked' }),
+        service.update('period-1', { maxApplicationsPerStudent: 5 }),
       ).rejects.toThrow(BadRequestException);
       await expect(
-        service.update('period-1', { name: 'Blocked' }),
+        service.update('period-1', { maxApplicationsPerStudent: 5 }),
       ).rejects.toThrow('Cannot update a period in execution phase');
     });
 
@@ -517,10 +516,10 @@ describe('PeriodsService', () => {
       prisma.period.findUnique.mockResolvedValue(period);
 
       await expect(
-        service.update('period-1', { name: 'Blocked' }),
+        service.update('period-1', { maxApplicationsPerStudent: 5 }),
       ).rejects.toThrow(BadRequestException);
       await expect(
-        service.update('period-1', { name: 'Blocked' }),
+        service.update('period-1', { maxApplicationsPerStudent: 5 }),
       ).rejects.toThrow('Cannot update a period in archived phase');
     });
 
@@ -574,15 +573,15 @@ describe('PeriodsService', () => {
       });
     });
 
-    it('should update academicYear', async () => {
+    it('should update autoTransition', async () => {
       const period = makePeriod({ status: 'PLANNING' });
       prisma.period.findUnique.mockResolvedValue(period);
       prisma.period.update.mockResolvedValue(makePeriod());
 
-      await service.update('period-1', { academicYear: '2026-2027' });
+      await service.update('period-1', { autoTransition: false });
 
       const data = prisma.period.update.mock.calls[0][0].data;
-      expect(data).toEqual({ academicYear: '2026-2027' });
+      expect(data).toEqual({ autoTransition: false });
     });
 
     it('should handle planningEndDate and registrationEndDate', async () => {
@@ -607,7 +606,7 @@ describe('PeriodsService', () => {
       prisma.period.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.update('missing', { name: 'No' }),
+        service.update('missing', { maxApplicationsPerStudent: 5 }),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -764,22 +763,51 @@ describe('PeriodsService', () => {
       it('should transition when accepted applications exist', async () => {
         const period = makePeriod({ status: 'REVIEW' });
         prisma.period.findUnique.mockResolvedValue(period);
-        prisma.preThesisApplication.count.mockResolvedValue(5); // accepted
+        // First call: eligible count (accepted + verified statuses), second call: still accepted
+        prisma.preThesisApplication.count
+          .mockResolvedValueOnce(5) // eligible
+          .mockResolvedValueOnce(5); // still accepted (warns)
         const updated = makePeriod({ status: 'VERIFICATION' });
         prisma.period.update.mockResolvedValue(updated);
 
+        const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
         const result = await service.transition('period-1', 'VERIFICATION' as any);
 
         expect(result).toEqual(updated);
         expect(prisma.preThesisApplication.count).toHaveBeenCalledWith({
           where: {
             periodId: 'period-1',
-            status: 'INSTRUCTOR_ACCEPTED',
+            status: {
+              in: [
+                'INSTRUCTOR_ACCEPTED',
+                'VERIFIED',
+                'INVALID_CREDITS',
+                'NOT_ENROLLED_EDUSOFT',
+                'PENDING_CREDIT_UPDATE',
+              ],
+            },
           },
         });
+
+        consoleWarnSpy.mockRestore();
       });
 
-      it('should throw when no accepted applications exist', async () => {
+      it('should transition when applications are already verified (early EDUSoft upload)', async () => {
+        const period = makePeriod({ status: 'REVIEW' });
+        prisma.period.findUnique.mockResolvedValue(period);
+        // All applications already verified during REVIEW, none still INSTRUCTOR_ACCEPTED
+        prisma.preThesisApplication.count
+          .mockResolvedValueOnce(5) // eligible (verified)
+          .mockResolvedValueOnce(0); // none still accepted (no warning)
+        const updated = makePeriod({ status: 'VERIFICATION' });
+        prisma.period.update.mockResolvedValue(updated);
+
+        const result = await service.transition('period-1', 'VERIFICATION' as any);
+
+        expect(result).toEqual(updated);
+      });
+
+      it('should throw when no accepted or verified applications exist', async () => {
         const period = makePeriod({ status: 'REVIEW' });
         prisma.period.findUnique.mockResolvedValue(period);
         prisma.preThesisApplication.count.mockResolvedValue(0);
@@ -789,7 +817,7 @@ describe('PeriodsService', () => {
         ).rejects.toThrow(BadRequestException);
         await expect(
           service.transition('period-1', 'VERIFICATION' as any),
-        ).rejects.toThrow('No accepted applications found');
+        ).rejects.toThrow('No accepted or verified applications found');
       });
     });
 
@@ -1229,9 +1257,9 @@ describe('PeriodsService', () => {
       ]);
 
       prisma.thesisEnrollment.groupBy.mockResolvedValue([
-        { status: 'ACTIVE', _count: { status: 6 } },
-        { status: 'COMPLETED', _count: { status: 3 } },
-        { status: 'DROPPED', _count: { status: 1 } },
+        { status: 'PENDING_VERIFICATION', _count: { status: 6 } },
+        { status: 'VERIFIED', _count: { status: 3 } },
+        { status: 'INVALID_CREDITS', _count: { status: 1 } },
       ]);
 
       const result = await service.getStats('period-1');
@@ -1252,13 +1280,17 @@ describe('PeriodsService', () => {
           verified: 4,
           invalidCredits: 1,
           notEnrolled: 1,
+          pendingCreditUpdate: 0,
           revoked: 0,
-          },
+        },
         enrollments: {
           total: 10,
-          active: 6,
-          completed: 3,
-          dropped: 1,
+          pendingVerification: 6,
+          verified: 3,
+          invalidCredits: 1,
+          notEnrolled: 0,
+          pendingCreditUpdate: 0,
+          revoked: 0,
         },
       });
     });
@@ -1282,9 +1314,18 @@ describe('PeriodsService', () => {
           verified: 0,
           invalidCredits: 0,
           notEnrolled: 0,
+          pendingCreditUpdate: 0,
           revoked: 0,
         },
-        enrollments: { total: 0, active: 0, completed: 0, dropped: 0 },
+        enrollments: {
+          total: 0,
+          pendingVerification: 0,
+          verified: 0,
+          invalidCredits: 0,
+          notEnrolled: 0,
+          pendingCreditUpdate: 0,
+          revoked: 0,
+        },
       });
     });
 
@@ -1300,7 +1341,8 @@ describe('PeriodsService', () => {
         { status: 'INSTRUCTOR_ACCEPTED', _count: { status: 25 } },
       ]);
       prisma.thesisEnrollment.groupBy.mockResolvedValue([
-        { status: 'ACTIVE', _count: { status: 30 } },
+        { status: 'PENDING_VERIFICATION', _count: { status: 20 } },
+        { status: 'VERIFIED', _count: { status: 10 } },
       ]);
 
       const result = await service.getStats('period-1');

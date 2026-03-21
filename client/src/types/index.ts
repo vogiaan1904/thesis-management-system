@@ -63,6 +63,7 @@ export interface Period {
   code: string;
   name: string;
   academicYear: string;
+  semester?: number | null;
   status: PeriodStatus;
   planningStartDate?: string | Date | null;
   planningEndDate?: string | Date | null;
@@ -77,7 +78,7 @@ export interface Period {
   autoTransition: boolean;
   isCurrent: boolean;
   _count?: {
-    topics: number;
+    preThesisTopics: number;
     verificationBatches: number;
   };
   createdAt: string | Date;
@@ -86,9 +87,37 @@ export interface Period {
 // Alias for backward compatibility
 export type Semester = Period;
 
+export interface PeriodStats {
+  topics: {
+    total: number;
+    active: number;
+    full: number;
+    inactive: number;
+  };
+  applications: {
+    total: number;
+    pending: number;
+    accepted: number;
+    denied: number;
+    verified: number;
+    invalidCredits: number;
+    notEnrolled: number;
+    pendingCreditUpdate: number;
+    revoked: number;
+  };
+  enrollments: {
+    total: number;
+    pendingVerification: number;
+    verified: number;
+    invalidCredits: number;
+    notEnrolled: number;
+    pendingCreditUpdate: number;
+    revoked: number;
+  };
+}
+
 export interface PeriodFormData {
-  code: string;
-  name: string;
+  semester: number;
   academicYear: string;
   planningStartDate?: string;
   planningEndDate?: string;
@@ -572,16 +601,6 @@ export interface BatchRequirement {
   updatedAt: Date;
 }
 
-export interface CreateBatchRequirementDto {
-  batchYear: number;
-  major: string;
-  totalRequiredCredits: number;
-  thesisCourseCredits?: number;
-  minimumPercentage?: number;
-  curriculumVersion?: string;
-  notes?: string;
-}
-
 export interface UpdateBatchRequirementDto {
   totalRequiredCredits?: number;
   thesisCourseCredits?: number;
@@ -590,13 +609,14 @@ export interface UpdateBatchRequirementDto {
   notes?: string;
 }
 
-export interface CreateBatchYearDto {
-  batchYear: number;
-}
-
-export interface BatchRequirementLookupDto {
+export interface CreateBatchRequirementDto {
   batchYear: number;
   major: string;
+  totalRequiredCredits?: number;
+  thesisCourseCredits?: number;
+  minimumPercentage?: number;
+  curriculumVersion?: string;
+  notes?: string;
 }
 
 export interface FilterBatchRequirementsDto {
@@ -663,8 +683,11 @@ export interface ThesisEnrollment {
 export interface ThesisEnrollmentFilters {
   periodId?: string;
   status?: ThesisEnrollmentStatus;
+  search?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }
 
 // Thesis Enrollment Statistics
