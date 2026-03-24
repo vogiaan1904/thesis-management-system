@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { verificationDiscrepancyService } from '../services/api';
-import type { CourseType, DiscrepancyStatus, DiscrepancyType } from '../types/enrollment';
+import type { CourseType, DiscrepancyStatus, DiscrepancyType, DiscrepancyAction } from '../types/enrollment';
 
 /**
  * Fetch verification discrepancies with optional filters and pagination
@@ -13,6 +13,8 @@ export const useVerificationDiscrepancies = (filters?: {
   search?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }) => {
   return useQuery({
     queryKey: ['verification-discrepancies', filters],
@@ -33,7 +35,7 @@ export const useDiscrepancyStatistics = (periodId?: string) => {
 };
 
 /**
- * Resolve a discrepancy
+ * Resolve a discrepancy (simple resolve for Type A)
  */
 export const useResolveDiscrepancy = () => {
   const queryClient = useQueryClient();
@@ -42,9 +44,33 @@ export const useResolveDiscrepancy = () => {
     mutationFn: ({ id, resolution }: { id: string; resolution: string }) =>
       verificationDiscrepancyService.resolve(id, resolution),
     onSuccess: () => {
-      // Invalidate discrepancies and statistics
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
       queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
+    },
+  });
+};
+
+/**
+ * Resolve a discrepancy with a specific action (Type B actions)
+ */
+export const useResolveDiscrepancyWithAction = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      resolution,
+    }: {
+      id: string;
+      action: DiscrepancyAction;
+      resolution: string;
+    }) => verificationDiscrepancyService.resolveWithAction(id, action, resolution),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+      queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
+      queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
     },
   });
 };
@@ -92,6 +118,31 @@ export const useBulkIgnoreDiscrepancies = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
       queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
+    },
+  });
+};
+
+/**
+ * Bulk action on discrepancies (action-specific)
+ */
+export const useBulkDiscrepancyAction = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      ids,
+      action,
+      resolution,
+    }: {
+      ids: string[];
+      action: DiscrepancyAction;
+      resolution?: string;
+    }) => verificationDiscrepancyService.bulkAction(ids, action, resolution),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+      queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
+      queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
     },
   });
 };

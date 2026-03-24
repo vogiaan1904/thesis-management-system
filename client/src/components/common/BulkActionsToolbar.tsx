@@ -11,44 +11,24 @@ export interface BulkAction {
 
 interface BulkActionsToolbarProps {
   selectedCount: number;
-  totalCount: number;
-  selectAllMatching: boolean;
-  onSelectAll: () => void;
   onClearSelection: () => void;
   actions: BulkAction[];
 }
 
 export default function BulkActionsToolbar({
   selectedCount,
-  totalCount,
-  selectAllMatching,
-  onSelectAll,
   onClearSelection,
   actions,
 }: BulkActionsToolbarProps) {
-  const effectiveCount = selectAllMatching ? totalCount : selectedCount;
-
-  if (effectiveCount === 0) return null;
+  if (selectedCount === 0) return null;
 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 animate-in slide-in-from-bottom-4 fade-in duration-200">
       <div className="bg-gray-900 text-white rounded-xl shadow-2xl px-4 py-2.5 flex items-center gap-3">
         <div className="flex items-center gap-2 text-sm">
-          <span className="font-medium tabular-nums">{effectiveCount}</span>
+          <span className="font-medium tabular-nums">{selectedCount}</span>
           <span className="text-gray-400">selected</span>
         </div>
-
-        {!selectAllMatching && effectiveCount < totalCount && (
-          <>
-            <span className="text-gray-600">|</span>
-            <button
-              onClick={onSelectAll}
-              className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Select all {totalCount}
-            </button>
-          </>
-        )}
 
         <span className="text-gray-600">|</span>
 

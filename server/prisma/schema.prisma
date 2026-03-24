@@ -79,6 +79,15 @@ enum DiscrepancyStatus {
   IGNORED // Admin marked as not important
 }
 
+// Action taken when resolving a discrepancy
+enum DiscrepancyAction {
+  RESOLVE              // Simple resolve with note (Type A default)
+  IGNORE               // Mark as not important (Type A)
+  REMOVE_APPLICATION   // Revoke linked application/enrollment (Type B)
+  GRANT_EXEMPTION      // Revert linked entity to pre-verification status (Type B)
+  AWAITING_STUDENT     // Admin contacted student, waiting for action (Type B)
+}
+
 // ============ NOTIFICATION ENUMS ============
 
 enum NotificationType {
@@ -582,6 +591,7 @@ model VerificationDiscrepancy {
   studentName     String
   relatedEntityId String? // Application ID or Enrollment ID
   status          DiscrepancyStatus @default(PENDING)
+  action          DiscrepancyAction?
   resolution      String?           @db.Text
   resolvedBy      String?
   resolver        User?             @relation(fields: [resolvedBy], references: [id])

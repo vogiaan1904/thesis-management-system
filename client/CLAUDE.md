@@ -55,7 +55,7 @@ npm run lint         # ESLint
 | **`TablePagination.tsx`** | **Reusable pagination with smart ellipsis — USE THIS for all paginated tables** | `page`, `totalPages`, `total`, `limit`, `onPageChange` |
 
 ### `src/components/admin/`
-`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `UpdateCreditsModal`
+`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`
 
 ### `src/components/instructor/`
 `TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`
@@ -318,6 +318,8 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 | `useBulkRevokeThesisEnrollments` | `useThesisEnrollments.ts` | `thesis-enrollments`, `thesis-enrollment-stats` |
 | `useBulkResolveDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
 | `useBulkIgnoreDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
+| `useResolveDiscrepancyWithAction` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
+| `useBulkDiscrepancyAction` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
 
 ---
 
@@ -384,7 +386,7 @@ type CourseType = "PRE_THESIS" | "THESIS"
 type TopicType = "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN"
 type TopicStatus = "ACTIVE" | "INACTIVE" | "FULL"
 type SubmissionType = "REPORT" | "REPOSITORY"
-// Enrollment types: src/types/enrollment.ts (CourseEnrollment[credits: number|null], EnrollmentBatch, VerificationDiscrepancy, DiscrepancyStatistics)
+// Enrollment types: src/types/enrollment.ts (CourseEnrollment[credits: number|null], EnrollmentBatch, VerificationDiscrepancy, DiscrepancyStatistics, DiscrepancyAction)
 // ThesisEnrollmentStatus includes PENDING_CREDIT_UPDATE
 // All main types: src/types/index.ts (~669 lines)
 // Notification types: src/types/notification.ts
@@ -449,6 +451,9 @@ thesisEnrollmentService.bulkRevoke(ids: string[], comment?: string)
 // verificationDiscrepancyService (api.ts)
 verificationDiscrepancyService.bulkResolve(ids: string[], resolution: string)
 verificationDiscrepancyService.bulkIgnore(ids: string[])
+verificationDiscrepancyService.resolveWithAction(id: string, data: { resolution: string, action?: DiscrepancyAction })
+verificationDiscrepancyService.addNote(id: string, data: { note: string })
+verificationDiscrepancyService.bulkAction(data: { ids: string[], action: DiscrepancyAction, resolution?: string })
 
 // applicationService (api.ts)
 applicationService.getAll({ ..., search, sortBy, sortOrder })

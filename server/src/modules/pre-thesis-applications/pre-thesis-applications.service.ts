@@ -29,6 +29,7 @@ import {
   getPaginationParams,
   getSortParams,
 } from '../../common/utils/pagination.util';
+import { PreThesisApplicationStatus as AppStatus } from '@prisma/client';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
 import { ApplicationFilterDto } from './dto/application-filter.dto';
 import {
@@ -48,6 +49,46 @@ export class PreThesisApplicationsService {
     private applicationsGateway: PreThesisApplicationsGateway,
     private eventEmitter: EventEmitter2,
   ) {}
+
+  /**
+   * Get application statistics for a period (Admin dashboard)
+   */
+  async getStats(periodId: string) {
+    const where = { periodId };
+    const [
+      total,
+      pendingReview,
+      accepted,
+      denied,
+      verified,
+      invalidCredits,
+      notEnrolled,
+      revoked,
+      pendingCreditUpdate,
+    ] = await Promise.all([
+      this.prisma.preThesisApplication.count({ where }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.PENDING_INSTRUCTOR_REVIEW } }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.INSTRUCTOR_ACCEPTED } }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.INSTRUCTOR_DENIED } }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.VERIFIED } }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.INVALID_CREDITS } }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.NOT_ENROLLED_EDUSOFT } }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.ADMIN_REVOKED } }),
+      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.PENDING_CREDIT_UPDATE } }),
+    ]);
+
+    return {
+      total,
+      pendingReview,
+      accepted,
+      denied,
+      verified,
+      invalidCredits,
+      notEnrolled,
+      revoked,
+      pendingCreditUpdate,
+    };
+  }
 
   /**
    * Check if registration is open based on period or global config

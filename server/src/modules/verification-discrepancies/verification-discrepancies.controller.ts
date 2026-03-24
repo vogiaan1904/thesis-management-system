@@ -21,6 +21,7 @@ import {
   CourseType,
   DiscrepancyStatus,
   DiscrepancyType,
+  DiscrepancyAction,
 } from '@prisma/client';
 import { VerificationDiscrepanciesService } from './verification-discrepancies.service';
 
@@ -116,6 +117,20 @@ export class VerificationDiscrepanciesController {
     return this.verificationDiscrepanciesService.bulkIgnore(dto.ids, user.id);
   }
 
+  @Post('bulk-action')
+  async bulkAction(
+    @Body()
+    dto: { ids: string[]; action: DiscrepancyAction; resolution?: string },
+    @CurrentUser() user: User,
+  ) {
+    return this.verificationDiscrepanciesService.bulkResolveWithAction(
+      dto.ids,
+      dto.action,
+      dto.resolution,
+      user.id,
+    );
+  }
+
   @Get('export')
   async exportDiscrepancies(
     @Query('periodId') periodId: string,
@@ -136,6 +151,7 @@ export class VerificationDiscrepanciesController {
       'Discrepancy Type',
       'Course Type',
       'Status',
+      'Action',
       'Resolution',
       'Resolved By',
       'Resolved At',
@@ -149,6 +165,7 @@ export class VerificationDiscrepanciesController {
         d.discrepancyType,
         d.courseType,
         d.status,
+        d.action || '',
         `"${(d.resolution || '').replace(/"/g, '""')}"`,
         d.resolver?.fullName || '',
         d.resolvedAt ? new Date(d.resolvedAt).toISOString() : '',
@@ -169,9 +186,17 @@ export class VerificationDiscrepanciesController {
   @Put(':id/resolve')
   async resolve(
     @Param('id') id: string,
-    @Body() dto: { resolution: string },
+    @Body() dto: { resolution: string; action?: DiscrepancyAction },
     @CurrentUser() user: User,
   ) {
+    if (dto.action) {
+      return this.verificationDiscrepanciesService.resolveWithAction(
+        id,
+        dto.action,
+        dto.resolution,
+        user.id,
+      );
+    }
     return this.verificationDiscrepanciesService.resolve(
       id,
       dto.resolution,
@@ -182,5 +207,19 @@ export class VerificationDiscrepanciesController {
   @Put(':id/ignore')
   async ignore(@Param('id') id: string, @CurrentUser() user: User) {
     return this.verificationDiscrepanciesService.ignore(id, user.id);
+  }
+
+  @Put(':id/add-note')
+  async addNote(
+    @Param('id') id: string,
+    @Body() dto: { note: string },
+    @CurrentUser() user: User,
+  ) {
+    return this.verificationDiscrepanciesService.resolveWithAction(
+      id,
+      DiscrepancyAction.AWAITING_STUDENT,
+      dto.note,
+      user.id,
+    );
   }
 }

@@ -246,6 +246,14 @@ export class PreThesisApplicationsController {
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
+  @Get('stats')
+  @ApiOperation({ summary: 'Get application statistics for a period (Admin only)' })
+  getStats(@Query('periodId') periodId: string) {
+    return this.applicationsService.getStats(periodId);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
   @Get()
   @ApiOperation({ summary: 'Get all pre-thesis applications (Admin only)' })
   @ApiResponse({

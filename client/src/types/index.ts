@@ -699,3 +699,15 @@ export interface ThesisEnrollmentStats {
   invalidCredits: number;
   revoked: number;
 }
+
+export interface PreThesisApplicationStats {
+  total: number;
+  pendingReview: number;
+  accepted: number;
+  denied: number;
+  verified: number;
+  invalidCredits: number;
+  notEnrolled: number;
+  revoked: number;
+  pendingCreditUpdate: number;
+}

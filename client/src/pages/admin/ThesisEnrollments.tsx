@@ -1,16 +1,15 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ThesisEnrollment, ThesisEnrollmentStatus } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import TablePagination from '../../components/common/TablePagination';
-import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   Search,
   CheckCircle,
-  XCircle,
   Download,
   X,
 } from 'lucide-react';
@@ -28,6 +27,7 @@ import { exportFromServer } from '../../utils/export';
 const PAGE_LIMIT = 20;
 
 export default function ThesisEnrollments() {
+  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -224,34 +224,60 @@ export default function ThesisEnrollments() {
         </button>
       </div>
 
-      {/* Search & Filter Bar */}
+      {/* Search & Action Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex items-center gap-3">
+          <div className="relative w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
             <input
               type="text"
-              placeholder="Search by student name, ID, or thesis title..."
+              placeholder="Search by name, ID, or title..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
             />
           </div>
           {hasFilters && (
             <button
               onClick={() => { setSearchInput(''); setSearch(''); setStatusFilter(''); }}
-              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors"
+              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.5} /><span>Clear</span>
             </button>
           )}
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors ml-auto"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-            <span>Export CSV</span>
-          </button>
+          <div className="flex items-center gap-2 ml-auto">
+            {table.selectedIds.size > 0 && (
+              <>
+                <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
+                <button
+                  onClick={table.clearSelection}
+                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.5} />
+                </button>
+                <span className="text-gray-200">|</span>
+                <button
+                  onClick={() => setBulkRevokeModalOpen(true)}
+                  className="flex items-center gap-1.5 text-xs font-medium text-[#7C2946] hover:text-[#631d38] px-2 py-1.5 rounded-md hover:bg-[#7C2946]/5 transition-colors"
+                >
+                  Bulk Revoke
+                </button>
+                <span className="text-gray-200">|</span>
+              </>
+            )}
+            <button
+              onClick={handleExport}
+              disabled={table.selectedIds.size === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -269,7 +295,7 @@ export default function ThesisEnrollments() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div>
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-100">
@@ -281,11 +307,10 @@ export default function ThesisEnrollments() {
                       />
                     </th>
                     <SortableTableHeader label="Student" field="studentName" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Thesis Title</th>
                     <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Instructor</th>
                     <SortableTableHeader label="Status" field="status" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                     <SortableTableHeader label="Verified" field="verifiedAt" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 w-20"></th>
+                    <th className="px-5 py-2.5 w-40"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -300,12 +325,10 @@ export default function ThesisEnrollments() {
                           onChange={() => table.toggleRow(enrollment.id)}
                         />
                       </td>
-                      <td className="px-5 py-3">
-                        <p className="text-sm font-medium text-gray-900">{enrollment.student?.fullName}</p>
+                      <td className="px-5 py-3 max-w-0 w-[28%]">
+                        <p className="text-sm font-medium text-gray-900 truncate">{enrollment.student?.fullName}</p>
                         <p className="text-xs text-gray-400 mt-0.5">{enrollment.student?.userId}</p>
-                      </td>
-                      <td className="px-5 py-3">
-                        <p className="text-sm text-gray-900 max-w-md truncate">
+                        <p className="text-xs text-gray-500 mt-0.5 truncate" title={enrollment.thesis?.thesisTitle || 'No title'}>
                           {enrollment.thesis?.thesisTitle || 'No title'}
                         </p>
                       </td>
@@ -315,40 +338,60 @@ export default function ThesisEnrollments() {
                         </p>
                       </td>
                       <td className="px-5 py-3">
-                        <StatusBadge status={enrollment.status} />
+                        <StatusBadge status={enrollment.status} size="sm" />
                       </td>
                       <td className="px-5 py-3 text-sm text-gray-500 tabular-nums">
                         {enrollment.verifiedAt
                           ? (() => { const d = new Date(enrollment.verifiedAt); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; })()
                           : '-'}
                       </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          {enrollment.status === 'PENDING_VERIFICATION' && (
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        <div className="flex items-center justify-between gap-2">
+                          {/* Primary action — always left-aligned */}
+                          {enrollment.status === 'PENDING_VERIFICATION' ? (
                             <button
                               onClick={() => {
                                 setSelectedEnrollment(enrollment);
                                 setVerifyStatus('VERIFIED');
                                 setVerifyModalOpen(true);
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#7C2946] rounded-lg hover:bg-[#631d38] transition-colors"
+                              className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
                             >
-                              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
                               Verify
                             </button>
+                          ) : (
+                            <span />
                           )}
-                          {enrollment.status === 'VERIFIED' && (
-                            <button
-                              onClick={() => {
-                                setSelectedEnrollment(enrollment);
-                                setRevokeModalOpen(true);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
-                            >
-                              <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
-                              Revoke
-                            </button>
-                          )}
+                          {/* Secondary action — always right-aligned */}
+                          <div>
+                            {enrollment.status === 'VERIFIED' && (
+                              <button
+                                onClick={() => {
+                                  setSelectedEnrollment(enrollment);
+                                  setRevokeModalOpen(true);
+                                }}
+                                className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
+                              >
+                                Revoke
+                              </button>
+                            )}
+                            {enrollment.status === 'NOT_ENROLLED_EDUSOFT' && (
+                              <button
+                                onClick={() => navigate(`/admin/verification-discrepancies?search=${enrollment.student?.userId}`)}
+                                className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
+                              >
+                                Discrepancy
+                              </button>
+                            )}
+                            {enrollment.status === 'INVALID_CREDITS' && (
+                              <button
+                                onClick={() => navigate(`/admin/course-enrollments?search=${enrollment.student?.userId}`)}
+                                className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
+                              >
+                                Credits
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -367,28 +410,6 @@ export default function ThesisEnrollments() {
           </>
         )}
       </div>
-
-      {/* Bulk Actions */}
-      <BulkActionsToolbar
-        selectedCount={table.selectedIds.size}
-        totalCount={filteredTotal}
-        selectAllMatching={table.selectAllMatching}
-        onSelectAll={table.selectAll}
-        onClearSelection={table.clearSelection}
-        actions={[
-          {
-            label: 'Bulk Revoke',
-            icon: <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />,
-            onClick: () => setBulkRevokeModalOpen(true),
-            variant: 'danger',
-          },
-          {
-            label: 'Export',
-            icon: <Download className="h-3.5 w-3.5" strokeWidth={1.5} />,
-            onClick: handleExport,
-          },
-        ]}
-      />
 
       {/* Verify Modal */}
       <ConfirmModal

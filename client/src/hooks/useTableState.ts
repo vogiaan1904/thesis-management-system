@@ -11,20 +11,17 @@ export function useTableState(options: UseTableStateOptions = {}) {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | undefined>(options.defaultSortOrder);
   const [page, setPage] = useState(options.defaultPage ?? 1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [selectAllMatching, setSelectAllMatching] = useState(false);
 
   const onSort = useCallback((field: string, order: 'asc' | 'desc' | undefined) => {
     setSortBy(order ? field : undefined);
     setSortOrder(order);
     setPage(1);
     setSelectedIds(new Set());
-    setSelectAllMatching(false);
   }, []);
 
   const onPageChange = useCallback((newPage: number) => {
     setPage(newPage);
     setSelectedIds(new Set());
-    setSelectAllMatching(false);
   }, []);
 
   const toggleRow = useCallback((id: string) => {
@@ -37,7 +34,6 @@ export function useTableState(options: UseTableStateOptions = {}) {
       }
       return next;
     });
-    setSelectAllMatching(false);
   }, []);
 
   const togglePage = useCallback((ids: string[]) => {
@@ -53,28 +49,19 @@ export function useTableState(options: UseTableStateOptions = {}) {
         return next;
       }
     });
-    setSelectAllMatching(false);
-  }, []);
-
-  const selectAll = useCallback(() => {
-    setSelectAllMatching(true);
   }, []);
 
   const clearSelection = useCallback(() => {
     setSelectedIds(new Set());
-    setSelectAllMatching(false);
   }, []);
 
   const isSelected = useCallback((id: string) => selectedIds.has(id), [selectedIds]);
-
-  const selectedCount = selectAllMatching ? Infinity : selectedIds.size;
 
   const resetAll = useCallback(() => {
     setSortBy(options.defaultSortBy);
     setSortOrder(options.defaultSortOrder);
     setPage(options.defaultPage ?? 1);
     setSelectedIds(new Set());
-    setSelectAllMatching(false);
   }, [options.defaultSortBy, options.defaultSortOrder, options.defaultPage]);
 
   return useMemo(() => ({
@@ -82,15 +69,12 @@ export function useTableState(options: UseTableStateOptions = {}) {
     sortOrder,
     page,
     selectedIds,
-    selectAllMatching,
     onSort,
     onPageChange,
     toggleRow,
     togglePage,
-    selectAll,
     clearSelection,
     isSelected,
-    selectedCount,
     resetAll,
-  }), [sortBy, sortOrder, page, selectedIds, selectAllMatching, onSort, onPageChange, toggleRow, togglePage, selectAll, clearSelection, isSelected, selectedCount, resetAll]);
+  }), [sortBy, sortOrder, page, selectedIds, onSort, onPageChange, toggleRow, togglePage, clearSelection, isSelected, resetAll]);
 }
