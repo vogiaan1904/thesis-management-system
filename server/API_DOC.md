@@ -1267,13 +1267,42 @@ periodId: string (required)
 
 ```json
 {
-  "resolution": "string"
+  "resolution": "string",
+  "action": "RESOLVE | IGNORE | REMOVE_APPLICATION | GRANT_EXEMPTION | AWAITING_STUDENT (optional)"
 }
 ```
 
 ### 11.4 Ignore Discrepancy
 
 **PUT** `/verification-discrepancies/:id/ignore`
+
+### 11.5 Add Note (Awaiting Student)
+
+**PUT** `/verification-discrepancies/:id/add-note`
+
+**Request Body:**
+
+```json
+{
+  "note": "string"
+}
+```
+
+### 11.6 Bulk Action
+
+**POST** `/verification-discrepancies/bulk-action`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "ids": ["string"],
+  "action": "RESOLVE | IGNORE | REMOVE_APPLICATION | GRANT_EXEMPTION | AWAITING_STUDENT",
+  "resolution": "string (optional)"
+}
+```
 
 ---
 
@@ -1359,6 +1388,16 @@ STUDENT_IN_EDUSOFT_NOT_TMS | STUDENT_IN_TMS_NOT_EDUSOFT
 
 ```
 PENDING | RESOLVED | IGNORED
+```
+
+### DiscrepancyAction
+
+```
+RESOLVE              # Simple resolve with note (Type A default)
+IGNORE               # Mark as not important (Type A)
+REMOVE_APPLICATION   # Revoke linked application/enrollment (Type B)
+GRANT_EXEMPTION      # Revert linked entity to pre-verification status (Type B)
+AWAITING_STUDENT     # Admin contacted student, waiting for action (Type B)
 ```
 
 ---

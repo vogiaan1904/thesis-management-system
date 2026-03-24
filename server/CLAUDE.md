@@ -490,7 +490,12 @@ POST   /verification-discrepancies/bulk-resolve // Bulk resolve (Admin only)
        // Body: { ids: string[], resolution: string }
 POST   /verification-discrepancies/bulk-ignore  // Bulk ignore (Admin only)
        // Body: { ids: string[] }
-PATCH  /verification-discrepancies/:id/resolve  // Resolve single
+POST   /verification-discrepancies/bulk-action  // Bulk action with specific action type (Admin only)
+       // Body: { ids: string[], action: DiscrepancyAction, resolution?: string }
+PUT    /verification-discrepancies/:id/resolve  // Resolve single (now supports action)
+       // Body: { resolution: string, action?: DiscrepancyAction }
+PUT    /verification-discrepancies/:id/add-note // Add note (for AWAITING_STUDENT action)
+       // Body: { note: string }
 POST   /verification-discrepancies/:id/ignore   // Ignore single
 ```
 
@@ -643,6 +648,30 @@ Every mutating operation validates period status before proceeding. Helper: `ass
 | Revoke enrollment | All except `ARCHIVED` | thesis-enrollments | `revoke()` |
 
 **Rationale**: Instructors prepare theses during `REGISTRATION`/`REVIEW`, which auto-creates `ThesisEnrollment` records. Admin then uploads EDUSoft Excel during `REVIEW`/`VERIFICATION` to verify enrollments. Deliverables are submitted during `EXECUTION` but are gated by phase deadlines rather than strict status checks (only `ARCHIVED` is blocked).
+
+### Discrepancy Action Workflows
+
+Discrepancies are categorized as **Type A** (`STUDENT_IN_EDUSOFT_NOT_TMS`) or **Type B** (`STUDENT_IN_TMS_NOT_EDUSOFT`). Each type supports specific actions via the `DiscrepancyAction` enum:
+
+```prisma
+enum DiscrepancyAction {
+  RESOLVE              // Simple resolve with note (Type A default)
+  IGNORE               // Mark as not important (Type A)
+  REMOVE_APPLICATION   // Revoke linked application/enrollment (Type B)
+  GRANT_EXEMPTION      // Revert linked entity to pre-verification status (Type B)
+  AWAITING_STUDENT     // Admin contacted student, waiting for action (Type B)
+}
+```
+
+The `VerificationDiscrepancy` model has an optional `action: DiscrepancyAction?` field tracking what action was taken.
+
+| Action | Type | Effect |
+|--------|------|--------|
+| `RESOLVE` | A | Simple resolve with note, no entity changes |
+| `IGNORE` | A | Mark as not important, no entity changes |
+| `REMOVE_APPLICATION` | B | Sets linked PreThesisApplication to `ADMIN_REVOKED` (frees topic slot) or ThesisEnrollment to `ADMIN_REVOKED`. Emits `APPLICATION_REVOKED`/`ENROLLMENT_REVOKED` notification |
+| `GRANT_EXEMPTION` | B | Reverts linked entity to `INSTRUCTOR_ACCEPTED` (pre-thesis) or `PENDING_VERIFICATION` (thesis). Will be re-verified on next Excel upload |
+| `AWAITING_STUDENT` | B | Keeps discrepancy `PENDING`, saves note. Application stays `NOT_ENROLLED_EDUSOFT` |
 
 ### Slot Management
 

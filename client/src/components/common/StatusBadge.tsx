@@ -48,7 +48,7 @@ const statusConfig: Record<
     icon: <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },
   NOT_ENROLLED_EDUSOFT: {
-    label: 'Not Enrolled in EDUSoft',
+    label: 'Not in EDUSoft',
     color: 'bg-orange-100 text-orange-800 border-orange-200',
     icon: <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} />,
   },

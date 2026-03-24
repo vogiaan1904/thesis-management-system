@@ -12,7 +12,7 @@ import { useEnrollmentSocket, BatchCompleteEvent } from '../../hooks/useEnrollme
 import { useTableState } from '../../hooks/useTableState';
 import type { CourseType } from '../../types/enrollment';
 import toast from 'react-hot-toast';
-import { Trash2, Pencil, Download } from 'lucide-react';
+import { Trash2, Pencil, Download, Search, X } from 'lucide-react';
 
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
 import Dropdown from '../../components/common/Dropdown';
@@ -20,7 +20,6 @@ import FileUploadZone from '../../components/admin/FileUploadZone';
 import EnrollmentBatchTable from '../../components/admin/EnrollmentBatchTable';
 import EnrollmentsTable from '../../components/admin/EnrollmentsTable';
 import InfoBox from '../../components/common/InfoBox';
-import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
@@ -152,7 +151,7 @@ export default function CourseEnrollments() {
     }
   };
 
-  const totalCount = enrollmentsData?.meta.total ?? 0;
+
 
   return (
     <div className="space-y-4">
@@ -208,9 +207,19 @@ export default function CourseEnrollments() {
         </div>
       </div>
 
-      {/* Credits Filter */}
+      {/* Search & Action Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
         <div className="flex items-center gap-3">
+          <div className="relative w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+            <input
+              type="text"
+              placeholder="Search by ID or name..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+            />
+          </div>
           <Dropdown
             options={CREDITS_FILTER_OPTIONS}
             value={creditsFilter}
@@ -218,13 +227,47 @@ export default function CourseEnrollments() {
             placeholder="All Credits"
             minWidth="140px"
           />
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors ml-auto"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-            <span>Export CSV</span>
-          </button>
+          <div className="flex items-center gap-2 ml-auto">
+            {table.selectedIds.size > 0 && (
+              <>
+                <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
+                <button
+                  onClick={table.clearSelection}
+                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.5} />
+                </button>
+                <span className="text-gray-200">|</span>
+                <button
+                  onClick={() => setShowBulkCreditsModal(true)}
+                  className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
+                >
+                  <Pencil className="h-3 w-3" strokeWidth={1.5} />
+                  Credits
+                </button>
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
+                >
+                  <Trash2 className="h-3 w-3" strokeWidth={1.5} />
+                  Delete
+                </button>
+                <span className="text-gray-200">|</span>
+              </>
+            )}
+            <button
+              onClick={handleExport}
+              disabled={table.selectedIds.size === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -243,8 +286,6 @@ export default function CourseEnrollments() {
             data={enrollmentsData}
             page={table.page}
             onPageChange={table.onPageChange}
-            search={searchInput}
-            onSearchChange={setSearchInput}
             sortBy={table.sortBy}
             sortOrder={table.sortOrder}
             onSort={table.onSort}
@@ -254,28 +295,6 @@ export default function CourseEnrollments() {
           />
         ) : null}
       </div>
-
-      {/* Bulk Actions Toolbar */}
-      <BulkActionsToolbar
-        selectedCount={table.selectedIds.size}
-        totalCount={totalCount}
-        selectAllMatching={table.selectAllMatching}
-        onSelectAll={table.selectAll}
-        onClearSelection={table.clearSelection}
-        actions={[
-          {
-            label: 'Update Credits',
-            icon: <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />,
-            onClick: () => setShowBulkCreditsModal(true),
-          },
-          {
-            label: 'Delete Selected',
-            icon: <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />,
-            onClick: () => setShowDeleteConfirm(true),
-            variant: 'danger',
-          },
-        ]}
-      />
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal

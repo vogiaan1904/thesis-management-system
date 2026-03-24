@@ -33,6 +33,7 @@ import type {
   VerificationDiscrepancy,
   DiscrepancyType,
   DiscrepancyStatus,
+  DiscrepancyAction,
   DiscrepancyStatistics,
   EnrollmentPaginatedResponse,
 } from "../types/enrollment";
@@ -412,6 +413,15 @@ export const topicService = {
 
 // Pre-Thesis Application APIs
 export const applicationService = {
+  /**
+   * Get application statistics for a period (Admin only)
+   * GET /pre-thesis-applications/stats
+   */
+  async getStats(periodId: string) {
+    const response = await apiClient.get(`/pre-thesis-applications/stats?periodId=${periodId}`);
+    return response.data;
+  },
+
   /**
    * Get all applications (Admin only)
    * GET /pre-thesis-applications
@@ -1311,6 +1321,8 @@ export const verificationDiscrepancyService = {
     search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<EnrollmentPaginatedResponse<VerificationDiscrepancy>> {
     const response = await apiClient.get<EnrollmentPaginatedResponse<VerificationDiscrepancy>>(
       "/verification-discrepancies",
@@ -1343,6 +1355,38 @@ export const verificationDiscrepancyService = {
     return response.data;
   },
 
+  async resolveWithAction(
+    id: string,
+    action: DiscrepancyAction,
+    resolution: string,
+  ): Promise<VerificationDiscrepancy> {
+    const response = await apiClient.put<VerificationDiscrepancy>(
+      `/verification-discrepancies/${id}/resolve`,
+      { resolution, action },
+    );
+    const messages: Record<DiscrepancyAction, string> = {
+      RESOLVE: "Discrepancy resolved successfully!",
+      IGNORE: "Discrepancy ignored!",
+      REMOVE_APPLICATION: "Application revoked and discrepancy resolved.",
+      GRANT_EXEMPTION: "Exemption granted and discrepancy resolved.",
+      AWAITING_STUDENT: "Note saved. Awaiting student action.",
+    };
+    toast.success(messages[action]);
+    return response.data;
+  },
+
+  async addNote(
+    id: string,
+    note: string,
+  ): Promise<VerificationDiscrepancy> {
+    const response = await apiClient.put<VerificationDiscrepancy>(
+      `/verification-discrepancies/${id}/add-note`,
+      { note },
+    );
+    toast.success("Note saved. Awaiting student action.");
+    return response.data;
+  },
+
   async ignore(id: string): Promise<VerificationDiscrepancy> {
     const response = await apiClient.put<VerificationDiscrepancy>(
       `/verification-discrepancies/${id}/ignore`,
@@ -1368,6 +1412,26 @@ export const verificationDiscrepancyService = {
       ids,
     });
     toast.success(`${response.data.ignored} discrepancy(ies) ignored.`);
+    return response.data;
+  },
+
+  async bulkAction(
+    ids: string[],
+    action: DiscrepancyAction,
+    resolution?: string,
+  ): Promise<{ count: number }> {
+    const response = await apiClient.post<{ count: number }>(
+      "/verification-discrepancies/bulk-action",
+      { ids, action, resolution },
+    );
+    const messages: Record<DiscrepancyAction, string> = {
+      RESOLVE: `${response.data.count} discrepancy(ies) resolved.`,
+      IGNORE: `${response.data.count} discrepancy(ies) ignored.`,
+      REMOVE_APPLICATION: `${response.data.count} application(s) revoked.`,
+      GRANT_EXEMPTION: `${response.data.count} exemption(s) granted.`,
+      AWAITING_STUDENT: `Note added to ${response.data.count} discrepancy(ies).`,
+    };
+    toast.success(messages[action]);
     return response.data;
   },
 };
