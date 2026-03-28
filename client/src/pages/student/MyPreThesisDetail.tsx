@@ -2,7 +2,6 @@ import { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FileText,
-  ArrowLeft,
   Upload,
   Trash2,
   Download,
@@ -18,6 +17,7 @@ import Button from '../../components/common/Button';
 import { PreThesisSubmission, SubmissionType } from '../../types';
 import { preThesisService } from '../../services/api';
 import toast from 'react-hot-toast';
+import PageHeader from '../../components/common/PageHeader';
 
 export default function MyPreThesisDetail() {
   const { currentPeriod } = usePeriod();
@@ -120,14 +120,10 @@ export default function MyPreThesisDetail() {
 
   return (
     <div className="space-y-5">
-      {/* Back link */}
-      <Link
-        to="/student"
-        className="inline-flex items-center text-sm text-gray-500 hover:text-gray-900 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4 mr-1" strokeWidth={1.5} />
-        Back to Applications
-      </Link>
+      <PageHeader
+        title="My Pre-Thesis"
+        badge={<span className="px-2.5 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
+      />
 
       {/* Header Card */}
       <div className="bg-white rounded-lg shadow-sm">

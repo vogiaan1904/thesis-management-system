@@ -1,14 +1,14 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { usePreThesisById } from '../../hooks/usePreThesis';
 import { preThesisService } from '../../services/api';
-import { ArrowLeft, FileText, ExternalLink, Download, CheckCircle, XCircle, Mail } from 'lucide-react';
+import { FileText, ExternalLink, Download, CheckCircle, XCircle, Mail } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
 export default function InstructorPreThesisDetail() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
   const { data: preThesis, isLoading } = usePreThesisById(id || '');
 
@@ -50,68 +50,45 @@ export default function InstructorPreThesisDetail() {
 
   return (
     <div className="space-y-4">
-      {/* Back button + Title */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate('/instructor/pre-thesis-students')}
-          className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-        </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-gray-900 truncate">
-            {preThesis.topic?.title || 'Untitled Topic'}
-          </h1>
-          {preThesis.topic?.topicCode && (
-            <p className="text-xs text-gray-500">{preThesis.topic.topicCode}</p>
-          )}
-        </div>
-        <span className="px-2.5 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">
-          In Progress
-        </span>
-      </div>
+      <PageHeader
+        title="Student Pre-Theses"
+        badge={<span className="px-2.5 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
+      />
 
-      {/* Student info + metadata */}
-      <div className="bg-white rounded-lg shadow-sm p-5">
-        <div className="space-y-2 text-sm">
-          <div className="flex">
-            <span className="text-gray-500 w-32 flex-shrink-0">Student</span>
-            <span className="font-medium text-gray-900">{preThesis.student?.fullName}</span>
+      {/* Student info + metadata — compact stat grid */}
+      <div className="bg-white rounded-lg shadow-sm">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden">
+          <div className="bg-white px-4 py-3">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Student</p>
+            <p className="text-[13px] font-medium text-gray-900">{preThesis.student?.fullName}</p>
+            <p className="text-xs text-gray-400">{preThesis.student?.userId}</p>
           </div>
-          <div className="flex">
-            <span className="text-gray-500 w-32 flex-shrink-0">Student ID</span>
-            <span className="text-gray-900">{preThesis.student?.userId}</span>
-          </div>
-          {preThesis.student?.email && (
-            <div className="flex">
-              <span className="text-gray-500 w-32 flex-shrink-0">Email</span>
-              <a href={`mailto:${preThesis.student.email}`} className="text-[#7C2946] hover:text-[#631d38] hover:underline flex items-center gap-1">
+          <div className="bg-white px-4 py-3">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Contact</p>
+            {preThesis.student?.email ? (
+              <a href={`mailto:${preThesis.student.email}`} className="text-xs text-[#7C2946] hover:text-[#631d38] hover:underline flex items-center gap-1">
                 <Mail className="h-3 w-3" strokeWidth={1.5} />
                 {preThesis.student.email}
               </a>
-            </div>
-          )}
-          {preThesis.student?.major && (
-            <div className="flex">
-              <span className="text-gray-500 w-32 flex-shrink-0">Major</span>
-              <span className="text-gray-900">{preThesis.student.major}</span>
-            </div>
-          )}
-          {preThesis.student?.program && (
-            <div className="flex">
-              <span className="text-gray-500 w-32 flex-shrink-0">Program</span>
-              <span className="text-gray-900">{preThesis.student.program}</span>
-            </div>
-          )}
-          {submissionDeadline && (
-            <div className="flex">
-              <span className="text-gray-500 w-32 flex-shrink-0">Deadline</span>
-              <span className="text-gray-900">{format(new Date(submissionDeadline), 'PP')}</span>
-            </div>
-          )}
-          <div className="flex">
-            <span className="text-gray-500 w-32 flex-shrink-0">Created</span>
-            <span className="text-gray-900">{format(new Date(preThesis.createdAt), 'PP')}</span>
+            ) : (
+              <p className="text-xs text-gray-400">No email</p>
+            )}
+          </div>
+          <div className="bg-white px-4 py-3">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Program</p>
+            <p className="text-[13px] font-medium text-gray-900">
+              {[preThesis.student?.major, preThesis.student?.program].filter(Boolean).join(' · ') || '—'}
+            </p>
+          </div>
+          <div className="bg-white px-4 py-3">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
+              {submissionDeadline ? 'Deadline' : 'Created'}
+            </p>
+            <p className="text-[13px] font-medium text-gray-900">
+              {submissionDeadline
+                ? format(new Date(submissionDeadline), 'PP')
+                : format(new Date(preThesis.createdAt), 'PP')}
+            </p>
           </div>
         </div>
       </div>

@@ -7,11 +7,8 @@ export enum UserRole {
 }
 
 export enum TopicType {
-  DCLV = 'DCLV',
-  DACN = 'DACN',
-  DAMHKTMT = 'DAMHKTMT',
-  LVTN = 'LVTN',
-  DATN = 'DATN',
+  THESIS = 'THESIS',
+  CAPSTONE = 'CAPSTONE',
 }
 
 export enum TopicStatus {

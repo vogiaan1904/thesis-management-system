@@ -21,6 +21,7 @@ import { Download, Search, X } from 'lucide-react';
 import DiscrepanciesTable from '../../components/admin/DiscrepanciesTable';
 import DiscrepancyStatistics from '../../components/admin/DiscrepancyStatistics';
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
+import PageHeader from '../../components/common/PageHeader';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import { toast } from 'react-hot-toast';
@@ -201,6 +202,8 @@ export default function VerificationDiscrepancies() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title="Discrepancies" />
+
       {/* Statistics Cards */}
       {statistics && (
         <DiscrepancyStatistics

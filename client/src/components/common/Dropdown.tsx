@@ -82,7 +82,7 @@ export default function Dropdown({
             >
               <span className="text-gray-900 truncate">{option.label}</span>
               {value === option.value && (
-                <Check className="h-4 w-4 text-green-600 flex-shrink-0 ml-2" strokeWidth={1.5} />
+                <Check className="h-4 w-4 text-[#7C2946] flex-shrink-0 ml-2" strokeWidth={1.5} />
               )}
             </button>
           ))}

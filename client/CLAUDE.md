@@ -35,7 +35,7 @@ npm run lint         # ESLint
 | `Button.tsx` | Styled button | `variant` (primary/secondary/danger/success/outline), `size` (sm/md/lg), `isLoading`, `disabled` |
 | **`InfoBox.tsx`** | **Collapsible info banner — USE THIS for all instructional/info boxes** | `title` (displayed always), `children` (content shown when expanded), `defaultOpen?` (false), `className?` |
 | `Modal.tsx` | Dialog wrapper with close button | `isOpen`, `onClose`, `title`, `size` (sm/md/lg/xl/2xl/4xl/6xl) |
-| `ConfirmModal.tsx` | Confirmation dialog | `isOpen`, `onClose`, `onConfirm`, `title`, `message`, `variant` (warning/danger/info), `isLoading` |
+| `ConfirmModal.tsx` | Confirmation dialog | `isOpen`, `onClose`, `onConfirm`, `title`, `message`, `variant` (warning/danger/info/confirm), `isLoading` |
 | **`Dropdown.tsx`** | **Custom-styled dropdown — USE THIS, never raw `<select>`** | `options[]`, `value`, `onChange`, `placeholder`, `minWidth`, `disabled` |
 | `StatusBadge.tsx` | Application/enrollment status badge with icon | `status` (RegistrationStatus), `size` |
 | `CourseTypeSelector.tsx` | PRE_THESIS / THESIS toggle | `value`, `onChange` |
@@ -53,6 +53,7 @@ npm run lint         # ESLint
 | **`SelectionCheckbox.tsx`** | **Row/page checkbox with indeterminate support** | `checked`, `indeterminate?`, `onChange` |
 | **`BulkActionsToolbar.tsx`** | **Fixed bottom toolbar for bulk operations — appears when selection > 0** | `selectedCount`, `totalCount`, `selectAllMatching`, `onSelectAll`, `onClearSelection`, `actions: BulkAction[]` |
 | **`TablePagination.tsx`** | **Reusable pagination with smart ellipsis — USE THIS for all paginated tables** | `page`, `totalPages`, `total`, `limit`, `onPageChange` |
+| **`PageHeader.tsx`** | **Full-width white header bar at top of every page — USE THIS for all page titles. Fixed height, no subtitle/back button — title must match sidebar label exactly.** | `title`, `infoTitle?`, `infoContent?`, `badge?`, `children` (right-side buttons) |
 
 ### `src/components/admin/`
 `AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`
@@ -114,13 +115,16 @@ Shadow scale: `shadow-sm` (cards) → `shadow-md` (hover) → `shadow-lg` (modal
 Pages use `bg-gray-50`; cards use `shadow-sm`, **not** `border border-gray-200`.
 
 ### Stat Filter Cards
+Container: `flex flex-wrap gap-3` (not grid — cards don't stretch). Each card: fixed `w-40`.
 ```tsx
-<button className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-  isActive ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
-}`}>
-  <div className="text-2xl font-semibold text-gray-900 tabular-nums">{count ?? 0}</div>
-  <div className="text-xs text-gray-600 mt-1">Label</div>
-</button>
+<div className="flex flex-wrap gap-3">
+  <button className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+    isActive ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
+  }`}>
+    <div className="text-sm font-medium text-gray-600">Label</div>
+    <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{count ?? 0}</div>
+  </button>
+</div>
 ```
 
 ### Filter Bar (search + dropdowns)
@@ -173,23 +177,42 @@ Use `badges.tsx` utilities for course type and discrepancy badges.
 ### Page Layout
 ```tsx
 <div className="space-y-4">
-  <div className="flex justify-end items-center"><Button>Action</Button></div>  {/* NO SemesterSelector here */}
+  <PageHeader title="Page Title">           {/* Full-width white bar; action buttons as children */}
+    <Button>Action</Button>
+  </PageHeader>
   <div className="grid grid-cols-4 gap-4">/* stat cards */</div>
   <div className="bg-white rounded-lg shadow-sm px-4 py-3">/* filter bar */</div>
   <div>/* content list/table */</div>
 </div>
 ```
-Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 pt-14 bg-gray-50` · Container `max-w-5xl px-4` (student/instructor) or `max-w-full px-6` (admin).
+**Every page MUST start with `<PageHeader>`** — it uses `-mt-6 -mx-6 px-6` to sit flush at the top, white bg + bottom border. Fixed height (`py-3.5`), no subtitle or back button — title must match the sidebar label exactly.
+- All pages: `<PageHeader title="Sidebar Label" />` or with action buttons as children
+- Pages with info panel: add `infoContent={<div>...</div>}` prop
+- Detail pages: same title as parent list page, with optional badge
+Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 pt-14 bg-gray-50` · Container `max-w-full px-6` (all roles).
 
-### Information Box (InfoBox)
-Use `<InfoBox>` from `components/common/InfoBox.tsx` for all instructional/context banners on pages. Always gray, collapsible — collapsed by default showing just the title.
+### Information Panel (InfoBox — AWS-style)
+`<InfoBox>` renders an inline **"Info"** text link. Clicking it opens a right sidebar panel (slide-in from right, `w-80`, portal) with the title and children content. Inspired by AWS Console's Info panel pattern.
 ```tsx
-<InfoBox title="Section Name">
-  <p className="text-xs text-gray-500">Descriptive content here.</p>
-</InfoBox>
+<div className="flex items-center gap-3">
+  <h1 className="text-2xl font-semibold text-gray-900">Page Title</h1>
+  <InfoBox title="Panel title">
+    <div className="space-y-4">
+      <p>Description paragraph.</p>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Section</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Point one</li>
+        </ul>
+      </div>
+    </div>
+  </InfoBox>
+</div>
 ```
+- Place the `<InfoBox>` inline next to a page title or in a filter bar
+- Panel content should include: description, workflow steps, rules/constraints
+- Close via backdrop click, Escape key, or chevron button
 - **Never** use raw `bg-amber-50`, `bg-yellow-50`, or colored info divs for static instructional text
-- Consistent gray style: `border-gray-200`, `bg-gray-50` header, `text-gray-400` icon/title
 
 ### Common Patterns
 **Loading:**

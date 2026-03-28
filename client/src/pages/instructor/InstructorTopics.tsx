@@ -1,29 +1,28 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructorTopics, useDeleteTopic } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
+import PageHeader from '../../components/common/PageHeader';
 
 import ConfirmModal from '../../components/common/ConfirmModal';
 import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
   FileText,
   Users,
-  Tag,
   Plus,
   Pencil,
   Trash2,
   RefreshCw,
-  CheckCircle,
-  XCircle,
-  Lock,
 } from 'lucide-react';
 
 type StatusFilter = 'all' | 'active' | 'full';
 
 export default function InstructorTopics() {
   useAuth();
+  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
 
   // Use React Query hook for instructor topics - automatically caches and deduplicates
@@ -36,8 +35,7 @@ export default function InstructorTopics() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const handleCreateTopic = () => {
-    setSelectedTopic(null);
-    setIsTopicModalOpen(true);
+    navigate('/instructor/topics/create');
   };
 
   const handleEditTopic = (topic: ThesisTopic) => {
@@ -87,63 +85,60 @@ export default function InstructorTopics() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex justify-end items-center">
-        <div className="flex items-center space-x-3">
-          <Button
-            variant="secondary"
-            onClick={() => fetchData()}
-            className="flex items-center space-x-1"
-          >
-            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-            <span>Refresh</span>
-          </Button>
-          <Button
-            onClick={handleCreateTopic}
-            className="flex items-center space-x-1"
-            disabled={!canManageTopics}
-            title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
-          >
-            <Plus className="h-4 w-4" strokeWidth={1.5} />
-            <span>Add Topic</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="My Semester Topics">
+        <Button
+          variant="secondary"
+          onClick={() => fetchData()}
+          className="flex items-center space-x-1"
+        >
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          <span>Refresh</span>
+        </Button>
+        <Button
+          onClick={handleCreateTopic}
+          className="flex items-center space-x-1"
+          disabled={!canManageTopics}
+          title={!canManageTopics ? 'Topics can only be created during PLANNING phase' : ''}
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
+          <span>Add Topic</span>
+        </Button>
+      </PageHeader>
 
       {/* Statistics Cards - CLICKABLE */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setStatusFilter('all')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'all'
               ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{topics.length}</div>
-          <div className="text-xs text-gray-600 mt-1">Total Topics</div>
+          <div className="text-sm font-medium text-gray-600">Total Topics</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{topics.length}</div>
         </button>
         <button
           onClick={() => setStatusFilter('active')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'active'
               ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{activeTopics.length}</div>
-          <div className="text-xs text-green-600 mt-1">Active Topics</div>
+          <div className="text-sm font-medium text-green-600">Active Topics</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{activeTopics.length}</div>
         </button>
         <button
           onClick={() => setStatusFilter('full')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'full'
               ? 'bg-red-100'
               : 'bg-white hover:bg-red-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{fullTopics.length}</div>
-          <div className="text-xs text-red-600 mt-1">Full Topics</div>
+          <div className="text-sm font-medium text-red-600">Full Topics</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{fullTopics.length}</div>
         </button>
       </div>
 
@@ -177,134 +172,90 @@ export default function InstructorTopics() {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {filteredTopics.map((topic) => {
-            const registrationProgress = topic.maxStudents > 0 
-              ? (topic.currentStudents / topic.maxStudents) * 100 
-              : 0;
-            
             // Determine effective status considering semester status
             const isExecutionSemester = currentPeriod?.status === 'EXECUTION';
             const effectiveStatus = isExecutionSemester ? 'CLOSED' : topic.status;
 
-            // Status color mapping
-            const statusConfig = {
-              CLOSED: { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200', icon: Lock, label: 'Closed' },
-              ACTIVE: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', icon: CheckCircle, label: 'Active' },
-              FULL: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', icon: XCircle, label: 'Full' },
-              INACTIVE: { bg: 'bg-gray-50', text: 'text-gray-600', border: 'border-gray-200', icon: XCircle, label: 'Inactive' },
+            // Status dot color
+            const statusDot: Record<string, string> = {
+              ACTIVE: 'bg-green-500',
+              FULL: 'bg-red-500',
+              CLOSED: 'bg-orange-400',
+              INACTIVE: 'bg-gray-400',
             };
-            const status = statusConfig[effectiveStatus as keyof typeof statusConfig] || statusConfig.INACTIVE;
-            const StatusIcon = status.icon;
+            const statusLabel: Record<string, string> = {
+              ACTIVE: 'Active',
+              FULL: 'Full',
+              CLOSED: 'Closed',
+              INACTIVE: 'Inactive',
+            };
 
             return (
-              <div 
-                key={topic.id} 
-                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200"
+              <div
+                key={topic.id}
+                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 px-5 py-3.5"
               >
-                <div className="p-5">
-                  {/* Top Row: Code, Type, Status, Actions */}
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-1 bg-[#7C2946] text-white text-xs font-mono rounded-md font-medium">
-                        {topic.topicCode}
-                      </span>
-                      <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded border border-gray-200">
-                        {topic.topicType}
-                      </span>
-                      <span className={`flex items-center gap-1 px-2 py-0.5 ${status.bg} ${status.text} text-xs rounded border ${status.border}`}>
-                        <StatusIcon className="h-3 w-3" strokeWidth={1.5} />
-                        <span>{status.label}</span>
-                      </span>
+                {/* Single header line: title + actions */}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="text-[15px] font-bold text-gray-900 truncate">
+                        {topic.title}
+                      </h3>
                     </div>
-                    
-                    {/* Compact Action Buttons */}
-                    <div className="flex items-center gap-1.5">
+                    {/* Inline metadata */}
+                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                      <span className="font-mono font-medium text-gray-500">{topic.topicCode}</span>
+                      <span>·</span>
+                      <span>{topic.topicType}</span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className={`w-1.5 h-1.5 rounded-full ${statusDot[effectiveStatus] || statusDot.INACTIVE}`} />
+                        {statusLabel[effectiveStatus] || 'Inactive'}
+                      </span>
+                      {topic.description && (
+                        <>
+                          <span>·</span>
+                          <span className="truncate max-w-xs text-gray-400">{topic.description}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right side: students count + actions */}
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    <div className="flex items-center gap-1.5 text-sm tabular-nums">
+                      <Users className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                      <span className="font-medium text-gray-900">{topic.currentStudents}</span>
+                      <span className="text-gray-400">/</span>
+                      <span className="text-gray-500">{topic.maxStudents}</span>
+                    </div>
+                    <div className="w-px h-5 bg-gray-200" />
+                    <div className="flex items-center gap-0.5">
                       <button
                         onClick={() => handleEditTopic(topic)}
                         disabled={!canManageTopics}
-                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-gray-100 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         title={!canManageTopics ? 'Can only edit during PLANNING phase' : 'Edit topic'}
                       >
-                        <Pencil className="h-4 w-4" strokeWidth={1.5} />
+                        <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </button>
                       <button
                         onClick={() => handleDeleteClick(topic)}
                         disabled={!canManageTopics || topic.currentStudents > 0}
-                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         title={
-                          !canManageTopics 
-                            ? 'Can only delete during PLANNING phase' 
-                            : topic.currentStudents > 0 
-                            ? 'Cannot delete topic with students' 
+                          !canManageTopics
+                            ? 'Can only delete during PLANNING phase'
+                            : topic.currentStudents > 0
+                            ? 'Cannot delete topic with students'
                             : 'Delete topic'
                         }
                       >
-                        <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </button>
-                    </div>
-                  </div>
-
-                  {/* Title */}
-                  <h3 className="text-base font-medium text-gray-900 mb-3 line-clamp-2 leading-snug">
-                    {topic.title}
-                  </h3>
-
-                  {/* Description Preview */}
-                  {topic.description && (
-                    <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                      <div className="flex items-start gap-2">
-                        <FileText className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                        <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                          {topic.description}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Bottom Row: Meta Info & Registration Progress */}
-                  <div className="flex items-end justify-between gap-4">
-                    {/* Left: Meta Info */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                      {/* Program Types */}
-                      {topic.programTypes && topic.programTypes.length > 0 && (
-                        <div className="flex items-center gap-1.5">
-                          <Tag className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                          <div className="flex gap-1">
-                            {topic.programTypes.map((type) => (
-                              <span
-                                key={type}
-                                className="px-1.5 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs rounded font-medium"
-                              >
-                                {type}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right: Registration Progress */}
-                    <div className="flex-shrink-0 w-40">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs text-gray-500 flex items-center gap-1">
-                          <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          Students
-                        </span>
-                        <span className="text-sm font-medium text-gray-900 tabular-nums">
-                          {topic.currentStudents}/{topic.maxStudents}
-                        </span>
-                      </div>
-                      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            registrationProgress >= 100 ? 'bg-red-500' : 
-                            registrationProgress >= 50 ? 'bg-amber-500' : 
-                            'bg-green-500'
-                          }`}
-                          style={{ width: `${Math.min(registrationProgress, 100)}%` }}
-                        />
-                      </div>
                     </div>
                   </div>
                 </div>

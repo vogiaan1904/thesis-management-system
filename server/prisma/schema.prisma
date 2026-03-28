@@ -18,8 +18,8 @@ enum UserRole {
 }
 
 enum TopicType {
-  LVTN
-  DATN
+  THESIS
+  CAPSTONE
 }
 
 enum TopicStatus {
@@ -270,7 +270,6 @@ model PreThesisTopicTemplate {
   prerequisites      String?   @db.Text
   references         Json? // Array of { text: string; url?: string }
   extraInstructors   Json? // Array of { name, title, email, phone, company, position, university, department, specialization }
-  programTypes       String[]
   defaultMaxStudents Int       @default(1)
   isActive           Boolean   @default(true)
 
@@ -297,7 +296,6 @@ model PreThesisTopic {
   phase2Requirements String?     @db.Text
   maxStudents        Int         @default(1)
   currentStudents    Int         @default(0)
-  programTypes       String[]
   prerequisites      String?     @db.Text
   references         Json? // Array of { text: string; url?: string }
   extraInstructors   Json? // Array of instructor objects

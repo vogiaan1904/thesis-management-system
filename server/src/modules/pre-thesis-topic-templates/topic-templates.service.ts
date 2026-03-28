@@ -28,7 +28,6 @@ export class PreThesisTopicTemplatesService {
         prerequisites: dto.prerequisites,
         references: dto.references as unknown as Prisma.InputJsonValue,
         extraInstructors: dto.extraInstructors as unknown as Prisma.InputJsonValue, // Prisma Json field
-        programTypes: dto.programTypes,
         defaultMaxStudents: dto.defaultMaxStudents ?? 1,
         instructorId,
       },
@@ -210,7 +209,6 @@ export class PreThesisTopicTemplatesService {
         prerequisites: template.prerequisites,
         references: template.references,
         extraInstructors: template.extraInstructors, // CRITICAL: Copy extraInstructors from template
-        programTypes: template.programTypes,
         maxStudents: dto.maxStudents ?? template.defaultMaxStudents,
         currentStudents: 0,
         status: 'ACTIVE',
@@ -285,7 +283,6 @@ export class PreThesisTopicTemplatesService {
           prerequisites: source.prerequisites,
           references: source.references,
           extraInstructors: source.extraInstructors, // CRITICAL: Copy extraInstructors from source
-          programTypes: source.programTypes,
           maxStudents: source.maxStudents,
           currentStudents: 0,
           status: 'ACTIVE',

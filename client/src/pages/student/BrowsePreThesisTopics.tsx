@@ -8,7 +8,7 @@ import Button from '../../components/common/Button';
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
 import TopicDetailModal from '../../components/student/TopicDetailModal';
-import InfoBox from '../../components/common/InfoBox';
+import PageHeader from '../../components/common/PageHeader';
 import { getTopicAvailability } from '../../utils/topicAvailability';
 import {
   Search,
@@ -17,7 +17,7 @@ import {
   GraduationCap,
   AlertCircle,
   Users,
-  Tag,
+
   CheckCircle,
   XCircle,
   Lock,
@@ -85,43 +85,49 @@ export default function BrowsePreThesisTopics() {
 
   return (
     <div className="space-y-4">
-      {/* Filter Bar: Search + Registration Status */}
-      <div className="bg-white rounded-lg shadow-sm px-4 py-3">
-        <div className="flex items-center gap-3">
-          {/* Search — fixed width */}
-          <div className="relative w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-            <input
-              type="text"
-              placeholder="Search by title, instructor, code..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-            />
+      <PageHeader
+        title="Pre-Thesis Topics"
+        infoContent={
+          <div className="space-y-4">
+            <p>Browse available topics published by instructors for the current semester. Each topic shows slot availability, type, and instructor details.</p>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Application flow</p>
+              <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
+                <li>Find a topic and click to view details</li>
+                <li>Submit your application (with optional motivation letter)</li>
+                <li>Wait for instructor to accept or deny during the Review period</li>
+                <li>After acceptance, admin verifies your EDUSoft enrollment</li>
+                <li>Once verified, your pre-thesis work record is created</li>
+              </ol>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
+              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+                <li>You can only apply during the Registration period</li>
+                <li>Maximum number of concurrent applications is set per semester</li>
+                <li>Topics marked "Full" have no available slots</li>
+                <li>You cannot apply to the same topic twice</li>
+              </ul>
+            </div>
+            <div className="pt-2 border-t border-gray-100">
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Note</p>
+              <p className="text-xs text-gray-500">These topics are for the Pre-thesis course only. For Thesis projects, your instructor will create a project and assign you directly.</p>
+            </div>
           </div>
-
-          {searchTerm && (
-            <button
-              onClick={() => setSearchTerm('')}
-              className="text-xs text-gray-500 hover:text-[#7C2946] transition-colors"
-            >
-              Clear
-            </button>
-          )}
-
-          {/* Registration status — inline */}
-          <div className="ml-auto">
-            <RegistrationPeriodBanner inline />
-          </div>
+        }
+      >
+        <RegistrationPeriodBanner inline />
+        <div className="relative w-56">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+          <input
+            type="text"
+            placeholder="Search topics..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+          />
         </div>
-      </div>
-
-      <InfoBox title="Pre-Thesis Topic Browsing">
-        <p className="text-xs text-gray-500">
-          Topics listed here are for Pre-thesis course applications. For thesis projects, your
-          instructor will create a project for you directly.
-        </p>
-      </InfoBox>
+      </PageHeader>
 
       {/* Loading State */}
       {loading ? (
@@ -226,22 +232,6 @@ export default function BrowsePreThesisTopics() {
                               )}
                             </div>
                           </div>
-                          {topic.programTypes && topic.programTypes.length > 0 && (
-                            <>
-                              <span className="text-gray-300">|</span>
-                              <div className="flex items-center gap-1.5">
-                                <Tag className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
-                                {topic.programTypes.map((type) => (
-                                  <span
-                                    key={type}
-                                    className="px-2 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs rounded border border-[#7C2946]/20"
-                                  >
-                                    {type}
-                                  </span>
-                                ))}
-                              </div>
-                            </>
-                          )}
                         </div>
                       </div>
 

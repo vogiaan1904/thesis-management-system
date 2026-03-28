@@ -189,23 +189,6 @@ export default function TopicDetailModal({
           </div>
         )}
 
-        {/* Program Types */}
-        {topic.programTypes && topic.programTypes.length > 0 && (
-          <div>
-            <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">Eligible Programs</h3>
-            <div className="flex flex-wrap gap-2">
-              {topic.programTypes.map((type) => (
-                <span
-                  key={type}
-                  className="px-2.5 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded border border-[#7C2946]/20"
-                >
-                  {type}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* Description */}
         <div>
           <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">

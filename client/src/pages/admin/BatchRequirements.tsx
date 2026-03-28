@@ -13,6 +13,7 @@ import Modal from "../../components/common/Modal";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import BatchRequirementModal from "../../components/admin/BatchRequirementModal";
 import BatchRequirementDetailModal from "../../components/admin/BatchRequirementDetailModal";
+import PageHeader from '../../components/common/PageHeader';
 
 const MAJORS = ["CE", "CS", "DS", "IT", "NE"] as const;
 
@@ -106,8 +107,7 @@ const BatchRequirements: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex items-center justify-end">
+      <PageHeader title="Batch Credit Requirements">
         <Button
           onClick={() => setIsAddBatchOpen(true)}
           className="flex items-center space-x-2"
@@ -115,7 +115,7 @@ const BatchRequirements: React.FC = () => {
           <Plus className="w-4 h-4" strokeWidth={1.5} />
           <span>Add Batch Year</span>
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Content */}
       {isLoading ? (

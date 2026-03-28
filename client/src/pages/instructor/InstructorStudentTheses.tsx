@@ -6,6 +6,7 @@ import { thesisService, registrationFormService } from '../../services/api';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import InstructorThesisCard from '../../components/instructor/InstructorThesisCard';
 import { GraduationCap } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 
 type FilterTab = 'all' | 'needs-signature' | 'in-progress' | 'completed';
 
@@ -86,51 +87,52 @@ export default function InstructorStudentTheses() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title="Student Theses" />
       {/* Statistics Cards */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setFilterTab('all')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             filterTab === 'all'
               ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.total}</div>
-          <div className="text-xs text-gray-600 mt-1">Total Students</div>
+          <div className="text-sm font-medium text-gray-600">Total Students</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.total}</div>
         </button>
         <button
           onClick={() => setFilterTab('needs-signature')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             filterTab === 'needs-signature'
               ? 'bg-amber-100'
               : 'bg-white hover:bg-amber-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.needsSignature}</div>
-          <div className="text-xs text-amber-600 mt-1">Needs Signature</div>
+          <div className="text-sm font-medium text-amber-600">Needs Signature</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.needsSignature}</div>
         </button>
         <button
           onClick={() => setFilterTab('in-progress')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             filterTab === 'in-progress'
               ? 'bg-yellow-100'
               : 'bg-white hover:bg-yellow-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.inProgress}</div>
-          <div className="text-xs text-yellow-600 mt-1">In Progress</div>
+          <div className="text-sm font-medium text-yellow-600">In Progress</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.inProgress}</div>
         </button>
         <button
           onClick={() => setFilterTab('completed')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             filterTab === 'completed'
               ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.completed}</div>
-          <div className="text-xs text-green-600 mt-1">Completed</div>
+          <div className="text-sm font-medium text-green-600">Completed</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.completed}</div>
         </button>
       </div>
 

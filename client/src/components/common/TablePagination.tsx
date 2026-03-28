@@ -20,13 +20,13 @@ export default function TablePagination({ page, totalPages, total, limit, onPage
         </span>{' '}
         of <span className="text-gray-600 font-medium">{total}</span>
       </p>
-      <div className="flex items-center space-x-1">
+      <div className="flex items-center space-x-0.5">
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          <ChevronLeft className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
+          <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
         </button>
         {Array.from({ length: totalPages }, (_, i) => i + 1)
           .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
@@ -35,14 +35,14 @@ export default function TablePagination({ page, totalPages, total, limit, onPage
             return (
               <span key={p} className="flex items-center">
                 {prev && p - prev > 1 && (
-                  <span className="px-1 text-gray-300 text-xs">...</span>
+                  <span className="px-0.5 text-gray-300 text-[11px]">...</span>
                 )}
                 <button
                   onClick={() => onPageChange(p)}
-                  className={`min-w-[28px] px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+                  className={`min-w-[24px] h-6 px-1.5 rounded text-[11px] font-medium transition-colors ${
                     page === p
                       ? 'bg-[#7C2946] text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      : 'text-gray-500 hover:bg-gray-100'
                   }`}
                 >
                   {p}
@@ -53,9 +53,9 @@ export default function TablePagination({ page, totalPages, total, limit, onPage
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          <ChevronRight className="h-3.5 w-3.5 text-gray-500" strokeWidth={1.5} />
+          <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
         </button>
       </div>
     </div>

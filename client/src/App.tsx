@@ -18,6 +18,7 @@ import InstructorApplications from "./pages/instructor/InstructorApplications";
 import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
 import InstructorPreThesisStudents from "./pages/instructor/InstructorPreThesisStudents";
 import InstructorTopics from "./pages/instructor/InstructorTopics";
+import CreateTopic from "./pages/instructor/CreateTopic";
 import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
 import InstructorPreThesisDetail from "./pages/instructor/InstructorPreThesisDetail";
@@ -185,6 +186,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <InstructorTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/topics/create"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <CreateTopic />
             </Layout>
           </ProtectedRoute>
         }

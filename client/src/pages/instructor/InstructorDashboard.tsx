@@ -183,59 +183,59 @@ export default function InstructorDashboard() {
       </div>
 
       {/* Statistics Cards - CLICKABLE */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setMainTab('topics')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             mainTab === 'topics'
               ? 'bg-gray-100'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{topics.length}</div>
-          <div className="text-xs text-gray-600 mt-1">Topics</div>
+          <div className="text-sm font-medium text-gray-600">Topics</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{topics.length}</div>
         </button>
         <button
           onClick={() => {
             setMainTab('applications');
             setApplicationSubTab('pending');
           }}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             mainTab === 'applications' && applicationSubTab === 'pending'
               ? 'bg-yellow-50'
               : 'bg-white hover:bg-yellow-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingApplications.length}</div>
-          <div className="text-xs text-yellow-600 mt-1">Pending</div>
+          <div className="text-sm font-medium text-yellow-600">Pending</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{pendingApplications.length}</div>
         </button>
         <button
           onClick={() => {
             setMainTab('applications');
             setApplicationSubTab('all');
           }}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             mainTab === 'applications' && applicationSubTab === 'all' && acceptedApplications.length > 0
               ? 'bg-green-50'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{acceptedApplications.length}</div>
-          <div className="text-xs text-green-600 mt-1">Accepted</div>
+          <div className="text-sm font-medium text-green-600">Accepted</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{acceptedApplications.length}</div>
         </button>
         <button
           onClick={() => {
             setMainTab('applications');
             setApplicationSubTab('all');
           }}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             mainTab === 'applications' && applicationSubTab === 'all' && deniedApplications.length > 0 && acceptedApplications.length === 0
               ? 'bg-red-50'
               : 'bg-white hover:bg-red-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{deniedApplications.length}</div>
-          <div className="text-xs text-red-600 mt-1">Denied</div>
+          <div className="text-sm font-medium text-red-600">Denied</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{deniedApplications.length}</div>
         </button>
       </div>
 
@@ -538,21 +538,6 @@ export default function InstructorDashboard() {
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 mt-3">
-                      </div>
-                      <div className="mt-3">
-                        <p className="text-xs font-medium text-gray-500 mb-1">
-                          ELIGIBLE PROGRAMS
-                        </p>
-                        <div className="flex flex-wrap gap-1">
-                          {topic.programTypes.map((type) => (
-                            <span
-                              key={type}
-                              className="px-2 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs rounded font-medium"
-                            >
-                              {type}
-                            </span>
-                          ))}
-                        </div>
                       </div>
                     </div>
                   ))}

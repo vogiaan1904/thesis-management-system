@@ -6,7 +6,6 @@ import {
   IsInt,
   Min,
   IsArray,
-  ArrayMinSize,
   IsUUID,
   ValidateNested,
 } from 'class-validator';
@@ -16,13 +15,14 @@ import { TopicType } from '@prisma/client';
 import { ExtraInstructorDto } from './extra-instructor.dto';
 
 export class CreatePreThesisTopicDto {
-  @ApiProperty({
-    description: 'Topic code (Format: HK251-DCLV-010)',
-    example: 'HK251-DCLV-010',
+  @ApiPropertyOptional({
+    description:
+      'Topic code — auto-generated if not provided (Format: {periodCode}-{TYPE}-{NNN})',
+    example: 'HK12627-CAPSTONE-001',
   })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  topicCode: string;
+  topicCode?: string;
 
   @ApiProperty({
     description: 'Period ID (UUID) - links topic to a Period entity',
@@ -44,7 +44,7 @@ export class CreatePreThesisTopicDto {
   @ApiProperty({
     description: 'Topic type',
     enum: TopicType,
-    example: TopicType.DATN,
+    example: TopicType.CAPSTONE,
   })
   @IsEnum(TopicType)
   @IsNotEmpty()
@@ -90,17 +90,6 @@ export class CreatePreThesisTopicDto {
   @IsInt()
   @Min(1)
   maxStudents: number;
-
-  @ApiProperty({
-    description: 'Program types (CQ, CN, B2, SN, VLVH, TX)',
-    example: ['CQ', 'CN'],
-    isArray: true,
-    type: [String],
-  })
-  @IsArray()
-  @ArrayMinSize(1)
-  @IsString({ each: true })
-  programTypes: string[];
 
   @ApiPropertyOptional({
     description: 'Prerequisites',

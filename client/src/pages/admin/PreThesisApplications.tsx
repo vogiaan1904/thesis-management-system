@@ -21,6 +21,7 @@ import { toast } from 'react-hot-toast';
 import { useAdminApplications, usePreThesisApplicationStats } from '../../hooks/useAdminApplications';
 import { useTableState } from '../../hooks/useTableState';
 import { exportFromServer } from '../../utils/export';
+import PageHeader from '../../components/common/PageHeader';
 
 const PAGE_LIMIT = 20;
 
@@ -129,61 +130,63 @@ export default function PreThesisApplications() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title="Pre-Thesis Applications" />
+
       {/* Statistics Cards - Clickable Filters */}
-      <div className="grid grid-cols-6 gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setStatusFilter('')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === '' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.total ?? 0}</div>
-          <div className="text-xs text-gray-600 mt-1">Total</div>
+          <div className="text-sm font-medium text-gray-600">Total</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.total ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('INSTRUCTOR_ACCEPTED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'INSTRUCTOR_ACCEPTED' ? 'bg-blue-100' : 'bg-white hover:bg-blue-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.accepted ?? 0}</div>
-          <div className="text-xs text-blue-600 mt-1">Accepted</div>
+          <div className="text-sm font-medium text-blue-600">Accepted</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.accepted ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('VERIFIED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'VERIFIED' ? 'bg-green-100' : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.verified ?? 0}</div>
-          <div className="text-xs text-green-600 mt-1">Verified</div>
+          <div className="text-sm font-medium text-green-600">Verified</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.verified ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'NOT_ENROLLED_EDUSOFT' ? 'bg-red-100' : 'bg-white hover:bg-red-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.notEnrolled ?? 0}</div>
-          <div className="text-xs text-red-600 mt-1">Not Enrolled</div>
+          <div className="text-sm font-medium text-red-600">Not Enrolled</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.notEnrolled ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('INVALID_CREDITS')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'INVALID_CREDITS' ? 'bg-orange-100' : 'bg-white hover:bg-orange-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.invalidCredits ?? 0}</div>
-          <div className="text-xs text-orange-600 mt-1">Invalid Credits</div>
+          <div className="text-sm font-medium text-orange-600">Invalid Credits</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.invalidCredits ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('ADMIN_REVOKED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'ADMIN_REVOKED' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats?.revoked ?? 0}</div>
-          <div className="text-xs text-gray-600 mt-1">Revoked</div>
+          <div className="text-sm font-medium text-gray-600">Revoked</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.revoked ?? 0}</div>
         </button>
       </div>
 

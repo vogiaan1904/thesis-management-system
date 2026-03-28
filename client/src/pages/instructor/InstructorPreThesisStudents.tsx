@@ -6,6 +6,7 @@ import { useInstructorPreTheses } from '../../hooks/usePreThesis';
 import { PreThesis } from '../../types';
 import InstructorPreThesisCard from '../../components/instructor/InstructorPreThesisCard';
 import { FileText } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 
 type FilterTab = 'all' | 'has-submissions';
 
@@ -32,29 +33,30 @@ export default function InstructorPreThesisStudents() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title="Student Pre-Theses" />
       {/* Statistics Cards */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setFilterTab('all')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             filterTab === 'all'
               ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.total}</div>
-          <div className="text-xs text-gray-600 mt-1">Total Students</div>
+          <div className="text-sm font-medium text-gray-600">Total Students</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.total}</div>
         </button>
         <button
           onClick={() => setFilterTab('has-submissions')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             filterTab === 'has-submissions'
               ? 'bg-blue-100'
               : 'bg-white hover:bg-blue-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.hasSubmissions}</div>
-          <div className="text-xs text-blue-600 mt-1">Has Submissions</div>
+          <div className="text-sm font-medium text-blue-600">Has Submissions</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.hasSubmissions}</div>
         </button>
       </div>
 

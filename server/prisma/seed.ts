@@ -9,7 +9,6 @@ import {
   ThesisEnrollmentStatus,
   ThesisStatus,
   SubmissionType,
-  PreThesisStatus,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
@@ -88,7 +87,7 @@ async function main() {
       password: studentPassword,
       role: UserRole.STUDENT,
       major: 'Information Technology',
-      program: 'CN',
+      program: 'IU',
       authProvider: 'local',
     },
   });
@@ -103,7 +102,7 @@ async function main() {
       password: studentPassword,
       role: UserRole.STUDENT,
       major: 'Information Technology',
-      program: 'CQ',
+      program: 'IU',
       authProvider: 'local',
     },
   });
@@ -117,8 +116,8 @@ async function main() {
       email: 'student4@student.hcmiu.edu.vn',
       password: studentPassword,
       role: UserRole.STUDENT,
-      major: 'Computer Science',
-      program: 'CN',
+      major: 'Information Technology',
+      program: 'IU',
       authProvider: 'local',
     },
   });
@@ -133,7 +132,7 @@ async function main() {
       password: studentPassword,
       role: UserRole.STUDENT,
       major: 'Information Technology',
-      program: 'CQ',
+      program: 'IU',
       authProvider: 'local',
     },
   });
@@ -148,7 +147,7 @@ async function main() {
       password: studentPassword,
       role: UserRole.STUDENT,
       major: 'Computer Science',
-      program: 'CN',
+      program: 'IU',
       authProvider: 'local',
     },
   });
@@ -432,13 +431,13 @@ async function main() {
       id: 'template-ml-research',
       title: 'Machine Learning Research and Application in Data Analysis',
       description:
-        'Nghiên cứu các thuật toán Machine Learning tiên tiến và ứng dụng vào bài toán phân tích dữ liệu thực tế. Sinh viên sẽ được hướng dẫn từ lý thuyết đến thực hành với các bộ dữ liệu thực tế.',
-      topicType: TopicType.LVTN,
+        'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems. Students will be guided from theory to practice with real datasets.',
+      topicType: TopicType.THESIS,
       phase1Requirements:
-        '- Báo cáo tổng quan về các thuật toán ML\n- Phân tích và lựa chọn bộ dữ liệu\n- Thiết kế giải pháp đề xuất',
+        '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
       phase2Requirements:
-        '- Triển khai mô hình ML\n- Đánh giá và so sánh kết quả\n- Báo cáo hoàn chỉnh và trình bày',
-      prerequisites: 'Hoàn thành môn Machine Learning, có kiến thức Python',
+        '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
+      prerequisites: 'Completed Machine Learning course, Python knowledge',
       references: [
         {
           text: 'Hands-On Machine Learning with Scikit-Learn',
@@ -449,7 +448,6 @@ async function main() {
           url: 'https://www.tensorflow.org/tutorials',
         },
       ],
-      programTypes: ['CQ', 'CN'],
       defaultMaxStudents: 2,
       instructorId: instructor1.id,
     },
@@ -462,18 +460,17 @@ async function main() {
       id: 'template-web-system',
       title: 'Enterprise Web Management System Development',
       description:
-        'Thiết kế và phát triển hệ thống web quản lý doanh nghiệp với các tính năng: quản lý nhân sự, quản lý dự án, báo cáo thống kê. Sử dụng công nghệ React/NestJS/PostgreSQL.',
-      topicType: TopicType.DATN,
+        'Design and develop an enterprise web management system with features: HR management, project management, and statistical reporting. Using React/NestJS/PostgreSQL stack.',
+      topicType: TopicType.CAPSTONE,
       phase1Requirements:
-        '- Phân tích yêu cầu hệ thống\n- Thiết kế database schema\n- Wireframe giao diện người dùng',
+        '- System requirements analysis\n- Database schema design\n- User interface wireframes',
       phase2Requirements:
-        '- Triển khai đầy đủ chức năng\n- Testing và fix bugs\n- Deploy và documentation',
-      prerequisites: 'Hoàn thành môn Web Development, Database',
+        '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
+      prerequisites: 'Completed Web Development and Database courses',
       references: [
         { text: 'NestJS Documentation', url: 'https://docs.nestjs.com' },
         { text: 'React Documentation', url: 'https://react.dev' },
       ],
-      programTypes: ['CQ', 'CN', 'B2'],
       defaultMaxStudents: 3,
       instructorId: instructor1.id,
     },
@@ -486,13 +483,13 @@ async function main() {
       id: 'template-iot-system',
       title: 'Smart Environmental Monitoring IoT System',
       description:
-        'Thiết kế và triển khai hệ thống IoT để giám sát các thông số môi trường như nhiệt độ, độ ẩm, chất lượng không khí. Sử dụng ESP32, MQTT, và dashboard realtime.',
-      topicType: TopicType.DATN,
+        'Design and deploy an IoT system to monitor environmental parameters such as temperature, humidity, and air quality. Using ESP32, MQTT, and real-time dashboard.',
+      topicType: TopicType.CAPSTONE,
       phase1Requirements:
-        '- Thiết kế kiến trúc hệ thống\n- Lựa chọn cảm biến và thiết bị\n- Prototype ban đầu',
+        '- System architecture design\n- Sensor and device selection\n- Initial prototype',
       phase2Requirements:
-        '- Lắp đặt hệ thống hoàn chỉnh\n- Phát triển dashboard giám sát\n- Testing và calibration',
-      prerequisites: 'Hoàn thành môn IoT, Embedded Systems',
+        '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
+      prerequisites: 'Completed IoT and Embedded Systems courses',
       references: [
         {
           text: 'ESP32 Programming Guide',
@@ -503,7 +500,6 @@ async function main() {
           url: 'https://www.hivemq.com/mqtt-essentials/',
         },
       ],
-      programTypes: ['CQ', 'CN'],
       defaultMaxStudents: 2,
       instructorId: instructor1.id,
     },
@@ -516,14 +512,14 @@ async function main() {
       id: 'template-mobile-app',
       title: 'Cross-Platform Mobile Application Development',
       description:
-        'Xây dựng ứng dụng di động chạy trên cả iOS và Android sử dụng React Native hoặc Flutter. Tích hợp backend API và các tính năng như push notification, authentication.',
-      topicType: TopicType.LVTN,
+        'Build a mobile application running on both iOS and Android using React Native or Flutter. Integrate backend API and features like push notifications, authentication.',
+      topicType: TopicType.THESIS,
       phase1Requirements:
-        '- Phân tích yêu cầu và thiết kế UI/UX\n- Thiết kế API backend\n- Setup development environment',
+        '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
       phase2Requirements:
-        '- Phát triển app hoàn chỉnh\n- Testing trên devices thật\n- Publish lên store (nếu có)',
+        '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
       prerequisites:
-        'Hoàn thành môn Mobile Development, có kiến thức React/Flutter',
+        'Completed Mobile Development course, React/Flutter knowledge',
       references: [
         {
           text: 'React Native Documentation',
@@ -531,7 +527,6 @@ async function main() {
         },
         { text: 'Flutter Documentation', url: 'https://docs.flutter.dev' },
       ],
-      programTypes: ['CQ', 'CN', 'B2'],
       defaultMaxStudents: 2,
       instructorId: instructor1.id,
     },
@@ -544,20 +539,19 @@ async function main() {
       id: 'template-ai-healthcare',
       title: 'AI Application in Medical Diagnosis',
       description:
-        'Nghiên cứu và phát triển hệ thống AI hỗ trợ chẩn đoán bệnh từ hình ảnh y tế (X-ray, CT scan). Sử dụng deep learning và computer vision.',
-      topicType: TopicType.LVTN,
+        'Research and develop an AI system to assist medical diagnosis from medical images (X-ray, CT scan). Using deep learning and computer vision.',
+      topicType: TopicType.THESIS,
       phase1Requirements:
-        '- Nghiên cứu các mô hình deep learning cho medical imaging\n- Thu thập và xử lý dataset\n- Thiết kế kiến trúc mô hình',
+        '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
       phase2Requirements:
-        '- Training và fine-tuning model\n- Đánh giá hiệu suất\n- Xây dựng demo application',
-      prerequisites: 'Hoàn thành môn Deep Learning, Computer Vision',
+        '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
+      prerequisites: 'Completed Deep Learning and Computer Vision courses',
       references: [
         {
           text: 'PyTorch Medical Imaging',
           url: 'https://pytorch.org/vision/stable/index.html',
         },
       ],
-      programTypes: ['CQ'],
       defaultMaxStudents: 1,
       instructorId: instructor2.id,
     },
@@ -570,13 +564,13 @@ async function main() {
 
   // Topic derived from template 1 (ML Research) - Available for ITCSIU22999 to apply via OAuth
   const topic1 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-LVTN-001' },
+    where: { topicCode: 'S22526T001' },
     update: {},
     create: {
-      topicCode: 'HK22526-LVTN-001',
+      topicCode: 'S22526T001',
       periodId: period252.id,
       templateId: template1.id,
-      topicType: TopicType.LVTN,
+      topicType: TopicType.THESIS,
       title: 'Machine Learning Research and Application in Data Analysis',
       description: template1.description,
       phase1Requirements: template1.phase1Requirements,
@@ -585,20 +579,19 @@ async function main() {
       references: template1.references as any,
       maxStudents: 2,
       currentStudents: 0,
-      programTypes: ['CQ', 'CN'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic2 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-DATN-001' },
+    where: { topicCode: 'S22526C001' },
     update: {},
     create: {
-      topicCode: 'HK22526-DATN-001',
+      topicCode: 'S22526C001',
       periodId: period252.id,
       templateId: template2.id,
-      topicType: TopicType.DATN,
+      topicType: TopicType.CAPSTONE,
       title: 'Enterprise Web Management System Development',
       description: template2.description,
       phase1Requirements: template2.phase1Requirements,
@@ -607,20 +600,19 @@ async function main() {
       references: template2.references as any,
       maxStudents: 3,
       currentStudents: 1, // Student4 accepted
-      programTypes: ['CQ', 'CN', 'B2'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic3 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-DACN-001' },
+    where: { topicCode: 'S22526C002' },
     update: {},
     create: {
-      topicCode: 'HK22526-DACN-001',
+      topicCode: 'S22526C002',
       periodId: period252.id,
       templateId: template3.id,
-      topicType: TopicType.DATN,
+      topicType: TopicType.CAPSTONE,
       title: 'Smart Environmental Monitoring IoT System',
       description: template3.description,
       phase1Requirements: template3.phase1Requirements,
@@ -629,20 +621,19 @@ async function main() {
       references: template3.references as any,
       maxStudents: 2,
       currentStudents: 0,
-      programTypes: ['CQ', 'CN'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic4 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-DCLV-001' },
+    where: { topicCode: 'S22526T002' },
     update: {},
     create: {
-      topicCode: 'HK22526-DCLV-001',
+      topicCode: 'S22526T002',
       periodId: period252.id,
       templateId: template4.id,
-      topicType: TopicType.LVTN,
+      topicType: TopicType.THESIS,
       title: 'Cross-Platform Mobile Application Development',
       description: template4.description,
       phase1Requirements: template4.phase1Requirements,
@@ -651,20 +642,19 @@ async function main() {
       references: template4.references as any,
       maxStudents: 2,
       currentStudents: 0,
-      programTypes: ['CQ', 'CN', 'B2'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic5 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-LVTN-002' },
+    where: { topicCode: 'HK22526-THESIS-003' },
     update: {},
     create: {
-      topicCode: 'HK22526-LVTN-002',
+      topicCode: 'HK22526-THESIS-003',
       periodId: period252.id,
       templateId: template5.id,
-      topicType: TopicType.LVTN,
+      topicType: TopicType.THESIS,
       title: 'AI Application in Medical Diagnosis',
       description: template5.description,
       phase1Requirements: template5.phase1Requirements,
@@ -673,7 +663,6 @@ async function main() {
       references: template5.references as any,
       maxStudents: 1,
       currentStudents: 0,
-      programTypes: ['CQ'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor2.id,
     },
@@ -690,7 +679,8 @@ async function main() {
   // - Student3 (ITITIU21003): HK22526 topic3 (PENDING), HK22526 topic5 (DENIED)
   // - Student4 (ITITIU21004): HK22526 topic2 (ACCEPTED)
 
-  // Student4 applies to topic2 (HK22526) and gets verified
+  // Student4 applies to topic2 (HK22526) and gets accepted by instructor
+  // Note: Can't be VERIFIED yet — EDUSoft upload only happens during REVIEW/VERIFICATION phases
   const app1 = await prisma.preThesisApplication.upsert({
     where: {
       studentId_topicId: { studentId: student4.id, topicId: topic2.id },
@@ -700,15 +690,12 @@ async function main() {
       studentId: student4.id,
       topicId: topic2.id,
       periodId: period252.id,
-      status: PreThesisApplicationStatus.VERIFIED,
+      status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
       motivationLetter:
         'Tôi có kinh nghiệm với React và muốn phát triển thêm kỹ năng backend.',
       instructorComment: 'Sinh viên có portfolio tốt, chấp nhận.',
       reviewedBy: instructor1.id,
       reviewedAt: new Date(),
-      verifiedBy: admin.id,
-      verifiedAt: new Date(),
-      creditsVerified: 108,
     },
   });
 
@@ -749,45 +736,9 @@ async function main() {
   console.log('[SEED] Created 3 pre-thesis applications');
 
   // ============ PRE-THESES ============
-  console.log('[SEED] Creating pre-theses...');
-
-  // PreThesis for student4 (verified application)
-  const preThesis1 = await prisma.preThesis.upsert({
-    where: {
-      periodId_studentId: {
-        periodId: period252.id,
-        studentId: student4.id,
-      },
-    },
-    update: {},
-    create: {
-      periodId: period252.id,
-      studentId: student4.id,
-      topicId: topic2.id,
-      applicationId: app1.id,
-      status: 'IN_PROGRESS',
-    },
-  });
-
-  // Pre-thesis submissions for student4
-  await prisma.preThesisSubmission.deleteMany({
-    where: { preThesisId: preThesis1.id },
-  });
-
-  await prisma.preThesisSubmission.createMany({
-    data: [
-      {
-        preThesisId: preThesis1.id,
-        type: SubmissionType.REPOSITORY,
-        repositoryUrl: 'https://github.com/student4/enterprise-web-system',
-        repositoryName: 'Enterprise Web System',
-        description: 'Source code của hệ thống web quản lý doanh nghiệp',
-        submittedAt: new Date(),
-      },
-    ],
-  });
-
-  console.log('[SEED] Created 1 pre-thesis with 1 submission');
+  // Note: No pre-theses seeded — PreThesis is auto-created only when application
+  // reaches VERIFIED status during EDUSoft verification (REVIEW/VERIFICATION phase).
+  // Period HK22526 is still in REGISTRATION, so no applications can be verified yet.
 
   // ============ THESES ============
   console.log('[SEED] Creating theses...');
@@ -810,6 +761,8 @@ async function main() {
       thesisTitle: 'Hệ thống quản lý đăng ký đề tài luận văn',
       goals:
         'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
+      agreedRequirements:
+        'Phase 1: Phân tích yêu cầu, thiết kế hệ thống, wireframe UI\nPhase 2: Phát triển đầy đủ, kiểm thử, triển khai và tài liệu',
       status: ThesisStatus.COMPLETED,
       completedAt: new Date('2024-12-28'),
     },
@@ -830,7 +783,8 @@ async function main() {
       student1Id: student3.id,
       student1UserId: student3.userId,
       student1Name: student3.fullName,
-      thesisTitle: 'Blockchain-based Document Verification System for Academic Credentials',
+      thesisTitle:
+        'Blockchain-based Document Verification System for Academic Credentials',
       goals:
         'Thiết kế và xây dựng hệ thống xác minh văn bằng sử dụng công nghệ Blockchain, đảm bảo tính minh bạch và chống giả mạo.',
       agreedRequirements:
@@ -857,7 +811,8 @@ async function main() {
       student2Id: student5.id,
       student2UserId: student5.userId,
       student2Name: student5.fullName,
-      thesisTitle: 'AI-Powered Campus Navigation and Event Recommendation System',
+      thesisTitle:
+        'AI-Powered Campus Navigation and Event Recommendation System',
       goals:
         'Phát triển ứng dụng mobile sử dụng AI để hỗ trợ sinh viên tìm đường trong khuôn viên trường và gợi ý sự kiện phù hợp.',
       agreedRequirements:
@@ -866,7 +821,9 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 3 theses (1 completed in HK12526, 2 in-progress in HK22526)');
+  console.log(
+    '[SEED] Created 3 theses (1 completed in HK12526, 2 in-progress in HK22526)',
+  );
 
   // ============ THESIS ENROLLMENTS ============
   console.log('[SEED] Creating thesis enrollments...');
@@ -944,6 +901,47 @@ async function main() {
 
   console.log('[SEED] Created 4 thesis enrollments (1 verified, 3 pending)');
 
+  // ============ THESIS REGISTRATION FORMS ============
+  console.log('[SEED] Creating thesis registration forms...');
+
+  // Thesis1 is COMPLETED (solo project) — requires student1 + instructor signatures
+  await prisma.thesisTopicRegistrationForm.upsert({
+    where: { thesisId: thesis1.id },
+    update: {},
+    create: {
+      thesisId: thesis1.id,
+      student1SignaturePath: `${thesis1.id}/signatures/student1-signature.png`,
+      student1SignedAt: new Date('2024-10-15'),
+      instructorSignaturePath: `${thesis1.id}/signatures/instructor-signature.png`,
+      instructorSignedAt: new Date('2024-10-18'),
+      allSigned: true,
+    },
+  });
+
+  // Thesis2 (solo, in-progress) — no signatures yet
+  await prisma.thesisTopicRegistrationForm.upsert({
+    where: { thesisId: thesis2.id },
+    update: {},
+    create: {
+      thesisId: thesis2.id,
+      allSigned: false,
+    },
+  });
+
+  // Thesis3 (team, in-progress) — no signatures yet
+  await prisma.thesisTopicRegistrationForm.upsert({
+    where: { thesisId: thesis3.id },
+    update: {},
+    create: {
+      thesisId: thesis3.id,
+      allSigned: false,
+    },
+  });
+
+  console.log(
+    '[SEED] Created 3 thesis registration forms (1 fully signed, 2 pending)',
+  );
+
   // ============ THESIS SUBMISSIONS ============
   console.log('[SEED] Creating thesis submissions...');
 
@@ -998,53 +996,298 @@ async function main() {
   // For 2026-2027 (planning): batches 2019, 2020, 2021, 2022, 2023, 2024 × 5 majors.
   const batchRequirements = [
     // 2018 Batch (Curriculum 2018)
-    { batchYear: 2018, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
-    { batchYear: 2018, major: 'CS', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
-    { batchYear: 2018, major: 'DS', totalRequiredCredits: 113, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
-    { batchYear: 2018, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
-    { batchYear: 2018, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2018' },
+    {
+      batchYear: 2018,
+      major: 'IT',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+    {
+      batchYear: 2018,
+      major: 'CS',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+    {
+      batchYear: 2018,
+      major: 'DS',
+      totalRequiredCredits: 113,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+    {
+      batchYear: 2018,
+      major: 'CE',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+    {
+      batchYear: 2018,
+      major: 'NE',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
 
     // 2019 Batch (Curriculum 2019)
-    { batchYear: 2019, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
-    { batchYear: 2019, major: 'CS', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
-    { batchYear: 2019, major: 'DS', totalRequiredCredits: 114, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
-    { batchYear: 2019, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
-    { batchYear: 2019, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2019' },
+    {
+      batchYear: 2019,
+      major: 'IT',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+    {
+      batchYear: 2019,
+      major: 'CS',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+    {
+      batchYear: 2019,
+      major: 'DS',
+      totalRequiredCredits: 114,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+    {
+      batchYear: 2019,
+      major: 'CE',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+    {
+      batchYear: 2019,
+      major: 'NE',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
 
     // 2020 Batch (Curriculum 2020)
-    { batchYear: 2020, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
-    { batchYear: 2020, major: 'CS', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
-    { batchYear: 2020, major: 'DS', totalRequiredCredits: 112, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
-    { batchYear: 2020, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
-    { batchYear: 2020, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2020' },
+    {
+      batchYear: 2020,
+      major: 'IT',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+    {
+      batchYear: 2020,
+      major: 'CS',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+    {
+      batchYear: 2020,
+      major: 'DS',
+      totalRequiredCredits: 112,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+    {
+      batchYear: 2020,
+      major: 'CE',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+    {
+      batchYear: 2020,
+      major: 'NE',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
 
     // 2021 Batch (Curriculum 2021)
-    { batchYear: 2021, major: 'IT', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
-    { batchYear: 2021, major: 'CS', totalRequiredCredits: 120, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
-    { batchYear: 2021, major: 'DS', totalRequiredCredits: 110, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
-    { batchYear: 2021, major: 'CE', totalRequiredCredits: 125, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
-    { batchYear: 2021, major: 'NE', totalRequiredCredits: 126, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2021' },
+    {
+      batchYear: 2021,
+      major: 'IT',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'CS',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'DS',
+      totalRequiredCredits: 110,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'CE',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'NE',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
 
     // 2022 Batch (Curriculum 2022)
-    { batchYear: 2022, major: 'IT', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2022, major: 'CS', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2022, major: 'DS', totalRequiredCredits: 111, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2022, major: 'CE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2022, major: 'NE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    {
+      batchYear: 2022,
+      major: 'IT',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'CS',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'DS',
+      totalRequiredCredits: 111,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'CE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'NE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
 
     // 2023 Batch (Curriculum 2022)
-    { batchYear: 2023, major: 'IT', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2023, major: 'CS', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2023, major: 'DS', totalRequiredCredits: 111, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2023, major: 'CE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2023, major: 'NE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    {
+      batchYear: 2023,
+      major: 'IT',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'CS',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'DS',
+      totalRequiredCredits: 111,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'CE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'NE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
 
     // 2024 Batch (Curriculum 2022) — needed for 2026-2027 planning period
-    { batchYear: 2024, major: 'IT', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2024, major: 'CS', totalRequiredCredits: 122, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2024, major: 'DS', totalRequiredCredits: 111, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2024, major: 'CE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
-    { batchYear: 2024, major: 'NE', totalRequiredCredits: 127, thesisCourseCredits: 10, minimumPercentage: 0.9, curriculumVersion: 'Curriculum 2022' },
+    {
+      batchYear: 2024,
+      major: 'IT',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'CS',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'DS',
+      totalRequiredCredits: 111,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'CE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'NE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
   ];
 
   for (const requirement of batchRequirements) {
