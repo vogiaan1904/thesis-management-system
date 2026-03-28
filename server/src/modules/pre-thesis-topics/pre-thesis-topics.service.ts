@@ -13,11 +13,43 @@ import {
 import { CreatePreThesisTopicDto } from './dto/create-topic.dto';
 import { UpdatePreThesisTopicDto } from './dto/update-topic.dto';
 import { PreThesisTopicFilterDto } from './dto/topic-filter.dto';
-import { Prisma, PeriodStatus } from '@prisma/client';
+import { Prisma, PeriodStatus, TopicType } from '@prisma/client';
 
 @Injectable()
 export class PreThesisTopicsService {
   constructor(private prisma: PrismaService) {}
+
+  /**
+   * Auto-generate a unique topic code: {periodCode}-{TYPE}-{NNN}
+   * e.g., HK12627-DATN-001
+   */
+  private async generateTopicCode(
+    periodId: string,
+    periodCode: string,
+    topicType: TopicType,
+  ): Promise<string> {
+    const count = await this.prisma.preThesisTopic.count({
+      where: { periodId, topicType },
+    });
+
+    const nextNumber = String(count + 1).padStart(3, '0');
+    let topicCode = `${periodCode}-${topicType}-${nextNumber}`;
+
+    // Handle edge case: if code already exists (e.g., after deletions), increment until unique
+    let existing = await this.prisma.preThesisTopic.findUnique({
+      where: { topicCode },
+    });
+    let attempt = count + 1;
+    while (existing) {
+      attempt++;
+      topicCode = `${periodCode}-${topicType}-${String(attempt).padStart(3, '0')}`;
+      existing = await this.prisma.preThesisTopic.findUnique({
+        where: { topicCode },
+      });
+    }
+
+    return topicCode;
+  }
 
   async create(
     instructorId: string,
@@ -26,6 +58,7 @@ export class PreThesisTopicsService {
     const {
       periodId,
       semester: providedSemester,
+      topicCode: providedTopicCode,
       extraInstructors,
       ...restDto
     } = createPreThesisTopicDto;
@@ -46,25 +79,32 @@ export class PreThesisTopicsService {
       );
     }
 
+    // Auto-generate topic code if not provided
+    const topicCode =
+      providedTopicCode?.trim() ||
+      (await this.generateTopicCode(
+        periodId,
+        semesterRecord.code,
+        restDto.topicType,
+      ));
+
     // Check if topic code already exists
     const existingTopic = await this.prisma.preThesisTopic.findUnique({
-      where: { topicCode: createPreThesisTopicDto.topicCode },
+      where: { topicCode },
     });
 
     if (existingTopic) {
       throw new ConflictException('Topic code already exists');
     }
 
-    // // Auto-populate the legacy semester field from Semester.code if not provided
-    // const semesterCode = providedSemester || semesterRecord.code;
-
     return this.prisma.preThesisTopic.create({
       data: {
         ...restDto,
+        topicCode,
         periodId: periodId,
         instructorId,
         currentStudents: 0,
-        extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue
+        extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
       },
       include: {
         instructor: {
@@ -88,7 +128,7 @@ export class PreThesisTopicsService {
   }
 
   async findAll(filterDto: PreThesisTopicFilterDto) {
-    const { topicType, status, search, programType, periodId } = filterDto;
+    const { topicType, status, search, periodId } = filterDto;
 
     const where: Prisma.PreThesisTopicWhereInput = {};
 
@@ -103,12 +143,6 @@ export class PreThesisTopicsService {
 
     if (status) {
       where.status = status;
-    }
-
-    if (programType) {
-      where.programTypes = {
-        has: programType,
-      };
     }
 
     if (search) {

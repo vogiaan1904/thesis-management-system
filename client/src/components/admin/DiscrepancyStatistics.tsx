@@ -72,19 +72,19 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
   ];
 
   return (
-    <div className="grid grid-cols-5 gap-4">
+    <div className="flex flex-wrap gap-3">
       {cards.map((card) => {
         const isActive = activeFilter === card.key;
         return (
           <button
             key={card.key}
             onClick={() => onFilterChange?.(card.discrepancyType, card.status)}
-            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
               isActive ? card.activeBg : `bg-white ${card.hoverBg}`
             }`}
           >
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{card.value ?? 0}</div>
-            <div className={`text-xs mt-1 ${card.labelColor}`}>{card.label}</div>
+            <div className={`text-sm font-medium ${card.labelColor}`}>{card.label}</div>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{card.value ?? 0}</div>
           </button>
         );
       })}

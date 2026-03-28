@@ -1,15 +1,18 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { FileText, AlertTriangle } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriodChangeRedirect } from '../../hooks/usePeriodChangeRedirect';
+import { registrationFormService } from '../../services/api';
 import ThesisDeadlineBanner from '../../components/thesis/ThesisDeadlineBanner';
 import SubmissionForm from '../../components/thesis/SubmissionForm';
 import SubmissionList from '../../components/thesis/SubmissionList';
 import RegistrationFormSignatures from '../../components/student/RegistrationFormSignatures';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
+import PageHeader from '../../components/common/PageHeader';
 
 export default function MyThesis() {
   const { currentPeriod } = usePeriod();
@@ -21,6 +24,12 @@ export default function MyThesis() {
     if (!thesis || !user?.id) return 1;
     return thesis.student2Id === user.id ? 2 : 1;
   }, [thesis, user?.id]);
+
+  const { data: signatureStatus } = useQuery({
+    queryKey: ['registration-form-signatures', thesis?.id],
+    queryFn: () => registrationFormService.getSignatureStatus(thesis!.id),
+    enabled: !!thesis?.id,
+  });
 
   if (isLoading) {
     return (
@@ -59,72 +68,50 @@ export default function MyThesis() {
 
   return (
     <div className="space-y-5">
-      {/* Back link */}
-      <Link
-        to="/student"
-        className="inline-flex items-center text-sm text-gray-500 hover:text-gray-900 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4 mr-1" strokeWidth={1.5} />
-        Back to Dashboard
-      </Link>
+      <PageHeader
+        title="My Thesis"
+        badge={<ThesisStatusBadge status={thesis.status} size="sm" />}
+      />
 
       {/* Deadline Banner */}
       <ThesisDeadlineBanner submissionDeadline={submissionDeadline} currentStatus={thesis.status} />
 
-      {/* Header Card: Title + Status + Key Info */}
-      <div className="bg-white rounded-lg shadow-sm">
-        <div className="px-6 py-5">
-          {/* Title row */}
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <h1 className="text-xl font-bold text-gray-900 leading-tight">
-                {thesis.thesisTitle || 'Untitled Thesis'}
-              </h1>
-              <div className="flex items-center gap-3 mt-2 text-xs text-gray-400">
-                <span>
-                  Semester <span className="text-gray-600 font-medium">{thesis.period?.code || '—'}</span>
-                </span>
-                <span>·</span>
-                <span>
-                  Status <ThesisStatusBadge status={thesis.status} size="sm" />
-                </span>
-                {thesis.completedAt && (
-                  <>
-                    <span>·</span>
-                    <span>
-                      Completed <span className="text-gray-600 font-medium">{new Date(thesis.completedAt).toLocaleDateString()}</span>
-                    </span>
-                  </>
-                )}
-              </div>
+      {/* Header Card: Title + Key Info */}
+      <div className="bg-white rounded-lg shadow-sm px-6 py-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-bold text-gray-900 leading-tight">
+              {thesis.thesisTitle || 'Untitled Thesis'}
+            </h1>
+            <div className="flex items-center gap-3 mt-2 text-xs text-gray-400">
+              <span>
+                Semester <span className="text-gray-600 font-medium">{thesis.period?.code || '—'}</span>
+              </span>
+              {submissionDeadline && (
+                <>
+                  <span>·</span>
+                  <span>
+                    Deadline <span className="text-gray-600 font-medium">{new Date(submissionDeadline).toLocaleDateString()}</span>
+                  </span>
+                </>
+              )}
+              {thesis.completedAt && (
+                <>
+                  <span>·</span>
+                  <span>
+                    Completed <span className="text-gray-600 font-medium">{new Date(thesis.completedAt).toLocaleDateString()}</span>
+                  </span>
+                </>
+              )}
             </div>
-            <Link
-              to={`/thesis/${thesis.id}/edit`}
-              className="flex-shrink-0 text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
-            >
-              Edit Information
-            </Link>
           </div>
+          <Link
+            to={`/thesis/${thesis.id}/edit`}
+            className="flex-shrink-0 text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
+          >
+            Edit Information
+          </Link>
         </div>
-
-        {/* Stat Grid: Key metadata — dynamic columns based on content */}
-        {(() => {
-          const cells = [
-            { label: 'Semester', value: thesis.period?.code || '—' },
-            { label: 'Deadline', value: submissionDeadline ? new Date(submissionDeadline).toLocaleDateString() : '—' },
-          ];
-          const colClass = cells.length <= 2 ? 'grid-cols-2' : cells.length === 3 ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4';
-          return (
-            <div className={`grid ${colClass} gap-px bg-gray-100 border-t border-gray-100`}>
-              {cells.map((cell, i) => (
-                <div key={i} className="bg-white px-4 py-3">
-                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">{cell.label}</p>
-                  <p className="text-[13px] text-gray-900 font-medium">{cell.value}</p>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
       </div>
 
       {/* Goals & Requirements */}
@@ -150,114 +137,121 @@ export default function MyThesis() {
         </div>
       )}
 
-      {/* People — Instructors, Students, Contact Info */}
-      <div className="bg-white rounded-lg shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-100">
-          <h2 className="text-sm font-semibold text-gray-900">People</h2>
-        </div>
-        <div className="px-6 py-4 space-y-5">
-          {/* Contact Info Warning */}
-          {(!thesis.student1PersonalEmail || !thesis.student1Phone) && (
-            <div className="flex items-start gap-2 p-3 rounded-lg border border-gray-200 bg-gray-50">
-              <AlertTriangle className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-              <div>
-                <p className="text-xs font-medium text-gray-700">Contact information incomplete</p>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Please add your email and phone by clicking "Edit Information" above.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Instructors row */}
+      {/* People — Instructors (left) & Students (right) */}
+      {/* Contact Info Warning */}
+      {(!thesis.student1PersonalEmail || !thesis.student1Phone) && (
+        <div className="flex items-start gap-2 p-3 rounded-lg border border-gray-200 bg-gray-50">
+          <AlertTriangle className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
           <div>
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Instructors</p>
-            <div className="space-y-2">
-              {/* Primary instructor */}
-              <div className="flex items-baseline justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    {thesis.instructor?.fullName || thesis.instructorName || '—'}
-                  </p>
-                  <p className="text-xs text-gray-400">
-                    {thesis.instructor?.email || thesis.instructorEmail || ''}
-                    {' '}
-                    <span className="text-gray-300">·</span> Primary Advisor
-                  </p>
+            <p className="text-xs font-medium text-gray-700">Contact information incomplete</p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Please add your email and phone by clicking "Edit Information" above.
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-5">
+        {/* Instructors Card */}
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Instructors</h2>
+          </div>
+          <div className="px-6 py-4 space-y-3">
+            {/* Primary instructor */}
+            <div>
+              <div className="flex items-baseline gap-2">
+                <p className="text-sm font-medium text-gray-900">
+                  {thesis.instructor?.fullName || thesis.instructorName || '—'}
+                </p>
+                {signatureStatus?.instructorSigned && (
+                  <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+                )}
+              </div>
+              <p className="text-xs text-gray-400">
+                {thesis.instructor?.email || thesis.instructorEmail || ''}
+                {' '}
+                <span className="text-gray-300">·</span> Primary Advisor
+              </p>
+            </div>
+            {/* Extra instructors (co-advisors) */}
+            {thesis.extraInstructors?.map((ei, idx) => (
+              <div key={idx}>
+                <p className="text-sm font-medium text-gray-900">
+                  {ei.title ? `${ei.title} ` : ''}{ei.name}
+                </p>
+                <div className="flex items-center flex-wrap gap-x-1 text-xs text-gray-400">
+                  {ei.email && <span>{ei.email}</span>}
+                  {ei.company && (
+                    <>
+                      {ei.email && <span className="text-gray-300">·</span>}
+                      <span>{ei.position ? `${ei.position}, ` : ''}{ei.company}</span>
+                    </>
+                  )}
+                  {ei.university && (
+                    <>
+                      {(ei.email || ei.company) && <span className="text-gray-300">·</span>}
+                      <span>{ei.department ? `${ei.department}, ` : ''}{ei.university}</span>
+                    </>
+                  )}
+                  {ei.specialization && (
+                    <>
+                      <span className="text-gray-300">·</span>
+                      <span>{ei.specialization}</span>
+                    </>
+                  )}
                 </div>
               </div>
-              {/* Extra instructors (co-advisors) */}
-              {thesis.extraInstructors?.map((ei, idx) => (
-                <div key={idx}>
-                  <p className="text-sm font-medium text-gray-900">
-                    {ei.title ? `${ei.title} ` : ''}{ei.name}
-                  </p>
-                  <div className="flex items-center flex-wrap gap-x-1 text-xs text-gray-400">
-                    {ei.email && <span>{ei.email}</span>}
-                    {ei.company && (
-                      <>
-                        {ei.email && <span className="text-gray-300">·</span>}
-                        <span>{ei.position ? `${ei.position}, ` : ''}{ei.company}</span>
-                      </>
-                    )}
-                    {ei.university && (
-                      <>
-                        {(ei.email || ei.company) && <span className="text-gray-300">·</span>}
-                        <span>{ei.department ? `${ei.department}, ` : ''}{ei.university}</span>
-                      </>
-                    )}
-                    {ei.specialization && (
-                      <>
-                        <span className="text-gray-300">·</span>
-                        <span>{ei.specialization}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
+        </div>
 
-          {/* Students row */}
-          <div className="border-t border-gray-100 pt-4">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Students</p>
-            <div className={`grid ${thesis.student2Id ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
-              {/* Student 1 */}
+        {/* Students Card */}
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Students</h2>
+          </div>
+          <div className="px-6 py-4 space-y-3">
+            {/* Student 1 */}
+            <div>
+              <div className="flex items-baseline gap-2">
+                <p className="text-sm font-medium text-gray-900">{thesis.student1Name}</p>
+                <span className="text-xs text-gray-400">{thesis.student1UserId}</span>
+                {signatureStatus?.student1Signed && (
+                  <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+                )}
+              </div>
+              <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
+                <span>
+                  {thesis.student1PersonalEmail || <span className="text-gray-400 italic">No email</span>}
+                </span>
+                <span className="text-gray-300">·</span>
+                <span>
+                  {thesis.student1Phone || <span className="text-gray-400 italic">No phone</span>}
+                </span>
+              </div>
+            </div>
+
+            {/* Student 2 */}
+            {thesis.student2Id && (
               <div>
                 <div className="flex items-baseline gap-2">
-                  <p className="text-sm font-medium text-gray-900">{thesis.student1Name}</p>
-                  <span className="text-xs text-gray-400">{thesis.student1UserId}</span>
+                  <p className="text-sm font-medium text-gray-900">{thesis.student2Name}</p>
+                  <span className="text-xs text-gray-400">{thesis.student2UserId}</span>
+                  {signatureStatus?.student2Signed && (
+                    <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
                   <span>
-                    {thesis.student1PersonalEmail || <span className="text-gray-400 italic">No email</span>}
+                    {thesis.student2PersonalEmail || <span className="text-gray-400 italic">No email</span>}
                   </span>
                   <span className="text-gray-300">·</span>
                   <span>
-                    {thesis.student1Phone || <span className="text-gray-400 italic">No phone</span>}
+                    {thesis.student2Phone || <span className="text-gray-400 italic">No phone</span>}
                   </span>
                 </div>
               </div>
-
-              {/* Student 2 */}
-              {thesis.student2Id && (
-                <div>
-                  <div className="flex items-baseline gap-2">
-                    <p className="text-sm font-medium text-gray-900">{thesis.student2Name}</p>
-                    <span className="text-xs text-gray-400">{thesis.student2UserId}</span>
-                  </div>
-                  <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
-                    <span>
-                      {thesis.student2PersonalEmail || <span className="text-gray-400 italic">No email</span>}
-                    </span>
-                    <span className="text-gray-300">·</span>
-                    <span>
-                      {thesis.student2Phone || <span className="text-gray-400 italic">No phone</span>}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
+            )}
           </div>
         </div>
       </div>

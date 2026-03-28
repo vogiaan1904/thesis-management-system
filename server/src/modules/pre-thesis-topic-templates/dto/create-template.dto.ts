@@ -54,7 +54,7 @@ export class CreateTemplateDto {
   @ApiProperty({
     description: 'Topic type',
     enum: TopicType,
-    example: 'DCLV',
+    example: 'THESIS',
   })
   @IsEnum(TopicType)
   topicType: TopicType;
@@ -92,15 +92,6 @@ export class CreateTemplateDto {
   @ValidateNested({ each: true })
   @Type(() => ReferenceDto)
   references?: ReferenceDto[];
-
-  @ApiProperty({
-    description: 'Eligible program types',
-    example: ['CQ', 'CN'],
-    type: [String],
-  })
-  @IsArray()
-  @IsString({ each: true })
-  programTypes: string[];
 
   @ApiPropertyOptional({
     description: 'Default maximum students',

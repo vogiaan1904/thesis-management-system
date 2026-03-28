@@ -5,8 +5,8 @@ import { thesisService, registrationFormService } from '../../services/api';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import Button from '../../components/common/Button';
 import InstructorSignatureModal from '../../components/instructor/InstructorSignatureModal';
-import CollapsibleText from '../../components/common/CollapsibleText';
-import { ArrowLeft, FileText, ExternalLink, Download, CheckCircle, XCircle, Circle, Pencil, PenTool } from 'lucide-react';
+import { FileText, ExternalLink, Download, Check, Pencil, PenTool } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 import { format } from 'date-fns';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 
@@ -71,28 +71,11 @@ export default function InstructorThesisDetail() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Back button + Title + Actions */}
-      <div className="flex items-start gap-3">
-        <button
-          onClick={() => navigate('/instructor/student-theses')}
-          className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors mt-0.5"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-        </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-gray-900 truncate">
-            {thesis.thesisTitle || thesis.registration?.topic?.title || 'Untitled'}
-          </h1>
-          {thesis.registration?.topic?.topicCode && (
-            <p className="text-xs text-gray-500">{thesis.registration.topic.topicCode}</p>
-          )}
-        </div>
-        <ThesisStatusBadge status={thesis.status} size="sm" />
-      </div>
-
-      {/* Action buttons */}
-      <div className="flex items-center gap-2">
+    <div className="space-y-5">
+      <PageHeader
+        title="Student Theses"
+        badge={<ThesisStatusBadge status={thesis.status} size="sm" />}
+      >
         <Button
           variant="secondary"
           size="sm"
@@ -120,126 +103,192 @@ export default function InstructorThesisDetail() {
             Download PDF
           </Button>
         )}
+      </PageHeader>
+
+      {/* Header Card: Title + Key Info */}
+      <div className="bg-white rounded-lg shadow-sm px-6 py-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-bold text-gray-900 leading-tight">
+              {thesis.thesisTitle || 'Untitled Thesis'}
+            </h1>
+            <div className="flex items-center gap-3 mt-2 text-xs text-gray-400">
+              <span>
+                Semester <span className="text-gray-600 font-medium">{thesis.period?.code || '—'}</span>
+              </span>
+              {submissionDeadline && (
+                <>
+                  <span>·</span>
+                  <span>
+                    Deadline <span className="text-gray-600 font-medium">{format(new Date(submissionDeadline), 'PP')}</span>
+                  </span>
+                </>
+              )}
+              {thesis.completedAt && (
+                <>
+                  <span>·</span>
+                  <span>
+                    Completed <span className="text-gray-600 font-medium">{new Date(thesis.completedAt).toLocaleDateString()}</span>
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Students info */}
-      <div className="bg-white rounded-lg shadow-sm p-5">
-        <div className="space-y-2 text-sm">
-          <div className="flex">
-            <span className="text-gray-500 w-36 flex-shrink-0">Student 1</span>
-            <span className="font-medium text-gray-900">{thesis.student1Name}</span>
-            <span className="text-gray-400 ml-2">{thesis.student1UserId}</span>
+      {/* Project Details */}
+      {(thesis.goals || thesis.agreedRequirements) && (
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Project Details</h2>
           </div>
-          {thesis.student1PersonalEmail && (
-            <div className="flex">
-              <span className="text-gray-500 w-36 flex-shrink-0">Email</span>
-              <span className="text-gray-700">{thesis.student1PersonalEmail}</span>
+          <div className="px-6 py-4 space-y-4">
+            {thesis.goals && (
+              <div>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Goals & Objectives</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.goals}</p>
+              </div>
+            )}
+            {thesis.agreedRequirements && (
+              <div>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Agreed Requirements</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.agreedRequirements}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Topic Requirements */}
+      {(thesis.registration?.topic?.phase1Requirements || thesis.registration?.topic?.phase2Requirements) && (
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Topic Requirements</h2>
+          </div>
+          <div className="px-6 py-4 space-y-4">
+            {thesis.registration.topic.phase1Requirements && (
+              <div>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Phase 1</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase1Requirements}</p>
+              </div>
+            )}
+            {thesis.registration.topic.phase2Requirements && (
+              <div>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Phase 2</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase2Requirements}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Students */}
+      <div className="bg-white rounded-lg shadow-sm">
+        <div className="px-6 py-4 border-b border-gray-100">
+          <h2 className="text-sm font-semibold text-gray-900">Students</h2>
+        </div>
+        <div className="px-6 py-4 space-y-3">
+          {/* Student 1 */}
+          <div>
+            <div className="flex items-baseline gap-2">
+              <p className="text-sm font-medium text-gray-900">{thesis.student1Name}</p>
+              <span className="text-xs text-gray-400">{thesis.student1UserId}</span>
+              {signatureStatus?.student1Signed && (
+                <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+              )}
             </div>
-          )}
-          {thesis.student1Phone && (
-            <div className="flex">
-              <span className="text-gray-500 w-36 flex-shrink-0">Phone</span>
-              <span className="text-gray-700">{thesis.student1Phone}</span>
+            <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
+              <span>{thesis.student1PersonalEmail || <span className="text-gray-400 italic">No email</span>}</span>
+              {thesis.student1Phone && (
+                <>
+                  <span className="text-gray-300">·</span>
+                  <span>{thesis.student1Phone}</span>
+                </>
+              )}
             </div>
-          )}
+          </div>
+          {/* Student 2 */}
           {thesis.student2Id && (
-            <>
-              <div className="border-t border-gray-100 my-2" />
-              <div className="flex">
-                <span className="text-gray-500 w-36 flex-shrink-0">Student 2</span>
-                <span className="font-medium text-gray-900">{thesis.student2Name}</span>
-                <span className="text-gray-400 ml-2">{thesis.student2UserId}</span>
+            <div>
+              <div className="flex items-baseline gap-2">
+                <p className="text-sm font-medium text-gray-900">{thesis.student2Name}</p>
+                <span className="text-xs text-gray-400">{thesis.student2UserId}</span>
+                {signatureStatus?.student2Signed && (
+                  <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+                )}
               </div>
-              {thesis.student2PersonalEmail && (
-                <div className="flex">
-                  <span className="text-gray-500 w-36 flex-shrink-0">Email</span>
-                  <span className="text-gray-700">{thesis.student2PersonalEmail}</span>
-                </div>
-              )}
-              {thesis.student2Phone && (
-                <div className="flex">
-                  <span className="text-gray-500 w-36 flex-shrink-0">Phone</span>
-                  <span className="text-gray-700">{thesis.student2Phone}</span>
-                </div>
-              )}
-            </>
-          )}
-          {submissionDeadline && (
-            <>
-              <div className="border-t border-gray-100 my-2" />
-              <div className="flex">
-                <span className="text-gray-500 w-36 flex-shrink-0">Deadline</span>
-                <span className="text-gray-900">{format(new Date(submissionDeadline), 'PP')}</span>
+              <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
+                <span>{thesis.student2PersonalEmail || <span className="text-gray-400 italic">No email</span>}</span>
+                {thesis.student2Phone && (
+                  <>
+                    <span className="text-gray-300">·</span>
+                    <span>{thesis.student2Phone}</span>
+                  </>
+                )}
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>
 
-      {/* Registration Form Signatures */}
+      {/* Registration Form */}
       {signatureStatus && (
-        <div className="bg-white rounded-lg shadow-sm p-5">
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">Registration Form Signatures</h3>
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              {signatureStatus.student1Signed ? (
-                <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
-              ) : (
-                <Circle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-              )}
-              <span className="text-xs text-gray-700">
-                Student 1
-                {signatureStatus.student1SignedAt && (
-                  <span className="text-gray-400 ml-1">— signed {new Date(signatureStatus.student1SignedAt).toLocaleDateString()}</span>
-                )}
-              </span>
-            </div>
-            {signatureStatus.hasSecondStudent && (
-              <div className="flex items-center gap-2">
-                {signatureStatus.student2Signed ? (
-                  <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
-                ) : (
-                  <Circle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                )}
-                <span className="text-xs text-gray-700">
-                  Student 2
-                  {signatureStatus.student2SignedAt && (
-                    <span className="text-gray-400 ml-1">— signed {new Date(signatureStatus.student2SignedAt).toLocaleDateString()}</span>
-                  )}
-                </span>
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Registration Form</h2>
+          </div>
+          <div className="px-6 py-4 space-y-4">
+            {/* All signed notice */}
+            {signatureStatus.allSigned && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50">
+                <Check className="h-3.5 w-3.5 text-green-600 flex-shrink-0" strokeWidth={2} />
+                <p className="text-xs text-gray-600">All signatures collected — form is ready for download.</p>
               </div>
             )}
-            <div className="flex items-center gap-2">
-              {signatureStatus.instructorSigned ? (
-                <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
-              ) : (
-                <Circle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-              )}
-              <span className="text-xs text-gray-700">
-                Instructor
-                {signatureStatus.instructorSignedAt && (
-                  <span className="text-gray-400 ml-1">— signed {new Date(signatureStatus.instructorSignedAt).toLocaleDateString()}</span>
-                )}
-              </span>
+
+            {/* Download options */}
+            <div>
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">Download</p>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={async () => {
+                    try {
+                      await registrationFormService.downloadFormWithoutSignatures(thesis.id);
+                    } catch { /* handled by interceptor */ }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Unsigned Form
+                </button>
+                <button
+                  onClick={handleDownloadForm}
+                  disabled={!signatureStatus.student1Signed && !signatureStatus.student2Signed && !signatureStatus.instructorSigned}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#7C2946] bg-[#7C2946]/5 border border-[#7C2946]/20 rounded-lg hover:bg-[#7C2946]/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  With Signatures
+                </button>
+              </div>
             </div>
-            {signatureStatus.allSigned && (
-              <p className="text-xs text-green-700 mt-1">All signatures collected</p>
-            )}
           </div>
         </div>
       )}
 
       {/* Submissions */}
       <div className="bg-white rounded-lg shadow-sm">
-        <div className="px-5 py-3 flex items-center gap-1.5">
-          {submissions.length > 0 ? (
-            <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
-          ) : (
-            <XCircle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-          )}
-          <h3 className="text-sm font-semibold text-gray-700">Submissions ({submissions.length})</h3>
+        <div className="px-6 py-4 border-b border-gray-100">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-gray-900">Submissions</h2>
+            {submissionDeadline && (
+              <span className="text-xs text-gray-400">
+                Due {format(new Date(submissionDeadline), 'PP')}
+              </span>
+            )}
+          </div>
         </div>
-        <div className="px-5 pb-4">
+        <div className="px-6 py-4">
           {submissions.length > 0 ? (
             <div className="space-y-2">
               {submissions.map((submission) => (
@@ -285,47 +334,6 @@ export default function InstructorThesisDetail() {
           )}
         </div>
       </div>
-
-      {/* Goals & Objectives */}
-      {thesis.goals && (
-        <div className="bg-white rounded-lg shadow-sm p-5">
-          <h3 className="text-sm font-semibold text-gray-700 mb-2">Goals & Objectives</h3>
-          <div className="prose prose-sm max-w-none">
-            <CollapsibleText text={thesis.goals} maxLines={12} expandLabel="Show full goals" collapseLabel="Show less" />
-          </div>
-        </div>
-      )}
-
-      {/* Agreed Requirements */}
-      {thesis.agreedRequirements && (
-        <div className="bg-white rounded-lg shadow-sm p-5">
-          <h3 className="text-sm font-semibold text-gray-700 mb-2">Agreed Requirements</h3>
-          <div className="prose prose-sm max-w-none">
-            <CollapsibleText text={thesis.agreedRequirements} maxLines={12} expandLabel="Show full requirements" collapseLabel="Show less" />
-          </div>
-        </div>
-      )}
-
-      {/* Topic Requirements */}
-      {(thesis.registration?.topic?.phase1Requirements || thesis.registration?.topic?.phase2Requirements) && (
-        <div className="bg-white rounded-lg shadow-sm p-5">
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">Topic Requirements</h3>
-          <div className="space-y-3">
-            {thesis.registration.topic.phase1Requirements && (
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">Phase 1</p>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase1Requirements}</p>
-              </div>
-            )}
-            {thesis.registration.topic.phase2Requirements && (
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">Phase 2</p>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase2Requirements}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Signature Modal */}
       {thesis && signatureStatus && (

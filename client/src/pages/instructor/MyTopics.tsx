@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { templateService } from '../../services/api';
 import { TopicTemplate, TopicType } from '../../types';
 import Button from '../../components/common/Button';
+import PageHeader from '../../components/common/PageHeader';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import {
   Plus,
@@ -9,12 +10,7 @@ import {
   Trash2,
   RefreshCw,
   BookTemplate,
-  FileText,
   Users,
-  Tag,
-  CheckCircle,
-  XCircle,
-  Copy,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import TemplateFormModal from '../../components/instructor/TemplateFormModal';
@@ -84,11 +80,8 @@ export default function MyTopics() {
 
   const getTopicTypeLabel = (type: TopicType): string => {
     const labels: Record<TopicType, string> = {
-      DCLV: 'Đồ án chuyên ngành',
-      DACN: 'Đồ án cơ sở',
-      DAMHKTMT: 'Đồ án MHKTMT',
-      LVTN: 'Luận văn tốt nghiệp',
-      DATN: 'Đồ án tốt nghiệp',
+      THESIS: 'Graduation Thesis',
+      CAPSTONE: 'Capstone Project',
     };
     return labels[type] || type;
   };
@@ -103,48 +96,40 @@ export default function MyTopics() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div className="text-sm text-gray-600">
-          Manage reusable topic templates across semesters
-        </div>
-        <div className="flex items-center space-x-3">
-          <Button variant="secondary" onClick={fetchTemplates} className="flex items-center space-x-1">
-            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-            <span>Refresh</span>
-          </Button>
-          <Button onClick={handleCreateTemplate} className="flex items-center space-x-1">
-            <Plus className="h-4 w-4" strokeWidth={1.5} />
-            <span>Create Template</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="My Topic Templates">
+        <Button variant="secondary" onClick={fetchTemplates} className="flex items-center space-x-1">
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          <span>Refresh</span>
+        </Button>
+        <Button onClick={handleCreateTemplate} className="flex items-center space-x-1">
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
+          <span>Create Template</span>
+        </Button>
+      </PageHeader>
 
       {/* Statistics Cards - CLICKABLE */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setStatusFilter('all')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'all'
               ? 'bg-gray-200'
               : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{templates.length}</div>
-          <div className="text-xs text-gray-600 mt-1">Total</div>
+          <div className="text-sm font-medium text-gray-600">Total</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{templates.length}</div>
         </button>
         <button
           onClick={() => setStatusFilter('active')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'active'
               ? 'bg-green-100'
               : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">
-            {activeTemplates.length}
-          </div>
-          <div className="text-xs text-green-600 mt-1">Active</div>
+          <div className="text-sm font-medium text-green-600">Active</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{activeTemplates.length}</div>
         </button>
       </div>
 
@@ -177,104 +162,69 @@ export default function MyTopics() {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {filteredTemplates.map((template) => {
             const usageCount = template._count?.derivedTopics || 0;
-            
+
             return (
-              <div 
-                key={template.id} 
-                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200"
+              <div
+                key={template.id}
+                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 px-5 py-3.5"
               >
-                <div className="p-5">
-                  {/* Top Row: Type Badge, Status, Usage, Actions */}
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-1 bg-[#7C2946] text-white text-xs font-medium rounded-md">
-                        {template.topicType}
-                      </span>
-                      <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded border border-blue-200">
-                        {getTopicTypeLabel(template.topicType)}
-                      </span>
-                      {template.isActive ? (
-                        <span className="flex items-center gap-1 px-2 py-0.5 bg-green-50 text-green-700 text-xs rounded border border-green-200">
-                          <CheckCircle className="h-3 w-3" strokeWidth={1.5} />
-                          <span>Active</span>
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1 px-2 py-0.5 bg-gray-50 text-gray-600 text-xs rounded border border-gray-200">
-                          <XCircle className="h-3 w-3" strokeWidth={1.5} />
-                          <span>Inactive</span>
-                        </span>
-                      )}
-                      {usageCount > 0 && (
-                        <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 text-xs rounded border border-purple-200">
-                          <Copy className="h-3 w-3" strokeWidth={1.5} />
-                          <span>Used {usageCount}x</span>
-                        </span>
-                      )}
+                {/* Single header line: title + actions */}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="text-[15px] font-bold text-gray-900 truncate">
+                        {template.title}
+                      </h3>
                     </div>
-                    
-                    {/* Compact Action Buttons */}
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => handleEditTemplate(template)}
-                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-gray-100 rounded-md transition-colors"
-                        title="Edit template"
-                      >
-                        <Pencil className="h-4 w-4" strokeWidth={1.5} />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteClick(template)}
-                        className="p-2 text-gray-500 hover:text-[#7C2946] hover:bg-[#7C2946]/10 rounded-md transition-colors"
-                        title="Delete template"
-                      >
-                        <Trash2 className="h-4 w-4" strokeWidth={1.5} />
-                      </button>
+                    {/* Inline metadata */}
+                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                      <span className="font-medium text-gray-500">{template.topicType}</span>
+                      <span>·</span>
+                      <span>{getTopicTypeLabel(template.topicType)}</span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className={`w-1.5 h-1.5 rounded-full ${template.isActive ? 'bg-green-500' : 'bg-gray-400'}`} />
+                        {template.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3 w-3" strokeWidth={1.5} />
+                        Max {template.defaultMaxStudents}
+                      </span>
+                      {usageCount > 0 && (
+                        <>
+                          <span>·</span>
+                          <span>Used {usageCount}x</span>
+                        </>
+                      )}
+                      {template.description && (
+                        <>
+                          <span>·</span>
+                          <span className="truncate max-w-xs text-gray-400">{template.description}</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  {/* Title */}
-                  <h3 className="text-base font-medium text-gray-900 mb-3 line-clamp-2 leading-snug">
-                    {template.title}
-                  </h3>
-
-                  {/* Description Preview */}
-                  {template.description && (
-                    <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                      <div className="flex items-start gap-2">
-                        <FileText className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                        <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                          {template.description}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Bottom Row: Meta Info */}
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                    {/* Max Students */}
-                    <div className="flex items-center gap-1.5 text-gray-600">
-                      <Users className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                      <span>Max {template.defaultMaxStudents} students</span>
-                    </div>
-                    
-                    {/* Program Types */}
-                    {template.programTypes && template.programTypes.length > 0 && (
-                      <div className="flex items-center gap-1.5">
-                        <Tag className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                        <div className="flex gap-1">
-                          {template.programTypes.map((type) => (
-                            <span
-                              key={type}
-                              className="px-1.5 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs rounded font-medium"
-                            >
-                              {type}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                  {/* Right side: actions */}
+                  <div className="flex items-center gap-0.5 flex-shrink-0">
+                    <button
+                      onClick={() => handleEditTemplate(template)}
+                      className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors"
+                      title="Edit template"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteClick(template)}
+                      className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors"
+                      title="Delete template"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                   </div>
                 </div>
               </div>

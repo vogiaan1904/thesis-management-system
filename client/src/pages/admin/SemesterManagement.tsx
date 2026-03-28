@@ -27,6 +27,7 @@ import {
   ClipboardList,
   BookOpen,
 } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 
 // Valid status transitions
 const STATUS_TRANSITIONS: Record<SemesterStatus, SemesterStatus[]> = {
@@ -253,8 +254,7 @@ export default function SemesterManagement() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-end space-x-3">
+      <PageHeader title="Periods">
         <Button variant="secondary" onClick={() => { refetchSemesters(); refreshPeriods(); }}>
           <RefreshCw className="h-4 w-4 mr-2" />
           Refresh
@@ -263,7 +263,7 @@ export default function SemesterManagement() {
           <Plus className="h-4 w-4 mr-2" />
           Create Period
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Active Semester Banner */}
       {currentPeriod && (

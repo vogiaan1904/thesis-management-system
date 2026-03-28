@@ -346,7 +346,6 @@ export const topicService = {
     semester?: string;
     periodId?: string;
     topicType?: string;
-    programType?: string;
     search?: string;
     status?: string;
     page?: number;

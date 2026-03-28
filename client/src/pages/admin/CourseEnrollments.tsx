@@ -19,7 +19,7 @@ import Dropdown from '../../components/common/Dropdown';
 import FileUploadZone from '../../components/admin/FileUploadZone';
 import EnrollmentBatchTable from '../../components/admin/EnrollmentBatchTable';
 import EnrollmentsTable from '../../components/admin/EnrollmentsTable';
-import InfoBox from '../../components/common/InfoBox';
+import PageHeader from '../../components/common/PageHeader';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
@@ -155,16 +155,47 @@ export default function CourseEnrollments() {
 
   return (
     <div className="space-y-4">
-      <InfoBox title="Course Enrollment Tracking">
-        <div className="space-y-1">
-          <p>Upload Excel files exported from EDUSoft to track course enrollments.</p>
-          <div className="flex items-center gap-4 text-xs text-gray-500">
-            <span><span className="font-medium text-gray-700">Pre-Thesis</span> — verifies applications against course enrollment</span>
-            <span className="text-gray-300">|</span>
-            <span><span className="font-medium text-gray-700">Thesis</span> — verifies thesis enrollments against course enrollment</span>
+      <PageHeader
+        title="Course Enrollments"
+        infoContent={
+          <div className="space-y-4">
+            <p>
+              Upload Excel files exported from EDUSoft to track and verify student course enrollments. The system cross-references uploaded data with applications and thesis enrollments to determine verification status.
+            </p>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">How it works</p>
+              <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
+                <li>Export enrollment data from EDUSoft as Excel</li>
+                <li>Upload it here under the correct course type tab</li>
+                <li>System auto-verifies each student against batch credit requirements</li>
+                <li>Discrepancies are flagged for manual review</li>
+              </ol>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Course types</p>
+              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+                <li><span className="font-medium text-gray-700">Pre-Thesis</span> — verifies pre-thesis applications against course enrollment</li>
+                <li><span className="font-medium text-gray-700">Thesis</span> — verifies thesis enrollments against course enrollment</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Verification statuses</p>
+              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+                <li><span className="font-medium text-gray-700">Verified</span> — student found in EDUSoft with sufficient credits</li>
+                <li><span className="font-medium text-gray-700">Invalid Credits</span> — found but credits below the minimum threshold</li>
+                <li><span className="font-medium text-gray-700">Not Enrolled</span> — student not found in EDUSoft data</li>
+                <li><span className="font-medium text-gray-700">Pending Credit Update</span> — found but credits not yet available</li>
+              </ul>
+            </div>
+            <div className="pt-2 border-t border-gray-100">
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Note</p>
+              <p className="text-xs text-gray-500">
+                Re-uploading does not delete existing records (smart upsert). Manually-set credits are preserved unless the new file provides a value.
+              </p>
+            </div>
           </div>
-        </div>
-      </InfoBox>
+        }
+      />
 
       {/* Course Type Tabs + Upload + Batch History */}
       <div className="bg-white rounded-lg shadow-sm">

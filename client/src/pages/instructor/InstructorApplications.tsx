@@ -17,6 +17,7 @@ import {
   CheckCircle,
   XCircle,
 } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 
 const PAGE_LIMIT = 20;
 
@@ -140,52 +141,53 @@ export default function InstructorApplications() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title="Pre-Thesis Applications" />
       {/* Statistics Cards */}
-      <div className="grid grid-cols-5 gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setStatusFilter('')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === '' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.total}</div>
-          <div className="text-xs text-gray-600 mt-1">Total</div>
+          <div className="text-sm font-medium text-gray-600">Total</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.total}</div>
         </button>
         <button
           onClick={() => setStatusFilter('PENDING_INSTRUCTOR_REVIEW')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'PENDING_INSTRUCTOR_REVIEW' ? 'bg-yellow-100' : 'bg-white hover:bg-yellow-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.pending}</div>
-          <div className="text-xs text-yellow-600 mt-1">Pending</div>
+          <div className="text-sm font-medium text-yellow-600">Pending</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.pending}</div>
         </button>
         <button
           onClick={() => setStatusFilter('INSTRUCTOR_ACCEPTED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'INSTRUCTOR_ACCEPTED' ? 'bg-blue-100' : 'bg-white hover:bg-blue-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.accepted}</div>
-          <div className="text-xs text-blue-600 mt-1">Accepted</div>
+          <div className="text-sm font-medium text-blue-600">Accepted</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.accepted}</div>
         </button>
         <button
           onClick={() => setStatusFilter('VERIFIED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'VERIFIED' ? 'bg-green-100' : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.verified}</div>
-          <div className="text-xs text-green-600 mt-1">Verified</div>
+          <div className="text-sm font-medium text-green-600">Verified</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.verified}</div>
         </button>
         <button
           onClick={() => setStatusFilter('INSTRUCTOR_DENIED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
             statusFilter === 'INSTRUCTOR_DENIED' ? 'bg-red-100' : 'bg-white hover:bg-red-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.denied}</div>
-          <div className="text-xs text-red-600 mt-1">Denied</div>
+          <div className="text-sm font-medium text-red-600">Denied</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.denied}</div>
         </button>
       </div>
 

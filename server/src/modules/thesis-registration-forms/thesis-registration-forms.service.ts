@@ -536,11 +536,15 @@ export class ThesisTopicRegistrationFormsService {
     }
 
     if (thesis.thesisTopicRegistrationForm?.student1SignaturePath) {
-      // Delete from MinIO
-      await this.minioService.deleteFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
-        thesis.thesisTopicRegistrationForm.student1SignaturePath,
-      );
+      // Delete from MinIO (best-effort — don't block DB update if MinIO is down)
+      try {
+        await this.minioService.deleteFile(
+          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+          thesis.thesisTopicRegistrationForm.student1SignaturePath,
+        );
+      } catch (error) {
+        console.warn('Failed to delete student1 signature from MinIO:', error.message);
+      }
 
       // Update database
       await this.prisma.thesisTopicRegistrationForm.update({
@@ -585,11 +589,15 @@ export class ThesisTopicRegistrationFormsService {
     }
 
     if (thesis.thesisTopicRegistrationForm?.student2SignaturePath) {
-      // Delete from MinIO
-      await this.minioService.deleteFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
-        thesis.thesisTopicRegistrationForm.student2SignaturePath,
-      );
+      // Delete from MinIO (best-effort — don't block DB update if MinIO is down)
+      try {
+        await this.minioService.deleteFile(
+          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+          thesis.thesisTopicRegistrationForm.student2SignaturePath,
+        );
+      } catch (error) {
+        console.warn('Failed to delete student2 signature from MinIO:', error.message);
+      }
 
       // Update database
       await this.prisma.thesisTopicRegistrationForm.update({
@@ -634,11 +642,15 @@ export class ThesisTopicRegistrationFormsService {
     }
 
     if (thesis.thesisTopicRegistrationForm?.instructorSignaturePath) {
-      // Delete from MinIO
-      await this.minioService.deleteFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
-        thesis.thesisTopicRegistrationForm.instructorSignaturePath,
-      );
+      // Delete from MinIO (best-effort — don't block DB update if MinIO is down)
+      try {
+        await this.minioService.deleteFile(
+          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+          thesis.thesisTopicRegistrationForm.instructorSignaturePath,
+        );
+      } catch (error) {
+        console.warn('Failed to delete instructor signature from MinIO:', error.message);
+      }
 
       // Update database
       await this.prisma.thesisTopicRegistrationForm.update({

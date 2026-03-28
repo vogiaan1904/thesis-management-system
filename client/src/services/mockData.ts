@@ -86,9 +86,9 @@ export const mockAdmins: Admin[] = [
 export const mockTopics: ThesisTopic[] = [
   {
     id: 'topic-1',
-    topicCode: 'HK251-LVTN-001',
+    topicCode: 'HK251-THESIS-001',
     semester: 'HK251',
-    topicType: 'LVTN',
+    topicType: 'THESIS',
     titleVn: 'Ứng dụng Deep Learning trong phân tích hình ảnh y khoa',
     titleEn: 'Deep Learning for Medical Image Analysis',
     description:
@@ -103,7 +103,6 @@ export const mockTopics: ThesisTopic[] = [
     maxStudents: 3,
     currentStudents: 1,
     status: 'ACTIVE',
-    programTypes: ['CQ', 'CN'],
     phase1Requirements:
       'Tìm hiểu các kiến trúc CNN phổ biến (ResNet, VGG, U-Net). Nghiên cứu các bộ dataset y khoa công khai. Xây dựng baseline model và đánh giá hiệu suất ban đầu.',
     phase2Requirements:
@@ -118,9 +117,9 @@ export const mockTopics: ThesisTopic[] = [
   },
   {
     id: 'topic-2',
-    topicCode: 'HK251-LVTN-002',
+    topicCode: 'HK251-THESIS-002',
     semester: 'HK251',
-    topicType: 'LVTN',
+    topicType: 'THESIS',
     titleVn: 'Nghiên cứu và triển khai các mẫu kiến trúc Microservices',
     titleEn: 'Microservices Architecture Patterns',
     description:
@@ -135,7 +134,6 @@ export const mockTopics: ThesisTopic[] = [
     maxStudents: 2,
     currentStudents: 1,
     status: 'ACTIVE',
-    programTypes: ['CQ', 'CN', 'B2'],
     phase1Requirements:
       'Tìm hiểu các mẫu thiết kế microservices (Saga, CQRS, Event Sourcing). Phân tích các case study từ các công ty lớn (Netflix, Uber). Thiết kế kiến trúc hệ thống demo.',
     phase2Requirements:
@@ -150,9 +148,9 @@ export const mockTopics: ThesisTopic[] = [
   },
   {
     id: 'topic-3',
-    topicCode: 'HK251-DATN-003',
+    topicCode: 'HK251-CAPSTONE-003',
     semester: 'HK251',
-    topicType: 'DATN',
+    topicType: 'CAPSTONE',
     titleVn: 'Xử lý dữ liệu thời gian thực với Apache Kafka',
     titleEn: 'Real-time Data Processing with Apache Kafka',
     description:
@@ -167,7 +165,6 @@ export const mockTopics: ThesisTopic[] = [
     maxStudents: 4,
     currentStudents: 0,
     status: 'ACTIVE',
-    programTypes: ['CQ', 'CN', 'SN'],
     phase1Requirements:
       'Nghiên cứu kiến trúc Apache Kafka và các concepts cơ bản. Tìm hiểu Kafka Streams và KSQL. Thiết kế use case cụ thể (real-time analytics, event-driven architecture).',
     phase2Requirements:
@@ -182,9 +179,9 @@ export const mockTopics: ThesisTopic[] = [
   },
   {
     id: 'topic-4',
-    topicCode: 'HK251-LVTN-004',
+    topicCode: 'HK251-THESIS-004',
     semester: 'HK251',
-    topicType: 'LVTN',
+    topicType: 'THESIS',
     titleVn: 'Xử lý ngôn ngữ tự nhiên cho phân tích cảm xúc',
     titleEn: 'Natural Language Processing for Sentiment Analysis',
     description:
@@ -199,7 +196,6 @@ export const mockTopics: ThesisTopic[] = [
     maxStudents: 2,
     currentStudents: 2,
     status: 'FULL',
-    programTypes: ['CQ', 'CN'],
     phase1Requirements:
       'Tìm hiểu các phương pháp NLP truyền thống và hiện đại. Thu thập và tiền xử lý dataset tiếng Việt. Xây dựng baseline với các mô hình cơ bản (LSTM, GRU).',
     phase2Requirements:

@@ -6,6 +6,7 @@ import { useMyApplications } from '../../hooks';
 import StatusBadge from '../../components/common/StatusBadge';
 
 import { FileText, ChevronRight, ArrowRight, MessageSquare } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 
 type StatusFilter = 'all' | 'pending' | 'denied';
 
@@ -36,43 +37,42 @@ export default function MyPreThesis() {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="Pre-Thesis Applications" />
 
-      {/* Applications Section */}
-      <div className="space-y-4">
         {/* Stat Filter Cards */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="flex flex-wrap gap-3">
           <button
             onClick={() => setStatusFilter('all')}
-            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
               statusFilter === 'all'
                 ? 'bg-gray-200'
                 : 'bg-white hover:bg-gray-50'
             }`}
           >
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{applications.length}</div>
-            <div className="text-xs text-gray-600 mt-1">Total</div>
+            <div className="text-sm font-medium text-gray-600">Total</div>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{applications.length}</div>
           </button>
           <button
             onClick={() => setStatusFilter('pending')}
-            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
               statusFilter === 'pending'
                 ? 'bg-gray-200'
                 : 'bg-white hover:bg-gray-50'
             }`}
           >
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{pendingCount}</div>
-            <div className="text-xs text-gray-600 mt-1">Pending</div>
+            <div className="text-sm font-medium text-gray-600">Pending</div>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{pendingCount}</div>
           </button>
           <button
             onClick={() => setStatusFilter('denied')}
-            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
               statusFilter === 'denied'
                 ? 'bg-gray-200'
                 : 'bg-white hover:bg-gray-50'
             }`}
           >
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{deniedCount}</div>
-            <div className="text-xs text-gray-600 mt-1">Denied</div>
+            <div className="text-sm font-medium text-gray-600">Denied</div>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{deniedCount}</div>
           </button>
         </div>
 
@@ -159,7 +159,6 @@ export default function MyPreThesis() {
             ))}
           </div>
         )}
-      </div>
     </div>
   );
 }

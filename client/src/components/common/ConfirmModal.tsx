@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import Modal from './Modal';
 import Button from './Button';
-import { AlertTriangle, Trash2, Info } from 'lucide-react';
+import { AlertTriangle, Trash2, Info, CheckCircle } from 'lucide-react';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -12,7 +12,7 @@ interface ConfirmModalProps {
   details?: ReactNode;
   confirmText?: string;
   cancelText?: string;
-  variant?: 'danger' | 'warning' | 'info';
+  variant?: 'danger' | 'warning' | 'info' | 'confirm';
   isLoading?: boolean;
 }
 
@@ -45,6 +45,12 @@ export default function ConfirmModal({
       icon: Info,
       iconColor: 'text-gray-400',
       iconBg: 'bg-gray-50',
+      buttonVariant: 'primary' as const,
+    },
+    confirm: {
+      icon: CheckCircle,
+      iconColor: 'text-[#7C2946]',
+      iconBg: 'bg-[#7C2946]/5',
       buttonVariant: 'primary' as const,
     },
   };
