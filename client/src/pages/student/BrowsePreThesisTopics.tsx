@@ -85,33 +85,36 @@ export default function BrowsePreThesisTopics() {
 
   return (
     <div className="space-y-4">
-      {/* Header with Search and Filters */}
-      <div className="flex items-center space-x-3">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
-          <input
-            type="text"
-            placeholder="Search by title, instructor, code..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-          />
+      {/* Filter Bar: Search + Registration Status */}
+      <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+        <div className="flex items-center gap-3">
+          {/* Search — fixed width */}
+          <div className="relative w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+            <input
+              type="text"
+              placeholder="Search by title, instructor, code..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+            />
+          </div>
+
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="text-xs text-gray-500 hover:text-[#7C2946] transition-colors"
+            >
+              Clear
+            </button>
+          )}
+
+          {/* Registration status — inline */}
+          <div className="ml-auto">
+            <RegistrationPeriodBanner inline />
+          </div>
         </div>
-
-        {/* Clear Filters */}
-        {searchTerm && (
-          <button
-            onClick={() => setSearchTerm('')}
-            className="text-sm text-[#7C2946] hover:text-[#5a1f33] font-medium whitespace-nowrap"
-          >
-            Clear filters
-          </button>
-        )}
       </div>
-
-      {/* Registration Period Banner */}
-      <RegistrationPeriodBanner />
 
       <InfoBox title="Pre-Thesis Topic Browsing">
         <p className="text-xs text-gray-500">
@@ -122,14 +125,14 @@ export default function BrowsePreThesisTopics() {
 
       {/* Loading State */}
       {loading ? (
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading topics...</p>
+        <div className="bg-white rounded-lg shadow-sm p-8 text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
+          <p className="mt-3 text-sm text-gray-500">Loading topics...</p>
         </div>
       ) : filteredTopics.length === 0 ? (
-        <div className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" strokeWidth={1.5} />
-          <p className="text-gray-600">No topics found matching your criteria.</p>
+        <div className="bg-white rounded-lg shadow-sm p-8 text-center">
+          <BookOpen className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+          <p className="text-sm text-gray-600">No topics found matching your criteria.</p>
         </div>
       ) : (
         <>
@@ -203,20 +206,18 @@ export default function BrowsePreThesisTopics() {
                         )}
                         {!topic.description && <div className="mb-4" />}
 
-                        {/* Meta Information Grid */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {/* Instructor */}
-                          <div className="flex items-start space-x-2">
-                            <GraduationCap className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                            <div className="min-w-0">
-                              <p className="text-xs text-gray-500 mb-0.5">Instructor</p>
+                        {/* Instructor + Eligible Programs */}
+                        <div className="flex items-start gap-4 flex-wrap">
+                          <div className="flex items-center space-x-2">
+                            <GraduationCap className="h-4 w-4 text-[#7C2946] flex-shrink-0" strokeWidth={1.5} />
+                            <div className="flex items-center gap-2 min-w-0">
                               <p className="text-sm text-gray-900 truncate">
                                 {topic.instructor?.fullName || 'N/A'}
                               </p>
                               {topic.instructor?.email && (
                                 <a
                                   href={`mailto:${topic.instructor.email}`}
-                                  className="text-xs text-[#7C2946] hover:underline flex items-center space-x-1 mt-0.5"
+                                  className="text-xs text-[#7C2946] hover:underline flex items-center space-x-1"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   <Mail className="h-3 w-3" strokeWidth={1.5} />
@@ -225,15 +226,11 @@ export default function BrowsePreThesisTopics() {
                               )}
                             </div>
                           </div>
-                        </div>
-
-                        {/* Program Types (if available) */}
-                        {topic.programTypes && topic.programTypes.length > 0 && (
-                          <div className="flex items-start space-x-2 mt-3">
-                            <Tag className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                            <div className="min-w-0">
-                              <p className="text-xs text-gray-500 mb-1">Eligible Programs</p>
-                              <div className="flex flex-wrap gap-1.5">
+                          {topic.programTypes && topic.programTypes.length > 0 && (
+                            <>
+                              <span className="text-gray-300">|</span>
+                              <div className="flex items-center gap-1.5">
+                                <Tag className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
                                 {topic.programTypes.map((type) => (
                                   <span
                                     key={type}
@@ -243,9 +240,9 @@ export default function BrowsePreThesisTopics() {
                                   </span>
                                 ))}
                               </div>
-                            </div>
-                          </div>
-                        )}
+                            </>
+                          )}
+                        </div>
                       </div>
 
                       {/* Right Section: Slots & Actions */}

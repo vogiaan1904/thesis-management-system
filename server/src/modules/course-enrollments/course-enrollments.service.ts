@@ -580,12 +580,28 @@ export class CourseEnrollmentsService {
                   verifiedAt: new Date(),
                 },
               });
+
+              // Auto-create PreThesis record on verification
+              await this.prisma.preThesis.upsert({
+                where: {
+                  periodId_studentId: {
+                    periodId,
+                    studentId: application.studentId,
+                  },
+                },
+                update: {},
+                create: {
+                  periodId,
+                  studentId: application.studentId,
+                  topicId: application.topicId,
+                  applicationId: application.id,
+                },
+              });
+
               verified++;
               this.logger.log(
-                `Student ${application.student.userId} VERIFIED (${creditsVerified} credits)`,
+                `Student ${application.student.userId} VERIFIED (${creditsVerified} credits) — PreThesis auto-created`,
               );
-              // Note: Pre-thesis and Thesis are SEPARATE workflows
-              // NO thesis creation here - pre-thesis verification is complete
               this.eventEmitter.emit(
                 NOTIFICATION_EVENTS.VERIFICATION_COMPLETE,
                 {
@@ -908,6 +924,25 @@ export class CourseEnrollmentsService {
             },
           });
 
+          // Auto-create PreThesis on successful verification
+          if (validation.success) {
+            await this.prisma.preThesis.upsert({
+              where: {
+                periodId_studentId: {
+                  periodId: application.periodId,
+                  studentId: application.studentId,
+                },
+              },
+              update: {},
+              create: {
+                periodId: application.periodId,
+                studentId: application.studentId,
+                topicId: application.topicId,
+                applicationId: application.id,
+              },
+            });
+          }
+
           summary.updatedEnrollments++;
           summary.status = validation.success ? 'VERIFIED' : 'INVALID_CREDITS';
           this.logger.log(
@@ -1148,6 +1183,26 @@ export class CourseEnrollmentsService {
                 verifiedAt: new Date(),
               },
             });
+
+            // Auto-create PreThesis on successful verification
+            if (validation.success) {
+              await this.prisma.preThesis.upsert({
+                where: {
+                  periodId_studentId: {
+                    periodId: application.periodId,
+                    studentId: application.studentId,
+                  },
+                },
+                update: {},
+                create: {
+                  periodId: application.periodId,
+                  studentId: application.studentId,
+                  topicId: application.topicId,
+                  applicationId: application.id,
+                },
+              });
+            }
+
             reverifiedCount++;
           }
         } else if (enrollment.courseType === CourseType.THESIS) {

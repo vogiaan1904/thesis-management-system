@@ -57,7 +57,7 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         <button
           type="button"
           onClick={handleClear}
-          className="absolute top-2 right-2 p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+          className="absolute top-2 right-2 p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors shadow-sm"
           title="Clear signature"
         >
           <RotateCcw className="w-4 h-4 text-gray-600" strokeWidth={1.5} />

@@ -79,6 +79,7 @@ npm run lint         # ESLint
 |------|---------|
 | **`useTableState.ts`** | **Manages sort, page, selection for server-side tables. Returns: `sortBy`, `sortOrder`, `page`, `selectedIds`, `onSort`, `onPageChange`, `toggleRow`, `togglePage`, `selectAll`, `clearSelection`, `resetAll`** |
 | `useAdminApplications.ts` | React Query hook for admin pre-thesis applications (server-side pagination/search/sort) |
+| `usePreThesis.ts` | Pre-thesis work hooks: `useMyPreThesis`, `usePreThesisById`, `usePreThesisSubmissions`, `useSubmitPreThesisDeliverable`, `useDeletePreThesisSubmission`, `useInstructorPreTheses` |
 
 ---
 
@@ -94,7 +95,7 @@ npm run lint         # ESLint
 | Yellow | `bg-yellow-100 text-yellow-800` | Pending, warnings, in-progress |
 | Red | `bg-red-100 text-red-800` | Errors, denied — **badges/text only, NEVER buttons** |
 | Blue | `bg-blue-100 text-blue-800` | Pre-thesis type, informational |
-| Purple | `bg-purple-100 text-purple-800` | Thesis type, phase 2 |
+| Purple | `bg-purple-100 text-purple-800` | Thesis type |
 | Indigo | `bg-indigo-100 text-indigo-800` | Execution period status |
 | Amber | `bg-amber-100 text-amber-800` | EDUSoft discrepancies |
 | Orange | `bg-orange-100 text-orange-800` | Not-enrolled alerts |
@@ -150,6 +151,12 @@ File drop zone: `border-2 border-dashed border-gray-300` idle → `border-[#7C29
 **NEVER use `font-mono`** on read-only/disabled form fields — use the same `text-sm` sans-serif font as other inputs for visual consistency.
 **Form grid alignment**: when labels in a 2-column grid may wrap differently, add `items-end` to the grid so inputs stay aligned regardless of label height.
 
+### Button Rules
+- **Always use the `Button` component** — never use raw `<button>` with custom primary/secondary styles. Use `<Button>` from `components/common/Button.tsx` for consistent sizing (`text-sm`, `px-4 py-2`, `rounded-md`, `font-normal`).
+- **No full-width buttons** — buttons must be auto-width (`inline-flex`), never `w-full` or `flex-1`. Exception: Login page CTA.
+- **No bordered buttons** — never use `border border-gray-300` on buttons. Secondary/outline variants use solid `bg-gray-100 hover:bg-gray-200` (like the logout button). Never use `bg-white border border-*` for button-like elements.
+- All non-primary buttons follow the logout button pattern: `bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg`
+
 ### Icons
 All from `lucide-react`, always `strokeWidth={1.5}`.
 Sizes: `h-3` (tiny) `h-3.5` (small) `h-4` (standard) `h-5` (medium) `h-10/h-12` (empty states).
@@ -160,7 +167,7 @@ Sizes: `h-3` (tiny) `h-3.5` (small) `h-4` (standard) `h-5` (medium) `h-10/h-12` 
 
 ### Status Badges Reference
 See `StatusBadge.tsx` for application status (PENDING_INSTRUCTOR_REVIEW/INSTRUCTOR_ACCEPTED/INSTRUCTOR_DENIED/VERIFIED/INVALID_CREDITS/NOT_ENROLLED_EDUSOFT/ADMIN_REVOKED).
-See `ThesisStatusBadge.tsx` for thesis status (IN_PROGRESS/PHASE1_SUBMITTED/PHASE2_SUBMITTED/COMPLETED).
+See `ThesisStatusBadge.tsx` for thesis status (IN_PROGRESS/COMPLETED).
 Use `badges.tsx` utilities for course type and discrepancy badges.
 
 ### Page Layout
@@ -191,13 +198,17 @@ Use `<InfoBox>` from `components/common/InfoBox.tsx` for all instructional/conte
   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
 </div>
 ```
-**Empty state:**
+**Empty state** (always in a white card — never bare centered div on `bg-gray-50`):
 ```tsx
 <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-  <Icon className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
-  <p className="text-gray-600 text-sm">No records found.</p>
+  <Icon className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+  <p className="text-sm text-gray-600">No records found.</p>
+  {/* Optional action link: */}
+  <Link className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] mt-2 inline-block transition-colors">Action</Link>
 </div>
 ```
+When inside an existing card (e.g., table area), omit outer card and use `py-8` padding.
+Icon: `text-gray-300` (not `text-gray-400`). Text: `text-sm text-gray-600`.
 **Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-200">` · `<tr className="hover:bg-gray-50">`. Last column: empty `<th>` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer. Selected rows: `bg-[#7C2946]/5`.
 
 **Sortable table pattern:**
@@ -235,8 +246,8 @@ const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'des
 ### System Overview
 Two parallel workflows:
 ```
-Pre-Thesis (student-initiated): Browse topics → Apply → Instructor reviews → Admin verifies → Phase 1/2 submissions
-Thesis (instructor-initiated):  Create thesis → Assign students → Admin verifies → Phase 1/2 submissions → Signatures
+Pre-Thesis (student-initiated): Browse topics → Apply → Instructor reviews → Admin verifies → Submit deliverables
+Thesis (instructor-initiated):  Create thesis → Assign students → Admin verifies → Submit deliverables → Signatures
 ```
 Period lifecycle: `PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED`
 
@@ -285,11 +296,14 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['all-applications', filters]               // admin view
 ['instructor-applications', filters]        // instructor view
 ['pending-reviews', periodId]
-['instructor-pre-thesis-students', periodId]
+['pre-thesis', 'my', periodId]                 // student's active pre-thesis
+['pre-thesis', 'detail', id]                   // pre-thesis by ID
+['pre-thesis', 'submissions', preThesisId]     // pre-thesis submissions
+['pre-thesis', 'instructor-students', periodId] // instructor's pre-thesis students
 ['pre-thesis-application-detail', id]
 ['thesis', 'my-thesis', periodId]
 ['thesis', 'detail', id]
-['thesis', 'submissions', thesisId, phase]
+['thesis', 'submissions', thesisId]
 ['thesis', 'instructor-students', periodId]
 ['thesis', 'stats', periodId]
 ['topics', filters]
@@ -313,6 +327,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 ### Bulk Mutation Hooks
 | Hook | Module | Invalidates |
 |------|--------|-------------|
+| `useBulkReviewApplications` | `useApplications.ts` | `instructor-applications`, `pending-reviews`, `my-students`, `topics`, `instructor-topics` |
 | `useBulkDeleteEnrollments` | `useCourseEnrollments.ts` | `course-enrollments` |
 | `useBulkUpdateCredits` | `useCourseEnrollments.ts` | `course-enrollments` |
 | `useBulkRevokeThesisEnrollments` | `useThesisEnrollments.ts` | `thesis-enrollments`, `thesis-enrollment-stats` |
@@ -326,7 +341,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 ## Routes & Sidebar Navigation
 
 ### Route Map
-**Student** (`"student"` role): `/student` · `/student/topics` · `/student/pre-thesis/:id` · `/student/my-thesis`
+**Student** (`"student"` role): `/student` · `/student/topics` · `/student/pre-thesis/:id` · `/student/my-pre-thesis` · `/student/my-thesis`
 
 **Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
 
@@ -341,6 +356,7 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 |------|------|-------|------|
 | Student | Search | Pre-Thesis Topics | `/student/topics` |
 | Student | FileText | Pre-Thesis Applications | `/student` |
+| Student | GraduationCap | My Pre-Thesis | `/student/my-pre-thesis` |
 | Student | FileEdit | My Thesis | `/student/my-thesis` |
 | Instructor | ClipboardList | Pre-Thesis Applications | `/instructor/applications` |
 | Instructor | FileText | Student Pre-Theses | `/instructor/pre-thesis-students` |
@@ -381,7 +397,8 @@ type UserRole = "student" | "instructor" | "admin"
 type PeriodStatus = "PLANNING" | "REGISTRATION" | "REVIEW" | "VERIFICATION" | "EXECUTION" | "ARCHIVED"
 type RegistrationStatus = "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED"
   | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" | "PENDING_CREDIT_UPDATE"
-type ThesisStatus = "IN_PROGRESS" | "PHASE1_SUBMITTED" | "PHASE2_SUBMITTED" | "COMPLETED"
+type PreThesisStatus = "IN_PROGRESS"
+type ThesisStatus = "IN_PROGRESS" | "COMPLETED"
 type CourseType = "PRE_THESIS" | "THESIS"
 type TopicType = "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN"
 type TopicStatus = "ACTIVE" | "INACTIVE" | "FULL"
@@ -465,4 +482,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: March 21, 2026 (table features: sorting, selection, bulk actions, export across all admin pages)
+**Last Updated**: March 26, 2026 (separated PreThesis model from applications — new `/student/my-pre-thesis` page, `usePreThesis` hooks, `preThesisService` API)

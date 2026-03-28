@@ -182,7 +182,7 @@ export default function Login() {
               <button
                 type="button"
                 onClick={handleMicrosoftLogin}
-                className="w-full flex items-center justify-center space-x-2 bg-white border border-gray-300 text-gray-700 text-sm font-normal py-2.5 px-4 rounded-md hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center justify-center space-x-2 bg-gray-100 text-gray-700 text-sm font-normal py-2.5 px-4 rounded-md hover:bg-gray-200 transition-colors"
               >
                 <svg className="w-5 h-5" viewBox="0 0 21 21">
                   <rect x="1" y="1" width="9" height="9" fill="#f25022" />

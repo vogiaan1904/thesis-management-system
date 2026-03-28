@@ -81,20 +81,12 @@ export class CreatePeriodDto {
   verificationDate?: string;
 
   @ApiPropertyOptional({
-    description: 'Phase 1 (Preliminary Report) deadline',
-    example: '2025-04-15T23:59:59.000Z',
-  })
-  @IsOptional()
-  @IsDateString()
-  phase1Deadline?: string;
-
-  @ApiPropertyOptional({
-    description: 'Phase 2 (Final Report) deadline',
+    description: 'Optional submission deadline',
     example: '2025-06-15T23:59:59.000Z',
   })
   @IsOptional()
   @IsDateString()
-  phase2Deadline?: string;
+  submissionDeadline?: string;
 
   @ApiPropertyOptional({
     description: 'Maximum applications per student for this period',
@@ -108,7 +100,7 @@ export class CreatePeriodDto {
   maxApplicationsPerStudent?: number;
 
   @ApiPropertyOptional({
-    description: 'Enable automatic phase transitions when deadlines pass',
+    description: 'Enable automatic status transitions when dates pass',
     example: true,
     default: true,
   })

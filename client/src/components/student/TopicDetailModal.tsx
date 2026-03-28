@@ -33,37 +33,37 @@ export default function TopicDetailModal({
         {/* Header Section */}
         <div className="border-b pb-4">
           <div className="flex items-center flex-wrap gap-2 mb-3">
-            <span className="px-3 py-1 bg-[#7C2946] text-white text-sm font-mono rounded">
+            <span className="px-2.5 py-0.5 bg-[#7C2946] text-white text-xs font-medium rounded-full">
               {topic.topicCode}
             </span>
-            <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
+            <span className="px-2.5 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs font-medium rounded-full">
               {topic.topicType}
             </span>
-            <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded">
-              {topic.semester}
+            {topic.semester && (
+              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
+                {topic.semester}
+              </span>
+            )}
+            <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
+              {availableSlots}/{topic.maxStudents} slots
             </span>
-            {/* Slots badge */}
-            <span className="px-3 py-1 bg-[#7C2946]/10 text-[#7C2946] text-sm rounded border border-[#7C2946]/20">
-              <span className="font-semibold">{availableSlots}/{topic.maxStudents}</span> slots
-            </span>
-            {/* Status badge based on effective availability */}
             {availability.effectiveStatus === 'AVAILABLE' && (
-              <span className="px-3 py-1 bg-green-50 text-green-700 text-sm rounded border border-green-200">
+              <span className="px-2.5 py-0.5 bg-green-100 text-green-800 text-xs font-medium rounded-full">
                 Available
               </span>
             )}
             {availability.effectiveStatus === 'FULL' && (
-              <span className="px-3 py-1 bg-red-50 text-red-700 text-sm rounded border border-red-200">
+              <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded-full">
                 Full
               </span>
             )}
             {availability.effectiveStatus === 'SEMESTER_CLOSED' && (
-              <span className="px-3 py-1 bg-orange-50 text-orange-700 text-sm rounded border border-orange-200">
+              <span className="px-2.5 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-full">
                 Closed
               </span>
             )}
             {availability.effectiveStatus === 'INACTIVE' && (
-              <span className="px-3 py-1 bg-gray-50 text-gray-700 text-sm rounded border border-gray-200">
+              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
                 Inactive
               </span>
             )}
@@ -289,14 +289,13 @@ export default function TopicDetailModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex space-x-3 pt-2">
-          <Button variant="outline" onClick={onClose} className="flex-1">
+        <div className="flex justify-end space-x-3 pt-2">
+          <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          <Button 
-            onClick={onApply} 
-            disabled={!availability.canApply} 
-            className="flex-1"
+          <Button
+            onClick={onApply}
+            disabled={!availability.canApply}
             title={availability.unavailabilityReason}
           >
             {availability.canApply ? 'Apply for this Topic' : 

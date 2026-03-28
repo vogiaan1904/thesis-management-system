@@ -9,6 +9,7 @@ import {
   ThesisEnrollmentStatus,
   ThesisStatus,
   SubmissionType,
+  PreThesisStatus,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
@@ -181,12 +182,8 @@ async function main() {
     const verificationDate = new Date(reviewDeadline);
     verificationDate.setDate(reviewDeadline.getDate() + 8);
 
-    const phase1Deadline = new Date(verificationDate);
-    phase1Deadline.setMonth(verificationDate.getMonth() + 2);
-
-    const phase2Deadline = new Date(phase1Deadline);
-    phase2Deadline.setMonth(phase1Deadline.getMonth() + 1);
-    phase2Deadline.setDate(phase2Deadline.getDate() + 15);
+    const submissionDeadline = new Date(verificationDate);
+    submissionDeadline.setMonth(verificationDate.getMonth() + 3);
 
     return {
       planningStart,
@@ -195,8 +192,7 @@ async function main() {
       regEnd,
       reviewDeadline,
       verificationDate,
-      phase1Deadline,
-      phase2Deadline,
+      submissionDeadline,
     };
   }
 
@@ -219,8 +215,7 @@ async function main() {
       registrationEndDate: dates231.regEnd,
       reviewDeadline: dates231.reviewDeadline,
       verificationDate: dates231.verificationDate,
-      phase1Deadline: dates231.phase1Deadline,
-      phase2Deadline: dates231.phase2Deadline,
+      submissionDeadline: dates231.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -243,8 +238,7 @@ async function main() {
       registrationEndDate: dates232.regEnd,
       reviewDeadline: dates232.reviewDeadline,
       verificationDate: dates232.verificationDate,
-      phase1Deadline: dates232.phase1Deadline,
-      phase2Deadline: dates232.phase2Deadline,
+      submissionDeadline: dates232.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -267,8 +261,7 @@ async function main() {
       registrationEndDate: dates241.regEnd,
       reviewDeadline: dates241.reviewDeadline,
       verificationDate: dates241.verificationDate,
-      phase1Deadline: dates241.phase1Deadline,
-      phase2Deadline: dates241.phase2Deadline,
+      submissionDeadline: dates241.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -291,8 +284,7 @@ async function main() {
       registrationEndDate: dates242.regEnd,
       reviewDeadline: dates242.reviewDeadline,
       verificationDate: dates242.verificationDate,
-      phase1Deadline: dates242.phase1Deadline,
-      phase2Deadline: dates242.phase2Deadline,
+      submissionDeadline: dates242.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -321,12 +313,8 @@ async function main() {
   const hk12526_verificationDate = new Date(hk12526_reviewDeadline);
   hk12526_verificationDate.setDate(hk12526_reviewDeadline.getDate() + 8);
 
-  const hk12526_phase1Deadline = new Date(hk12526_verificationDate);
-  hk12526_phase1Deadline.setMonth(hk12526_verificationDate.getMonth() + 2);
-
-  const hk12526_phase2Deadline = new Date(hk12526_phase1Deadline);
-  hk12526_phase2Deadline.setMonth(hk12526_phase1Deadline.getMonth() + 1);
-  hk12526_phase2Deadline.setDate(hk12526_phase2Deadline.getDate() + 15);
+  const hk12526_submissionDeadline = new Date(hk12526_verificationDate);
+  hk12526_submissionDeadline.setMonth(hk12526_verificationDate.getMonth() + 3);
 
   const period251 = await prisma.period.upsert({
     where: { code: 'HK12526' },
@@ -343,8 +331,7 @@ async function main() {
       registrationEndDate: hk12526_regEnd,
       reviewDeadline: hk12526_reviewDeadline,
       verificationDate: hk12526_verificationDate,
-      phase1Deadline: hk12526_phase1Deadline,
-      phase2Deadline: hk12526_phase2Deadline,
+      submissionDeadline: hk12526_submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -369,11 +356,8 @@ async function main() {
   const HK22526_verificationDate = new Date(now);
   HK22526_verificationDate.setDate(now.getDate() + 21); // In 21 days
 
-  const HK22526_phase1Deadline = new Date(now);
-  HK22526_phase1Deadline.setDate(now.getDate() + 60); // In 2 months
-
-  const HK22526_phase2Deadline = new Date(now);
-  HK22526_phase2Deadline.setDate(now.getDate() + 120); // In 4 months
+  const HK22526_submissionDeadline = new Date(now);
+  HK22526_submissionDeadline.setDate(now.getDate() + 90); // In 3 months
 
   const period252 = await prisma.period.upsert({
     where: { code: 'HK22526' },
@@ -395,8 +379,7 @@ async function main() {
       registrationEndDate: HK22526_regEnd,
       reviewDeadline: HK22526_reviewDeadline,
       verificationDate: HK22526_verificationDate,
-      phase1Deadline: HK22526_phase1Deadline,
-      phase2Deadline: HK22526_phase2Deadline,
+      submissionDeadline: HK22526_submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: true,
     },
@@ -707,7 +690,7 @@ async function main() {
   // - Student3 (ITITIU21003): HK22526 topic3 (PENDING), HK22526 topic5 (DENIED)
   // - Student4 (ITITIU21004): HK22526 topic2 (ACCEPTED)
 
-  // Student4 applies to topic2 (HK22526) and gets accepted
+  // Student4 applies to topic2 (HK22526) and gets verified
   const app1 = await prisma.preThesisApplication.upsert({
     where: {
       studentId_topicId: { studentId: student4.id, topicId: topic2.id },
@@ -717,12 +700,15 @@ async function main() {
       studentId: student4.id,
       topicId: topic2.id,
       periodId: period252.id,
-      status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+      status: PreThesisApplicationStatus.VERIFIED,
       motivationLetter:
         'Tôi có kinh nghiệm với React và muốn phát triển thêm kỹ năng backend.',
       instructorComment: 'Sinh viên có portfolio tốt, chấp nhận.',
       reviewedBy: instructor1.id,
       reviewedAt: new Date(),
+      verifiedBy: admin.id,
+      verifiedAt: new Date(),
+      creditsVerified: 108,
     },
   });
 
@@ -762,6 +748,47 @@ async function main() {
 
   console.log('[SEED] Created 3 pre-thesis applications');
 
+  // ============ PRE-THESES ============
+  console.log('[SEED] Creating pre-theses...');
+
+  // PreThesis for student4 (verified application)
+  const preThesis1 = await prisma.preThesis.upsert({
+    where: {
+      periodId_studentId: {
+        periodId: period252.id,
+        studentId: student4.id,
+      },
+    },
+    update: {},
+    create: {
+      periodId: period252.id,
+      studentId: student4.id,
+      topicId: topic2.id,
+      applicationId: app1.id,
+      status: 'IN_PROGRESS',
+    },
+  });
+
+  // Pre-thesis submissions for student4
+  await prisma.preThesisSubmission.deleteMany({
+    where: { preThesisId: preThesis1.id },
+  });
+
+  await prisma.preThesisSubmission.createMany({
+    data: [
+      {
+        preThesisId: preThesis1.id,
+        type: SubmissionType.REPOSITORY,
+        repositoryUrl: 'https://github.com/student4/enterprise-web-system',
+        repositoryName: 'Enterprise Web System',
+        description: 'Source code của hệ thống web quản lý doanh nghiệp',
+        submittedAt: new Date(),
+      },
+    ],
+  });
+
+  console.log('[SEED] Created 1 pre-thesis with 1 submission');
+
   // ============ THESES ============
   console.log('[SEED] Creating theses...');
 
@@ -784,8 +811,6 @@ async function main() {
       goals:
         'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
       status: ThesisStatus.COMPLETED,
-      phase1SubmittedAt: new Date('2024-11-10'),
-      phase2SubmittedAt: new Date('2024-12-20'),
       completedAt: new Date('2024-12-28'),
     },
   });
@@ -933,7 +958,6 @@ async function main() {
       {
         thesisId: thesis1.id,
         type: SubmissionType.REPORT,
-        phase: 1,
         fileName: 'BaoCao_GiaiDoan1.pdf',
         filePath: '/uploads/thesis/baocao-gd1.pdf',
         fileSize: 2500000,
@@ -945,7 +969,6 @@ async function main() {
       {
         thesisId: thesis1.id,
         type: SubmissionType.REPOSITORY,
-        phase: 1,
         repositoryUrl: 'https://github.com/student2/thesis-management-system',
         repositoryName: 'Thesis Management System',
         description: 'Source code của hệ thống',
@@ -954,7 +977,6 @@ async function main() {
       {
         thesisId: thesis1.id,
         type: SubmissionType.REPORT,
-        phase: 2,
         fileName: 'BaoCao_CuoiKy.pdf',
         filePath: '/uploads/thesis/baocao-final.pdf',
         fileSize: 5000000,

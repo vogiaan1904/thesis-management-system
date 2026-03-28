@@ -9,6 +9,7 @@ import Layout from "./components/common/Layout";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
 import MyPreThesis from "./pages/student/MyPreThesis";
+import MyPreThesisDetail from "./pages/student/MyPreThesisDetail";
 import BrowsePreThesisTopics from "./pages/student/BrowsePreThesisTopics";
 import MyThesis from "./pages/student/MyThesis";
 import PreThesisDetail from "./pages/student/PreThesisDetail";
@@ -19,6 +20,8 @@ import InstructorPreThesisStudents from "./pages/instructor/InstructorPreThesisS
 import InstructorTopics from "./pages/instructor/InstructorTopics";
 import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
+import InstructorPreThesisDetail from "./pages/instructor/InstructorPreThesisDetail";
+import InstructorThesisDetail from "./pages/instructor/InstructorThesisDetail";
 import PreThesisApplications from "./pages/admin/PreThesisApplications";
 import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
 import SemesterManagement from "./pages/admin/SemesterManagement";
@@ -95,6 +98,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
               <BrowsePreThesisTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/my-pre-thesis"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <Layout>
+              <MyPreThesisDetail />
             </Layout>
           </ProtectedRoute>
         }
@@ -182,6 +195,26 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <MyTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/pre-thesis/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorPreThesisDetail />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/thesis/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorThesisDetail />
             </Layout>
           </ProtectedRoute>
         }

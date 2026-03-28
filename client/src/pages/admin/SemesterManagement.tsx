@@ -74,8 +74,7 @@ export default function SemesterManagement() {
     registrationEndDate: undefined,
     reviewDeadline: undefined,
     verificationDate: undefined,
-    phase1Deadline: undefined,
-    phase2Deadline: undefined,
+    submissionDeadline: undefined,
     maxApplicationsPerStudent: 3,
     autoTransition: true,
   };
@@ -131,11 +130,8 @@ export default function SemesterManagement() {
       verificationDate: semester.verificationDate
         ? new Date(semester.verificationDate).toISOString().slice(0, 10)
         : undefined,
-      phase1Deadline: semester.phase1Deadline
-        ? new Date(semester.phase1Deadline).toISOString().slice(0, 10)
-        : undefined,
-      phase2Deadline: semester.phase2Deadline
-        ? new Date(semester.phase2Deadline).toISOString().slice(0, 10)
+      submissionDeadline: semester.submissionDeadline
+        ? new Date(semester.submissionDeadline).toISOString().slice(0, 10)
         : undefined,
       maxApplicationsPerStudent: semester.maxApplicationsPerStudent,
       autoTransition: semester.autoTransition,
@@ -556,9 +552,6 @@ export default function SemesterManagement() {
               <div className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-500">
                 {generatedCode || (isEditMode ? selectedSemester?.code : 'Auto-generated')}
               </div>
-              <p className="text-xs text-gray-400 mt-1">
-                Generated from year + semester
-              </p>
             </div>
           </div>
 
@@ -647,31 +640,18 @@ export default function SemesterManagement() {
           </div>
 
           <div className="border-t border-gray-200 pt-6">
-            <h4 className="text-sm font-semibold text-gray-900 mb-4">Thesis Deadlines</h4>
+            <h4 className="text-sm font-semibold text-gray-900 mb-4">Thesis Deadline</h4>
             <div className="grid grid-cols-2 gap-4 items-end">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Phase 1 Deadline (Preliminary Report)
+                  Submission Deadline
                 </label>
                 <input
                   type="date"
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-                  value={formData.phase1Deadline || ''}
+                  value={formData.submissionDeadline || ''}
                   onChange={(e) =>
-                    setFormData({ ...formData, phase1Deadline: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Phase 2 Deadline (Final Report)
-                </label>
-                <input
-                  type="date"
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-                  value={formData.phase2Deadline || ''}
-                  onChange={(e) =>
-                    setFormData({ ...formData, phase2Deadline: e.target.value })
+                    setFormData({ ...formData, submissionDeadline: e.target.value })
                   }
                 />
               </div>
@@ -712,7 +692,7 @@ export default function SemesterManagement() {
                   <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-5 transition-transform"></div>
                 </div>
                 <span className="text-sm text-gray-600">
-                  Automatically transition phases when deadlines pass
+                  Automatically transition period status when deadlines pass
                 </span>
               </label>
             </div>

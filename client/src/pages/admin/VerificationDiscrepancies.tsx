@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   useDiscrepancyStatistics,
@@ -32,14 +33,24 @@ type StatFilterKey = 'total' | 'typeA' | 'typeB' | 'resolved' | 'ignored';
 
 export default function VerificationDiscrepancies() {
   const { currentPeriod } = usePeriod();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialSearch = searchParams.get('search') || '';
   const [courseType, setCourseType] = useState<CourseType>('PRE_THESIS');
   const [statusFilter, setStatusFilter] = useState<DiscrepancyStatus | undefined>(undefined);
   const [typeFilter, setTypeFilter] = useState<DiscrepancyType | undefined>(undefined);
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [activeStatFilter, setActiveStatFilter] = useState<StatFilterKey>('total');
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
+
+  // Clear URL search param after consuming it
+  useEffect(() => {
+    if (searchParams.has('search')) {
+      searchParams.delete('search');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, []);
 
   // Bulk action modal state
   const [bulkActionModalOpen, setBulkActionModalOpen] = useState(false);

@@ -40,10 +40,13 @@ enum PeriodStatus {
 
 // Thesis execution status
 enum ThesisStatus {
-  IN_PROGRESS // Thesis work started, no submissions yet
-  PHASE1_SUBMITTED // Preliminary report submitted
-  PHASE2_SUBMITTED // Final report submitted
+  IN_PROGRESS // Thesis work started
   COMPLETED // All requirements met, thesis finished
+}
+
+// Pre-thesis execution status
+enum PreThesisStatus {
+  IN_PROGRESS // Pre-thesis work started after verification
 }
 
 // Thesis submission type
@@ -108,7 +111,7 @@ enum NotificationType {
   THESIS_COMPLETED             // Thesis marked completed
 
   // Submissions
-  DELIVERABLE_SUBMITTED        // Student submitted phase 1/2
+  DELIVERABLE_SUBMITTED        // Student submitted deliverable
 
   // Signatures
   SIGNATURE_UPLOADED           // Someone signed the registration form
@@ -187,6 +190,7 @@ model User {
   preThesisTopics         PreThesisTopic[]         @relation("InstructorPreThesisTopics")
   preThesisTopicTemplates PreThesisTopicTemplate[] @relation("InstructorPreThesisTemplates")
   preThesisApplications   PreThesisApplication[]   @relation("StudentPreThesisApplications")
+  preTheses               PreThesis[]              @relation("StudentPreTheses")
 
   // THESIS RELATIONS
   thesesAsInstructor Thesis[]           @relation("InstructorTheses")
@@ -223,9 +227,8 @@ model Period {
   reviewDeadline        DateTime?
   verificationDate      DateTime?
 
-  // Thesis execution deadlines
-  phase1Deadline DateTime? // Preliminary report deadline
-  phase2Deadline DateTime? // Final report deadline
+  // Thesis execution deadline
+  submissionDeadline DateTime? // Optional submission deadline
 
   // Settings
   maxApplicationsPerStudent Int     @default(3)
@@ -235,6 +238,7 @@ model Period {
   // PRE-THESIS RELATIONS
   preThesisTopics       PreThesisTopic[]
   preThesisApplications PreThesisApplication[]
+  preTheses             PreThesis[]
 
   // THESIS RELATIONS
   theses            Thesis[]
@@ -307,8 +311,9 @@ model PreThesisTopic {
   instructorId String
   instructor   User   @relation("InstructorPreThesisTopics", fields: [instructorId], references: [id])
 
-  // Applications
+  // Applications & Pre-Theses
   applications PreThesisApplication[]
+  preTheses    PreThesis[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -346,8 +351,8 @@ model PreThesisApplication {
   creditsClaimed  Int?
   creditsVerified Int?
 
-  // Submissions relation
-  submissions PreThesisSubmission[]
+  // Pre-thesis relation (created on verification)
+  preThesis PreThesis?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -361,14 +366,41 @@ model PreThesisApplication {
   @@map("pre_thesis_applications")
 }
 
-// Pre-thesis submission (reports/documents for pre-thesis course)
-model PreThesisSubmission {
-  id            String         @id @default(uuid())
-  applicationId String
+// Pre-thesis record (created when application is verified)
+model PreThesis {
+  id            String          @id @default(uuid())
+  periodId      String
+  period        Period          @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User            @relation("StudentPreTheses", fields: [studentId], references: [id])
+  topicId       String
+  topic         PreThesisTopic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  applicationId String          @unique
   application   PreThesisApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
-  type  SubmissionType // REPORT or REPOSITORY
-  phase Int // 1 = Phase 1 (Preliminary), 2 = Phase 2 (Final)
+  status PreThesisStatus @default(IN_PROGRESS)
+
+  // Submissions
+  submissions PreThesisSubmission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([periodId, studentId])
+  @@index([studentId])
+  @@index([periodId])
+  @@index([topicId])
+  @@index([periodId, status])
+  @@map("pre_theses")
+}
+
+// Pre-thesis submission (reports/documents for pre-thesis course)
+model PreThesisSubmission {
+  id          String    @id @default(uuid())
+  preThesisId String
+  preThesis   PreThesis @relation(fields: [preThesisId], references: [id], onDelete: Cascade)
+
+  type SubmissionType // REPORT or REPOSITORY
 
   // For REPORT type
   fileName String? // Original filename
@@ -385,8 +417,7 @@ model PreThesisSubmission {
 
   submittedAt DateTime @default(now())
 
-  @@index([applicationId])
-  @@index([phase])
+  @@index([preThesisId])
   @@map("pre_thesis_submissions")
 }
 
@@ -458,10 +489,8 @@ model Thesis {
   enrollments ThesisEnrollment[] // Enrollment records for verification
   submissions ThesisSubmission[]
 
-  // Phase timestamps
-  phase1SubmittedAt DateTime?
-  phase2SubmittedAt DateTime?
-  completedAt       DateTime?
+  // Completion timestamp
+  completedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -508,9 +537,8 @@ model ThesisEnrollment {
 }
 
 model ThesisSubmission {
-  id    String         @id @default(uuid())
-  type  SubmissionType
-  phase Int // 1 = Phase 1 (Preliminary), 2 = Phase 2 (Final)
+  id   String         @id @default(uuid())
+  type SubmissionType
 
   // For REPORT type
   fileName String? // Original filename
@@ -532,7 +560,6 @@ model ThesisSubmission {
   submittedAt DateTime @default(now())
 
   @@index([thesisId])
-  @@index([phase])
   @@map("thesis_submissions")
 }
 

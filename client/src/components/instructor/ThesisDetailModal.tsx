@@ -8,8 +8,7 @@ interface ThesisDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   thesis: Thesis;
-  phase1Deadline?: Date | string | null;
-  phase2Deadline?: Date | string | null;
+  submissionDeadline?: Date | string | null;
   signatureStatus?: RegistrationFormSignatureStatus;
   onDownloadForm?: (thesisId: string) => void;
 }
@@ -18,14 +17,11 @@ export default function ThesisDetailModal({
   isOpen,
   onClose,
   thesis,
-  phase1Deadline,
-  phase2Deadline,
+  submissionDeadline,
   signatureStatus,
   onDownloadForm,
 }: ThesisDetailModalProps) {
-  // Group submissions by phase
-  const phase1Submissions = thesis.submissions?.filter(s => s.phase === 1) || [];
-  const phase2Submissions = thesis.submissions?.filter(s => s.phase === 2) || [];
+  const submissions = thesis.submissions || [];
 
   const handleDownload = async (submissionId: string, fileName: string) => {
     // TODO: Implement download functionality
@@ -112,29 +108,16 @@ export default function ThesisDetailModal({
             </div>
           </div>
 
-          {/* Deadlines */}
-          {(phase1Deadline || phase2Deadline) && (
+          {/* Deadline */}
+          {submissionDeadline && (
             <div className="bg-gray-50 rounded-lg p-4">
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Deadlines</h4>
-              <div className="space-y-2">
-                {phase1Deadline && (
-                  <div className="flex items-start gap-2">
-                    <Calendar className="h-3.5 w-3.5 text-gray-400 mt-0.5" strokeWidth={1.5} />
-                    <div>
-                      <p className="text-xs font-medium text-gray-600">Phase 1</p>
-                      <p className="text-sm text-gray-900">{format(new Date(phase1Deadline), 'PP')}</p>
-                    </div>
-                  </div>
-                )}
-                {phase2Deadline && (
-                  <div className="flex items-start gap-2">
-                    <Calendar className="h-3.5 w-3.5 text-gray-400 mt-0.5" strokeWidth={1.5} />
-                    <div>
-                      <p className="text-xs font-medium text-gray-600">Phase 2</p>
-                      <p className="text-sm text-gray-900">{format(new Date(phase2Deadline), 'PP')}</p>
-                    </div>
-                  </div>
-                )}
+              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Deadline</h4>
+              <div className="flex items-start gap-2">
+                <Calendar className="h-3.5 w-3.5 text-gray-400 mt-0.5" strokeWidth={1.5} />
+                <div>
+                  <p className="text-xs font-medium text-gray-600">Submission Deadline</p>
+                  <p className="text-sm text-gray-900">{format(new Date(submissionDeadline), 'PP')}</p>
+                </div>
               </div>
             </div>
           )}
@@ -142,107 +125,52 @@ export default function ThesisDetailModal({
           {/* Submissions */}
           <div className="bg-gray-50 rounded-lg p-4">
             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Submissions</h4>
-            <div className="space-y-3">
-              {/* Phase 1 */}
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  {phase1Submissions.length > 0 ? (
-                    <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                  )}
-                  <span className="text-xs font-medium text-gray-700">Phase 1</span>
-                  <span className="text-xs text-gray-500">({phase1Submissions.length})</span>
-                </div>
-                {phase1Submissions.length > 0 ? (
-                  <div className="space-y-1 ml-5">
-                    {phase1Submissions.map((submission) => (
-                      <div key={submission.id} className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                          {submission.type === 'REPORT' ? (
-                            <FileText className="h-3 w-3 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
-                          ) : (
-                            <ExternalLink className="h-3 w-3 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
-                          )}
-                          <span className="text-xs text-gray-700 truncate">
-                            {submission.type === 'REPORT' ? submission.fileName : submission.repositoryName}
-                          </span>
-                        </div>
-                        {submission.type === 'REPORT' ? (
-                          <button
-                            onClick={() => handleDownload(submission.id, submission.fileName || 'report.pdf')}
-                            className="p-1 text-gray-400 hover:text-[#7C2946] transition-colors"
-                          >
-                            <Download className="h-3 w-3" strokeWidth={1.5} />
-                          </button>
-                        ) : submission.repositoryUrl && (
-                          <a
-                            href={submission.repositoryUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1 text-gray-400 hover:text-[#7C2946] transition-colors"
-                          >
-                            <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-gray-400 italic ml-5">No submissions</p>
-                )}
-              </div>
-
-              {/* Phase 2 */}
-              <div className="pt-2 border-t border-gray-200">
-                <div className="flex items-center gap-1.5 mb-2">
-                  {phase2Submissions.length > 0 ? (
-                    <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                  )}
-                  <span className="text-xs font-medium text-gray-700">Phase 2</span>
-                  <span className="text-xs text-gray-500">({phase2Submissions.length})</span>
-                </div>
-                {phase2Submissions.length > 0 ? (
-                  <div className="space-y-1 ml-5">
-                    {phase2Submissions.map((submission) => (
-                      <div key={submission.id} className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                          {submission.type === 'REPORT' ? (
-                            <FileText className="h-3 w-3 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
-                          ) : (
-                            <ExternalLink className="h-3 w-3 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
-                          )}
-                          <span className="text-xs text-gray-700 truncate">
-                            {submission.type === 'REPORT' ? submission.fileName : submission.repositoryName}
-                          </span>
-                        </div>
-                        {submission.type === 'REPORT' ? (
-                          <button
-                            onClick={() => handleDownload(submission.id, submission.fileName || 'report.pdf')}
-                            className="p-1 text-gray-400 hover:text-[#7C2946] transition-colors"
-                          >
-                            <Download className="h-3 w-3" strokeWidth={1.5} />
-                          </button>
-                        ) : submission.repositoryUrl && (
-                          <a
-                            href={submission.repositoryUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1 text-gray-400 hover:text-[#7C2946] transition-colors"
-                          >
-                            <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-gray-400 italic ml-5">No submissions</p>
-                )}
-              </div>
+            <div className="flex items-center gap-1.5 mb-2">
+              {submissions.length > 0 ? (
+                <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
+              ) : (
+                <XCircle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+              )}
+              <span className="text-xs font-medium text-gray-700">All Submissions</span>
+              <span className="text-xs text-gray-500">({submissions.length})</span>
             </div>
+            {submissions.length > 0 ? (
+              <div className="space-y-1 ml-5">
+                {submissions.map((submission) => (
+                  <div key={submission.id} className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      {submission.type === 'REPORT' ? (
+                        <FileText className="h-3 w-3 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
+                      ) : (
+                        <ExternalLink className="h-3 w-3 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
+                      )}
+                      <span className="text-xs text-gray-700 truncate">
+                        {submission.type === 'REPORT' ? submission.fileName : submission.repositoryName}
+                      </span>
+                    </div>
+                    {submission.type === 'REPORT' ? (
+                      <button
+                        onClick={() => handleDownload(submission.id, submission.fileName || 'report.pdf')}
+                        className="p-1 text-gray-400 hover:text-[#7C2946] transition-colors"
+                      >
+                        <Download className="h-3 w-3" strokeWidth={1.5} />
+                      </button>
+                    ) : submission.repositoryUrl && (
+                      <a
+                        href={submission.repositoryUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1 text-gray-400 hover:text-[#7C2946] transition-colors"
+                      >
+                        <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-gray-400 italic ml-5">No submissions</p>
+            )}
           </div>
 
           {/* Registration Form & Signatures */}
@@ -309,7 +237,7 @@ export default function ThesisDetailModal({
               {signatureStatus?.allSigned && onDownloadForm && (
                 <button
                   onClick={() => onDownloadForm(thesis.id)}
-                  className="w-full mt-2 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-normal bg-[#7C2946] text-white rounded-md hover:bg-[#5a1d33] transition-colors"
+                  className="mt-2 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-normal bg-[#7C2946] text-white rounded-md hover:bg-[#5a1d33] transition-colors"
                 >
                   <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
                   <span>Download Signed Form</span>
@@ -363,27 +291,23 @@ export default function ThesisDetailModal({
             </div>
           </div>
 
-          {/* Phase Requirements from Topic (if any) */}
+          {/* Requirements from Topic (if any) */}
           {(thesis.registration?.topic?.phase1Requirements || thesis.registration?.topic?.phase2Requirements) && (
             <div className="bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
               <div className="px-5 py-3 border-b border-gray-200 bg-gray-100/50">
-                <h4 className="text-sm font-semibold text-gray-700">Topic Phase Requirements</h4>
+                <h4 className="text-sm font-semibold text-gray-700">Topic Requirements</h4>
               </div>
-              <div className="px-5 py-4 space-y-4">
-                {thesis.registration?.topic?.phase1Requirements && (
+              <div className="px-5 py-4 space-y-3">
+                {thesis.registration.topic.phase1Requirements && (
                   <div>
-                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Phase 1</p>
-                    <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                      {thesis.registration.topic.phase1Requirements}
-                    </p>
+                    <p className="text-xs font-medium text-gray-500 mb-1">Phase 1</p>
+                    <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase1Requirements}</p>
                   </div>
                 )}
-                {thesis.registration?.topic?.phase2Requirements && (
-                  <div className={thesis.registration?.topic?.phase1Requirements ? 'pt-4 border-t border-gray-200' : ''}>
-                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Phase 2</p>
-                    <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                      {thesis.registration.topic.phase2Requirements}
-                    </p>
+                {thesis.registration.topic.phase2Requirements && (
+                  <div>
+                    <p className="text-xs font-medium text-gray-500 mb-1">Phase 2</p>
+                    <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase2Requirements}</p>
                   </div>
                 )}
               </div>
