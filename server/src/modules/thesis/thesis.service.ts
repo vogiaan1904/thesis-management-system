@@ -26,7 +26,6 @@ import {
   ThesisStatus,
   SubmissionType,
   ThesisEnrollmentStatus,
-  Thesis,
   UserRole,
   Prisma,
 } from '@prisma/client';
@@ -94,8 +93,7 @@ export class ThesisService {
             code: true,
             name: true,
             status: true,
-            phase1Deadline: true,
-            phase2Deadline: true,
+            submissionDeadline: true,
           },
         },
         enrollments: {
@@ -154,8 +152,7 @@ export class ThesisService {
             code: true,
             name: true,
             status: true,
-            phase1Deadline: true,
-            phase2Deadline: true,
+            submissionDeadline: true,
           },
         },
         enrollments: {
@@ -450,26 +447,18 @@ export class ThesisService {
       throw new ForbiddenException('You can only submit to your own thesis');
     }
 
-    // Validate phase based on current thesis status
-    if (dto.phase === 1 && thesis.status !== ThesisStatus.IN_PROGRESS) {
+    // Check thesis is not already completed
+    if (thesis.status === ThesisStatus.COMPLETED) {
       throw new BadRequestException(
-        'Phase 1 submissions are only allowed when thesis is IN_PROGRESS',
-      );
-    }
-
-    if (dto.phase === 2 && thesis.status !== ThesisStatus.PHASE1_SUBMITTED) {
-      throw new BadRequestException(
-        'Phase 2 submissions are only allowed after Phase 1 is submitted',
+        'Cannot submit deliverables to a completed thesis',
       );
     }
 
     // Check deadline using period
     const semester = thesis.period;
-    if (semester) {
-      const deadline =
-        dto.phase === 1 ? semester.phase1Deadline : semester.phase2Deadline;
-      if (deadline && new Date() > new Date(deadline)) {
-        throw new BadRequestException(`Phase ${dto.phase} deadline has passed`);
+    if (semester?.submissionDeadline) {
+      if (new Date() > new Date(semester.submissionDeadline)) {
+        throw new BadRequestException('Submission deadline has passed');
       }
     }
 
@@ -488,7 +477,6 @@ export class ThesisService {
     const submissionData: Prisma.ThesisSubmissionUncheckedCreateInput = {
       thesisId,
       type: dto.type,
-      phase: dto.phase,
       description: dto.description,
     };
 
@@ -506,11 +494,6 @@ export class ThesisService {
       data: submissionData,
     });
 
-    // Check if this is a REPORT submission and update thesis status
-    if (dto.type === SubmissionType.REPORT) {
-      await this.updateThesisStatusAfterSubmission(thesisId, dto.phase);
-    }
-
     // Emit notification
     const submitter = isStudent1 ? thesis.student1 : thesis.student2;
     this.eventEmitter.emit(NOTIFICATION_EVENTS.DELIVERABLE_SUBMITTED, {
@@ -519,7 +502,6 @@ export class ThesisService {
       studentId: userUuid,
       studentName: submitter?.fullName || 'Student',
       instructorId: thesis.instructorId,
-      phase: dto.phase,
       submissionType: dto.type,
       title: thesis.thesisTitle,
     } as DeliverableSubmittedEvent);
@@ -528,48 +510,11 @@ export class ThesisService {
   }
 
   /**
-   * Update thesis status after a report submission
-   */
-  private async updateThesisStatusAfterSubmission(
-    thesisId: string,
-    phase: number,
-  ) {
-    const thesis = await this.prisma.thesis.findUnique({
-      where: { id: thesisId },
-    });
-
-    if (!thesis) return;
-
-    if (phase === 1 && thesis.status === ThesisStatus.IN_PROGRESS) {
-      await this.prisma.thesis.update({
-        where: { id: thesisId },
-        data: {
-          status: ThesisStatus.PHASE1_SUBMITTED,
-          phase1SubmittedAt: new Date(),
-        },
-      });
-    } else if (phase === 2 && thesis.status === ThesisStatus.PHASE1_SUBMITTED) {
-      await this.prisma.thesis.update({
-        where: { id: thesisId },
-        data: {
-          status: ThesisStatus.PHASE2_SUBMITTED,
-          phase2SubmittedAt: new Date(),
-        },
-      });
-    }
-  }
-
-  /**
    * Get all submissions for a thesis
    */
-  async getSubmissions(thesisId: string, phase?: number) {
-    const whereClause: Prisma.ThesisSubmissionWhereInput = { thesisId };
-    if (phase) {
-      whereClause.phase = phase;
-    }
-
+  async getSubmissions(thesisId: string) {
     return this.prisma.thesisSubmission.findMany({
-      where: whereClause,
+      where: { thesisId },
       orderBy: { submittedAt: 'desc' },
     });
   }
@@ -618,12 +563,8 @@ export class ThesisService {
 
     // Check deadline
     const semester = thesis.period;
-    if (semester) {
-      const deadline =
-        submission.phase === 1
-          ? semester.phase1Deadline
-          : semester.phase2Deadline;
-      if (deadline && new Date() > new Date(deadline)) {
+    if (semester?.submissionDeadline) {
+      if (new Date() > new Date(semester.submissionDeadline)) {
         throw new BadRequestException(
           'Cannot delete submission after deadline',
         );
@@ -856,28 +797,19 @@ export class ThesisService {
       periodId,
     };
 
-    const [total, inProgress, phase1Submitted, phase2Submitted, completed] =
-      await Promise.all([
-        this.prisma.thesis.count({ where: whereClause }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.IN_PROGRESS },
-        }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.PHASE1_SUBMITTED },
-        }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.PHASE2_SUBMITTED },
-        }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.COMPLETED },
-        }),
-      ]);
+    const [total, inProgress, completed] = await Promise.all([
+      this.prisma.thesis.count({ where: whereClause }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.IN_PROGRESS },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.COMPLETED },
+      }),
+    ]);
 
     return {
       total,
       inProgress,
-      phase1Submitted,
-      phase2Submitted,
       completed,
     };
   }

@@ -31,8 +31,7 @@ function makePeriod(overrides: Record<string, any> = {}) {
     registrationEndDate: new Date('2025-02-14T00:00:00.000Z'),
     reviewDeadline: new Date('2025-02-21T00:00:00.000Z'),
     verificationDate: new Date('2025-02-28T00:00:00.000Z'),
-    phase1Deadline: null,
-    phase2Deadline: null,
+    submissionDeadline: null,
     maxApplicationsPerStudent: 3,
     autoTransition: true,
     createdAt: new Date(),
@@ -85,8 +84,7 @@ describe('PeriodsService', () => {
       registrationEndDate: '2025-02-14T23:59:59.000Z',
       reviewDeadline: '2025-02-21T15:00:00.000Z',
       verificationDate: '2025-02-28T10:00:00.000Z',
-      phase1Deadline: '2025-04-15T23:59:59.000Z',
-      phase2Deadline: '2025-06-15T23:59:59.000Z',
+      submissionDeadline: '2025-06-15T23:59:59.000Z',
     };
 
     it('should create a period successfully', async () => {
@@ -146,8 +144,7 @@ describe('PeriodsService', () => {
         'registrationEndDate',
         'reviewDeadline',
         'verificationDate',
-        'phase1Deadline',
-        'phase2Deadline',
+        'submissionDeadline',
       ];
 
       for (const field of dateFields) {
@@ -180,8 +177,7 @@ describe('PeriodsService', () => {
       expect(data.registrationEndDate).toBeNull();
       expect(data.reviewDeadline).toBeNull();
       expect(data.verificationDate).toBeNull();
-      expect(data.phase1Deadline).toBeNull();
-      expect(data.phase2Deadline).toBeNull();
+      expect(data.submissionDeadline).toBeNull();
     });
 
     it('should use provided maxApplicationsPerStudent', async () => {
@@ -532,8 +528,7 @@ describe('PeriodsService', () => {
         planningStartDate: '2025-03-01T14:30:00.000Z',
         registrationStartDate: '2025-04-01T09:15:00.000Z',
         reviewDeadline: '2025-05-01T22:00:00.000Z',
-        phase1Deadline: '2025-06-01T11:45:00.000Z',
-        phase2Deadline: '2025-07-01T08:20:00.000Z',
+        submissionDeadline: '2025-06-01T11:45:00.000Z',
       });
 
       const updateCall = prisma.period.update.mock.calls[0][0];
@@ -543,8 +538,7 @@ describe('PeriodsService', () => {
         'planningStartDate',
         'registrationStartDate',
         'reviewDeadline',
-        'phase1Deadline',
-        'phase2Deadline',
+        'submissionDeadline',
       ];
 
       for (const field of dateFields) {

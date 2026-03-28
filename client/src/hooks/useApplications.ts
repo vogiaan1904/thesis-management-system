@@ -42,15 +42,19 @@ export function useAllApplications(filters?: {
 export function useInstructorApplications(filters?: {
   status?: string;
   periodId?: string;
+  search?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }) {
   return useQuery({
     queryKey: ['instructor-applications', filters],
     queryFn: async () => {
       return await applicationService.getInstructorApplications(filters);
     },
-    enabled: true,
+    enabled: !!filters?.periodId,
+    placeholderData: (prev) => prev,
   });
 }
 
@@ -77,20 +81,6 @@ export function useMyStudents(periodId?: string) {
     queryKey: ['my-students', periodId],
     queryFn: async () => {
       return await applicationService.getMyStudents(periodId);
-    },
-    enabled: true,
-  });
-}
-
-/**
- * Hook to fetch instructor's pre-thesis students (accepted/verified with submissions)
- * GET /pre-thesis-applications/instructor/students
- */
-export function useInstructorPreThesisStudents(periodId?: string) {
-  return useQuery({
-    queryKey: ['instructor-pre-thesis-students', periodId],
-    queryFn: async () => {
-      return await applicationService.getInstructorPreThesisStudents(periodId);
     },
     enabled: true,
   });
@@ -133,6 +123,37 @@ export function useUpdateApplicationStatus() {
       comment?: string;
     }) => {
       return await applicationService.updateStatus(applicationId, status, comment);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['instructor-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['pending-reviews'] });
+      queryClient.invalidateQueries({ queryKey: ['my-students'] });
+      queryClient.invalidateQueries({ queryKey: ['topics'] });
+      queryClient.invalidateQueries({ queryKey: ['instructor-topics'] });
+    },
+  });
+}
+
+/**
+ * Hook to bulk review applications (instructor)
+ * POST /pre-thesis-applications/bulk-review
+ */
+export function useBulkReviewApplications() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      applicationIds,
+      decision,
+      comment,
+    }: {
+      applicationIds: string[];
+      decision: 'ACCEPT' | 'REJECT';
+      comment?: string;
+    }) => {
+      return await applicationService.bulkReview(applicationIds, decision, comment);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-applications'] });

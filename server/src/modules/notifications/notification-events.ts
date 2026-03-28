@@ -98,12 +98,11 @@ export interface ThesisCompletedEvent {
 }
 
 export interface DeliverableSubmittedEvent {
-  entityType: 'pre-thesis-application' | 'thesis';
+  entityType: 'pre-thesis-application' | 'pre-thesis' | 'thesis';
   entityId: string;
   studentId: string;
   studentName: string;
   instructorId: string;
-  phase: number;
   submissionType: string;
   title: string;
 }

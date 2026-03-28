@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import {
   PreThesisTopic,
   PreThesisApplication,
+  PreThesis,
   PreThesisSubmission,
   PreThesisSubmissionFormData,
   RegistrationStatus,
@@ -473,8 +474,11 @@ export const applicationService = {
   async getInstructorApplications(filters?: {
     status?: string;
     periodId?: string;
+    search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<PaginatedResponse<PreThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
@@ -517,25 +521,6 @@ export const applicationService = {
       limit: 100,
     });
     return response.data;
-  },
-
-  /**
-   * Get instructor's pre-thesis students (accepted/verified with submissions)
-   * GET /pre-thesis-applications/instructor/students
-   */
-  async getInstructorPreThesisStudents(
-    periodId?: string,
-  ): Promise<PreThesisApplication[]> {
-    const params = new URLSearchParams();
-    if (periodId) {
-      params.append("periodId", periodId);
-    }
-    params.append("limit", "100");
-
-    const response = await apiClient.get<
-      PaginatedResponse<PreThesisApplication>
-    >(`/pre-thesis-applications/instructor/students?${params.toString()}`);
-    return response.data.data;
   },
 
   /**
@@ -590,6 +575,29 @@ export const applicationService = {
   },
 
   /**
+   * Bulk review applications (Instructor)
+   * POST /pre-thesis-applications/bulk-review
+   */
+  async bulkReview(
+    applicationIds: string[],
+    decision: 'ACCEPT' | 'REJECT',
+    comment?: string,
+  ): Promise<{ succeeded: string[]; failed: { id: string; reason: string }[] }> {
+    const response = await apiClient.post<{ succeeded: string[]; failed: { id: string; reason: string }[] }>(
+      `/pre-thesis-applications/bulk-review`,
+      { applicationIds, decision, comment },
+    );
+    const { succeeded, failed } = response.data;
+    if (succeeded.length > 0) {
+      toast.success(`${succeeded.length} application${succeeded.length !== 1 ? 's' : ''} ${decision === 'ACCEPT' ? 'accepted' : 'denied'}`);
+    }
+    if (failed.length > 0) {
+      toast.error(`${failed.length} application${failed.length !== 1 ? 's' : ''} failed`);
+    }
+    return response.data;
+  },
+
+  /**
    * Revoke an application (Admin)
    * POST /pre-thesis-applications/:id/revoke
    */
@@ -631,17 +639,33 @@ export const applicationService = {
     return response.data;
   },
 
-  /**
-   * Submit a pre-thesis deliverable (report or repository)
-   * POST /pre-thesis-applications/:id/submissions
-   */
+};
+
+// Pre-Thesis APIs (verified pre-thesis records with submissions)
+export const preThesisService = {
+  async getMyPreThesis(periodId?: string): Promise<PreThesis | null> {
+    try {
+      const params = periodId ? `?periodId=${periodId}` : "";
+      const response = await apiClient.get<PreThesis>(
+        `/pre-thesis/my${params}`,
+      );
+      return response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getById(id: string): Promise<PreThesis> {
+    const response = await apiClient.get<PreThesis>(`/pre-thesis/${id}`);
+    return response.data;
+  },
+
   async submitDeliverable(
-    applicationId: string,
+    preThesisId: string,
     data: PreThesisSubmissionFormData,
   ): Promise<PreThesisSubmission> {
     const formData = new FormData();
     formData.append("type", data.type);
-    formData.append("phase", String(data.phase));
 
     if (data.type === "REPORT" && data.file) {
       formData.append("file", data.file);
@@ -659,7 +683,7 @@ export const applicationService = {
     }
 
     const response = await apiClient.post<PreThesisSubmission>(
-      `/pre-thesis-applications/${applicationId}/submissions`,
+      `/pre-thesis/${preThesisId}/submissions`,
       formData,
       {
         headers: {
@@ -671,48 +695,40 @@ export const applicationService = {
     return response.data;
   },
 
-  /**
-   * Get all submissions for an application
-   * GET /pre-thesis-applications/:id/submissions
-   */
-  async getSubmissions(
-    applicationId: string,
-    phase?: number,
-  ): Promise<PreThesisSubmission[]> {
-    const params = phase ? `?phase=${phase}` : "";
+  async getSubmissions(preThesisId: string): Promise<PreThesisSubmission[]> {
     const response = await apiClient.get<PreThesisSubmission[]>(
-      `/pre-thesis-applications/${applicationId}/submissions${params}`,
+      `/pre-thesis/${preThesisId}/submissions`,
     );
     return response.data;
   },
 
-  /**
-   * Delete a submission
-   * DELETE /pre-thesis-applications/:id/submissions/:submissionId
-   */
   async deleteSubmission(
-    applicationId: string,
+    preThesisId: string,
     submissionId: string,
   ): Promise<void> {
     await apiClient.delete(
-      `/pre-thesis-applications/${applicationId}/submissions/${submissionId}`,
+      `/pre-thesis/${preThesisId}/submissions/${submissionId}`,
     );
     toast.success("Submission deleted successfully!");
   },
 
-  /**
-   * Download a submission file
-   * GET /pre-thesis-applications/files/:submissionId
-   */
-  async downloadSubmissionFile(submissionId: string): Promise<Blob> {
+  async downloadFile(submissionId: string): Promise<Blob> {
     const response = await axios.get(
-      `${API_BASE_URL}/pre-thesis-applications/files/${submissionId}`,
+      `${API_BASE_URL}/pre-thesis/files/${submissionId}`,
       {
         responseType: "blob",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
         },
       },
+    );
+    return response.data;
+  },
+
+  async getInstructorPreTheses(periodId?: string): Promise<PreThesis[]> {
+    const params = periodId ? `?periodId=${periodId}` : "";
+    const response = await apiClient.get<PreThesis[]>(
+      `/pre-thesis/instructor/students${params}`,
     );
     return response.data;
   },
@@ -774,12 +790,11 @@ export const thesisService = {
 
   async uploadReport(
     thesisId: string,
-    data: { file: File; phase: 1 | 2; description?: string },
+    data: { file: File; description?: string },
   ): Promise<ThesisSubmission> {
     const formData = new FormData();
     formData.append("file", data.file);
     formData.append("type", "REPORT");
-    formData.append("phase", String(data.phase));
     if (data.description) {
       formData.append("description", data.description);
     }
@@ -800,7 +815,6 @@ export const thesisService = {
   async addRepository(
     thesisId: string,
     data: {
-      phase: 1 | 2;
       repositoryUrl: string;
       repositoryName?: string;
       description?: string;
@@ -810,7 +824,6 @@ export const thesisService = {
       `/thesis/${thesisId}/submit`,
       {
         type: "REPOSITORY",
-        phase: data.phase,
         repositoryUrl: data.repositoryUrl,
         repositoryName: data.repositoryName,
         description: data.description,
@@ -822,11 +835,9 @@ export const thesisService = {
 
   async getSubmissions(
     thesisId: string,
-    phase?: number,
   ): Promise<ThesisSubmission[]> {
-    const params = phase ? `?phase=${phase}` : "";
     const response = await apiClient.get<ThesisSubmission[]>(
-      `/thesis/${thesisId}/submissions${params}`,
+      `/thesis/${thesisId}/submissions`,
     );
     return response.data;
   },

@@ -64,6 +64,7 @@ export default function Sidebar() {
         return [
           { path: "/student/topics", label: "Pre-Thesis Topics", icon: Search },
           { path: "/student", label: "Pre-Thesis Applications", icon: FileText },
+          { path: "/student/my-pre-thesis", label: "My Pre-Thesis", icon: GraduationCap },
           { path: "/student/my-thesis", label: "My Thesis", icon: FileEdit },
         ];
       case "instructor":

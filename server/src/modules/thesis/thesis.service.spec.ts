@@ -30,8 +30,7 @@ function makePeriod(overrides: Record<string, unknown> = {}) {
     code: 'HK22525',
     name: 'Semester 2025-2',
     status: 'REGISTRATION',
-    phase1Deadline: new Date('2099-12-31'),
-    phase2Deadline: new Date('2099-12-31'),
+    submissionDeadline: new Date('2099-12-31'),
     isActive: true,
     ...overrides,
   };
@@ -56,8 +55,6 @@ function makeThesis(overrides: Record<string, unknown> = {}) {
     status: ThesisStatus.IN_PROGRESS,
     createdAt: new Date(),
     completedAt: null,
-    phase1SubmittedAt: null,
-    phase2SubmittedAt: null,
     ...overrides,
   };
 }
@@ -99,14 +96,13 @@ function makeSubmission(overrides: Record<string, unknown> = {}) {
     id: SUBMISSION_ID,
     thesisId: THESIS_ID,
     type: SubmissionType.REPORT,
-    phase: 1,
     fileName: 'report.pdf',
     filePath: '/uploads/report.pdf',
     fileSize: 1024,
     mimeType: 'application/pdf',
     repositoryUrl: null,
     repositoryName: null,
-    description: 'Phase 1 report',
+    description: 'Final report',
     submittedAt: new Date(),
     ...overrides,
   };
@@ -666,27 +662,19 @@ describe('ThesisService', () => {
       thesisOverrides: Record<string, unknown> = {},
     ) {
       const thesis = makeThesisWithRelations(thesisOverrides);
-      // First findUnique call is in createSubmission itself
-      // Second findUnique call is in updateThesisStatusAfterSubmission
-      prisma.thesis.findUnique
-        .mockResolvedValueOnce(thesis)
-        .mockResolvedValueOnce(makeThesis(thesisOverrides));
+      prisma.thesis.findUnique.mockResolvedValue(thesis);
 
       const submission = makeSubmission();
       prisma.thesisSubmission.create.mockResolvedValue(submission);
-      prisma.thesis.update.mockResolvedValue(
-        makeThesis({ status: ThesisStatus.PHASE1_SUBMITTED }),
-      );
 
       return { thesis, submission };
     }
 
-    it('should create REPORT submission and update status to PHASE1_SUBMITTED (phase 1)', async () => {
+    it('should create REPORT submission successfully', async () => {
       setupSubmissionMocks();
       const dto = {
         type: SubmissionType.REPORT,
-        phase: 1,
-        description: 'Phase 1 report',
+        description: 'Final report',
       };
 
       const result = await service.createSubmission(
@@ -701,25 +689,16 @@ describe('ThesisService', () => {
         data: expect.objectContaining({
           thesisId: THESIS_ID,
           type: SubmissionType.REPORT,
-          phase: 1,
           fileName: 'report.pdf',
           filePath: '/uploads/report.pdf',
         }),
       });
-      // updateThesisStatusAfterSubmission should update status
-      expect(prisma.thesis.update).toHaveBeenCalledWith({
-        where: { id: THESIS_ID },
-        data: expect.objectContaining({
-          status: ThesisStatus.PHASE1_SUBMITTED,
-        }),
-      });
     });
 
-    it('should create REPOSITORY submission without status update', async () => {
+    it('should create REPOSITORY submission', async () => {
       setupSubmissionMocks();
       const dto = {
         type: SubmissionType.REPOSITORY,
-        phase: 1,
         repositoryUrl: 'https://github.com/user/repo',
         repositoryName: 'My Repo',
       };
@@ -732,9 +711,6 @@ describe('ThesisService', () => {
           repositoryName: 'My Repo',
         }),
       });
-      // REPOSITORY type should NOT trigger updateThesisStatusAfterSubmission
-      // Only 1 findUnique call (the one in createSubmission, not the one in updateThesisStatusAfterSubmission)
-      expect(prisma.thesis.update).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when thesis not found', async () => {
@@ -744,7 +720,7 @@ describe('ThesisService', () => {
         service.createSubmission(
           THESIS_ID,
           STUDENT1_UUID,
-          { type: SubmissionType.REPORT, phase: 1 } as any,
+          { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
       ).rejects.toThrow(NotFoundException);
@@ -757,33 +733,20 @@ describe('ThesisService', () => {
         service.createSubmission(
           THESIS_ID,
           OUTSIDER_UUID,
-          { type: SubmissionType.REPORT, phase: 1 } as any,
+          { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should throw BadRequestException for phase 1 when thesis not IN_PROGRESS', async () => {
-      setupSubmissionMocks({ status: ThesisStatus.PHASE1_SUBMITTED });
+    it('should throw BadRequestException when thesis is COMPLETED', async () => {
+      setupSubmissionMocks({ status: ThesisStatus.COMPLETED });
 
       await expect(
         service.createSubmission(
           THESIS_ID,
           STUDENT1_UUID,
-          { type: SubmissionType.REPORT, phase: 1 } as any,
-          makeFile(),
-        ),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw BadRequestException for phase 2 when thesis not PHASE1_SUBMITTED', async () => {
-      setupSubmissionMocks({ status: ThesisStatus.IN_PROGRESS });
-
-      await expect(
-        service.createSubmission(
-          THESIS_ID,
-          STUDENT1_UUID,
-          { type: SubmissionType.REPORT, phase: 2 } as any,
+          { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
       ).rejects.toThrow(BadRequestException);
@@ -792,7 +755,7 @@ describe('ThesisService', () => {
     it('should throw BadRequestException when deadline has passed', async () => {
       const thesis = makeThesisWithRelations();
       thesis.period = makePeriod({
-        phase1Deadline: new Date('2000-01-01'),
+        submissionDeadline: new Date('2000-01-01'),
       }) as any;
       prisma.thesis.findUnique.mockResolvedValue(thesis);
 
@@ -800,7 +763,7 @@ describe('ThesisService', () => {
         service.createSubmission(
           THESIS_ID,
           STUDENT1_UUID,
-          { type: SubmissionType.REPORT, phase: 1 } as any,
+          { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
       ).rejects.toThrow(BadRequestException);
@@ -815,7 +778,7 @@ describe('ThesisService', () => {
         service.createSubmission(
           THESIS_ID,
           STUDENT1_UUID,
-          { type: SubmissionType.REPORT, phase: 1 } as any,
+          { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
       ).rejects.toThrow(BadRequestException);
@@ -827,7 +790,6 @@ describe('ThesisService', () => {
       await expect(
         service.createSubmission(THESIS_ID, STUDENT1_UUID, {
           type: SubmissionType.REPORT,
-          phase: 1,
         } as any),
       ).rejects.toThrow(BadRequestException);
     });
@@ -838,76 +800,7 @@ describe('ThesisService', () => {
       await expect(
         service.createSubmission(THESIS_ID, STUDENT1_UUID, {
           type: SubmissionType.REPOSITORY,
-          phase: 1,
         } as any),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should update status to PHASE2_SUBMITTED for phase 2 REPORT submission', async () => {
-      // Thesis must be in PHASE1_SUBMITTED for phase 2
-      const thesis = makeThesisWithRelations({
-        status: ThesisStatus.PHASE1_SUBMITTED,
-      });
-      prisma.thesis.findUnique
-        .mockResolvedValueOnce(thesis)
-        .mockResolvedValueOnce(
-          makeThesis({ status: ThesisStatus.PHASE1_SUBMITTED }),
-        );
-      prisma.thesisSubmission.create.mockResolvedValue(
-        makeSubmission({ phase: 2 }),
-      );
-      prisma.thesis.update.mockResolvedValue(
-        makeThesis({ status: ThesisStatus.PHASE2_SUBMITTED }),
-      );
-
-      await service.createSubmission(
-        THESIS_ID,
-        STUDENT1_UUID,
-        { type: SubmissionType.REPORT, phase: 2, description: 'Final' } as any,
-        makeFile(),
-      );
-
-      expect(prisma.thesis.update).toHaveBeenCalledWith({
-        where: { id: THESIS_ID },
-        data: expect.objectContaining({
-          status: ThesisStatus.PHASE2_SUBMITTED,
-        }),
-      });
-    });
-
-    it('should not update status when updateThesisStatusAfterSubmission finds no thesis', async () => {
-      const thesis = makeThesisWithRelations();
-      prisma.thesis.findUnique
-        .mockResolvedValueOnce(thesis)
-        .mockResolvedValueOnce(null); // updateThesisStatusAfterSubmission lookup
-      prisma.thesisSubmission.create.mockResolvedValue(makeSubmission());
-
-      await service.createSubmission(
-        THESIS_ID,
-        STUDENT1_UUID,
-        { type: SubmissionType.REPORT, phase: 1 } as any,
-        makeFile(),
-      );
-
-      expect(prisma.thesis.update).not.toHaveBeenCalled();
-    });
-
-    it('should not update status when thesis is in wrong status for phase transition', async () => {
-      // Thesis is COMPLETED, phase 1 REPORT submission
-      // createSubmission itself won't throw because phase 1 check only blocks non-IN_PROGRESS
-      // But since COMPLETED !== IN_PROGRESS, it will throw BadRequestException
-      const thesis = makeThesisWithRelations({
-        status: ThesisStatus.COMPLETED,
-      });
-      prisma.thesis.findUnique.mockResolvedValue(thesis);
-
-      await expect(
-        service.createSubmission(
-          THESIS_ID,
-          STUDENT1_UUID,
-          { type: SubmissionType.REPORT, phase: 1 } as any,
-          makeFile(),
-        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -915,7 +808,6 @@ describe('ThesisService', () => {
       setupSubmissionMocks();
       const dto = {
         type: SubmissionType.REPORT,
-        phase: 1,
         description: 'Report',
       };
 
@@ -934,7 +826,6 @@ describe('ThesisService', () => {
           studentId: STUDENT1_UUID,
           studentName: 'Student One',
           instructorId: INSTRUCTOR_UUID,
-          phase: 1,
           submissionType: SubmissionType.REPORT,
         }),
       );
@@ -946,7 +837,7 @@ describe('ThesisService', () => {
       await service.createSubmission(
         THESIS_ID,
         STUDENT2_UUID,
-        { type: SubmissionType.REPORT, phase: 1 } as any,
+        { type: SubmissionType.REPORT } as any,
         makeFile(),
       );
 
@@ -965,7 +856,7 @@ describe('ThesisService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('getSubmissions', () => {
-    it('should return all submissions without phase filter', async () => {
+    it('should return all submissions for a thesis', async () => {
       const submissions = [makeSubmission(), makeSubmission({ id: 'sub-2' })];
       prisma.thesisSubmission.findMany.mockResolvedValue(submissions);
 
@@ -974,17 +865,6 @@ describe('ThesisService', () => {
       expect(result).toEqual(submissions);
       expect(prisma.thesisSubmission.findMany).toHaveBeenCalledWith({
         where: { thesisId: THESIS_ID },
-        orderBy: { submittedAt: 'desc' },
-      });
-    });
-
-    it('should filter by phase when provided', async () => {
-      prisma.thesisSubmission.findMany.mockResolvedValue([]);
-
-      await service.getSubmissions(THESIS_ID, 2);
-
-      expect(prisma.thesisSubmission.findMany).toHaveBeenCalledWith({
-        where: { thesisId: THESIS_ID, phase: 2 },
         orderBy: { submittedAt: 'desc' },
       });
     });
@@ -1067,11 +947,11 @@ describe('ThesisService', () => {
     it('should throw BadRequestException when deadline has passed', async () => {
       const thesis = {
         ...makeThesis(),
-        period: makePeriod({ phase1Deadline: new Date('2000-01-01') }),
+        period: makePeriod({ submissionDeadline: new Date('2000-01-01') }),
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
 
-      const submission = makeSubmission({ phase: 1 });
+      const submission = makeSubmission();
       prisma.thesisSubmission.findUnique.mockResolvedValue(submission);
 
       await expect(
@@ -1280,7 +1160,7 @@ describe('ThesisService', () => {
   describe('markCompleted', () => {
     it('should mark thesis as completed', async () => {
       const thesis = {
-        ...makeThesis({ status: ThesisStatus.PHASE2_SUBMITTED }),
+        ...makeThesis({ status: ThesisStatus.IN_PROGRESS }),
         period: makePeriod({ status: 'EXECUTION' }),
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
@@ -1334,7 +1214,7 @@ describe('ThesisService', () => {
 
     it('should emit THESIS_COMPLETED event', async () => {
       const thesis = {
-        ...makeThesis({ status: ThesisStatus.PHASE2_SUBMITTED }),
+        ...makeThesis({ status: ThesisStatus.IN_PROGRESS }),
         period: makePeriod({ status: 'EXECUTION' }),
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
@@ -1383,23 +1263,19 @@ describe('ThesisService', () => {
     it('should return correct counts per status', async () => {
       prisma.thesis.count
         .mockResolvedValueOnce(10) // total
-        .mockResolvedValueOnce(3) // inProgress
-        .mockResolvedValueOnce(2) // phase1Submitted
-        .mockResolvedValueOnce(4) // phase2Submitted
-        .mockResolvedValueOnce(1); // completed
+        .mockResolvedValueOnce(7) // inProgress
+        .mockResolvedValueOnce(3); // completed
 
       const result = await service.getStats(PERIOD_ID);
 
       expect(result).toEqual({
         total: 10,
-        inProgress: 3,
-        phase1Submitted: 2,
-        phase2Submitted: 4,
-        completed: 1,
+        inProgress: 7,
+        completed: 3,
       });
 
       // Verify all count calls use the periodId filter
-      expect(prisma.thesis.count).toHaveBeenCalledTimes(5);
+      expect(prisma.thesis.count).toHaveBeenCalledTimes(3);
       expect(prisma.thesis.count).toHaveBeenCalledWith({
         where: { periodId: PERIOD_ID },
       });
@@ -1407,18 +1283,6 @@ describe('ThesisService', () => {
         where: {
           periodId: PERIOD_ID,
           status: ThesisStatus.IN_PROGRESS,
-        },
-      });
-      expect(prisma.thesis.count).toHaveBeenCalledWith({
-        where: {
-          periodId: PERIOD_ID,
-          status: ThesisStatus.PHASE1_SUBMITTED,
-        },
-      });
-      expect(prisma.thesis.count).toHaveBeenCalledWith({
-        where: {
-          periodId: PERIOD_ID,
-          status: ThesisStatus.PHASE2_SUBMITTED,
         },
       });
       expect(prisma.thesis.count).toHaveBeenCalledWith({
@@ -1437,8 +1301,6 @@ describe('ThesisService', () => {
       expect(result).toEqual({
         total: 0,
         inProgress: 0,
-        phase1Submitted: 0,
-        phase2Submitted: 0,
         completed: 0,
       });
     });

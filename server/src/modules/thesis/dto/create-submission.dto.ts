@@ -1,11 +1,8 @@
 import {
   IsEnum,
-  IsInt,
   IsOptional,
   IsString,
   IsUrl,
-  Min,
-  Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SubmissionType } from '@prisma/client';
@@ -18,15 +15,6 @@ export class CreateSubmissionDto {
   })
   @IsEnum(SubmissionType)
   type: SubmissionType;
-
-  @ApiProperty({
-    description: 'Phase number (1 for preliminary, 2 for final)',
-    example: 1,
-  })
-  @IsInt()
-  @Min(1)
-  @Max(2)
-  phase: number;
 
   @ApiPropertyOptional({
     description: 'Repository URL (for REPOSITORY type)',
@@ -46,7 +34,7 @@ export class CreateSubmissionDto {
 
   @ApiPropertyOptional({
     description: 'Description of the submission',
-    example: 'Phase 1 preliminary report covering chapters 1-3',
+    example: 'Report covering chapters 1-3',
   })
   @IsOptional()
   @IsString()

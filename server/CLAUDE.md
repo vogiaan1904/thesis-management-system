@@ -36,7 +36,7 @@ A comprehensive CSE-HCMIU thesis management system with **two separate workflows
 ### Pre-Thesis Workflow (Student-Initiated)
 ```
 Student browses topics → Applies → Instructor reviews → Admin verifies →
-Student submits Phase 1/2 deliverables
+PreThesis auto-created → Student submits deliverables (optional)
 ```
 
 ### Thesis Workflow (Instructor-Initiated)
@@ -66,6 +66,7 @@ server/
 │   │   ├── pre-thesis-topics/             # Pre-thesis topic CRUD
 │   │   ├── pre-thesis-topic-templates/    # Topic templates
 │   │   ├── pre-thesis-applications/       # Student applications & reviews
+│   │   ├── pre-thesis/                    # Pre-thesis work & submissions
 │   │   ├── thesis/                        # Thesis creation & execution
 │   │   ├── thesis-enrollments/            # Thesis enrollment verification
 │   │   ├── thesis-registration-forms/     # Digital signatures & DOCX forms
@@ -90,7 +91,8 @@ EventEmitterModule (global) → EventEmitter2 (injectable everywhere)
 # Pre-Thesis Workflow
 PreThesisTopicsModule → Topic CRUD
 PreThesisTopicTemplatesModule → Template management
-PreThesisApplicationsModule → Applications, reviews, submissions
+PreThesisApplicationsModule → Applications, reviews
+PreThesisModule → Pre-thesis work tracking, deliverable submissions
 
 # Thesis Workflow
 ThesisModule → Thesis creation, execution
@@ -143,8 +145,7 @@ model Period {
   status                PeriodStatus  // PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
   registrationStartDate DateTime
   registrationEndDate   DateTime
-  phase1Deadline        DateTime?
-  phase2Deadline        DateTime?
+  submissionDeadline    DateTime?
   isActive              Boolean  @default(false)
   autoTransition        Boolean  @default(true)  // Cron auto-transitions when phase dates expire
 }
@@ -202,13 +203,32 @@ enum PreThesisApplicationStatus {
 }
 ```
 
+#### PreThesis
+```prisma
+model PreThesis {
+  id            String   @id @default(uuid())
+  periodId      String
+  studentId     String
+  topicId       String
+  applicationId String
+  status        PreThesisStatus  // IN_PROGRESS
+  submissions   PreThesisSubmission[]
+  @@unique([periodId, studentId])
+}
+
+enum PreThesisStatus {
+  IN_PROGRESS
+}
+```
+
+**Auto-creation**: `PreThesis` is created automatically when a `PreThesisApplication` reaches `VERIFIED` status during EDUSoft verification (in `CourseEnrollmentsService`). Not created manually.
+
 #### PreThesisSubmission
 ```prisma
 model PreThesisSubmission {
   id            String   @id @default(uuid())
-  applicationId String
+  preThesisId   String
   type          SubmissionType  // REPORT | REPOSITORY
-  phase         Int             // 1 or 2
   fileName      String?
   filePath      String?
   fileSize      Int?
@@ -229,7 +249,7 @@ model Thesis {
   thesisTitle      String?
   goals            String?
   agreedRequirements String?
-  status           ThesisStatus  // IN_PROGRESS | PHASE1_SUBMITTED | PHASE2_SUBMITTED | COMPLETED | DROPPED
+  status           ThesisStatus  // IN_PROGRESS | COMPLETED | DROPPED
 
   // Student 1 (required)
   student1Id       String
@@ -353,18 +373,15 @@ POST   /pre-thesis-applications/apply           // Create application
 DELETE /pre-thesis-applications/:id             // Withdraw application
 GET    /pre-thesis-applications/:id/detail      // Application with submissions
 
-// Submissions
-POST   /pre-thesis-applications/:id/submissions           // Create submission
-GET    /pre-thesis-applications/:id/submissions           // Get submissions
-DELETE /pre-thesis-applications/:id/submissions/:subId    // Delete submission
-GET    /pre-thesis-applications/files/:submissionId       // Download file
-
 // Instructor endpoints
 GET    /pre-thesis-applications/instructor/applications   // Applications for review
-GET    /pre-thesis-applications/instructor/students       // Pre-thesis students (accepted/verified)
+       // Query: periodId, status, search, page, limit, sortBy, sortOrder
 GET    /pre-thesis-applications/:id/instructor-detail     // Single application detail
 POST   /pre-thesis-applications/review                    // Accept/deny application
        // Body: { applicationId, decision: 'ACCEPT' | 'REJECT', comment? }
+POST   /pre-thesis-applications/bulk-review               // Bulk accept/deny (Instructor only)
+       // Body: { applicationIds: string[], decision: 'ACCEPT' | 'REJECT', comment? }
+       // Returns: { succeeded: string[], failed: { id, reason }[] }
 
 // Admin endpoints
 GET    /pre-thesis-applications                 // All applications (paginated, sortable, searchable)
@@ -373,6 +390,25 @@ GET    /pre-thesis-applications/export          // Export CSV (Admin only)
        // Query: periodId, status?
 POST   /pre-thesis-applications/:id/revoke      // Revoke application
 DELETE /pre-thesis-applications/:id             // Delete application
+```
+
+### Pre-Thesis (Work & Submissions)
+
+```typescript
+// Student endpoints
+GET    /pre-thesis/my                          // Student's pre-thesis for current period
+       // Query: periodId?
+GET    /pre-thesis/:id                         // Get pre-thesis by ID
+
+// Submissions
+POST   /pre-thesis/:id/submissions             // Submit deliverable (file or repo)
+GET    /pre-thesis/:id/submissions             // Get submissions
+DELETE /pre-thesis/:id/submissions/:subId      // Delete submission
+GET    /pre-thesis/files/:submissionId         // Download file
+
+// Instructor endpoints
+GET    /pre-thesis/instructor/students         // Pre-theses for instructor's students
+       // Query: periodId?
 ```
 
 ### Thesis
@@ -572,6 +608,7 @@ Services emit events via `EventEmitter2` after business logic succeeds. `Notific
 | `pre-thesis-applications` | `reviewApplication()` | `APPLICATION_REVIEWED` | Student |
 | `pre-thesis-applications` | `withdrawApplication()` | `APPLICATION_WITHDRAWN` | Instructor (if pending) |
 | `pre-thesis-applications` | `revokeApplication()` | `APPLICATION_REVOKED` | Student (HIGH) + Instructor |
+| `pre-thesis` | `createSubmission()` | `DELIVERABLE_SUBMITTED` | Instructor |
 | `thesis` | `createThesis()` | `THESIS_CREATED` | Student1 + Student2 |
 | `thesis` | `createSubmission()` | `DELIVERABLE_SUBMITTED` | Instructor |
 | `thesis` | `markCompleted()` | `THESIS_COMPLETED` | Students + Instructor |
@@ -637,7 +674,7 @@ Every mutating operation validates period status before proceeding. Helper: `ass
 |-----------|-----------------|--------|--------|
 | Student applies for topic | `REGISTRATION` | pre-thesis-applications | `applyForTopic()` |
 | Instructor reviews application | `REGISTRATION`, `REVIEW` | pre-thesis-applications | `reviewApplication()` |
-| Pre-thesis deliverable submission | All except `ARCHIVED` | pre-thesis-applications | `createSubmission()` |
+| Pre-thesis deliverable submission | All except `ARCHIVED` | pre-thesis | `createSubmission()` |
 | Instructor creates thesis | `REGISTRATION`, `REVIEW` | thesis | `createThesis()` |
 | Thesis deliverable submission | All except `ARCHIVED` | thesis | `createSubmission()` |
 | Mark thesis completed | All except `ARCHIVED` | thesis | `markCompleted()` |
@@ -647,7 +684,7 @@ Every mutating operation validates period status before proceeding. Helper: `ass
 | Batch verify enrollments | `REVIEW`, `VERIFICATION` | thesis-enrollments | `verifyBatch()` |
 | Revoke enrollment | All except `ARCHIVED` | thesis-enrollments | `revoke()` |
 
-**Rationale**: Instructors prepare theses during `REGISTRATION`/`REVIEW`, which auto-creates `ThesisEnrollment` records. Admin then uploads EDUSoft Excel during `REVIEW`/`VERIFICATION` to verify enrollments. Deliverables are submitted during `EXECUTION` but are gated by phase deadlines rather than strict status checks (only `ARCHIVED` is blocked).
+**Rationale**: Instructors prepare theses during `REGISTRATION`/`REVIEW`, which auto-creates `ThesisEnrollment` records. Admin then uploads EDUSoft Excel during `REVIEW`/`VERIFICATION` to verify enrollments. Deliverables are submitted during `EXECUTION` but are gated by the submission deadline rather than strict status checks (only `ARCHIVED` is blocked).
 
 ### Discrepancy Action Workflows
 
@@ -795,6 +832,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 21, 2026 (table features: sorting, bulk actions, export across all admin modules)
+**Last Updated**: March 26, 2026 (separated PreThesis model from applications — new PreThesisModule for work tracking & submissions)
 
 _For complete API documentation, see API_DOC.md_

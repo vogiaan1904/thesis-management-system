@@ -4,9 +4,11 @@ import { usePeriod } from '../../contexts/PeriodContext';
 
 interface RegistrationPeriodBannerProps {
   className?: string;
+  /** Compact single-line mode for use inside filter bars */
+  inline?: boolean;
 }
 
-export default function RegistrationPeriodBanner({ className = '' }: RegistrationPeriodBannerProps) {
+export default function RegistrationPeriodBanner({ className = '', inline = false }: RegistrationPeriodBannerProps) {
   const { currentPeriod, isRegistrationOpen, loading } = usePeriod();
 
   const timeInfo = useMemo(() => {
@@ -29,19 +31,20 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
       const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
       return {
         status: 'upcoming',
-        message: days > 0 
+        message: days > 0
           ? `Registration opens in ${days} day(s) and ${hours} hour(s)`
           : `Registration opens in ${hours} hour(s)`,
-        startDate: start.toLocaleDateString('en-US', { 
-          weekday: 'short', 
-          month: 'short', 
+        shortMessage: days > 0 ? `Opens in ${days}d ${hours}h` : `Opens in ${hours}h`,
+        startDate: start.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
           day: 'numeric',
           hour: '2-digit',
           minute: '2-digit'
         }),
-        endDate: end.toLocaleDateString('en-US', { 
-          weekday: 'short', 
-          month: 'short', 
+        endDate: end.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
           day: 'numeric',
           hour: '2-digit',
           minute: '2-digit'
@@ -53,10 +56,11 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
       return {
         status: 'closed',
         message: 'Registration period has ended',
-        endDate: end.toLocaleDateString('en-US', { 
-          weekday: 'short', 
-          month: 'short', 
-          day: 'numeric' 
+        shortMessage: 'Registration closed',
+        endDate: end.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric'
         }),
       };
     }
@@ -65,17 +69,18 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
     const diff = end.getTime() - now.getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    
+
     return {
       status: 'open',
-      message: days > 0 
+      message: days > 0
         ? `${days} day(s) and ${hours} hour(s) remaining`
         : hours > 0
         ? `${hours} hour(s) remaining`
         : 'Closing soon!',
-      endDate: end.toLocaleDateString('en-US', { 
-        weekday: 'short', 
-        month: 'short', 
+      shortMessage: days > 0 ? `${days}d ${hours}h remaining` : hours > 0 ? `${hours}h remaining` : 'Closing soon!',
+      endDate: end.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit'
@@ -83,6 +88,58 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
     };
   }, [currentPeriod]);
 
+  // ──────────────────────────────────
+  // Inline mode: compact single-line
+  // ──────────────────────────────────
+  if (inline) {
+    if (loading || !currentPeriod) return null;
+
+    // Non-registration phase
+    if (currentPeriod.status !== 'REGISTRATION') {
+      const statusMessages: Record<string, { text: string; color: string; iconColor: string }> = {
+        PLANNING: { text: 'Topics being prepared. Registration opens soon.', color: 'text-blue-700', iconColor: 'text-blue-500' },
+        REVIEW: { text: 'Registration closed. Reviews in progress.', color: 'text-yellow-700', iconColor: 'text-yellow-500' },
+        VERIFICATION: { text: 'Verification in progress.', color: 'text-purple-700', iconColor: 'text-purple-500' },
+        EXECUTION: { text: 'Execution phase. Submit reports before deadlines.', color: 'text-indigo-700', iconColor: 'text-indigo-500' },
+      };
+      const msg = statusMessages[currentPeriod.status];
+      if (!msg) return null;
+      return (
+        <div className={`flex items-center gap-1.5 ${className}`}>
+          <Clock className={`h-3.5 w-3.5 ${msg.iconColor} flex-shrink-0`} strokeWidth={1.5} />
+          <span className={`text-xs font-medium ${msg.color}`}>{msg.text}</span>
+        </div>
+      );
+    }
+
+    // Registration phase
+    const icon = isRegistrationOpen
+      ? <CheckCircle className="h-3.5 w-3.5 text-green-600 flex-shrink-0" strokeWidth={1.5} />
+      : timeInfo?.status === 'upcoming'
+      ? <Clock className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" strokeWidth={1.5} />
+      : <XCircle className="h-3.5 w-3.5 text-red-600 flex-shrink-0" strokeWidth={1.5} />;
+
+    const label = isRegistrationOpen ? 'Open' : timeInfo?.status === 'upcoming' ? 'Upcoming' : 'Closed';
+    const labelColor = isRegistrationOpen ? 'text-green-700' : timeInfo?.status === 'upcoming' ? 'text-blue-700' : 'text-red-700';
+    const msgColor = isRegistrationOpen ? 'text-green-600' : timeInfo?.status === 'upcoming' ? 'text-blue-600' : 'text-red-600';
+
+    return (
+      <div className={`flex items-center gap-1.5 ${className}`}>
+        {icon}
+        <span className={`text-xs font-semibold ${labelColor}`}>{label}</span>
+        {timeInfo && (
+          <>
+            <span className="text-gray-300">·</span>
+            <span className={`text-xs ${msgColor}`}>{timeInfo.shortMessage}</span>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // ──────────────────────────────────
+  // Full banner mode (default)
+  // ──────────────────────────────────
   if (loading) {
     return (
       <div className={`bg-gray-100 rounded-lg px-4 py-3 animate-pulse ${className}`}>
@@ -142,8 +199,8 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
   // Registration period banner
   return (
     <div className={`rounded-lg px-4 py-3 ${
-      isRegistrationOpen 
-        ? 'bg-green-50 border border-green-200' 
+      isRegistrationOpen
+        ? 'bg-green-50 border border-green-200'
         : timeInfo?.status === 'upcoming'
         ? 'bg-blue-50 border border-blue-200'
         : 'bg-red-50 border border-red-200'
@@ -159,21 +216,21 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
           )}
           <div>
             <p className={`text-sm font-medium ${
-              isRegistrationOpen ? 'text-green-800' : 
+              isRegistrationOpen ? 'text-green-800' :
               timeInfo?.status === 'upcoming' ? 'text-blue-800' : 'text-red-800'
             }`}>
-              {isRegistrationOpen ? 'Registration Open' : 
+              {isRegistrationOpen ? 'Registration Open' :
                 timeInfo?.status === 'upcoming' ? 'Registration Upcoming' : 'Registration Closed'}
             </p>
             <p className={`text-xs ${
-              isRegistrationOpen ? 'text-green-600' : 
+              isRegistrationOpen ? 'text-green-600' :
               timeInfo?.status === 'upcoming' ? 'text-blue-600' : 'text-red-600'
             }`}>
               {timeInfo?.message}
             </p>
           </div>
         </div>
-        
+
         {timeInfo && (
           <div className="flex items-center space-x-2 text-xs text-gray-600">
             <Calendar className="h-4 w-4" strokeWidth={1.5} />
@@ -192,4 +249,3 @@ export default function RegistrationPeriodBanner({ className = '' }: Registratio
     </div>
   );
 }
-

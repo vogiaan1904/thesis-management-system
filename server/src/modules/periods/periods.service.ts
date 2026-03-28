@@ -52,8 +52,7 @@ export class PeriodsService {
     registrationEndDate?: string | null;
     reviewDeadline?: string | null;
     verificationDate?: string | null;
-    phase1Deadline?: string | null;
-    phase2Deadline?: string | null;
+    submissionDeadline?: string | null;
   }): void {
     const parse = (d: string | null | undefined): Date | null =>
       d ? new Date(d) : null;
@@ -64,8 +63,7 @@ export class PeriodsService {
     const re = parse(dates.registrationEndDate);
     const rd = parse(dates.reviewDeadline);
     const vd = parse(dates.verificationDate);
-    const p1 = parse(dates.phase1Deadline);
-    const p2 = parse(dates.phase2Deadline);
+    const sd = parse(dates.submissionDeadline);
 
     const check = (
       a: Date | null,
@@ -85,8 +83,7 @@ export class PeriodsService {
     check(rs, re, 'registrationStartDate', 'registrationEndDate');
     check(re, rd, 'registrationEndDate', 'reviewDeadline');
     check(rd, vd, 'reviewDeadline', 'verificationDate');
-    check(vd, p1, 'verificationDate', 'phase1Deadline');
-    check(p1, p2, 'phase1Deadline', 'phase2Deadline');
+    check(vd, sd, 'verificationDate', 'submissionDeadline');
 
     // Registration window must be >= 7 days
     if (rs && re) {
@@ -218,8 +215,7 @@ export class PeriodsService {
         ),
         reviewDeadline: this.normalizeDateToMidnight(dto.reviewDeadline),
         verificationDate: this.normalizeDateToMidnight(dto.verificationDate),
-        phase1Deadline: this.normalizeDateToMidnight(dto.phase1Deadline),
-        phase2Deadline: this.normalizeDateToMidnight(dto.phase2Deadline),
+        submissionDeadline: this.normalizeDateToMidnight(dto.submissionDeadline),
         maxApplicationsPerStudent: dto.maxApplicationsPerStudent ?? 3,
         autoTransition: dto.autoTransition ?? true,
         isCurrent: false,
@@ -437,11 +433,8 @@ export class PeriodsService {
     if (dto.autoTransition !== undefined) {
       data.autoTransition = dto.autoTransition;
     }
-    if (dto.phase1Deadline !== undefined) {
-      data.phase1Deadline = this.normalizeDateToMidnight(dto.phase1Deadline);
-    }
-    if (dto.phase2Deadline !== undefined) {
-      data.phase2Deadline = this.normalizeDateToMidnight(dto.phase2Deadline);
+    if (dto.submissionDeadline !== undefined) {
+      data.submissionDeadline = this.normalizeDateToMidnight(dto.submissionDeadline);
     }
 
     // Validate date ordering by merging existing dates with the incoming patch
@@ -459,10 +452,8 @@ export class PeriodsService {
         dto.reviewDeadline ?? period.reviewDeadline?.toISOString(),
       verificationDate:
         dto.verificationDate ?? period.verificationDate?.toISOString(),
-      phase1Deadline:
-        dto.phase1Deadline ?? period.phase1Deadline?.toISOString(),
-      phase2Deadline:
-        dto.phase2Deadline ?? period.phase2Deadline?.toISOString(),
+      submissionDeadline:
+        dto.submissionDeadline ?? period.submissionDeadline?.toISOString(),
     };
     this.validateDateOrdering(effectiveDates);
 

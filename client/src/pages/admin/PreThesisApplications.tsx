@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -16,6 +15,7 @@ import {
   FileText,
   Download,
   X,
+  ChevronRight,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAdminApplications, usePreThesisApplicationStats } from '../../hooks/useAdminApplications';
@@ -25,7 +25,6 @@ import { exportFromServer } from '../../utils/export';
 const PAGE_LIMIT = 20;
 
 export default function PreThesisApplications() {
-  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
   const [selectedApplication, setSelectedApplication] = useState<ThesisApplication | null>(null);
   const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
@@ -246,11 +245,11 @@ export default function PreThesisApplications() {
           </div>
         ) : applications.length === 0 ? (
           <div className="p-8 text-center">
-            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" strokeWidth={1.5} />
-            <p className="text-gray-500">
+            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm text-gray-600">
               {total === 0
-                ? 'No registrations found'
-                : 'No registrations match your filters'}
+                ? 'No registrations found.'
+                : 'No registrations match your filters.'}
             </p>
           </div>
         ) : (
@@ -270,16 +269,17 @@ export default function PreThesisApplications() {
                     <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Instructor</th>
                     <SortableTableHeader label="Status" field="status" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                     <SortableTableHeader label="Date" field="createdAt" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 w-40"></th>
+                    <th className="px-5 py-2.5 w-10"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {applications.map((app: ThesisApplication) => (
                     <tr
                       key={app.id}
-                      className={`hover:bg-gray-50/50 transition-colors ${table.selectedIds.has(app.id) ? 'bg-[#7C2946]/5' : ''}`}
+                      onClick={() => handleViewDetails(app)}
+                      className={`hover:bg-gray-50/50 transition-colors cursor-pointer ${table.selectedIds.has(app.id) ? 'bg-[#7C2946]/5' : ''}`}
                     >
-                      <td className="px-5 py-3 w-8">
+                      <td className="px-5 py-3 w-8" onClick={(e) => e.stopPropagation()}>
                         <SelectionCheckbox
                           checked={table.selectedIds.has(app.id)}
                           onChange={() => table.toggleRow(app.id)}
@@ -303,33 +303,8 @@ export default function PreThesisApplications() {
                           day: '2-digit', month: '2-digit', year: 'numeric',
                         })}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            onClick={() => handleViewDetails(app)}
-                            className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
-                          >
-                            View
-                          </button>
-                          <div>
-                            {app.status === 'NOT_ENROLLED_EDUSOFT' && (
-                              <button
-                                onClick={() => navigate(`/admin/verification-discrepancies?search=${app.student?.userId}`)}
-                                className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
-                              >
-                                Discrepancy
-                              </button>
-                            )}
-                            {app.status === 'INVALID_CREDITS' && (
-                              <button
-                                onClick={() => navigate(`/admin/course-enrollments?search=${app.student?.userId}`)}
-                                className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
-                              >
-                                Credits
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                      <td className="px-5 py-3 w-10">
+                        <ChevronRight className="h-4 w-4 text-gray-300" strokeWidth={1.5} />
                       </td>
                     </tr>
                   ))}

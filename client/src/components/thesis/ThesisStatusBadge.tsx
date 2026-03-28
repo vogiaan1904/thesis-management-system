@@ -8,15 +8,7 @@ interface ThesisStatusBadgeProps {
 const statusConfig: Record<ThesisStatus, { label: string; className: string }> = {
   IN_PROGRESS: {
     label: 'In Progress',
-    className: 'bg-blue-100 text-blue-800',
-  },
-  PHASE1_SUBMITTED: {
-    label: 'Phase 1 Submitted',
     className: 'bg-yellow-100 text-yellow-800',
-  },
-  PHASE2_SUBMITTED: {
-    label: 'Phase 2 Submitted',
-    className: 'bg-purple-100 text-purple-800',
   },
   COMPLETED: {
     label: 'Completed',

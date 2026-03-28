@@ -11,6 +11,7 @@ A digital thesis management system for the CSE Department at HCMIU with **two co
 | **Initiated by** | Student applies to a topic | Instructor creates thesis & assigns students |
 | **Topic browsing** | Yes — `PreThesisTopic` catalog | No — instructor defines project directly |
 | **Verification record** | `PreThesisApplication` (status field) | `ThesisEnrollment` (separate model) |
+| **Work tracking** | `PreThesis` (auto-created on VERIFIED) | `Thesis` (created by instructor) |
 | **EDUSoft course** | `PRE_THESIS` | `THESIS` |
 | **Digital signatures** | Not applicable | Student 1, Student 2 (if team), Instructor |
 | **Registration form** | Not applicable | `ThesisTopicRegistrationForm` DOCX generation |
@@ -49,7 +50,7 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 | `REGISTRATION` | Students can browse topics and submit pre-thesis applications. Instructors can create theses. |
 | `REVIEW` | Instructors review and accept/deny pre-thesis applications. No new student applications. |
 | `VERIFICATION` | Admin uploads EDUSoft Excel data. System verifies enrollment & credits. |
-| `EXECUTION` | Students submit Phase 1/2 deliverables. Digital signature workflow active. |
+| `EXECUTION` | Students submit deliverables (optional). Digital signature workflow active. |
 | `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be COMPLETED. |
 
 **Period key dates (must be provided in this chronological order):**
@@ -57,13 +58,13 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 - `registrationStartDate` / `registrationEndDate` — Application window (minimum 7 days)
 - `reviewDeadline` — Instructor must complete reviews by this date
 - `verificationDate` — Admin verification target
-- `phase1Deadline` / `phase2Deadline` — Student submission deadlines
+- `submissionDeadline` — Optional student submission deadline
 - `maxApplicationsPerStudent` — Limits concurrent pre-thesis applications
 
 **Date ordering rule:** All dates must satisfy:
 ```
 planningStart ≤ planningEnd ≤ registrationStart ≤ registrationEnd
-  ≤ reviewDeadline ≤ verificationDate ≤ phase1Deadline ≤ phase2Deadline
+  ≤ reviewDeadline ≤ verificationDate ≤ submissionDeadline
 ```
 Violation throws `400 Bad Request` with the exact pair and dates that are out of order. This is enforced on both `POST /periods` and `PATCH /periods/:id`.
 
@@ -282,24 +283,43 @@ Admin can manually revoke an application (e.g., after investigation).
 
 **API:** `POST /pre-thesis-applications/:id/revoke`
 
+### Phase A3.5: PreThesis Auto-Creation (on VERIFIED)
+
+When a `PreThesisApplication` reaches `VERIFIED` status during EDUSoft verification, the system automatically creates a `PreThesis` record linking the student, topic, period, and application. This separates the **application tracking** concern from the **work/submission** concern.
+
+**PreThesis model:**
+- `id`, `periodId`, `studentId`, `topicId`, `applicationId`
+- `status`: always `IN_PROGRESS` (no completion flow in this iteration)
+- Unique constraint: `(periodId, studentId)` — one pre-thesis per student per period
+- Submissions are linked to `PreThesis` (not to `PreThesisApplication`)
+
+**Auto-creation happens in 3 code paths** within `CourseEnrollmentsService`:
+1. Initial EDUSoft Excel upload verification
+2. Re-upload verification (re-verifying existing applications)
+3. Manual credit update via `PATCH /course-enrollments/:id/credits`
+
 ### Phase A4: Execution (EXECUTION status)
 
-#### Step A4.1: Student Submits Deliverables
+#### Step A4.1: Student Submits Deliverables (Optional)
 
-Students with `VERIFIED` or `INSTRUCTOR_ACCEPTED` status can submit Phase 1 and Phase 2 deliverables.
+Students with a `PreThesis` record (created when their application is `VERIFIED`) can submit deliverables. There are no mandatory phases — submissions are a flat list.
 
 **Submission types:**
 - `REPORT` — File upload (PDF/DOCX, max 50MB), stored in MinIO
 - `REPOSITORY` — GitHub link with optional description
 
-**Phase logic:**
-- Phase 1 active when status is `IN_PROGRESS` (or equivalent)
-- Phase 2 active after Phase 1 is submitted
-- Submissions blocked after the respective deadline
+**Deadline enforcement:** Submissions blocked after `submissionDeadline` (if set on the period). Period must not be `ARCHIVED`.
+
+**Ownership check:** Only the pre-thesis owner (student) can create/delete submissions.
 
 **API:**
-- `POST /pre-thesis-applications/:id/submissions` — Submit deliverable
-- `DELETE /pre-thesis-applications/:id/submissions/:subId` — Delete submission (before deadline)
+- `GET /pre-thesis/my` — Get student's pre-thesis for current period (query: `periodId?`)
+- `GET /pre-thesis/:id` — Get pre-thesis by ID
+- `POST /pre-thesis/:id/submissions` — Submit deliverable
+- `GET /pre-thesis/:id/submissions` — List submissions
+- `DELETE /pre-thesis/:id/submissions/:subId` — Delete submission (before deadline)
+- `GET /pre-thesis/files/:submissionId` — Download file
+- `GET /pre-thesis/instructor/students` — Instructor's pre-thesis students (query: `periodId?`)
 - `GET /pre-thesis-applications/files/:submissionId` — Download file
 
 ---
@@ -371,21 +391,18 @@ Both students and instructors can edit thesis details (title, goals, requirement
 
 **API:** `PATCH /thesis/:id/info`
 
-#### Step B3.2: Submit Deliverables
+#### Step B3.2: Submit Deliverables (Optional)
 
-Students submit Phase 1 (Preliminary Report) and Phase 2 (Final Report) deliverables.
+Students can optionally submit deliverables. There are no mandatory phases — submissions are a flat list.
 
 **Submission types:** Same as pre-thesis — `REPORT` (file upload) or `REPOSITORY` (GitHub link)
 
-**Thesis status progression:**
-```
-IN_PROGRESS → PHASE1_SUBMITTED → PHASE2_SUBMITTED → COMPLETED
-```
+**Thesis status:** `IN_PROGRESS` until admin marks `COMPLETED`. Submissions do not auto-advance status.
 
-**Deadline enforcement:** Submissions blocked after `phase1Deadline` or `phase2Deadline`.
+**Deadline enforcement:** Submissions blocked after `submissionDeadline` (if set on the period).
 
 **API:**
-- `POST /thesis/:id/submit` — Submit deliverable (multipart/form-data)
+- `POST /thesis/:id/submissions` — Submit deliverable (multipart/form-data)
 - `GET /thesis/:id/submissions` — List submissions
 - `DELETE /thesis/:id/submissions/:subId` — Delete submission
 
@@ -496,8 +513,10 @@ Any status can be manually → [ADMIN_REVOKED]
 ### Thesis Execution Status
 
 ```
-[IN_PROGRESS] → [PHASE1_SUBMITTED] → [PHASE2_SUBMITTED] → [COMPLETED]
+[IN_PROGRESS] → [COMPLETED]
 ```
+
+Submissions are optional and do not drive status transitions. Admin marks thesis as `COMPLETED`.
 
 ### Period Status
 
@@ -588,4 +607,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 18, 2026
+**Last Updated**: March 26, 2026

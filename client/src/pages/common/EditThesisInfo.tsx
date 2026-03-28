@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useThesisById, useUpdateThesisInfo } from "../../hooks/useThesis";
 import { useAuth } from "../../contexts/AuthContext";
+import { usePeriodChangeRedirect } from "../../hooks/usePeriodChangeRedirect";
 import type { UpdateThesisInfoData } from "../../types";
 import Button from "../../components/common/Button";
 import LongTextArea from "../../components/common/LongTextArea";
@@ -23,6 +24,9 @@ export default function EditThesisInfo() {
 
   const isStudent = user?.role === "student";
   const isInstructor = user?.role === "instructor";
+
+  // Redirect to appropriate page on period change
+  usePeriodChangeRedirect(isStudent ? '/student/my-thesis' : '/instructor/student-theses');
 
   // Form state
   const [thesisTitle, setThesisTitle] = useState("");
@@ -422,7 +426,7 @@ export default function EditThesisInfo() {
         </div>
 
         {/* Project Details */}
-        <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">
+        <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center space-x-2 mb-4">
             <FileText className="h-5 w-5 text-[#7C2946]" strokeWidth={1.5} />
             <h3 className="text-sm font-medium text-gray-900">
