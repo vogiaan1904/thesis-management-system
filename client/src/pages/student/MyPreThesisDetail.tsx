@@ -119,12 +119,12 @@ export default function MyPreThesisDetail() {
   const deadlinePassed = submissionDeadline ? now > new Date(submissionDeadline) : false;
 
   return (
-    <div className="space-y-5">
+    <>
       <PageHeader
         title="My Pre-Thesis"
         badge={<span className="px-2.5 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
       />
-
+    <div className="max-w-4xl mx-auto space-y-5">
       {/* Header Card */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="px-6 py-5">
@@ -360,6 +360,7 @@ export default function MyPreThesisDetail() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

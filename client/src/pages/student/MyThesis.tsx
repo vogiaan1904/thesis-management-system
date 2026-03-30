@@ -67,12 +67,12 @@ export default function MyThesis() {
   const deadlinePassed = submissionDeadline ? now > new Date(submissionDeadline) : false;
 
   return (
-    <div className="space-y-5">
+    <>
       <PageHeader
         title="My Thesis"
         badge={<ThesisStatusBadge status={thesis.status} size="sm" />}
       />
-
+    <div className="max-w-4xl mx-auto space-y-5">
       {/* Deadline Banner */}
       <ThesisDeadlineBanner submissionDeadline={submissionDeadline} currentStatus={thesis.status} />
 
@@ -312,5 +312,6 @@ export default function MyThesis() {
         </div>
       </div>
     </div>
+    </>
   );
 }
