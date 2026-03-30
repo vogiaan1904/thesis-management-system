@@ -190,6 +190,7 @@ Use `badges.tsx` utilities for course type and discrepancy badges.
 - Pages with info panel: add `infoContent={<div>...</div>}` prop
 - Detail pages: same title as parent list page, with optional badge
 Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 pt-14 bg-gray-50` · Container `max-w-full px-6` (all roles).
+**Detail page width**: Detail/single-item pages use `max-w-4xl mx-auto` on their outer wrapper for centered, readable content. List/table pages remain full-width. Form pages (e.g., EditThesisInfo) use `max-w-3xl mx-auto`.
 
 ### Information Panel (InfoBox — AWS-style)
 `<InfoBox>` renders an inline **"Info"** text link. Clicking it opens a right sidebar panel (slide-in from right, `w-80`, portal) with the title and children content. Inspired by AWS Console's Info panel pattern.

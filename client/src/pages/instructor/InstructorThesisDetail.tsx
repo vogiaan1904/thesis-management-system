@@ -71,7 +71,7 @@ export default function InstructorThesisDetail() {
   }
 
   return (
-    <div className="space-y-5">
+    <>
       <PageHeader
         title="Student Theses"
         badge={<ThesisStatusBadge status={thesis.status} size="sm" />}
@@ -104,7 +104,7 @@ export default function InstructorThesisDetail() {
           </Button>
         )}
       </PageHeader>
-
+    <div className="max-w-4xl mx-auto space-y-5">
       {/* Header Card: Title + Key Info */}
       <div className="bg-white rounded-lg shadow-sm px-6 py-5">
         <div className="flex items-start justify-between gap-4">
@@ -349,5 +349,6 @@ export default function InstructorThesisDetail() {
         />
       )}
     </div>
+    </>
   );
 }

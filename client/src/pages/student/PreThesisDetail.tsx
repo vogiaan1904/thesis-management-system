@@ -54,7 +54,7 @@ export default function PreThesisDetail() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="max-w-4xl mx-auto space-y-5">
       {/* Back link */}
       <Link
         to="/student"

@@ -49,12 +49,12 @@ export default function InstructorPreThesisDetail() {
   }
 
   return (
-    <div className="space-y-4">
+    <>
       <PageHeader
         title="Student Pre-Theses"
         badge={<span className="px-2.5 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
       />
-
+    <div className="max-w-4xl mx-auto space-y-4">
       {/* Student info + metadata — compact stat grid */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden">
@@ -163,5 +163,6 @@ export default function InstructorPreThesisDetail() {
         </div>
       )}
     </div>
+    </>
   );
 }
