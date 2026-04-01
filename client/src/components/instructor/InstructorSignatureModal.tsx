@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
-import { registrationFormService } from '../../services/api';
+import { registrationFormService, instructorService } from '../../services/api';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import SignatureCanvas from '../common/SignatureCanvas';
@@ -24,12 +24,44 @@ export default function InstructorSignatureModal({
   const signatureRef = useRef<any>(null);
   const [loading, setLoading] = useState(false);
   const [showSignatureCanvas, setShowSignatureCanvas] = useState(false);
+  const [saveAsDefault, setSaveAsDefault] = useState(false);
+  const [savedSignatureUrl, setSavedSignatureUrl] = useState<string | null>(null);
+  const [loadingSaved, setLoadingSaved] = useState(false);
 
+  // Fetch saved signature when modal opens
   useEffect(() => {
     if (!isOpen) {
       setShowSignatureCanvas(false);
+      setSaveAsDefault(false);
+      if (savedSignatureUrl) {
+        URL.revokeObjectURL(savedSignatureUrl);
+        setSavedSignatureUrl(null);
+      }
+      return;
     }
-  }, [isOpen]);
+
+    // Only fetch if instructor hasn't signed yet
+    if (!signatureStatus?.instructorSigned) {
+      setLoadingSaved(true);
+      instructorService
+        .getSavedSignature()
+        .then((blob) => {
+          if (blob && blob.size > 0) {
+            setSavedSignatureUrl(URL.createObjectURL(blob));
+          }
+        })
+        .finally(() => setLoadingSaved(false));
+    }
+  }, [isOpen, signatureStatus?.instructorSigned]);
+
+  // Cleanup object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (savedSignatureUrl) {
+        URL.revokeObjectURL(savedSignatureUrl);
+      }
+    };
+  }, [savedSignatureUrl]);
 
   const handleUploadSignature = async () => {
     if (!signatureRef.current) return;
@@ -41,6 +73,12 @@ export default function InstructorSignatureModal({
     setLoading(true);
     try {
       const blob = await signatureRef.current.toBlob();
+
+      // Save as default if checkbox is checked
+      if (saveAsDefault) {
+        await instructorService.saveSignature(blob);
+      }
+
       await registrationFormService.uploadInstructorSignature(thesis.id, blob);
       onSuccess();
       onClose();
@@ -50,6 +88,23 @@ export default function InstructorSignatureModal({
       setLoading(false);
     }
   };
+
+  const handleUseSavedSignature = useCallback(async () => {
+    if (!savedSignatureUrl) return;
+
+    setLoading(true);
+    try {
+      const response = await fetch(savedSignatureUrl);
+      const blob = await response.blob();
+      await registrationFormService.uploadInstructorSignature(thesis.id, blob);
+      onSuccess();
+      onClose();
+    } catch (error) {
+      console.error('Failed to upload saved signature:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [savedSignatureUrl, thesis.id, onSuccess, onClose]);
 
   const handleDeleteSignature = async () => {
     if (!confirm('Are you sure you want to delete your signature? You can re-sign later.')) {
@@ -184,7 +239,7 @@ export default function InstructorSignatureModal({
             </button>
           </div>
         ) : showSignatureCanvas ? (
-          /* Signature canvas */
+          /* Signature canvas — draw new */
           <div className="space-y-3">
             <div>
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Draw Your Signature</p>
@@ -193,6 +248,15 @@ export default function InstructorSignatureModal({
                 Use your mouse or touchpad to draw your signature above.
               </p>
             </div>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={saveAsDefault}
+                onChange={(e) => setSaveAsDefault(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-gray-300 text-[#7C2946] focus:ring-[#7C2946]"
+              />
+              <span className="text-xs text-gray-600">Save as my default signature</span>
+            </label>
             <div className="flex items-center gap-3">
               <Button
                 onClick={handleUploadSignature}
@@ -204,7 +268,10 @@ export default function InstructorSignatureModal({
               </Button>
               <button
                 type="button"
-                onClick={() => setShowSignatureCanvas(false)}
+                onClick={() => {
+                  setShowSignatureCanvas(false);
+                  setSaveAsDefault(false);
+                }}
                 disabled={loading}
                 className="text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
               >
@@ -213,27 +280,85 @@ export default function InstructorSignatureModal({
             </div>
           </div>
         ) : (
-          /* Not yet signed — prompt */
-          <div className="flex items-center gap-3">
-            <Button
-              size="sm"
-              onClick={() => setShowSignatureCanvas(true)}
-            >
-              Add Your Signature
-            </Button>
-            <button
-              onClick={async () => {
-                try {
-                  await registrationFormService.downloadFormWithoutSignatures(thesis.id);
-                } catch (error) {
-                  console.error('Failed to download form:', error);
-                }
-              }}
-              className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors flex items-center gap-1"
-            >
-              <Download className="h-3 w-3" strokeWidth={1.5} />
-              Download Unsigned Form
-            </button>
+          /* Not yet signed — show options */
+          <div className="space-y-4">
+            {/* Saved signature preview */}
+            {loadingSaved ? (
+              <div className="flex items-center gap-2 text-xs text-gray-400">
+                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#7C2946]"></div>
+                Checking for saved signature...
+              </div>
+            ) : savedSignatureUrl ? (
+              <div className="rounded-lg border border-gray-200 p-4 space-y-3">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Saved Signature</p>
+                <div className="bg-white border border-gray-100 rounded-md p-2 flex items-center justify-center">
+                  <img
+                    src={savedSignatureUrl}
+                    alt="Saved signature"
+                    className="max-h-[60px] object-contain"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button
+                    size="sm"
+                    onClick={handleUseSavedSignature}
+                    disabled={loading}
+                    isLoading={loading}
+                  >
+                    Use Saved Signature
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSignatureCanvas(true)}
+                    className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
+                  >
+                    Draw New Instead
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Draw new / download unsigned */}
+            {!savedSignatureUrl && !loadingSaved && (
+              <div className="flex items-center gap-3">
+                <Button
+                  size="sm"
+                  onClick={() => setShowSignatureCanvas(true)}
+                >
+                  Add Your Signature
+                </Button>
+                <button
+                  onClick={async () => {
+                    try {
+                      await registrationFormService.downloadFormWithoutSignatures(thesis.id);
+                    } catch (error) {
+                      console.error('Failed to download form:', error);
+                    }
+                  }}
+                  className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors flex items-center gap-1"
+                >
+                  <Download className="h-3 w-3" strokeWidth={1.5} />
+                  Download Unsigned Form
+                </button>
+              </div>
+            )}
+
+            {/* Show download unsigned when saved signature exists too */}
+            {savedSignatureUrl && (
+              <button
+                onClick={async () => {
+                  try {
+                    await registrationFormService.downloadFormWithoutSignatures(thesis.id);
+                  } catch (error) {
+                    console.error('Failed to download form:', error);
+                  }
+                }}
+                className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors flex items-center gap-1"
+              >
+                <Download className="h-3 w-3" strokeWidth={1.5} />
+                Download Unsigned Form
+              </button>
+            )}
           </div>
         )}
       </div>

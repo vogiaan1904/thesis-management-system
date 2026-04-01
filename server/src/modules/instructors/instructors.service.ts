@@ -5,13 +5,17 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { MinioService } from '../../infra/minio/minio.service';
 import { PreRegisterInstructorDto } from './dto/pre-register-instructor.dto';
 import { UpdateInstructorProfileDto } from './dto/update-instructor-profile.dto';
 import { UserRole } from '@prisma/client';
 
 @Injectable()
 export class InstructorsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private minioService: MinioService,
+  ) {}
 
   /**
    * Admin pre-registers an instructor by email.
@@ -184,5 +188,56 @@ export class InstructorsService {
       domains: instructor.instructorDomains.map((id) => id.domain),
       instructorDomains: undefined,
     }));
+  }
+
+  /**
+   * Save instructor's default signature PNG to MinIO.
+   */
+  async saveSignature(
+    instructorId: string,
+    file: Express.Multer.File,
+  ): Promise<void> {
+    if (!file.mimetype.startsWith('image/png')) {
+      throw new BadRequestException('Only PNG images are allowed');
+    }
+
+    const objectName = `instructors/${instructorId}/saved-signature.png`;
+    await this.minioService.uploadFile(
+      this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+      objectName,
+      file.buffer,
+      { 'Content-Type': 'image/png' },
+    );
+  }
+
+  /**
+   * Get instructor's saved signature as a Buffer.
+   * Returns null if no saved signature exists.
+   */
+  async getSavedSignature(instructorId: string): Promise<Buffer | null> {
+    const objectName = `instructors/${instructorId}/saved-signature.png`;
+    try {
+      return await this.minioService.downloadFile(
+        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+        objectName,
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Delete instructor's saved signature from MinIO.
+   */
+  async deleteSavedSignature(instructorId: string): Promise<void> {
+    const objectName = `instructors/${instructorId}/saved-signature.png`;
+    try {
+      await this.minioService.deleteFile(
+        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+        objectName,
+      );
+    } catch {
+      // Ignore if file doesn't exist
+    }
   }
 }

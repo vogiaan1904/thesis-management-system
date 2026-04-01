@@ -87,6 +87,12 @@ npm run lint         # ESLint
 | `useThesisGrades.ts` | Grade hooks: `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade` |
 | `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
+**Instructor saved signature** (`instructorService` in `api.ts`):
+- `saveSignature(blob)` — upload default signature PNG
+- `getSavedSignature()` — returns Blob or null
+- `deleteSavedSignature()` — remove saved signature
+- `InstructorSignatureModal` shows "Use saved signature" with preview when one exists, plus "Save as my default signature" checkbox when drawing
+
 ---
 
 ## Design System
