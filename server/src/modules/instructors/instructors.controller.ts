@@ -1,11 +1,18 @@
 import {
+  BadRequestException,
   Controller,
+  Delete,
   Get,
   Post,
   Patch,
   Body,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -69,5 +76,62 @@ export class InstructorsController {
     @Body() dto: UpdateInstructorProfileDto,
   ) {
     return this.instructorsService.updateProfile(userId, dto);
+  }
+
+  @Post('saved-signature')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Save a default signature for reuse (PNG)' })
+  @ApiResponse({ status: 201, description: 'Signature saved' })
+  @UseInterceptors(
+    FileInterceptor('signature', {
+      limits: { fileSize: 2 * 1024 * 1024 },
+      fileFilter: (req, file, cb) => {
+        if (!file.mimetype.startsWith('image/png')) {
+          cb(new BadRequestException('Only PNG images are allowed'), false);
+        } else {
+          cb(null, true);
+        }
+      },
+    }),
+  )
+  async saveSignature(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Signature file is required');
+    }
+    await this.instructorsService.saveSignature(userId, file);
+    return { message: 'Signature saved' };
+  }
+
+  @Get('saved-signature')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Get saved default signature (PNG image)' })
+  @ApiResponse({ status: 200, description: 'Returns PNG image' })
+  @ApiResponse({ status: 404, description: 'No saved signature' })
+  async getSavedSignature(
+    @CurrentUser('id') userId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.instructorsService.getSavedSignature(userId);
+    if (!buffer) {
+      res.status(404).json({ message: 'No saved signature found' });
+      return;
+    }
+    res.set({
+      'Content-Type': 'image/png',
+      'Content-Length': buffer.length.toString(),
+      'Cache-Control': 'no-cache',
+    });
+    res.send(buffer);
+  }
+
+  @Delete('saved-signature')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Delete saved default signature' })
+  async deleteSavedSignature(@CurrentUser('id') userId: string) {
+    await this.instructorsService.deleteSavedSignature(userId);
+    return { message: 'Saved signature deleted' };
   }
 }

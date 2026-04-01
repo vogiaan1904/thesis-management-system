@@ -454,6 +454,16 @@ GET    /thesis-registration-forms/:thesisId/download/base       // Download unsi
 GET    /thesis-registration-forms/:thesisId/download/signed     // Download signed form
 ```
 
+### Instructor Saved Signature
+
+```typescript
+POST   /instructors/saved-signature   // Upload saved default signature (PNG, multipart, Instructor only)
+GET    /instructors/saved-signature   // Get saved signature as PNG image (Instructor only, 404 if none)
+DELETE /instructors/saved-signature   // Delete saved signature (Instructor only)
+```
+
+Stored in MinIO: `instructors/{userId}/saved-signature.png`. Allows instructors to reuse a signature across multiple theses without redrawing.
+
 ### Thesis Enrollments
 
 ```typescript

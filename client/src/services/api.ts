@@ -1659,6 +1659,29 @@ export const instructorService = {
     toast.success("Instructor pre-registered");
     return response.data;
   },
+
+  async saveSignature(signatureBlob: Blob): Promise<void> {
+    const formData = new FormData();
+    formData.append("signature", signatureBlob, "signature.png");
+    await apiClient.post("/instructors/saved-signature", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
+  async getSavedSignature(): Promise<Blob | null> {
+    try {
+      const response = await apiClient.get("/instructors/saved-signature", {
+        responseType: "blob",
+      });
+      return response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteSavedSignature(): Promise<void> {
+    await apiClient.delete("/instructors/saved-signature");
+  },
 };
 
 // ============ THESIS REVIEWER SERVICE ============
