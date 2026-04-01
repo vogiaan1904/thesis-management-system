@@ -13,6 +13,7 @@ import type {
   ThesisCompletedEvent,
   DeliverableSubmittedEvent,
   ThesisInfoUpdatedEvent,
+  ThesisDroppedEvent,
 } from '../notifications/notification-events';
 import {
   createPaginationMeta,
@@ -371,6 +372,26 @@ export class ThesisService {
     } as ThesisInfoUpdatedEvent);
 
     return updated;
+  }
+
+  /**
+   * Look up a single student by userId for the create-thesis form.
+   * Returns basic info if found, throws 404 if not.
+   */
+  async lookupStudent(
+    userId: string,
+  ): Promise<{ id: string; userId: string; fullName: string }> {
+    const normalizedUserId = userId.toUpperCase();
+    const user = await this.prisma.user.findUnique({
+      where: { userId: normalizedUserId },
+      select: { id: true, userId: true, fullName: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`Student ${userId} not found`);
+    }
+
+    return user;
   }
 
   /**
@@ -786,6 +807,90 @@ export class ThesisService {
     } as ThesisCompletedEvent);
 
     return updated;
+  }
+
+  /**
+   * Supervisor marks thesis as DROPPED during progress check.
+   * Only the thesis supervisor can do this. Terminal status.
+   */
+  async markDropped(thesisId: string, instructorId: string) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+      include: { period: true },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    if (thesis.instructorId !== instructorId) {
+      throw new ForbiddenException(
+        'Only the thesis supervisor can mark it as dropped',
+      );
+    }
+
+    if (thesis.status !== ThesisStatus.IN_PROGRESS) {
+      throw new BadRequestException(
+        `Cannot drop thesis with status "${thesis.status}". Only IN_PROGRESS theses can be dropped.`,
+      );
+    }
+
+    // Validate period is not archived
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'mark thesis as dropped',
+      );
+    }
+
+    const updated = await this.prisma.thesis.update({
+      where: { id: thesisId },
+      data: { status: ThesisStatus.DROPPED },
+    });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_DROPPED, {
+      thesisId: updated.id,
+      thesisTitle: updated.thesisTitle,
+      instructorId: updated.instructorId,
+      student1Id: updated.student1Id,
+      student2Id: updated.student2Id,
+    } as ThesisDroppedEvent);
+
+    return updated;
+  }
+
+  /**
+   * Admin marks thesis as SUBMITTED (student submitted to department).
+   */
+  async markSubmitted(thesisId: string) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+      include: { period: true },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    if (thesis.status !== ThesisStatus.IN_PROGRESS) {
+      throw new BadRequestException(
+        `Cannot mark thesis as submitted with status "${thesis.status}". Only IN_PROGRESS theses can be submitted.`,
+      );
+    }
+
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'mark thesis as submitted',
+      );
+    }
+
+    return this.prisma.thesis.update({
+      where: { id: thesisId },
+      data: { status: ThesisStatus.SUBMITTED },
+    });
   }
 
   /**

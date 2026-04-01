@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
-import { ThesisTopic, TopicFormData, TopicType } from '../../types';
+import { PrePreThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
 import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
@@ -10,7 +10,7 @@ import ExtraInstructorsForm from './ExtraInstructorsForm';
 interface TopicFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  topic?: ThesisTopic | null;
+  topic?: PreThesisTopic | null;
   onSuccess: () => void;
 }
 
@@ -37,7 +37,6 @@ export default function TopicFormModal({
   const updateTopic = useUpdateTopic();
 
   const [formData, setFormData] = useState<TopicFormData>({
-    topicCode: '',
     periodId: '',
     topicType: 'THESIS',
     title: '',
@@ -60,7 +59,6 @@ export default function TopicFormModal({
     if (!templateId) {
       // Reset to default when no template is selected
       setFormData({
-        topicCode: '',
         periodId: currentPeriod?.id || '',
         topicType: 'THESIS',
         title: '',
@@ -78,7 +76,6 @@ export default function TopicFormModal({
     const template = templates.find((t) => t.id === templateId);
     if (template) {
       setFormData({
-        topicCode: '', // Keep empty for instructor to fill
         periodId: currentPeriod?.id || '',
         topicType: template.topicType,
         title: template.title,
@@ -97,7 +94,6 @@ export default function TopicFormModal({
     if (topic) {
       // Editing existing topic
       setFormData({
-        topicCode: topic.topicCode,
         periodId: topic.periodId || '',
         semester: topic.semester,
         topicType: topic.topicType,
@@ -113,7 +109,6 @@ export default function TopicFormModal({
     } else {
       // Reset form for new topic - use currentPeriod
       setFormData({
-        topicCode: '',
         periodId: currentPeriod?.id || '',
         topicType: 'THESIS',
         title: '',
@@ -297,47 +292,25 @@ export default function TopicFormModal({
               </div>
             )}
 
-            {/* Topic Code and Topic Type */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Topic Code <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.topicCode}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, topicCode: e.target.value }))
-                  }
-                  placeholder="Auto-generated (leave empty)"
-                  className={`w-full px-3 py-2 border rounded-lg ${
-                    errors.topicCode ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.topicCode && (
-                  <p className="mt-1 text-sm text-red-500">{errors.topicCode}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Topic Type <span className="text-red-500">*</span>
-                </label>
-                <Dropdown
-                  options={TOPIC_TYPES.map((type) => ({
-                    value: type.value,
-                    label: type.label,
-                  }))}
-                  value={formData.topicType}
-                  onChange={(val) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      topicType: val as TopicType,
-                    }))
-                  }
-                  minWidth="100%"
-                />
-              </div>
+            {/* Topic Type */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Topic Type <span className="text-red-500">*</span>
+              </label>
+              <Dropdown
+                options={TOPIC_TYPES.map((type) => ({
+                  value: type.value,
+                  label: type.label,
+                }))}
+                value={formData.topicType}
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    topicType: val as TopicType,
+                  }))
+                }
+                minWidth="100%"
+              />
             </div>
 
             {/* Title */}
@@ -352,7 +325,7 @@ export default function TopicFormModal({
                   setFormData((prev) => ({ ...prev, title: e.target.value }))
                 }
                 placeholder="Topic title"
-                className={`w-full px-3 py-2 border rounded-lg ${
+                className={`w-full px-3 py-2 text-sm border rounded-md ${
                   errors.title ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -373,7 +346,7 @@ export default function TopicFormModal({
                 }
                 rows={4}
                 placeholder="Detailed description of the thesis topic..."
-                className={`w-full px-3 py-2 border rounded-lg ${
+                className={`w-full px-3 py-2 text-sm border rounded-md ${
                   errors.description ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -398,7 +371,7 @@ export default function TopicFormModal({
                     maxStudents: parseInt(e.target.value) || 1,
                   }))
                 }
-                className={`w-full px-3 py-2 border rounded-lg ${
+                className={`w-full px-3 py-2 text-sm border rounded-md ${
                   errors.maxStudents ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -419,7 +392,7 @@ export default function TopicFormModal({
                 }
                 rows={2}
                 placeholder="Required skills and knowledge..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md"
               />
             </div>
 
@@ -447,7 +420,7 @@ export default function TopicFormModal({
                   }
                   rows={3}
                   placeholder="Preliminary research requirements..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md"
                 />
               </div>
 
@@ -465,7 +438,7 @@ export default function TopicFormModal({
                   }
                   rows={3}
                   placeholder="Implementation requirements..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md"
                 />
               </div>
             </div>
@@ -494,14 +467,14 @@ export default function TopicFormModal({
                         value={ref.text}
                         onChange={(e) => updateReference(index, 'text', e.target.value)}
                         placeholder="Reference text"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md"
                       />
                       <input
                         type="url"
                         value={ref.url || ''}
                         onChange={(e) => updateReference(index, 'url', e.target.value)}
                         placeholder="URL (optional)"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md"
                       />
                     </div>
                     <button

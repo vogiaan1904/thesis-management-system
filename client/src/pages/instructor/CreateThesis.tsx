@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, X } from 'lucide-react';
+import { Plus, X, CheckCircle, Loader2 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useCreateManualThesis } from '../../hooks/useThesis';
+import { thesisService } from '../../services/api';
 import type { CreateManualThesisData, ExtraInstructor } from '../../types';
 import Button from '../../components/common/Button';
 
@@ -13,79 +14,193 @@ import LongTextArea from '../../components/common/LongTextArea';
 // CSE Student ID format validation
 const CSE_STUDENT_ID_REGEX = /^IT[A-Z]{2}[A-Z]{2}\d{2}\d{3}$/;
 
+type LookupState = 'idle' | 'loading' | 'found' | 'not-found' | 'error';
+
+interface StudentLookup {
+  state: LookupState;
+  fullName?: string;
+}
+
+function useStudentIdField() {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const [lookup, setLookup] = useState<StudentLookup>({ state: 'idle' });
+
+  const validate = useCallback((id: string): string => {
+    if (!id.trim()) return 'Student ID is required';
+    if (!CSE_STUDENT_ID_REGEX.test(id.trim())) return 'Invalid format — expected e.g. ITDSIU21001';
+    return '';
+  }, []);
+
+  const handleChange = useCallback((raw: string) => {
+    const upper = raw.toUpperCase();
+    setValue(upper);
+    // Clear error on edit if format becomes valid
+    if (error && CSE_STUDENT_ID_REGEX.test(upper.trim())) {
+      setError('');
+    }
+    // Reset lookup when value changes
+    setLookup({ state: 'idle' });
+  }, [error]);
+
+  const handleBlur = useCallback(async () => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setError('');
+      setLookup({ state: 'idle' });
+      return;
+    }
+
+    const formatError = validate(trimmed);
+    if (formatError) {
+      setError(formatError);
+      setLookup({ state: 'idle' });
+      return;
+    }
+
+    // Format is valid — look up the student
+    setError('');
+    setLookup({ state: 'loading' });
+    try {
+      const result = await thesisService.lookupStudent(trimmed);
+      setLookup({ state: 'found', fullName: result.fullName });
+    } catch {
+      setLookup({ state: 'not-found' });
+    }
+  }, [value, validate]);
+
+  return { value, error, lookup, setError, setValue: handleChange, onBlur: handleBlur, validate, setLookup };
+}
+
+function StudentIdHint({ error, lookup }: { error: string; lookup: StudentLookup }) {
+  if (error) {
+    return <p className="mt-1 text-xs text-red-600">{error}</p>;
+  }
+  if (lookup.state === 'loading') {
+    return (
+      <p className="mt-1 text-xs text-gray-400 flex items-center gap-1">
+        <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />
+        Checking student...
+      </p>
+    );
+  }
+  if (lookup.state === 'found') {
+    return (
+      <p className="mt-1 text-xs text-green-600 flex items-center gap-1">
+        <CheckCircle className="h-3 w-3" strokeWidth={1.5} />
+        Found: {lookup.fullName}
+      </p>
+    );
+  }
+  if (lookup.state === 'not-found') {
+    return (
+      <p className="mt-1 text-xs text-amber-600">
+        Student not found in system — they may not have logged in yet
+      </p>
+    );
+  }
+  return <p className="mt-1 text-xs text-gray-400">Format: ITDSIU21001 (CSE student ID)</p>;
+}
+
 export default function CreateThesis() {
   const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
   const createMutation = useCreateManualThesis();
 
-  // Form state
-  const [student1Id, setStudent1Id] = useState('');
+  // Student 1
+  const student1 = useStudentIdField();
   const [student1Name, setStudent1Name] = useState('');
   const [student1Email, setStudent1Email] = useState('');
   const [student1Phone, setStudent1Phone] = useState('');
+
+  // Student 2
   const [enableStudent2, setEnableStudent2] = useState(false);
-  const [student2Id, setStudent2Id] = useState('');
+  const student2 = useStudentIdField();
   const [student2Name, setStudent2Name] = useState('');
   const [student2Email, setStudent2Email] = useState('');
   const [student2Phone, setStudent2Phone] = useState('');
+
+  // Project details
   const [thesisTitle, setThesisTitle] = useState('');
   const [goals, setGoals] = useState('');
   const [agreedRequirements, setAgreedRequirements] = useState('');
   const [extraInstructors, setExtraInstructors] = useState<ExtraInstructor[]>([]);
 
-  // Validation errors
+  // Submission errors (non-student-id)
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Auto-fill name when lookup succeeds
+  const handleStudent1Blur = async () => {
+    await student1.onBlur();
+    // auto-fill after state updates — use the lookup directly
+    const trimmed = student1.value.trim();
+    if (trimmed && CSE_STUDENT_ID_REGEX.test(trimmed)) {
+      try {
+        const result = await thesisService.lookupStudent(trimmed);
+        setStudent1Name(result.fullName);
+      } catch {
+        // not found — leave name as-is
+      }
+    }
+  };
+
+  const handleStudent2Blur = async () => {
+    await student2.onBlur();
+    const trimmed = student2.value.trim();
+    if (trimmed && CSE_STUDENT_ID_REGEX.test(trimmed)) {
+      try {
+        const result = await thesisService.lookupStudent(trimmed);
+        setStudent2Name(result.fullName);
+      } catch {
+        // not found
+      }
+    }
+  };
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    // Student 1 validation
-    if (!student1Id.trim()) {
-      newErrors.student1Id = 'Student ID is required';
-    } else if (!CSE_STUDENT_ID_REGEX.test(student1Id.trim())) {
-      newErrors.student1Id = 'Invalid CSE student ID format (e.g., ITDSIU21001)';
-    }
+    // Student 1 ID
+    const s1Err = student1.validate(student1.value);
+    if (s1Err) student1.setError(s1Err);
 
     if (!student1Name.trim()) {
       newErrors.student1Name = 'Student name is required';
     }
 
-    // Student 2 validation (if enabled)
+    // Student 2
     if (enableStudent2) {
-      if (!student2Id.trim()) {
-        newErrors.student2Id = 'Student ID is required';
-      } else if (!CSE_STUDENT_ID_REGEX.test(student2Id.trim())) {
-        newErrors.student2Id = 'Invalid CSE student ID format (e.g., ITDSIU21001)';
-      }
+      const s2Err = student2.validate(student2.value);
+      if (s2Err) student2.setError(s2Err);
 
       if (!student2Name.trim()) {
         newErrors.student2Name = 'Student name is required';
       }
 
-      // Check if student IDs are identical
       if (
-        student1Id.trim() &&
-        student2Id.trim() &&
-        student1Id.trim() === student2Id.trim()
+        student1.value.trim() &&
+        student2.value.trim() &&
+        student1.value.trim() === student2.value.trim()
       ) {
-        newErrors.student2Id = 'Student 1 and Student 2 cannot be identical';
+        student2.setError('Student 1 and Student 2 cannot be identical');
       }
     }
 
-    // Project details validation
     if (!thesisTitle.trim()) {
       newErrors.thesisTitle = 'Thesis title is required';
     }
 
-    // Goals is now optional - no validation needed
-
-    // Period validation
     if (!currentPeriod?.id) {
       newErrors.period = 'Please select a semester';
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+
+    const hasStudentIdErrors = !!student1.validate(student1.value) ||
+      (enableStudent2 && (!!student2.validate(student2.value) ||
+        (student1.value.trim() && student2.value.trim() && student1.value.trim() === student2.value.trim())));
+
+    return Object.keys(newErrors).length === 0 && !hasStudentIdErrors;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -97,13 +212,12 @@ export default function CreateThesis() {
 
     const data: CreateManualThesisData = {
       periodId: currentPeriod!.id,
-      student1Id: student1Id.trim(),
+      student1Id: student1.value.trim(),
       student1Name: student1Name.trim(),
       thesisTitle: thesisTitle.trim(),
-      goals: goals.trim() || '', // Goals is now optional
+      goals: goals.trim() || '',
     };
 
-    // Add optional student 1 contact info
     if (student1Email.trim()) {
       data.student1PersonalEmail = student1Email.trim();
     }
@@ -112,9 +226,8 @@ export default function CreateThesis() {
     }
 
     if (enableStudent2) {
-      data.student2Id = student2Id.trim();
+      data.student2Id = student2.value.trim();
       data.student2Name = student2Name.trim();
-      // Add optional student 2 contact info
       if (student2Email.trim()) {
         data.student2PersonalEmail = student2Email.trim();
       }
@@ -212,20 +325,15 @@ export default function CreateThesis() {
               <input
                 type="text"
                 id="student1Id"
-                value={student1Id}
-                onChange={(e) => setStudent1Id(e.target.value.toUpperCase())}
+                value={student1.value}
+                onChange={(e) => student1.setValue(e.target.value)}
+                onBlur={handleStudent1Blur}
                 className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                  errors.student1Id ? 'border-red-300' : 'border-gray-300'
+                  student1.error ? 'border-red-300' : student1.lookup.state === 'found' ? 'border-green-300' : 'border-gray-300'
                 }`}
                 placeholder="ITDSIU21001"
               />
-              {errors.student1Id ? (
-                <p className="mt-1 text-sm text-red-600">{errors.student1Id}</p>
-              ) : (
-                <p className="mt-1 text-xs text-gray-500">
-                  Format: ITDSIU21001 (CSE student ID)
-                </p>
-              )}
+              <StudentIdHint error={student1.error} lookup={student1.lookup} />
             </div>
 
             <div>
@@ -243,7 +351,7 @@ export default function CreateThesis() {
                 placeholder="Nguyen Van A"
               />
               {errors.student1Name && (
-                <p className="mt-1 text-sm text-red-600">{errors.student1Name}</p>
+                <p className="mt-1 text-xs text-red-600">{errors.student1Name}</p>
               )}
             </div>
 
@@ -300,12 +408,14 @@ export default function CreateThesis() {
                 type="button"
                 onClick={() => {
                   setEnableStudent2(false);
-                  setStudent2Id('');
+                  student2.setValue('');
+                  student2.setError('');
+                  student2.setLookup({ state: 'idle' });
                   setStudent2Name('');
                   setStudent2Email('');
                   setStudent2Phone('');
                   setErrors((prev) => {
-                    const { student2Id, student2Name, ...rest } = prev;
+                    const { student2Name, ...rest } = prev;
                     return rest;
                   });
                 }}
@@ -324,16 +434,15 @@ export default function CreateThesis() {
                 <input
                   type="text"
                   id="student2Id"
-                  value={student2Id}
-                  onChange={(e) => setStudent2Id(e.target.value.toUpperCase())}
+                  value={student2.value}
+                  onChange={(e) => student2.setValue(e.target.value)}
+                  onBlur={handleStudent2Blur}
                   className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                    errors.student2Id ? 'border-red-300' : 'border-gray-300'
+                    student2.error ? 'border-red-300' : student2.lookup.state === 'found' ? 'border-green-300' : 'border-gray-300'
                   }`}
                   placeholder="ITDSIU21002"
                 />
-                {errors.student2Id && (
-                  <p className="mt-1 text-sm text-red-600">{errors.student2Id}</p>
-                )}
+                <StudentIdHint error={student2.error} lookup={student2.lookup} />
               </div>
 
               <div>
@@ -351,7 +460,7 @@ export default function CreateThesis() {
                   placeholder="Tran Thi B"
                 />
                 {errors.student2Name && (
-                  <p className="mt-1 text-sm text-red-600">{errors.student2Name}</p>
+                  <p className="mt-1 text-xs text-red-600">{errors.student2Name}</p>
                 )}
               </div>
 

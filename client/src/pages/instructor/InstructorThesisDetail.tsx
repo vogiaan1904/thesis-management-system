@@ -8,7 +8,6 @@ import InstructorSignatureModal from '../../components/instructor/InstructorSign
 import { FileText, ExternalLink, Download, Check, Pencil, PenTool } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { format } from 'date-fns';
-import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 
 export default function InstructorThesisDetail() {
   const { id } = useParams<{ id: string }>();
@@ -73,8 +72,9 @@ export default function InstructorThesisDetail() {
   return (
     <>
       <PageHeader
-        title="Student Theses"
-        badge={<ThesisStatusBadge status={thesis.status} size="sm" />}
+        title={thesis.thesisTitle || 'Untitled Thesis'}
+        parentTitle="Student Theses"
+        parentPath="/instructor/student-theses"
       >
         <Button
           variant="secondary"

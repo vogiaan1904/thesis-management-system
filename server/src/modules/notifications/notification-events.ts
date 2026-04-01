@@ -36,6 +36,15 @@ export const NOTIFICATION_EVENTS = {
   // Additional
   APPLICATION_WITHDRAWN: 'notification.application.withdrawn',
   THESIS_INFO_UPDATED: 'notification.thesis.info-updated',
+
+  // Grading & Defense
+  THESIS_DROPPED: 'notification.thesis.dropped',
+  REVIEWER_ASSIGNED: 'notification.reviewer.assigned',
+  PHASE1_GRADE_SUBMITTED: 'notification.grade.phase1-submitted',
+  DEFENSE_ELIGIBILITY: 'notification.defense.eligibility',
+  THESIS_ASSIGNED_TO_COUNCIL: 'notification.defense.council-assigned',
+  PHASE2_GRADE_SUBMITTED: 'notification.grade.phase2-submitted',
+  FINAL_GRADE_CALCULATED: 'notification.grade.final-calculated',
 } as const;
 
 // ============ Event Payload Interfaces ============
@@ -202,4 +211,70 @@ export interface ThesisInfoUpdatedEvent {
   student1Id: string;
   student2Id?: string;
   instructorId: string;
+}
+
+// ============ Grading & Defense Events ============
+
+export interface ThesisDroppedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  instructorId: string;
+  student1Id: string;
+  student2Id?: string;
+}
+
+export interface ReviewerAssignedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  reviewerId: string;
+  reviewerName: string;
+  student1Id: string;
+  student2Id?: string;
+  instructorId: string;
+}
+
+export interface Phase1GradeSubmittedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  graderId: string;
+  gradeType: 'HD' | 'PB';
+  score: number;
+}
+
+export interface DefenseEligibilityEvent {
+  thesisId: string;
+  thesisTitle: string;
+  student1Id: string;
+  student2Id?: string;
+  instructorId: string;
+  eligible: boolean;
+  phase1Average: number;
+}
+
+export interface ThesisAssignedToCouncilEvent {
+  thesisId: string;
+  thesisTitle: string;
+  councilId: string;
+  councilName: string;
+  student1Id: string;
+  student2Id?: string;
+  instructorId: string;
+  memberIds: string[];
+}
+
+export interface Phase2GradeSubmittedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  graderId: string;
+  score: number;
+}
+
+export interface FinalGradeCalculatedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  student1Id: string;
+  student2Id?: string;
+  instructorId: string;
+  finalGrade: number;
+  passed: boolean;
 }

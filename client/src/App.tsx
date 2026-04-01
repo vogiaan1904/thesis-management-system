@@ -23,12 +23,16 @@ import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
 import InstructorPreThesisDetail from "./pages/instructor/InstructorPreThesisDetail";
 import InstructorThesisDetail from "./pages/instructor/InstructorThesisDetail";
+import InstructorProfilePage from "./pages/instructor/InstructorProfile";
 import PreThesisApplications from "./pages/admin/PreThesisApplications";
 import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
 import SemesterManagement from "./pages/admin/SemesterManagement";
 import BatchRequirements from "./pages/admin/BatchRequirements";
 import CourseEnrollments from "./pages/admin/CourseEnrollments";
 import VerificationDiscrepancies from "./pages/admin/VerificationDiscrepancies";
+import DomainManagement from "./pages/admin/DomainManagement";
+import InstructorDirectory from "./pages/admin/InstructorDirectory";
+import GradeSummary from "./pages/admin/GradeSummary";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -240,6 +244,16 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/instructor/profile"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorProfilePage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Admin Routes */}
       <Route
@@ -298,6 +312,37 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <VerificationDiscrepancies />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/domains"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <DomainManagement />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/instructors"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <InstructorDirectory />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/grade-summary"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <GradeSummary />
             </Layout>
           </ProtectedRoute>
         }

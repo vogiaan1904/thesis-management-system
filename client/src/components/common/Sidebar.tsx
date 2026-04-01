@@ -13,12 +13,14 @@ import {
   FileText,
   FileEdit,
   AlertTriangle,
-  FilePlus,
   Users,
   Calculator,
   Database,
   Search,
   BookCheck,
+  Globe,
+  UserCheck,
+  Award,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -85,11 +87,6 @@ export default function Sidebar() {
             icon: Users,
           },
           {
-            path: "/instructor/create-thesis",
-            label: "Create Thesis",
-            icon: FilePlus,
-          },
-          {
             path: "/instructor/topics",
             label: "My Semester Topics",
             icon: BookOpen,
@@ -98,6 +95,11 @@ export default function Sidebar() {
             path: "/instructor/templates",
             label: "My Topic Templates",
             icon: BookTemplate,
+          },
+          {
+            path: "/instructor/profile",
+            label: "My Profile",
+            icon: User,
           },
         ];
       case "admin":
@@ -119,6 +121,21 @@ export default function Sidebar() {
             path: "/admin/verification-discrepancies",
             label: "Discrepancies",
             icon: AlertTriangle,
+          },
+          {
+            path: "/admin/domains",
+            label: "Research Domains",
+            icon: Globe,
+          },
+          {
+            path: "/admin/instructors",
+            label: "Instructor Directory",
+            icon: UserCheck,
+          },
+          {
+            path: "/admin/grade-summary",
+            label: "Grade Summary",
+            icon: Award,
           },
         ];
       default:
@@ -148,10 +165,10 @@ export default function Sidebar() {
               }`}
             >
               <Icon
-                className={`h-4 w-4 ${isActive ? "text-[#7C2946]" : "text-gray-500"}`}
+                className={`h-4 w-4 flex-shrink-0 ${isActive ? "text-[#7C2946]" : "text-gray-500"}`}
                 strokeWidth={1.5}
               />
-              <span>{link.label}</span>
+              <span className="truncate">{link.label}</span>
             </Link>
           );
         })}

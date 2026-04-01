@@ -122,7 +122,7 @@ export default function ExtraInstructorsForm({ value, onChange }: ExtraInstructo
                   type="text"
                   value={instructor.title || ''}
                   onChange={(e) => updateInstructor(index, 'title', e.target.value)}
-                  placeholder="Title (ThS., TS., PhD)"
+                  placeholder="Title (Ph.D., Assoc. Prof., M.Sc.)"
                   className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
                 />
                 <input

@@ -191,6 +191,15 @@ export class ThesisController {
 
   // ============ INSTRUCTOR ENDPOINTS ============
 
+  @Get('student-lookup/:userId')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Look up a student by their user ID' })
+  @ApiResponse({ status: 200, description: 'Student found' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
+  async lookupStudent(@Param('userId') userId: string) {
+    return this.thesisService.lookupStudent(userId);
+  }
+
   @Post()
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Create thesis (instructor creates thesis for students)' })
@@ -237,6 +246,27 @@ export class ThesisController {
   @ApiResponse({ status: 200, description: 'Thesis marked as completed' })
   async markCompleted(@Param('id', ParseUUIDPipe) thesisId: string) {
     return this.thesisService.markCompleted(thesisId);
+  }
+
+  @Post('admin/:id/submitted')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Mark thesis as submitted to department' })
+  @ApiResponse({ status: 200, description: 'Thesis marked as submitted' })
+  async markSubmitted(@Param('id', ParseUUIDPipe) thesisId: string) {
+    return this.thesisService.markSubmitted(thesisId);
+  }
+
+  @Post('instructor/:id/drop')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary: 'Mark thesis as dropped (supervisor only, during progress check)',
+  })
+  @ApiResponse({ status: 200, description: 'Thesis marked as dropped' })
+  async markDropped(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @CurrentUser('id') instructorId: string,
+  ) {
+    return this.thesisService.markDropped(thesisId, instructorId);
   }
 
   @Get('admin/stats')

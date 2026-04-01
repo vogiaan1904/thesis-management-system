@@ -54,6 +54,15 @@ export function createMockPrismaService() {
     verificationBatch: createModelMock(),
     batchCreditRequirement: createModelMock(),
 
+    // Grading & defense
+    domain: createModelMock(),
+    instructorDomain: createModelMock(),
+    thesisReviewer: createModelMock(),
+    thesisGrade: createModelMock(),
+    defenseCouncil: createModelMock(),
+    councilMember: createModelMock(),
+    defenseCouncilThesis: createModelMock(),
+
     // Prisma client methods
     $transaction: jest.fn((callbackOrArray) => {
       if (typeof callbackOrArray === 'function') {
