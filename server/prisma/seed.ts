@@ -9,6 +9,8 @@ import {
   ThesisEnrollmentStatus,
   ThesisStatus,
   SubmissionType,
+  GradeType,
+  CouncilRole,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
@@ -31,12 +33,12 @@ async function main() {
   // Admin
   const adminPassword = await bcrypt.hash('admin123', SALT_ROUNDS);
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@cse.hcmiu.edu.vn' },
+    where: { email: 'admin@example.com' },
     update: {},
     create: {
       userId: 'ADMIN001',
       fullName: 'Nguyen Thi Admin',
-      email: 'admin@cse.hcmiu.edu.vn',
+      email: 'admin@example.com',
       password: adminPassword,
       role: UserRole.ADMIN,
       authProvider: 'local',
@@ -44,31 +46,88 @@ async function main() {
   });
 
   // Instructors
-  const instructor1Password = await bcrypt.hash('instructor123', SALT_ROUNDS);
+  const instructorPassword = await bcrypt.hash('instructor123', SALT_ROUNDS);
   const instructor1 = await prisma.user.upsert({
-    where: { email: 'instructor1@cse.hcmiu.edu.vn' },
-    update: {},
+    where: { email: 'instructor1@hcmiu.edu.vn' },
+    update: { academicTitle: 'Ph.D.' },
     create: {
       userId: 'INST001',
-      fullName: 'TS. Nguyen Van A',
-      email: 'instructor1@cse.hcmiu.edu.vn',
-      password: instructor1Password,
+      fullName: 'Nguyen Van A',
+      email: 'instructor1@hcmiu.edu.vn',
+      password: instructorPassword,
       role: UserRole.INSTRUCTOR,
       authProvider: 'local',
+      academicTitle: 'Ph.D.',
     },
   });
 
-  const instructor2Password = await bcrypt.hash('instructor123', SALT_ROUNDS);
   const instructor2 = await prisma.user.upsert({
-    where: { email: 'instructor2@cse.hcmiu.edu.vn' },
-    update: {},
+    where: { email: 'instructor2@hcmiu.edu.vn' },
+    update: { academicTitle: 'Assoc. Prof.' },
     create: {
       userId: 'INST002',
-      fullName: 'PGS. Tran Thi B',
-      email: 'instructor2@cse.hcmiu.edu.vn',
-      password: instructor2Password,
+      fullName: 'Tran Thi B',
+      email: 'instructor2@hcmiu.edu.vn',
+      password: instructorPassword,
       role: UserRole.INSTRUCTOR,
       authProvider: 'local',
+      academicTitle: 'Assoc. Prof.',
+    },
+  });
+
+  const instructor3 = await prisma.user.upsert({
+    where: { email: 'instructor3@hcmiu.edu.vn' },
+    update: { academicTitle: 'Ph.D.' },
+    create: {
+      userId: 'INST003',
+      fullName: 'Le Minh C',
+      email: 'instructor3@hcmiu.edu.vn',
+      password: instructorPassword,
+      role: UserRole.INSTRUCTOR,
+      authProvider: 'local',
+      academicTitle: 'Ph.D.',
+    },
+  });
+
+  const instructor4 = await prisma.user.upsert({
+    where: { email: 'instructor4@hcmiu.edu.vn' },
+    update: { academicTitle: 'Assoc. Prof.' },
+    create: {
+      userId: 'INST004',
+      fullName: 'Pham Van D',
+      email: 'instructor4@hcmiu.edu.vn',
+      password: instructorPassword,
+      role: UserRole.INSTRUCTOR,
+      authProvider: 'local',
+      academicTitle: 'Assoc. Prof.',
+    },
+  });
+
+  const instructor5 = await prisma.user.upsert({
+    where: { email: 'instructor5@hcmiu.edu.vn' },
+    update: { academicTitle: 'Ph.D.' },
+    create: {
+      userId: 'INST005',
+      fullName: 'Nguyen Thi E',
+      email: 'instructor5@hcmiu.edu.vn',
+      password: instructorPassword,
+      role: UserRole.INSTRUCTOR,
+      authProvider: 'local',
+      academicTitle: 'Ph.D.',
+    },
+  });
+
+  const instructor6 = await prisma.user.upsert({
+    where: { email: 'instructor6@hcmiu.edu.vn' },
+    update: { academicTitle: 'M.Sc.' },
+    create: {
+      userId: 'INST006',
+      fullName: 'Tran Van F',
+      email: 'instructor6@hcmiu.edu.vn',
+      password: instructorPassword,
+      role: UserRole.INSTRUCTOR,
+      authProvider: 'local',
+      academicTitle: 'M.Sc.',
     },
   });
 
@@ -152,7 +211,97 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 8 users (1 Admin, 2 Instructors, 5 Students)');
+  const student7 = await prisma.user.upsert({
+    where: { email: 'student7@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITITIU20007',
+      fullName: 'Bui Quang Huy',
+      email: 'student7@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Information Technology',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  const student8 = await prisma.user.upsert({
+    where: { email: 'student8@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITCSIU20008',
+      fullName: 'Dao Thi Mai',
+      email: 'student8@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Computer Science',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  const student9 = await prisma.user.upsert({
+    where: { email: 'student9@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITDSIU20009',
+      fullName: 'Vo Thanh Long',
+      email: 'student9@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Data Science',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  const student10 = await prisma.user.upsert({
+    where: { email: 'student10@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITITIU20010',
+      fullName: 'Nguyen Phuong Linh',
+      email: 'student10@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Information Technology',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  const student11 = await prisma.user.upsert({
+    where: { email: 'student11@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITCEIU20011',
+      fullName: 'Ly Hoang Phuc',
+      email: 'student11@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Computer Engineering',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  const student12 = await prisma.user.upsert({
+    where: { email: 'student12@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITCSIU20012',
+      fullName: 'Truong Minh Khoa',
+      email: 'student12@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Computer Science',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  console.log('[SEED] Created 14 users (1 Admin, 6 Instructors, 7+ Students)');
 
   // ============ PERIODS ============
   console.log('[SEED] Creating periods...');
@@ -764,6 +913,7 @@ async function main() {
       agreedRequirements:
         'Phase 1: Phân tích yêu cầu, thiết kế hệ thống, wireframe UI\nPhase 2: Phát triển đầy đủ, kiểm thử, triển khai và tài liệu',
       status: ThesisStatus.COMPLETED,
+      finalGrade: 72.6,
       completedAt: new Date('2024-12-28'),
     },
   });
@@ -986,6 +1136,437 @@ async function main() {
   });
 
   console.log('[SEED] Created 3 thesis submissions');
+
+  // ============ GRADING & DEFENSE DATA (Period HK12526) ============
+  console.log('[SEED] Creating grading & defense demo data...');
+
+  // --- Research Domains ---
+  // Core domains referenced by instructor assignments
+  const domainAI = await prisma.domain.upsert({
+    where: { name: 'Artificial Intelligence & Machine Learning' },
+    update: {},
+    create: { name: 'Artificial Intelligence & Machine Learning' },
+  });
+  const domainSE = await prisma.domain.upsert({
+    where: { name: 'Software Engineering' },
+    update: {},
+    create: { name: 'Software Engineering' },
+  });
+  const domainNet = await prisma.domain.upsert({
+    where: { name: 'Computer Networks & Security' },
+    update: {},
+    create: { name: 'Computer Networks & Security' },
+  });
+  const domainDS = await prisma.domain.upsert({
+    where: { name: 'Data Science & Analytics' },
+    update: {},
+    create: { name: 'Data Science & Analytics' },
+  });
+  const domainCV = await prisma.domain.upsert({
+    where: { name: 'Computer Vision & Image Processing' },
+    update: {},
+    create: { name: 'Computer Vision & Image Processing' },
+  });
+  const domainIoT = await prisma.domain.upsert({
+    where: { name: 'Internet of Things' },
+    update: {},
+    create: { name: 'Internet of Things' },
+  });
+
+  // Additional research domains (comprehensive CS catalog)
+  const additionalDomains = [
+    'Natural Language Processing',
+    'Deep Learning',
+    'Reinforcement Learning',
+    'Robotics',
+    'Computer Graphics',
+    'Human-Computer Interaction',
+    'Database Systems',
+    'Distributed Systems',
+    'Cloud Computing',
+    'Edge Computing',
+    'Blockchain & Distributed Ledger',
+    'Cryptography',
+    'Cybersecurity',
+    'Information Retrieval',
+    'Bioinformatics',
+    'Computational Biology',
+    'Algorithms & Complexity',
+    'Operating Systems',
+    'Compiler Design',
+    'Parallel & High-Performance Computing',
+    'Quantum Computing',
+    'Embedded Systems',
+    'Real-Time Systems',
+    'Mobile Computing',
+    'Web Technologies',
+    'Software Testing & Quality Assurance',
+    'DevOps & Site Reliability',
+    'Formal Methods & Verification',
+    'Programming Languages',
+    'Computer Architecture',
+    'VLSI Design',
+    'Signal Processing',
+    'Speech Recognition',
+    'Augmented & Virtual Reality',
+    'Game Development',
+    'Recommender Systems',
+    'Social Network Analysis',
+    'Graph Theory & Network Science',
+    'Optimization & Operations Research',
+    'Fuzzy Logic & Soft Computing',
+    'Multi-Agent Systems',
+    'Knowledge Representation & Reasoning',
+    'Ontology Engineering',
+    'Semantic Web',
+    'Big Data Engineering',
+    'Data Mining',
+    'Data Warehousing',
+    'Information Security',
+    'Digital Forensics',
+    'Wireless Sensor Networks',
+    '5G & Next-Gen Networking',
+    'Software Architecture',
+    'Microservices & API Design',
+    'UI/UX Design & Research',
+  ];
+
+  for (const name of additionalDomains) {
+    await prisma.domain.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+
+  console.log(`[SEED] Created ${6 + additionalDomains.length} research domains`);
+
+  // --- Instructor Domain Assignments ---
+  const instructorDomainPairs = [
+    { instructorId: instructor1.id, domainId: domainSE.id },
+    { instructorId: instructor1.id, domainId: domainAI.id },
+    { instructorId: instructor2.id, domainId: domainAI.id },
+    { instructorId: instructor2.id, domainId: domainCV.id },
+    { instructorId: instructor3.id, domainId: domainAI.id },
+    { instructorId: instructor3.id, domainId: domainDS.id },
+    { instructorId: instructor4.id, domainId: domainSE.id },
+    { instructorId: instructor4.id, domainId: domainNet.id },
+    { instructorId: instructor5.id, domainId: domainDS.id },
+    { instructorId: instructor5.id, domainId: domainCV.id },
+    { instructorId: instructor6.id, domainId: domainNet.id },
+    { instructorId: instructor6.id, domainId: domainIoT.id },
+  ];
+
+  for (const pair of instructorDomainPairs) {
+    await prisma.instructorDomain.upsert({
+      where: { instructorId_domainId: pair },
+      update: {},
+      create: pair,
+    });
+  }
+
+  console.log('[SEED] Assigned domains to 6 instructors');
+
+  // --- Additional Theses in period251 (HK12526 - EXECUTION) for grading demo ---
+
+  // Thesis 4: COMPLETED with high grades — student7, supervisor: instructor2
+  const thesis4 = await prisma.thesis.upsert({
+    where: { periodId_student1Id: { periodId: period251.id, student1Id: student7.id } },
+    update: {},
+    create: {
+      periodId: period251.id,
+      instructorId: instructor2.id,
+      student1Id: student7.id,
+      student1UserId: student7.userId,
+      student1Name: student7.fullName,
+      thesisTitle: 'Deep Learning-based Object Detection for Autonomous Vehicles',
+      goals: 'Nghiên cứu và phát triển mô hình phát hiện vật thể sử dụng deep learning cho xe tự lái.',
+      agreedRequirements: 'Phase 1: Literature review, dataset prep\nPhase 2: Model training, evaluation, demo',
+      status: ThesisStatus.COMPLETED,
+      finalGrade: 85.4,
+      completedAt: new Date('2025-01-15'),
+    },
+  });
+
+  // Thesis 5: FAILED — student8, supervisor: instructor1
+  const thesis5 = await prisma.thesis.upsert({
+    where: { periodId_student1Id: { periodId: period251.id, student1Id: student8.id } },
+    update: {},
+    create: {
+      periodId: period251.id,
+      instructorId: instructor1.id,
+      student1Id: student8.id,
+      student1UserId: student8.userId,
+      student1Name: student8.fullName,
+      thesisTitle: 'Microservices Architecture for E-commerce Platform',
+      goals: 'Thiết kế kiến trúc microservices cho nền tảng thương mại điện tử.',
+      agreedRequirements: 'Phase 1: System design, API specs\nPhase 2: Implementation, load testing',
+      status: ThesisStatus.FAILED,
+      finalGrade: 45.2,
+      completedAt: new Date('2025-01-20'),
+    },
+  });
+
+  // Thesis 6: NOT_ELIGIBLE — student9, supervisor: instructor2 (phase1 avg < 50)
+  const thesis6 = await prisma.thesis.upsert({
+    where: { periodId_student1Id: { periodId: period251.id, student1Id: student9.id } },
+    update: {},
+    create: {
+      periodId: period251.id,
+      instructorId: instructor2.id,
+      student1Id: student9.id,
+      student1UserId: student9.userId,
+      student1Name: student9.fullName,
+      thesisTitle: 'Sentiment Analysis for Vietnamese Social Media',
+      goals: 'Phân tích cảm xúc trên mạng xã hội tiếng Việt sử dụng NLP.',
+      agreedRequirements: 'Phase 1: Data collection, preprocessing\nPhase 2: Model development, evaluation',
+      status: ThesisStatus.NOT_ELIGIBLE,
+    },
+  });
+
+  // Thesis 7: DEFENSE_SCHEDULED — student10, supervisor: instructor1 (in council, UV pending)
+  const thesis7 = await prisma.thesis.upsert({
+    where: { periodId_student1Id: { periodId: period251.id, student1Id: student10.id } },
+    update: {},
+    create: {
+      periodId: period251.id,
+      instructorId: instructor1.id,
+      student1Id: student10.id,
+      student1UserId: student10.userId,
+      student1Name: student10.fullName,
+      thesisTitle: 'Smart Campus IoT Monitoring System',
+      goals: 'Xây dựng hệ thống giám sát IoT cho khuôn viên đại học thông minh.',
+      agreedRequirements: 'Phase 1: Sensor design, protocol selection\nPhase 2: Full system, dashboard, deployment',
+      status: ThesisStatus.DEFENSE_SCHEDULED,
+    },
+  });
+
+  // Thesis 8: ELIGIBLE_FOR_DEFENSE — student11, supervisor: instructor2 (phase1 done, not in council)
+  const thesis8 = await prisma.thesis.upsert({
+    where: { periodId_student1Id: { periodId: period251.id, student1Id: student11.id } },
+    update: {},
+    create: {
+      periodId: period251.id,
+      instructorId: instructor2.id,
+      student1Id: student11.id,
+      student1UserId: student11.userId,
+      student1Name: student11.fullName,
+      thesisTitle: 'FPGA-based Real-time Image Processing Pipeline',
+      goals: 'Thiết kế pipeline xử lý ảnh thời gian thực trên FPGA.',
+      agreedRequirements: 'Phase 1: Algorithm selection, HDL design\nPhase 2: Synthesis, testing on FPGA board',
+      status: ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+    },
+  });
+
+  // Thesis 9: PHASE1_GRADING — student12, supervisor: instructor1 (reviewer assigned, grades pending)
+  const thesis9 = await prisma.thesis.upsert({
+    where: { periodId_student1Id: { periodId: period251.id, student1Id: student12.id } },
+    update: {},
+    create: {
+      periodId: period251.id,
+      instructorId: instructor1.id,
+      student1Id: student12.id,
+      student1UserId: student12.userId,
+      student1Name: student12.fullName,
+      thesisTitle: 'Blockchain-based Supply Chain Traceability System',
+      goals: 'Ứng dụng blockchain để truy xuất nguồn gốc trong chuỗi cung ứng.',
+      agreedRequirements: 'Phase 1: Blockchain platform evaluation\nPhase 2: Smart contracts, web frontend, testing',
+      status: ThesisStatus.PHASE1_GRADING,
+    },
+  });
+
+  // Thesis 10: DROPPED — student6, supervisor: instructor2
+  const thesis10 = await prisma.thesis.upsert({
+    where: { periodId_student1Id: { periodId: period251.id, student1Id: student6.id } },
+    update: {},
+    create: {
+      periodId: period251.id,
+      instructorId: instructor2.id,
+      student1Id: student6.id,
+      student1UserId: student6.userId,
+      student1Name: student6.fullName,
+      thesisTitle: 'Natural Language Processing for Vietnamese Text Summarization',
+      goals: 'Tóm tắt văn bản tiếng Việt tự động sử dụng NLP.',
+      agreedRequirements: 'Phase 1: Corpus building, baseline models\nPhase 2: Fine-tuned model, evaluation',
+      status: ThesisStatus.DROPPED,
+    },
+  });
+
+  console.log('[SEED] Created 7 additional theses in HK12526 for grading demo');
+
+  // --- Thesis Enrollments for new theses ---
+  const newThesisEnrollments = [
+    { studentId: student7.id, thesisId: thesis4.id, status: ThesisEnrollmentStatus.VERIFIED, credits: 112 },
+    { studentId: student8.id, thesisId: thesis5.id, status: ThesisEnrollmentStatus.VERIFIED, credits: 105 },
+    { studentId: student9.id, thesisId: thesis6.id, status: ThesisEnrollmentStatus.VERIFIED, credits: 100 },
+    { studentId: student10.id, thesisId: thesis7.id, status: ThesisEnrollmentStatus.VERIFIED, credits: 110 },
+    { studentId: student11.id, thesisId: thesis8.id, status: ThesisEnrollmentStatus.VERIFIED, credits: 115 },
+    { studentId: student12.id, thesisId: thesis9.id, status: ThesisEnrollmentStatus.VERIFIED, credits: 108 },
+    { studentId: student6.id, thesisId: thesis10.id, status: ThesisEnrollmentStatus.VERIFIED, credits: 95 },
+  ];
+
+  for (const enr of newThesisEnrollments) {
+    await prisma.thesisEnrollment.upsert({
+      where: { studentId_thesisId: { studentId: enr.studentId, thesisId: enr.thesisId } },
+      update: {},
+      create: {
+        studentId: enr.studentId,
+        thesisId: enr.thesisId,
+        periodId: period251.id,
+        status: enr.status,
+        creditsVerified: enr.credits,
+        verifiedBy: admin.id,
+        verifiedAt: new Date('2025-10-01'),
+      },
+    });
+  }
+
+  console.log('[SEED] Created 7 thesis enrollments for new theses');
+
+  // --- Thesis Reviewers ---
+  // reviewer != supervisor constraint enforced
+  const reviewerAssignments = [
+    { thesisId: thesis1.id, reviewerId: instructor3.id },   // thesis1: sup=inst1, rev=inst3
+    { thesisId: thesis4.id, reviewerId: instructor4.id },   // thesis4: sup=inst2, rev=inst4
+    { thesisId: thesis5.id, reviewerId: instructor5.id },   // thesis5: sup=inst1, rev=inst5
+    { thesisId: thesis6.id, reviewerId: instructor3.id },   // thesis6: sup=inst2, rev=inst3
+    { thesisId: thesis7.id, reviewerId: instructor6.id },   // thesis7: sup=inst1, rev=inst6
+    { thesisId: thesis8.id, reviewerId: instructor5.id },   // thesis8: sup=inst2, rev=inst5
+    { thesisId: thesis9.id, reviewerId: instructor4.id },   // thesis9: sup=inst1, rev=inst4
+    // thesis10 (DROPPED) — no reviewer
+  ];
+
+  for (const ra of reviewerAssignments) {
+    await prisma.thesisReviewer.upsert({
+      where: { thesisId: ra.thesisId },
+      update: {},
+      create: {
+        thesisId: ra.thesisId,
+        reviewerId: ra.reviewerId,
+        assignedBy: admin.id,
+        assignedAt: new Date('2025-11-10'),
+      },
+    });
+  }
+
+  console.log('[SEED] Assigned reviewers to 7 theses');
+
+  // --- Defense Council ---
+  // Council 1: 3 members — handles theses that reached defense stage
+  // Clean up first for re-seeding
+  await prisma.defenseCouncilThesis.deleteMany({
+    where: { council: { periodId: period251.id } },
+  });
+  await prisma.councilMember.deleteMany({
+    where: { council: { periodId: period251.id } },
+  });
+  await prisma.defenseCouncil.deleteMany({
+    where: { periodId: period251.id },
+  });
+
+  const council1 = await prisma.defenseCouncil.create({
+    data: {
+      periodId: period251.id,
+      name: 'Hội đồng BV 1 - HK12526',
+      members: {
+        create: [
+          { userId: instructor3.id, role: CouncilRole.CHAIR, position: 1 },
+          { userId: instructor4.id, role: CouncilRole.MEMBER, position: 2 },
+          { userId: instructor5.id, role: CouncilRole.SECRETARY, position: 3 },
+        ],
+      },
+    },
+  });
+
+  console.log('[SEED] Created defense council with 3 members');
+
+  // --- Assign theses to council ---
+  // thesis1 (COMPLETED), thesis4 (COMPLETED), thesis5 (FAILED), thesis7 (DEFENSE_SCHEDULED)
+  const councilTheses = [thesis1.id, thesis4.id, thesis5.id, thesis7.id];
+  for (const tId of councilTheses) {
+    await prisma.defenseCouncilThesis.create({
+      data: { councilId: council1.id, thesisId: tId },
+    });
+  }
+
+  console.log('[SEED] Assigned 4 theses to defense council');
+
+  // --- Thesis Grades ---
+  // Clean up for re-seeding
+  await prisma.thesisGrade.deleteMany({
+    where: { thesis: { periodId: period251.id } },
+  });
+
+  const gradeData = [
+    // === thesis1 (COMPLETED, finalGrade=72.6) ===
+    // HD=75 (supervisor: instructor1), PB=70 (reviewer: instructor3)
+    // UV1=73 (inst3, pos1), UV2=72 (inst4, pos2), UV3=73 (inst5, pos3)
+    // avg = (75+70+73+72+73)/5 = 72.6
+    { thesisId: thesis1.id, graderId: instructor1.id, gradeType: GradeType.HD, score: 75, comment: 'Đề tài có tính ứng dụng cao, hoàn thành tốt.' },
+    { thesisId: thesis1.id, graderId: instructor3.id, gradeType: GradeType.PB, score: 70, comment: 'Phần phân tích hệ thống cần chi tiết hơn.' },
+    { thesisId: thesis1.id, graderId: instructor3.id, gradeType: GradeType.UV, score: 73 },
+    { thesisId: thesis1.id, graderId: instructor4.id, gradeType: GradeType.UV, score: 72 },
+    { thesisId: thesis1.id, graderId: instructor5.id, gradeType: GradeType.UV, score: 73 },
+
+    // === thesis4 (COMPLETED, finalGrade=85.4) ===
+    // HD=88 (sup: inst2), PB=82 (rev: inst4), UV1=86, UV2=84, UV3=87
+    // avg = (88+82+86+84+87)/5 = 85.4
+    { thesisId: thesis4.id, graderId: instructor2.id, gradeType: GradeType.HD, score: 88, comment: 'Nghiên cứu xuất sắc, mô hình đạt độ chính xác cao.' },
+    { thesisId: thesis4.id, graderId: instructor4.id, gradeType: GradeType.PB, score: 82, comment: 'Tốt, cần bổ sung so sánh với các phương pháp khác.' },
+    { thesisId: thesis4.id, graderId: instructor3.id, gradeType: GradeType.UV, score: 86 },
+    { thesisId: thesis4.id, graderId: instructor4.id, gradeType: GradeType.UV, score: 84 },
+    { thesisId: thesis4.id, graderId: instructor5.id, gradeType: GradeType.UV, score: 87 },
+
+    // === thesis5 (FAILED, finalGrade=45.2) ===
+    // HD=55 (sup: inst1), PB=48 (rev: inst5), UV1=42, UV2=38, UV3=43
+    // avg = (55+48+42+38+43)/5 = 45.2
+    { thesisId: thesis5.id, graderId: instructor1.id, gradeType: GradeType.HD, score: 55, comment: 'Sinh viên nỗ lực nhưng chưa đạt yêu cầu kỹ thuật.' },
+    { thesisId: thesis5.id, graderId: instructor5.id, gradeType: GradeType.PB, score: 48, comment: 'Thiếu phân tích hiệu năng, code chưa tối ưu.' },
+    { thesisId: thesis5.id, graderId: instructor3.id, gradeType: GradeType.UV, score: 42 },
+    { thesisId: thesis5.id, graderId: instructor4.id, gradeType: GradeType.UV, score: 38 },
+    { thesisId: thesis5.id, graderId: instructor5.id, gradeType: GradeType.UV, score: 43 },
+
+    // === thesis6 (NOT_ELIGIBLE) — phase1 only, avg < 50 ===
+    // HD=35 (sup: inst2), PB=42 (rev: inst3), avg = 38.5
+    { thesisId: thesis6.id, graderId: instructor2.id, gradeType: GradeType.HD, score: 35, comment: 'Sinh viên thiếu tiến độ nghiêm trọng.' },
+    { thesisId: thesis6.id, graderId: instructor3.id, gradeType: GradeType.PB, score: 42, comment: 'Đề tài chưa hoàn thiện, không đủ điều kiện bảo vệ.' },
+
+    // === thesis7 (DEFENSE_SCHEDULED) — phase1 done, in council, UV pending ===
+    // HD=78 (sup: inst1), PB=72 (rev: inst6), avg = 75 >= 50
+    { thesisId: thesis7.id, graderId: instructor1.id, gradeType: GradeType.HD, score: 78, comment: 'Ý tưởng sáng tạo, cần hoàn thiện khi bảo vệ.' },
+    { thesisId: thesis7.id, graderId: instructor6.id, gradeType: GradeType.PB, score: 72, comment: 'Phần IoT tốt, cần bổ sung bảo mật.' },
+
+    // === thesis8 (ELIGIBLE_FOR_DEFENSE) — phase1 done, not in council ===
+    // HD=80 (sup: inst2), PB=74 (rev: inst5), avg = 77 >= 50
+    { thesisId: thesis8.id, graderId: instructor2.id, gradeType: GradeType.HD, score: 80, comment: 'Thiết kế phần cứng tốt.' },
+    { thesisId: thesis8.id, graderId: instructor5.id, gradeType: GradeType.PB, score: 74, comment: 'Kết quả thí nghiệm cần thêm chi tiết.' },
+
+    // === thesis9 (PHASE1_GRADING) — only HD submitted so far ===
+    // HD=70 (sup: inst1), PB pending from inst4
+    { thesisId: thesis9.id, graderId: instructor1.id, gradeType: GradeType.HD, score: 70, comment: 'Đề tài blockchain hay, đang chờ đánh giá phản biện.' },
+  ];
+
+  for (const grade of gradeData) {
+    await prisma.thesisGrade.upsert({
+      where: {
+        thesisId_gradeType_graderId: {
+          thesisId: grade.thesisId,
+          gradeType: grade.gradeType,
+          graderId: grade.graderId,
+        },
+      },
+      update: {},
+      create: {
+        thesisId: grade.thesisId,
+        graderId: grade.graderId,
+        gradeType: grade.gradeType,
+        score: grade.score,
+        comment: grade.comment || null,
+      },
+    });
+  }
+
+  console.log('[SEED] Created thesis grades (HD, PB, UV) for 7 theses');
 
   // ============ BATCH CREDIT REQUIREMENTS ============
   console.log('[SEED] Creating batch credit requirements...');
@@ -1312,14 +1893,25 @@ async function main() {
 
   console.log('[SEED] Database seeded successfully');
   console.log('[SEED] Test accounts:');
-  console.log('  - Admin: admin@cse.hcmiu.edu.vn (admin123)');
-  console.log('  - Instructor: instructor1@cse.hcmiu.edu.vn (instructor123)');
-  console.log('  - Instructor: instructor2@cse.hcmiu.edu.vn (instructor123)');
-  console.log('  - Student: student2@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student3@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student4@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student5@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student6@student.hcmiu.edu.vn (student123)');
+  console.log('  - Admin: admin@example.com (admin123)');
+  console.log('  - Instructor: instructor1@hcmiu.edu.vn (instructor123) — Ph.D. Nguyen Van A');
+  console.log('  - Instructor: instructor2@hcmiu.edu.vn (instructor123) — Assoc. Prof. Tran Thi B');
+  console.log('  - Instructor: instructor3@hcmiu.edu.vn (instructor123) — Ph.D. Le Minh C');
+  console.log('  - Instructor: instructor4@hcmiu.edu.vn (instructor123) — Assoc. Prof. Pham Van D');
+  console.log('  - Instructor: instructor5@hcmiu.edu.vn (instructor123) — Ph.D. Nguyen Thi E');
+  console.log('  - Instructor: instructor6@hcmiu.edu.vn (instructor123) — M.Sc. Tran Van F');
+  console.log('  - Students: student2-12@student.hcmiu.edu.vn (student123)');
+  console.log('');
+  console.log('[SEED] Grading demo (HK12526):');
+  console.log('  - thesis1: COMPLETED (72.6) — student2');
+  console.log('  - thesis4: COMPLETED (85.4) — student7');
+  console.log('  - thesis5: FAILED (45.2)    — student8');
+  console.log('  - thesis6: NOT_ELIGIBLE      — student9');
+  console.log('  - thesis7: DEFENSE_SCHEDULED — student10 (UV grades pending)');
+  console.log('  - thesis8: ELIGIBLE_FOR_DEFENSE — student11');
+  console.log('  - thesis9: PHASE1_GRADING    — student12 (PB grade pending)');
+  console.log('  - thesis10: DROPPED          — student6');
+  console.log('  - Defense Council: inst3 (CHAIR), inst4 (MEMBER), inst5 (SECRETARY)');
   console.log('');
 }
 

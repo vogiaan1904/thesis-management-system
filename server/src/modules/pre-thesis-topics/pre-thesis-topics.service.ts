@@ -58,7 +58,6 @@ export class PreThesisTopicsService {
     const {
       periodId,
       semester: providedSemester,
-      topicCode: providedTopicCode,
       extraInstructors,
       ...restDto
     } = createPreThesisTopicDto;
@@ -79,14 +78,12 @@ export class PreThesisTopicsService {
       );
     }
 
-    // Auto-generate topic code if not provided
-    const topicCode =
-      providedTopicCode?.trim() ||
-      (await this.generateTopicCode(
-        periodId,
-        semesterRecord.code,
-        restDto.topicType,
-      ));
+    // Always auto-generate topic code
+    const topicCode = await this.generateTopicCode(
+      periodId,
+      semesterRecord.code,
+      restDto.topicType,
+    );
 
     // Check if topic code already exists
     const existingTopic = await this.prisma.preThesisTopic.findUnique({
@@ -298,20 +295,6 @@ export class PreThesisTopicsService {
     // Check if the instructor owns this topic
     if (topic.instructorId !== instructorId) {
       throw new ForbiddenException('You can only update your own topics');
-    }
-
-    // If updating topic code, check for conflicts
-    if (
-      updateTopicDto.topicCode &&
-      updateTopicDto.topicCode !== topic.topicCode
-    ) {
-      const existingTopic = await this.prisma.preThesisTopic.findUnique({
-        where: { topicCode: updateTopicDto.topicCode },
-      });
-
-      if (existingTopic) {
-        throw new ConflictException('Topic code already exists');
-      }
     }
 
     // Extract extraInstructors for special handling

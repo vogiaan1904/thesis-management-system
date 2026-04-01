@@ -10,9 +10,37 @@ const statusConfig: Record<ThesisStatus, { label: string; className: string }> =
     label: 'In Progress',
     className: 'bg-yellow-100 text-yellow-800',
   },
+  SUBMITTED: {
+    label: 'Submitted',
+    className: 'bg-blue-100 text-blue-800',
+  },
+  PHASE1_GRADING: {
+    label: 'Phase 1 Grading',
+    className: 'bg-purple-100 text-purple-800',
+  },
+  ELIGIBLE_FOR_DEFENSE: {
+    label: 'Eligible for Defense',
+    className: 'bg-green-100 text-green-800',
+  },
+  NOT_ELIGIBLE: {
+    label: 'Not Eligible',
+    className: 'bg-red-100 text-red-800',
+  },
+  DEFENSE_SCHEDULED: {
+    label: 'Defense Scheduled',
+    className: 'bg-indigo-100 text-indigo-800',
+  },
   COMPLETED: {
     label: 'Completed',
     className: 'bg-green-100 text-green-800',
+  },
+  FAILED: {
+    label: 'Failed',
+    className: 'bg-red-100 text-red-800',
+  },
+  DROPPED: {
+    label: 'Dropped',
+    className: 'bg-gray-100 text-gray-800',
   },
 };
 
@@ -35,4 +63,3 @@ export default function ThesisStatusBadge({ status, size = 'md' }: ThesisStatusB
     </span>
   );
 }
-

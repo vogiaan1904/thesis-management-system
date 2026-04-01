@@ -72,6 +72,11 @@ server/
 │   │   ├── thesis-registration-forms/     # Digital signatures & DOCX forms
 │   │   ├── course-enrollments/            # EDUSoft verification
 │   │   ├── batch-requirements/            # Credit requirements
+│   │   ├── domains/                       # Research domain catalog (admin-managed)
+│   │   ├── instructors/                   # Instructor profile & pre-registration
+│   │   ├── thesis-reviewers/              # Reviewer assignment & suggestions
+│   │   ├── thesis-grades/                 # Grading (HD/PB/UV) & grade calculation
+│   │   ├── defense-councils/              # Defense council management
 │   │   └── documents/                     # DOCX generation
 │   ├── infra/
 │   │   ├── prisma/            # Prisma service (global)
@@ -98,6 +103,13 @@ PreThesisModule → Pre-thesis work tracking, deliverable submissions
 ThesisModule → Thesis creation, execution
 ThesisEnrollmentsModule → Enrollment verification
 ThesisRegistrationFormsModule → Signatures, form generation
+
+# Grading & Defense Workflow
+DomainsModule → Research domain catalog CRUD
+InstructorsModule → Instructor pre-registration, profile, directory
+ThesisReviewersModule → Reviewer assignment, suggestions, workload
+ThesisGradesModule → HD/PB/UV grading, Phase 1/2 auto-calculation
+DefenseCouncilsModule → Council creation, thesis assignment
 
 # Shared
 CourseEnrollmentsModule → EDUSoft verification for BOTH workflows (includes WebSocket gateway for batch-complete notifications)
@@ -249,7 +261,8 @@ model Thesis {
   thesisTitle      String?
   goals            String?
   agreedRequirements String?
-  status           ThesisStatus  // IN_PROGRESS | COMPLETED | DROPPED
+  status           ThesisStatus  // IN_PROGRESS | SUBMITTED | PHASE1_GRADING | ELIGIBLE_FOR_DEFENSE | NOT_ELIGIBLE | DEFENSE_SCHEDULED | COMPLETED | FAILED | DROPPED
+  finalGrade       Float?        // Final average of all grade columns (0-100)
 
   // Student 1 (required)
   student1Id       String
@@ -832,6 +845,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 26, 2026 (separated PreThesis model from applications — new PreThesisModule for work tracking & submissions)
+**Last Updated**: March 31, 2026 (added grading & defense council system — domains, instructors, reviewers, grades, defense councils)
 
 _For complete API documentation, see API_DOC.md_

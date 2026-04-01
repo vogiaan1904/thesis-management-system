@@ -5,8 +5,9 @@ import { usePeriod } from '../../contexts/PeriodContext';
 import { thesisService, registrationFormService } from '../../services/api';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import InstructorThesisCard from '../../components/instructor/InstructorThesisCard';
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap, Plus } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
+import Button from '../../components/common/Button';
 
 type FilterTab = 'all' | 'needs-signature' | 'in-progress' | 'completed';
 
@@ -87,7 +88,16 @@ export default function InstructorStudentTheses() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Student Theses" />
+      <PageHeader title="Student Theses">
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => navigate('/instructor/create-thesis')}
+        >
+          <Plus className="h-4 w-4 mr-1" strokeWidth={1.5} />
+          Create Thesis
+        </Button>
+      </PageHeader>
       {/* Statistics Cards */}
       <div className="flex flex-wrap gap-3">
         <button

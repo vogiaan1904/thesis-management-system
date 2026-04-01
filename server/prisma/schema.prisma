@@ -41,7 +41,14 @@ enum PeriodStatus {
 // Thesis execution status
 enum ThesisStatus {
   IN_PROGRESS // Thesis work started
-  COMPLETED // All requirements met, thesis finished
+  SUBMITTED // Submitted to department (admin confirms)
+  PHASE1_GRADING // Reviewer assigned, HD/PB grading in progress
+  ELIGIBLE_FOR_DEFENSE // Phase 1 avg >= 50, can proceed to defense
+  NOT_ELIGIBLE // Phase 1 avg < 50, cannot defend (terminal)
+  DEFENSE_SCHEDULED // Assigned to a defense council
+  COMPLETED // All grades in, final avg >= 50
+  FAILED // Final avg < 50 (terminal)
+  DROPPED // Supervisor marked during progress check (terminal)
 }
 
 // Pre-thesis execution status
@@ -84,64 +91,89 @@ enum DiscrepancyStatus {
 
 // Action taken when resolving a discrepancy
 enum DiscrepancyAction {
-  RESOLVE              // Simple resolve with note (Type A default)
-  IGNORE               // Mark as not important (Type A)
-  REMOVE_APPLICATION   // Revoke linked application/enrollment (Type B)
-  GRANT_EXEMPTION      // Revert linked entity to pre-verification status (Type B)
-  AWAITING_STUDENT     // Admin contacted student, waiting for action (Type B)
+  RESOLVE // Simple resolve with note (Type A default)
+  IGNORE // Mark as not important (Type A)
+  REMOVE_APPLICATION // Revoke linked application/enrollment (Type B)
+  GRANT_EXEMPTION // Revert linked entity to pre-verification status (Type B)
+  AWAITING_STUDENT // Admin contacted student, waiting for action (Type B)
 }
 
 // ============ NOTIFICATION ENUMS ============
 
 enum NotificationType {
   // Pre-thesis workflow
-  NEW_APPLICATION              // Student applied to topic
-  APPLICATION_ACCEPTED         // Instructor accepted application
-  APPLICATION_DENIED           // Instructor denied application
-  APPLICATION_REVOKED          // Admin revoked application
+  NEW_APPLICATION // Student applied to topic
+  APPLICATION_ACCEPTED // Instructor accepted application
+  APPLICATION_DENIED // Instructor denied application
+  APPLICATION_REVOKED // Admin revoked application
 
   // Verification
-  VERIFICATION_VERIFIED        // Student verified
+  VERIFICATION_VERIFIED // Student verified
   VERIFICATION_INVALID_CREDITS // Invalid credits
-  VERIFICATION_NOT_ENROLLED    // Not enrolled in EDUSoft
-  VERIFICATION_PENDING_CREDIT  // Pending credit update
+  VERIFICATION_NOT_ENROLLED // Not enrolled in EDUSoft
+  VERIFICATION_PENDING_CREDIT // Pending credit update
 
   // Thesis workflow
-  THESIS_CREATED               // Instructor created thesis, notify students
-  THESIS_COMPLETED             // Thesis marked completed
+  THESIS_CREATED // Instructor created thesis, notify students
+  THESIS_COMPLETED // Thesis marked completed
 
   // Submissions
-  DELIVERABLE_SUBMITTED        // Student submitted deliverable
+  DELIVERABLE_SUBMITTED // Student submitted deliverable
 
   // Signatures
-  SIGNATURE_UPLOADED           // Someone signed the registration form
-  ALL_SIGNATURES_COMPLETE      // All parties have signed
-  SIGNATURE_DELETED            // Signature deleted for re-signing
+  SIGNATURE_UPLOADED // Someone signed the registration form
+  ALL_SIGNATURES_COMPLETE // All parties have signed
+  SIGNATURE_DELETED // Signature deleted for re-signing
 
   // Period lifecycle
-  PERIOD_REGISTRATION_OPEN     // Registration period opened
-  PERIOD_REVIEW_STARTED        // Review phase started
-  PERIOD_VERIFICATION_STARTED  // Verification phase started
-  PERIOD_EXECUTION_STARTED     // Execution phase started
-  AUTO_TRANSITION_BLOCKED      // Cron auto-transition failed due to unmet prerequisites
+  PERIOD_REGISTRATION_OPEN // Registration period opened
+  PERIOD_REVIEW_STARTED // Review phase started
+  PERIOD_VERIFICATION_STARTED // Verification phase started
+  PERIOD_EXECUTION_STARTED // Execution phase started
+  AUTO_TRANSITION_BLOCKED // Cron auto-transition failed due to unmet prerequisites
 
   // Admin
-  BATCH_PROCESSING_COMPLETE    // EDUSoft batch finished
-  DISCREPANCY_DETECTED         // Verification discrepancy found
+  BATCH_PROCESSING_COMPLETE // EDUSoft batch finished
+  DISCREPANCY_DETECTED // Verification discrepancy found
 
   // Enrollment
-  ENROLLMENT_REVOKED           // Thesis enrollment revoked
-  MANUAL_CREDIT_UPDATE         // Admin updated credits manually
+  ENROLLMENT_REVOKED // Thesis enrollment revoked
+  MANUAL_CREDIT_UPDATE // Admin updated credits manually
 
   // Additional
-  APPLICATION_WITHDRAWN        // Student withdrew their application
-  THESIS_INFO_UPDATED          // Thesis information updated by a member
+  APPLICATION_WITHDRAWN // Student withdrew their application
+  THESIS_INFO_UPDATED // Thesis information updated by a member
+
+  // Grading & Defense
+  REVIEWER_ASSIGNED // Reviewer assigned to thesis
+  PHASE1_GRADE_SUBMITTED // HD or PB grade submitted
+  DEFENSE_ELIGIBILITY // Phase 1 result determined (eligible/not eligible)
+  THESIS_ASSIGNED_TO_COUNCIL // Thesis assigned to a defense council
+  PHASE2_GRADE_SUBMITTED // UV grade submitted by council member
+  FINAL_GRADE_CALCULATED // Final grade calculated after all UV grades
+  THESIS_DROPPED // Supervisor marked thesis as dropped
 }
 
 enum NotificationPriority {
   HIGH
   MEDIUM
   LOW
+}
+
+// ============ GRADING & DEFENSE ENUMS ============
+
+// Grade column type
+enum GradeType {
+  HD // Supervisor grade (Hướng dẫn)
+  PB // Reviewer grade (Phản biện)
+  UV // Council member grade (Ủy viên)
+}
+
+// Defense council member role
+enum CouncilRole {
+  CHAIR // Chủ tịch Hội đồng
+  MEMBER // Ủy viên
+  SECRETARY // Ủy viên Thư ký
 }
 
 // ============ NEW ENUMS FOR SEPARATION ============
@@ -181,10 +213,16 @@ model User {
   program  String? // CQ/CN/B2/SN/VLVH/TX
   isActive Boolean  @default(true)
 
+  // Instructor profile fields
+  academicTitle String? // PGS.TS., TS., THS., ThS. — for formal documents
+
   // OAuth fields
   microsoftId    String?   @unique // Azure AD Object ID
   authProvider   String?   @default("local") // "local" | "microsoft"
   lastOAuthLogin DateTime?
+
+  // INSTRUCTOR DOMAIN RELATIONS
+  instructorDomains InstructorDomain[] @relation("InstructorDomains")
 
   // PRE-THESIS RELATIONS
   preThesisTopics         PreThesisTopic[]         @relation("InstructorPreThesisTopics")
@@ -197,6 +235,11 @@ model User {
   thesesAsStudent1   Thesis[]           @relation("ThesisStudent1")
   thesesAsStudent2   Thesis[]           @relation("ThesisStudent2")
   thesisEnrollments  ThesisEnrollment[] @relation("StudentThesisEnrollments")
+
+  // GRADING & DEFENSE RELATIONS
+  reviewerAssignments ThesisReviewer[] @relation("ReviewerAssignments")
+  councilMemberships  CouncilMember[]  @relation("CouncilMemberships")
+  gradesGiven         ThesisGrade[]    @relation("GraderGrades")
 
   // COURSE ENROLLMENT RELATIONS
   uploadedEnrollmentBatches EnrollmentBatch[]
@@ -243,6 +286,7 @@ model Period {
   // THESIS RELATIONS
   theses            Thesis[]
   thesisEnrollments ThesisEnrollment[]
+  defenseCouncils   DefenseCouncil[]
 
   // COURSE ENROLLMENT RELATIONS
   courseEnrollments         CourseEnrollment[]
@@ -366,14 +410,14 @@ model PreThesisApplication {
 
 // Pre-thesis record (created when application is verified)
 model PreThesis {
-  id            String          @id @default(uuid())
+  id            String               @id @default(uuid())
   periodId      String
-  period        Period          @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  period        Period               @relation(fields: [periodId], references: [id], onDelete: Cascade)
   studentId     String
-  student       User            @relation("StudentPreTheses", fields: [studentId], references: [id])
+  student       User                 @relation("StudentPreTheses", fields: [studentId], references: [id])
   topicId       String
-  topic         PreThesisTopic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  applicationId String          @unique
+  topic         PreThesisTopic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  applicationId String               @unique
   application   PreThesisApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   status PreThesisStatus @default(IN_PROGRESS)
@@ -403,7 +447,7 @@ model PreThesisSubmission {
   // For REPORT type
   fileName String? // Original filename
   filePath String? // MinIO storage path
-  fileSize Int?    // In bytes
+  fileSize Int? // In bytes
   mimeType String? // application/pdf, application/vnd.openxmlformats...
 
   // For REPOSITORY type
@@ -483,9 +527,15 @@ model Thesis {
 
   status ThesisStatus @default(IN_PROGRESS)
 
+  // Grading
+  finalGrade Float? // Final average of all grade columns (0-100)
+
   // Relations
-  enrollments ThesisEnrollment[] // Enrollment records for verification
-  submissions ThesisSubmission[]
+  enrollments          ThesisEnrollment[] // Enrollment records for verification
+  submissions          ThesisSubmission[]
+  reviewer             ThesisReviewer?
+  grades               ThesisGrade[]
+  defenseCouncilThesis DefenseCouncilThesis?
 
   // Completion timestamp
   completedAt DateTime?
@@ -561,6 +611,110 @@ model ThesisSubmission {
   @@map("thesis_submissions")
 }
 
+// ============ DOMAIN & INSTRUCTOR MODELS ============
+
+model Domain {
+  id       String  @id @default(uuid())
+  name     String  @unique // e.g., "Artificial Intelligence"
+  isActive Boolean @default(true)
+
+  instructors InstructorDomain[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("domains")
+}
+
+model InstructorDomain {
+  instructorId String
+  instructor   User   @relation("InstructorDomains", fields: [instructorId], references: [id], onDelete: Cascade)
+  domainId     String
+  domain       Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([instructorId, domainId])
+  @@map("instructor_domains")
+}
+
+// ============ GRADING & DEFENSE MODELS ============
+
+model ThesisReviewer {
+  id         String   @id @default(uuid())
+  thesisId   String   @unique // 1 reviewer per thesis
+  thesis     Thesis   @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  reviewerId String
+  reviewer   User     @relation("ReviewerAssignments", fields: [reviewerId], references: [id])
+  assignedBy String // Admin who assigned
+  assignedAt DateTime @default(now())
+
+  @@index([reviewerId])
+  @@index([thesisId])
+  @@map("thesis_reviewers")
+}
+
+model DefenseCouncil {
+  id       String @id @default(uuid())
+  periodId String
+  period   Period @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  name     String // e.g., "Hội đồng 1", "Council A"
+
+  members CouncilMember[]
+  theses  DefenseCouncilThesis[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([periodId])
+  @@map("defense_councils")
+}
+
+model CouncilMember {
+  id        String         @id @default(uuid())
+  councilId String
+  council   DefenseCouncil @relation(fields: [councilId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation("CouncilMemberships", fields: [userId], references: [id])
+  role      CouncilRole // CHAIR, MEMBER, SECRETARY
+  position  Int // 1, 2, 3 (or 4) — maps to UV1, UV2, UV3, UV4
+
+  @@unique([councilId, userId]) // Can't be on same council twice
+  @@unique([councilId, position]) // Each position filled once
+  @@index([userId])
+  @@map("council_members")
+}
+
+model DefenseCouncilThesis {
+  id        String         @id @default(uuid())
+  councilId String
+  council   DefenseCouncil @relation(fields: [councilId], references: [id], onDelete: Cascade)
+  thesisId  String         @unique // A thesis belongs to exactly 1 council
+  thesis    Thesis         @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+
+  @@unique([councilId, thesisId])
+  @@index([councilId])
+  @@map("defense_council_theses")
+}
+
+model ThesisGrade {
+  id        String    @id @default(uuid())
+  thesisId  String
+  thesis    Thesis    @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  graderId  String
+  grader    User      @relation("GraderGrades", fields: [graderId], references: [id])
+  gradeType GradeType // HD, PB, UV
+  score     Float // 0-100
+  comment   String?   @db.Text
+  gradedAt  DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([thesisId, gradeType, graderId]) // One grade per type per grader per thesis
+  @@index([thesisId])
+  @@index([graderId])
+  @@map("thesis_grades")
+}
+
 // ============ COURSE ENROLLMENT MODELS ============
 
 model CourseEnrollment {
@@ -605,23 +759,23 @@ model EnrollmentBatch {
 }
 
 model VerificationDiscrepancy {
-  id              String            @id @default(uuid())
+  id              String             @id @default(uuid())
   periodId        String
-  period          Period            @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  period          Period             @relation(fields: [periodId], references: [id], onDelete: Cascade)
   courseType      CourseType
   batchId         String
-  batch           EnrollmentBatch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  batch           EnrollmentBatch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
   discrepancyType DiscrepancyType
   studentId       String
   studentName     String
   relatedEntityId String? // Application ID or Enrollment ID
-  status          DiscrepancyStatus @default(PENDING)
+  status          DiscrepancyStatus  @default(PENDING)
   action          DiscrepancyAction?
-  resolution      String?           @db.Text
+  resolution      String?            @db.Text
   resolvedBy      String?
-  resolver        User?             @relation(fields: [resolvedBy], references: [id])
+  resolver        User?              @relation(fields: [resolvedBy], references: [id])
   resolvedAt      DateTime?
-  createdAt       DateTime          @default(now())
+  createdAt       DateTime           @default(now())
 
   @@index([periodId, courseType])
   @@index([status])
@@ -664,9 +818,9 @@ model Notification {
   message    String               @db.Text
   isRead     Boolean              @default(false)
   readAt     DateTime?
-  entityId   String?              // ID of related entity (application, thesis, period, etc.)
-  entityType String?              // "pre-thesis-application", "thesis", "period", etc.
-  metadata   Json?                // Additional context data
+  entityId   String? // ID of related entity (application, thesis, period, etc.)
+  entityType String? // "pre-thesis-application", "thesis", "period", etc.
+  metadata   Json? // Additional context data
   createdAt  DateTime             @default(now())
 
   @@index([userId, isRead])

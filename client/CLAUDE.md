@@ -81,6 +81,11 @@ npm run lint         # ESLint
 | **`useTableState.ts`** | **Manages sort, page, selection for server-side tables. Returns: `sortBy`, `sortOrder`, `page`, `selectedIds`, `onSort`, `onPageChange`, `toggleRow`, `togglePage`, `selectAll`, `clearSelection`, `resetAll`** |
 | `useAdminApplications.ts` | React Query hook for admin pre-thesis applications (server-side pagination/search/sort) |
 | `usePreThesis.ts` | Pre-thesis work hooks: `useMyPreThesis`, `usePreThesisById`, `usePreThesisSubmissions`, `useSubmitPreThesisDeliverable`, `useDeletePreThesisSubmission`, `useInstructorPreTheses` |
+| `useDomains.ts` | Domain CRUD hooks: `useDomains`, `useCreateDomain`, `useUpdateDomain`, `useRemoveDomain` |
+| `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
+| `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer` |
+| `useThesisGrades.ts` | Grade hooks: `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade` |
+| `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
 ---
 
@@ -343,6 +348,16 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['discrepancy-statistics', periodId]
 ['notifications', 'unread-count']           // Notification badge count
 ['notifications', 'list', page]            // Paginated notification list
+['domains', includeInactive]               // Domain catalog
+['instructors']                            // Instructor directory
+['instructor-profile']                     // Own instructor profile
+['thesis-reviewer', thesisId]              // Reviewer for a thesis
+['reviewer-suggestions', thesisId]         // Reviewer suggestions
+['reviewer-workload', periodId]            // Reviewer workload summary
+['thesis-grades', thesisId]                // Grades for a thesis
+['period-grade-summary', periodId]         // All thesis grades for a period
+['defense-councils', periodId]             // Councils for a period
+['defense-council', id]                    // Single council detail
 ```
 Mutation pattern: invalidate related keys on `onSuccess`.
 `useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis-enrollments`, `all-applications`, `verification-discrepancies`.
@@ -394,6 +409,9 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 | Admin | Calculator | Batch Credit Req. | `/admin/batch-requirements` |
 | Admin | Database | Course Enrollments | `/admin/course-enrollments` |
 | Admin | AlertTriangle | Discrepancies | `/admin/verification-discrepancies` |
+| Admin | Globe | Research Domains | `/admin/domains` |
+| Admin | UserCheck | Instructor Directory | `/admin/instructors` |
+| Admin | Award | Grade Summary | `/admin/grade-summary` |
 
 Active: `bg-[#7C2946]/10 text-[#7C2946]` · Inactive: `text-gray-600 hover:bg-gray-100`
 
@@ -422,7 +440,7 @@ type PeriodStatus = "PLANNING" | "REGISTRATION" | "REVIEW" | "VERIFICATION" | "E
 type RegistrationStatus = "PENDING_INSTRUCTOR_REVIEW" | "INSTRUCTOR_ACCEPTED" | "INSTRUCTOR_DENIED"
   | "VERIFIED" | "INVALID_CREDITS" | "NOT_ENROLLED_EDUSOFT" | "ADMIN_REVOKED" | "PENDING_CREDIT_UPDATE"
 type PreThesisStatus = "IN_PROGRESS"
-type ThesisStatus = "IN_PROGRESS" | "COMPLETED"
+type ThesisStatus = "IN_PROGRESS" | "SUBMITTED" | "PHASE1_GRADING" | "ELIGIBLE_FOR_DEFENSE" | "NOT_ELIGIBLE" | "DEFENSE_SCHEDULED" | "COMPLETED" | "FAILED" | "DROPPED"
 type CourseType = "PRE_THESIS" | "THESIS"
 type TopicType = "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN"
 type TopicStatus = "ACTIVE" | "INACTIVE" | "FULL"
@@ -506,4 +524,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: March 26, 2026 (separated PreThesis model from applications — new `/student/my-pre-thesis` page, `usePreThesis` hooks, `preThesisService` API)
+**Last Updated**: March 31, 2026 (added grading & defense system — domains, instructors, reviewers, grades, defense councils, grade summary page)

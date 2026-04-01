@@ -1,0 +1,444 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ThesisGradesService } from './thesis-grades.service';
+import { PrismaService } from '../../infra/prisma/prisma.service';
+import {
+  createMockPrismaService,
+  MockPrismaService,
+} from '../../test/helpers/prisma.mock';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+
+describe('ThesisGradesService', () => {
+  let service: ThesisGradesService;
+  let prisma: MockPrismaService;
+  let eventEmitter: { emit: jest.Mock };
+
+  const makeThesis = (overrides = {}) => ({
+    id: 'thesis-1',
+    thesisTitle: 'Test Thesis',
+    instructorId: 'sup-1',
+    student1Id: 'stu-1',
+    student2Id: null,
+    status: 'PHASE1_GRADING',
+    finalGrade: null,
+    reviewer: null,
+    defenseCouncilThesis: null,
+    ...overrides,
+  });
+
+  const makeGrade = (overrides = {}) => ({
+    id: 'grade-1',
+    thesisId: 'thesis-1',
+    graderId: 'grader-1',
+    gradeType: 'HD',
+    score: 75,
+    comment: null,
+    ...overrides,
+  });
+
+  beforeEach(async () => {
+    prisma = createMockPrismaService();
+    eventEmitter = { emit: jest.fn() };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ThesisGradesService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: EventEmitter2, useValue: eventEmitter },
+      ],
+    }).compile();
+
+    service = module.get<ThesisGradesService>(ThesisGradesService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // submitSupervisorGrade()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('submitSupervisorGrade', () => {
+    const dto = { thesisId: 'thesis-1', score: 75, comment: 'Good work' };
+
+    it('should upsert HD grade and emit event', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(makeThesis());
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ score: 75 }));
+      // checkPhase1Completion — only HD exists, PB missing → no transition
+      prisma.thesisGrade.findMany.mockResolvedValue([makeGrade({ gradeType: 'HD', score: 75 })]);
+
+      const result = await service.submitSupervisorGrade(dto, 'sup-1');
+
+      expect(result.score).toBe(75);
+      expect(prisma.thesisGrade.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            thesisId_gradeType_graderId: {
+              thesisId: 'thesis-1',
+              gradeType: 'HD',
+              graderId: 'sup-1',
+            },
+          },
+        }),
+      );
+      expect(eventEmitter.emit).toHaveBeenCalledWith(
+        NOTIFICATION_EVENTS.PHASE1_GRADE_SUBMITTED,
+        expect.objectContaining({ gradeType: 'HD', score: 75 }),
+      );
+    });
+
+    it('should throw NotFoundException when thesis not found', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(null);
+
+      await expect(service.submitSupervisorGrade(dto, 'sup-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ForbiddenException when grader is not the supervisor', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(makeThesis());
+
+      await expect(service.submitSupervisorGrade(dto, 'wrong-person')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('should throw BadRequestException when thesis is not PHASE1_GRADING', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ status: 'IN_PROGRESS' }));
+
+      await expect(service.submitSupervisorGrade(dto, 'sup-1')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should auto-transition to ELIGIBLE_FOR_DEFENSE when both grades in and avg >= 50', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(makeThesis());
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ score: 75 }));
+      // checkPhase1Completion — both grades exist, avg = (75+65)/2 = 70 >= 50
+      prisma.thesisGrade.findMany.mockResolvedValue([
+        makeGrade({ gradeType: 'HD', score: 75 }),
+        makeGrade({ gradeType: 'PB', score: 65 }),
+      ]);
+      prisma.thesis.update.mockResolvedValue(makeThesis({ status: 'ELIGIBLE_FOR_DEFENSE' }));
+
+      await service.submitSupervisorGrade(dto, 'sup-1');
+
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: 'ELIGIBLE_FOR_DEFENSE' },
+        }),
+      );
+      expect(eventEmitter.emit).toHaveBeenCalledWith(
+        NOTIFICATION_EVENTS.DEFENSE_ELIGIBILITY,
+        expect.objectContaining({ eligible: true, phase1Average: 70 }),
+      );
+    });
+
+    it('should auto-transition to NOT_ELIGIBLE when phase1 avg < 50', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(makeThesis());
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ score: 30 }));
+      // checkPhase1Completion — avg = (30+40)/2 = 35 < 50
+      prisma.thesisGrade.findMany.mockResolvedValue([
+        makeGrade({ gradeType: 'HD', score: 30 }),
+        makeGrade({ gradeType: 'PB', score: 40 }),
+      ]);
+      prisma.thesis.update.mockResolvedValue(makeThesis({ status: 'NOT_ELIGIBLE' }));
+
+      await service.submitSupervisorGrade({ ...dto, score: 30 }, 'sup-1');
+
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: 'NOT_ELIGIBLE' },
+        }),
+      );
+      expect(eventEmitter.emit).toHaveBeenCalledWith(
+        NOTIFICATION_EVENTS.DEFENSE_ELIGIBILITY,
+        expect.objectContaining({ eligible: false, phase1Average: 35 }),
+      );
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // submitReviewerGrade()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('submitReviewerGrade', () => {
+    const dto = { thesisId: 'thesis-1', score: 70 };
+
+    it('should upsert PB grade when grader is the assigned reviewer', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({ reviewer: { reviewerId: 'rev-1' } }),
+      );
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'PB', score: 70, graderId: 'rev-1' }));
+      prisma.thesisGrade.findMany.mockResolvedValue([makeGrade({ gradeType: 'PB', score: 70 })]);
+
+      const result = await service.submitReviewerGrade(dto, 'rev-1');
+
+      expect(result.gradeType).toBe('PB');
+    });
+
+    it('should throw ForbiddenException when grader is not the assigned reviewer', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({ reviewer: { reviewerId: 'rev-1' } }),
+      );
+
+      await expect(service.submitReviewerGrade(dto, 'wrong-person')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('should throw ForbiddenException when no reviewer assigned', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ reviewer: null }));
+
+      await expect(service.submitReviewerGrade(dto, 'rev-1')).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // submitCouncilGrade()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('submitCouncilGrade', () => {
+    const dto = { thesisId: 'thesis-1', score: 80 };
+
+    it('should upsert UV grade when grader is a council member', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({
+          status: 'DEFENSE_SCHEDULED',
+          defenseCouncilThesis: { councilId: 'c1' },
+        }),
+      );
+      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'mem-1', position: 1 });
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'UV', score: 80, graderId: 'mem-1' }));
+      // checkPhase2Completion — not enough UV grades yet
+      prisma.thesis.findUnique.mockResolvedValueOnce(
+        makeThesis({
+          status: 'DEFENSE_SCHEDULED',
+          defenseCouncilThesis: { councilId: 'c1' },
+        }),
+      ).mockResolvedValueOnce(
+        makeThesis({
+          status: 'DEFENSE_SCHEDULED',
+          defenseCouncilThesis: {
+            councilId: 'c1',
+            council: { members: [{ userId: 'mem-1' }, { userId: 'mem-2' }, { userId: 'mem-3' }] },
+          },
+        }),
+      );
+      prisma.thesisGrade.findMany.mockResolvedValueOnce([makeGrade({ gradeType: 'UV' })]); // Only 1 of 3
+
+      const result = await service.submitCouncilGrade(dto, 'mem-1');
+
+      expect(result.gradeType).toBe('UV');
+      expect(eventEmitter.emit).toHaveBeenCalledWith(
+        NOTIFICATION_EVENTS.PHASE2_GRADE_SUBMITTED,
+        expect.objectContaining({ score: 80 }),
+      );
+    });
+
+    it('should throw BadRequestException when thesis is not DEFENSE_SCHEDULED', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ status: 'PHASE1_GRADING' }));
+
+      await expect(service.submitCouncilGrade(dto, 'mem-1')).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw ForbiddenException when grader is not a council member', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({
+          status: 'DEFENSE_SCHEDULED',
+          defenseCouncilThesis: { councilId: 'c1' },
+        }),
+      );
+      prisma.councilMember.findFirst.mockResolvedValue(null);
+
+      await expect(service.submitCouncilGrade(dto, 'outsider')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should auto-complete thesis when all UV grades submitted and final >= 50', async () => {
+      prisma.thesis.findUnique
+        .mockResolvedValueOnce(
+          makeThesis({
+            status: 'DEFENSE_SCHEDULED',
+            defenseCouncilThesis: { councilId: 'c1' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          makeThesis({
+            status: 'DEFENSE_SCHEDULED',
+            defenseCouncilThesis: {
+              councilId: 'c1',
+              council: { members: [{ userId: 'm1' }, { userId: 'm2' }, { userId: 'm3' }] },
+            },
+          }),
+        );
+      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'm3' });
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'UV', score: 80 }));
+
+      // checkPhase2Completion — 3 UV grades = all council members graded
+      prisma.thesisGrade.findMany
+        .mockResolvedValueOnce([
+          makeGrade({ gradeType: 'UV', graderId: 'm1' }),
+          makeGrade({ gradeType: 'UV', graderId: 'm2' }),
+          makeGrade({ gradeType: 'UV', graderId: 'm3' }),
+        ])
+        .mockResolvedValueOnce([
+          // All grades for final calculation: HD=80, PB=70, UV=75,75,80 → avg = 76
+          makeGrade({ gradeType: 'HD', score: 80 }),
+          makeGrade({ gradeType: 'PB', score: 70 }),
+          makeGrade({ gradeType: 'UV', score: 75 }),
+          makeGrade({ gradeType: 'UV', score: 75 }),
+          makeGrade({ gradeType: 'UV', score: 80 }),
+        ]);
+
+      prisma.thesis.update.mockResolvedValue(
+        makeThesis({ status: 'COMPLETED', finalGrade: 76 }),
+      );
+
+      await service.submitCouncilGrade(dto, 'm3');
+
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'COMPLETED',
+            finalGrade: 76,
+          }),
+        }),
+      );
+      expect(eventEmitter.emit).toHaveBeenCalledWith(
+        NOTIFICATION_EVENTS.FINAL_GRADE_CALCULATED,
+        expect.objectContaining({ passed: true, finalGrade: 76 }),
+      );
+    });
+
+    it('should mark thesis FAILED when final avg < 50', async () => {
+      prisma.thesis.findUnique
+        .mockResolvedValueOnce(
+          makeThesis({
+            status: 'DEFENSE_SCHEDULED',
+            defenseCouncilThesis: { councilId: 'c1' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          makeThesis({
+            status: 'DEFENSE_SCHEDULED',
+            defenseCouncilThesis: {
+              councilId: 'c1',
+              council: { members: [{ userId: 'm1' }, { userId: 'm2' }, { userId: 'm3' }] },
+            },
+          }),
+        );
+      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'm3' });
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'UV', score: 30 }));
+
+      prisma.thesisGrade.findMany
+        .mockResolvedValueOnce([
+          makeGrade({ gradeType: 'UV', graderId: 'm1' }),
+          makeGrade({ gradeType: 'UV', graderId: 'm2' }),
+          makeGrade({ gradeType: 'UV', graderId: 'm3' }),
+        ])
+        .mockResolvedValueOnce([
+          // All grades: HD=40, PB=35, UV=30,30,30 → avg = 33
+          makeGrade({ gradeType: 'HD', score: 40 }),
+          makeGrade({ gradeType: 'PB', score: 35 }),
+          makeGrade({ gradeType: 'UV', score: 30 }),
+          makeGrade({ gradeType: 'UV', score: 30 }),
+          makeGrade({ gradeType: 'UV', score: 30 }),
+        ]);
+
+      prisma.thesis.update.mockResolvedValue(
+        makeThesis({ status: 'FAILED', finalGrade: 33 }),
+      );
+
+      await service.submitCouncilGrade({ thesisId: 'thesis-1', score: 30 }, 'm3');
+
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'FAILED',
+          }),
+        }),
+      );
+      expect(eventEmitter.emit).toHaveBeenCalledWith(
+        NOTIFICATION_EVENTS.FINAL_GRADE_CALCULATED,
+        expect.objectContaining({ passed: false }),
+      );
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // getGrades()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('getGrades', () => {
+    it('should return grades with summary including phase1 average', async () => {
+      prisma.thesis.findUnique.mockResolvedValue({
+        id: 'thesis-1',
+        thesisTitle: 'Test',
+        status: 'ELIGIBLE_FOR_DEFENSE',
+        finalGrade: null,
+        instructorId: 'sup-1',
+        student1Id: 'stu-1',
+        student2Id: null,
+      });
+      prisma.thesisGrade.findMany.mockResolvedValue([
+        { ...makeGrade({ gradeType: 'HD', score: 80 }), grader: { id: 'sup-1', fullName: 'Sup' } },
+        { ...makeGrade({ gradeType: 'PB', score: 60 }), grader: { id: 'rev-1', fullName: 'Rev' } },
+      ]);
+
+      const result = await service.getGrades('thesis-1');
+
+      expect(result.summary.hdGrade).toBe(80);
+      expect(result.summary.pbGrade).toBe(60);
+      expect(result.summary.phase1Average).toBe(70);
+      expect(result.summary.uvGrades).toHaveLength(0);
+    });
+
+    it('should throw NotFoundException when thesis not found', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(null);
+
+      await expect(service.getGrades('invalid')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // getPeriodGradeSummary()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('getPeriodGradeSummary', () => {
+    it('should return mapped grade summary for all theses in period', async () => {
+      prisma.thesis.findMany.mockResolvedValue([
+        {
+          id: 't1',
+          thesisTitle: 'Thesis 1',
+          status: 'COMPLETED',
+          finalGrade: 75,
+          student1UserId: 'S001',
+          student1Name: 'Student 1',
+          student2UserId: null,
+          student2Name: null,
+          instructor: { fullName: 'Sup', academicTitle: 'TS.' },
+          reviewer: { reviewer: { fullName: 'Rev', academicTitle: 'PGS.TS.' } },
+          grades: [
+            { gradeType: 'HD', score: 80, grader: { id: 'g1', fullName: 'Sup', academicTitle: 'TS.' } },
+            { gradeType: 'PB', score: 70, grader: { id: 'g2', fullName: 'Rev', academicTitle: 'PGS.TS.' } },
+            { gradeType: 'UV', score: 75, grader: { id: 'g3', fullName: 'M1', academicTitle: null } },
+          ],
+          defenseCouncilThesis: { council: { id: 'c1', name: 'Council 1' } },
+        },
+      ]);
+
+      const result = await service.getPeriodGradeSummary('period-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].hd).toBe(80);
+      expect(result[0].pb).toBe(70);
+      expect(result[0].uv).toHaveLength(1);
+      expect(result[0].finalGrade).toBe(75);
+      expect(result[0].supervisor.fullName).toBe('Sup');
+    });
+  });
+});

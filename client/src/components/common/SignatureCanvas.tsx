@@ -1,4 +1,4 @@
-import { useRef, forwardRef, useImperativeHandle } from 'react';
+import { useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import SignatureCanvasLib from 'react-signature-canvas';
 import { RotateCcw } from 'lucide-react';
 
@@ -16,8 +16,21 @@ interface SignatureCanvasProps {
 }
 
 const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
-  ({ width = 500, height = 200, className = '' }, ref) => {
+  ({ height = 200, className = '' }, ref) => {
     const canvasRef = useRef<SignatureCanvasLib>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [canvasWidth, setCanvasWidth] = useState(0);
+
+    useEffect(() => {
+      const updateWidth = () => {
+        if (containerRef.current) {
+          setCanvasWidth(containerRef.current.offsetWidth - 4); // subtract border
+        }
+      };
+      updateWidth();
+      window.addEventListener('resize', updateWidth);
+      return () => window.removeEventListener('resize', updateWidth);
+    }, []);
 
     useImperativeHandle(ref, () => ({
       isEmpty: () => {
@@ -42,17 +55,19 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
 
     return (
       <div className={`relative ${className}`}>
-        <div className="border-2 border-gray-300 rounded-lg bg-white">
-          <SignatureCanvasLib
-            ref={canvasRef}
-            canvasProps={{
-              width,
-              height,
-              className: 'signature-canvas rounded-lg',
-            }}
-            backgroundColor="rgb(255, 255, 255)"
-            penColor="rgb(0, 0, 0)"
-          />
+        <div ref={containerRef} className="border-2 border-gray-300 rounded-lg bg-white">
+          {canvasWidth > 0 && (
+            <SignatureCanvasLib
+              ref={canvasRef}
+              canvasProps={{
+                width: canvasWidth,
+                height,
+                className: 'signature-canvas rounded-lg',
+              }}
+              backgroundColor="rgb(255, 255, 255)"
+              penColor="rgb(0, 0, 0)"
+            />
+          )}
         </div>
         <button
           type="button"
