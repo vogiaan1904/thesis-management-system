@@ -186,16 +186,33 @@ export function useInstructorStudents(
  * Hook to get all theses (admin)
  */
 export function useAllTheses(filters?: {
-  semesterId?: string;
+  periodId?: string;
   status?: ThesisStatus;
   search?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }) {
   return useQuery({
     queryKey: thesisKeys.adminAll(filters),
     queryFn: () => thesisService.getAllTheses(filters),
     staleTime: 2 * 60 * 1000,
+  });
+}
+
+/**
+ * Hook to bulk mark theses as submitted
+ */
+export function useBulkMarkSubmitted() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (thesisIds: string[]) =>
+      thesisService.bulkMarkSubmitted(thesisIds),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+    },
   });
 }
 

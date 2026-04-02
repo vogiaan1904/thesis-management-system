@@ -46,6 +46,21 @@ export class ThesisFilterDto {
   @Min(1)
   limit?: number = 10;
 
+  @ApiPropertyOptional({
+    description: 'Field to sort by',
+  })
+  @IsOptional()
+  @IsString()
+  sortBy?: string;
+
+  @ApiPropertyOptional({
+    description: 'Sort order',
+    enum: ['asc', 'desc'],
+  })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc';
+
   get skip(): number {
     return ((this.page || 1) - 1) * (this.limit || 10);
   }

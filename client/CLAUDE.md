@@ -377,6 +377,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 | `useBulkDeleteEnrollments` | `useCourseEnrollments.ts` | `course-enrollments` |
 | `useBulkUpdateCredits` | `useCourseEnrollments.ts` | `course-enrollments` |
 | `useBulkRevokeThesisEnrollments` | `useThesisEnrollments.ts` | `thesis-enrollments`, `thesis-enrollment-stats` |
+| `useBulkMarkSubmitted` | `useThesis.ts` | `thesis` (all thesis queries) |
 | `useBulkResolveDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
 | `useBulkIgnoreDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
 | `useResolveDiscrepancyWithAction` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
@@ -391,7 +392,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 
 **Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
 
-**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies`
+**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/thesis-management` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies`
 
 **Shared**: `/thesis/:id/edit` (students & instructors) · `/login` · `/auth/callback`
 
@@ -412,6 +413,7 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 | Instructor | BookTemplate | My Topic Templates | `/instructor/templates` |
 | Admin | ClipboardList | Pre-Thesis Applications | `/admin` |
 | Admin | BookCheck | Thesis Enrollments | `/admin/thesis-enrollments` |
+| Admin | FileStack | Thesis Management | `/admin/thesis-management` |
 | Admin | Calendar | Periods | `/admin/semesters` |
 | Admin | Calculator | Batch Credit Req. | `/admin/batch-requirements` |
 | Admin | Database | Course Enrollments | `/admin/course-enrollments` |
@@ -531,4 +533,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: March 31, 2026 (added grading & defense system — domains, instructors, reviewers, grades, defense councils, grade summary page)
+**Last Updated**: April 2, 2026 (added Thesis Management admin page with bulk mark submitted, expanded thesis stats)

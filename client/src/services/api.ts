@@ -907,6 +907,8 @@ export const thesisService = {
     search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<PaginatedResponse<Thesis>> {
     const params = new URLSearchParams();
     if (filters) {
@@ -919,6 +921,20 @@ export const thesisService = {
     const response = await apiClient.get<PaginatedResponse<Thesis>>(
       `/thesis/admin/all?${params.toString()}`,
     );
+    return response.data;
+  },
+
+  async bulkMarkSubmitted(
+    thesisIds: string[],
+  ): Promise<{ succeeded: string[]; failed: { id: string; reason: string }[] }> {
+    const response = await apiClient.post<{
+      succeeded: string[];
+      failed: { id: string; reason: string }[];
+    }>("/thesis/admin/bulk-submitted", { thesisIds });
+    const count = response.data.succeeded.length;
+    if (count > 0) {
+      toast.success(`${count} thesis(es) marked as submitted.`);
+    }
     return response.data;
   },
 

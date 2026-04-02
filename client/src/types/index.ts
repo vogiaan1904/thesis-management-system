@@ -606,7 +606,14 @@ export interface UpdateThesisInfoData {
 export interface ThesisStats {
   total: number;
   inProgress: number;
+  submitted: number;
+  phase1Grading: number;
+  eligibleForDefense: number;
+  notEligible: number;
+  defenseScheduled: number;
   completed: number;
+  failed: number;
+  dropped: number;
 }
 
 // Batch Requirement Types
