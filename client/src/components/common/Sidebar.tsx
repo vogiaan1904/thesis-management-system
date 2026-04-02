@@ -21,6 +21,7 @@ import {
   Globe,
   UserCheck,
   Award,
+  FileStack,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -106,6 +107,7 @@ export default function Sidebar() {
         return [
           { path: "/admin", label: "Pre-Thesis Applications", icon: ClipboardList },
           { path: "/admin/thesis-enrollments", label: "Thesis Enrollments", icon: BookCheck },
+          { path: "/admin/thesis-management", label: "Thesis Management", icon: FileStack },
           { path: "/admin/semesters", label: "Periods", icon: Calendar },
           {
             path: "/admin/batch-requirements",

@@ -240,6 +240,19 @@ export class ThesisController {
     return this.thesisService.getAllTheses(filterDto);
   }
 
+  @Post('admin/bulk-submitted')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bulk mark theses as submitted to department' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns succeeded and failed thesis IDs',
+  })
+  async bulkMarkSubmitted(
+    @Body() dto: { thesisIds: string[] },
+  ) {
+    return this.thesisService.bulkMarkSubmitted(dto.thesisIds);
+  }
+
   @Post('admin/:id/complete')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Mark thesis as completed' })

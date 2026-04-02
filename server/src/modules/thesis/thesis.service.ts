@@ -18,6 +18,7 @@ import type {
 import {
   createPaginationMeta,
   getPaginationParams,
+  getSortParams,
 } from '../../common/utils/pagination.util';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
@@ -703,6 +704,12 @@ export class ThesisService {
     }
 
     const { skip, take } = getPaginationParams(filterDto);
+    const orderBy = getSortParams(
+      filterDto,
+      ['createdAt', 'status', 'thesisTitle', 'student1.fullName', 'instructor.fullName'],
+      'createdAt',
+      'desc',
+    );
 
     const [theses, total] = await Promise.all([
       this.prisma.thesis.findMany({
@@ -753,7 +760,7 @@ export class ThesisService {
             orderBy: { submittedAt: 'desc' },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy,
       }),
       this.prisma.thesis.count({ where: whereClause }),
     ]);
@@ -894,28 +901,128 @@ export class ThesisService {
   }
 
   /**
+   * Bulk mark theses as SUBMITTED (admin action).
+   */
+  async bulkMarkSubmitted(thesisIds: string[]) {
+    const theses = await this.prisma.thesis.findMany({
+      where: { id: { in: thesisIds } },
+      include: { period: true },
+    });
+
+    const succeeded: string[] = [];
+    const failed: { id: string; reason: string }[] = [];
+
+    for (const thesis of theses) {
+      if (thesis.status !== ThesisStatus.IN_PROGRESS) {
+        failed.push({
+          id: thesis.id,
+          reason: `Cannot mark thesis as submitted with status "${thesis.status}". Only IN_PROGRESS theses can be submitted.`,
+        });
+        continue;
+      }
+
+      if (thesis.period) {
+        try {
+          assertPeriodStatus(
+            thesis.period,
+            [
+              'PLANNING',
+              'REGISTRATION',
+              'REVIEW',
+              'VERIFICATION',
+              'EXECUTION',
+            ],
+            'mark thesis as submitted',
+          );
+        } catch {
+          failed.push({
+            id: thesis.id,
+            reason: 'Period is archived.',
+          });
+          continue;
+        }
+      }
+
+      succeeded.push(thesis.id);
+    }
+
+    // Also flag any IDs that were not found
+    const foundIds = new Set(theses.map((t) => t.id));
+    for (const id of thesisIds) {
+      if (!foundIds.has(id)) {
+        failed.push({ id, reason: 'Thesis not found.' });
+      }
+    }
+
+    if (succeeded.length > 0) {
+      await this.prisma.thesis.updateMany({
+        where: { id: { in: succeeded } },
+        data: { status: ThesisStatus.SUBMITTED },
+      });
+    }
+
+    return { succeeded, failed };
+  }
+
+  /**
    * Get thesis statistics for a semester
    */
   async getStats(periodId: string) {
-    // NEW SCHEMA: Filter by periodId directly
-    const whereClause = {
-      periodId,
-    };
+    const whereClause = { periodId };
 
-    const [total, inProgress, completed] = await Promise.all([
+    const [
+      total,
+      inProgress,
+      submitted,
+      phase1Grading,
+      eligibleForDefense,
+      notEligible,
+      defenseScheduled,
+      completed,
+      failed,
+      dropped,
+    ] = await Promise.all([
       this.prisma.thesis.count({ where: whereClause }),
       this.prisma.thesis.count({
         where: { ...whereClause, status: ThesisStatus.IN_PROGRESS },
       }),
       this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.SUBMITTED },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.PHASE1_GRADING },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.ELIGIBLE_FOR_DEFENSE },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.NOT_ELIGIBLE },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.DEFENSE_SCHEDULED },
+      }),
+      this.prisma.thesis.count({
         where: { ...whereClause, status: ThesisStatus.COMPLETED },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.FAILED },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.DROPPED },
       }),
     ]);
 
     return {
       total,
       inProgress,
+      submitted,
+      phase1Grading,
+      eligibleForDefense,
+      notEligible,
+      defenseScheduled,
       completed,
+      failed,
+      dropped,
     };
   }
 }

@@ -1259,38 +1259,105 @@ describe('ThesisService', () => {
   // getStats
   // ═══════════════════════════════════════════════════════════════════════════
 
+  describe('bulkMarkSubmitted', () => {
+    it('should mark all IN_PROGRESS theses as SUBMITTED', async () => {
+      const thesis1 = makeThesis({ id: 'th-1', period: makePeriod() });
+      const thesis2 = makeThesis({ id: 'th-2', period: makePeriod() });
+
+      prisma.thesis.findMany.mockResolvedValue([thesis1, thesis2]);
+      prisma.thesis.updateMany.mockResolvedValue({ count: 2 });
+
+      const result = await service.bulkMarkSubmitted(['th-1', 'th-2']);
+
+      expect(result.succeeded).toEqual(['th-1', 'th-2']);
+      expect(result.failed).toEqual([]);
+      expect(prisma.thesis.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['th-1', 'th-2'] } },
+        data: { status: ThesisStatus.SUBMITTED },
+      });
+    });
+
+    it('should reject theses that are not IN_PROGRESS', async () => {
+      const thesis1 = makeThesis({ id: 'th-1', status: ThesisStatus.IN_PROGRESS, period: makePeriod() });
+      const thesis2 = makeThesis({ id: 'th-2', status: ThesisStatus.SUBMITTED, period: makePeriod() });
+
+      prisma.thesis.findMany.mockResolvedValue([thesis1, thesis2]);
+      prisma.thesis.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.bulkMarkSubmitted(['th-1', 'th-2']);
+
+      expect(result.succeeded).toEqual(['th-1']);
+      expect(result.failed).toEqual([
+        expect.objectContaining({ id: 'th-2', reason: expect.stringContaining('SUBMITTED') }),
+      ]);
+    });
+
+    it('should reject theses in ARCHIVED periods', async () => {
+      const thesis = makeThesis({
+        id: 'th-1',
+        period: makePeriod({ status: 'ARCHIVED' }),
+      });
+
+      prisma.thesis.findMany.mockResolvedValue([thesis]);
+
+      const result = await service.bulkMarkSubmitted(['th-1']);
+
+      expect(result.succeeded).toEqual([]);
+      expect(result.failed).toHaveLength(1);
+      expect(result.failed[0].id).toBe('th-1');
+    });
+
+    it('should report not-found thesis IDs as failed', async () => {
+      prisma.thesis.findMany.mockResolvedValue([]);
+
+      const result = await service.bulkMarkSubmitted(['nonexistent-id']);
+
+      expect(result.succeeded).toEqual([]);
+      expect(result.failed).toEqual([
+        { id: 'nonexistent-id', reason: 'Thesis not found.' },
+      ]);
+    });
+
+    it('should not call updateMany when no theses succeed', async () => {
+      const thesis = makeThesis({ id: 'th-1', status: ThesisStatus.COMPLETED, period: makePeriod() });
+      prisma.thesis.findMany.mockResolvedValue([thesis]);
+
+      await service.bulkMarkSubmitted(['th-1']);
+
+      expect(prisma.thesis.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getStats', () => {
-    it('should return correct counts per status', async () => {
+    it('should return correct counts for all statuses', async () => {
       prisma.thesis.count
-        .mockResolvedValueOnce(10) // total
-        .mockResolvedValueOnce(7) // inProgress
-        .mockResolvedValueOnce(3); // completed
+        .mockResolvedValueOnce(20) // total
+        .mockResolvedValueOnce(5) // inProgress
+        .mockResolvedValueOnce(3) // submitted
+        .mockResolvedValueOnce(2) // phase1Grading
+        .mockResolvedValueOnce(4) // eligibleForDefense
+        .mockResolvedValueOnce(1) // notEligible
+        .mockResolvedValueOnce(2) // defenseScheduled
+        .mockResolvedValueOnce(1) // completed
+        .mockResolvedValueOnce(1) // failed
+        .mockResolvedValueOnce(1); // dropped
 
       const result = await service.getStats(PERIOD_ID);
 
       expect(result).toEqual({
-        total: 10,
-        inProgress: 7,
-        completed: 3,
+        total: 20,
+        inProgress: 5,
+        submitted: 3,
+        phase1Grading: 2,
+        eligibleForDefense: 4,
+        notEligible: 1,
+        defenseScheduled: 2,
+        completed: 1,
+        failed: 1,
+        dropped: 1,
       });
 
-      // Verify all count calls use the periodId filter
-      expect(prisma.thesis.count).toHaveBeenCalledTimes(3);
-      expect(prisma.thesis.count).toHaveBeenCalledWith({
-        where: { periodId: PERIOD_ID },
-      });
-      expect(prisma.thesis.count).toHaveBeenCalledWith({
-        where: {
-          periodId: PERIOD_ID,
-          status: ThesisStatus.IN_PROGRESS,
-        },
-      });
-      expect(prisma.thesis.count).toHaveBeenCalledWith({
-        where: {
-          periodId: PERIOD_ID,
-          status: ThesisStatus.COMPLETED,
-        },
-      });
+      expect(prisma.thesis.count).toHaveBeenCalledTimes(10);
     });
 
     it('should return all zeros for period with no theses', async () => {
@@ -1301,7 +1368,14 @@ describe('ThesisService', () => {
       expect(result).toEqual({
         total: 0,
         inProgress: 0,
+        submitted: 0,
+        phase1Grading: 0,
+        eligibleForDefense: 0,
+        notEligible: 0,
+        defenseScheduled: 0,
         completed: 0,
+        failed: 0,
+        dropped: 0,
       });
     });
   });

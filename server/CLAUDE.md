@@ -438,6 +438,18 @@ PATCH  /thesis/:id/info            // Update thesis info
 POST   /thesis/:id/submissions     // Submit deliverable
 GET    /thesis/:id/submissions     // Get submissions
 DELETE /thesis/:id/submissions/:subId  // Delete submission
+
+// Admin endpoints
+GET    /thesis/admin/all                // Get all theses (paginated, sortable, searchable)
+       // Query: periodId, status, search, page, limit, sortBy, sortOrder
+POST   /thesis/admin/bulk-submitted     // Bulk mark theses as submitted (Admin only)
+       // Body: { thesisIds: string[] }
+       // Returns: { succeeded: string[], failed: { id: string, reason: string }[] }
+POST   /thesis/admin/:id/complete       // Mark thesis as completed (Admin only)
+POST   /thesis/admin/:id/submitted      // Mark single thesis as submitted (Admin only)
+POST   /thesis/instructor/:id/drop      // Mark thesis as dropped (Supervisor only)
+GET    /thesis/admin/stats              // Thesis stats for a period (all statuses)
+       // Query: semesterId → { total, inProgress, submitted, phase1Grading, eligibleForDefense, notEligible, defenseScheduled, completed, failed, dropped }
 ```
 
 ### Registration Forms (Signatures)
