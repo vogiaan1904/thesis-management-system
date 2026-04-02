@@ -174,57 +174,57 @@ export default function ThesisEnrollments() {
       <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setStatusFilter('')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === '' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === '' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-gray-600">Total</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.total ?? 0}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.total ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('PENDING_VERIFICATION')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'PENDING_VERIFICATION' ? 'bg-yellow-100' : 'bg-white hover:bg-yellow-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === 'PENDING_VERIFICATION' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-yellow-600">Pending</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.pendingVerification ?? 0}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Pending</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.pendingVerification ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('VERIFIED')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'VERIFIED' ? 'bg-green-100' : 'bg-white hover:bg-green-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === 'VERIFIED' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-green-600">Verified</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.verified ?? 0}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Verified</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.verified ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'NOT_ENROLLED_EDUSOFT' ? 'bg-red-100' : 'bg-white hover:bg-red-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === 'NOT_ENROLLED_EDUSOFT' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-red-600">Not Enrolled</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.notEnrolled ?? 0}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Not Enrolled</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.notEnrolled ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('INVALID_CREDITS')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'INVALID_CREDITS' ? 'bg-orange-100' : 'bg-white hover:bg-orange-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === 'INVALID_CREDITS' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-orange-600">Invalid Credits</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.invalidCredits ?? 0}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-orange-100 text-orange-700">Invalid Credits</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.invalidCredits ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('ADMIN_REVOKED')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'ADMIN_REVOKED' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === 'ADMIN_REVOKED' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-gray-600">Revoked</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.revoked ?? 0}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-600">Revoked</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.revoked ?? 0}</div>
         </button>
       </div>
 

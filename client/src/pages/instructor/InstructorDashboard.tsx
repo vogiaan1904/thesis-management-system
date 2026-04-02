@@ -186,56 +186,56 @@ export default function InstructorDashboard() {
       <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setMainTab('topics')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
             mainTab === 'topics'
-              ? 'bg-gray-100'
-              : 'bg-white hover:bg-gray-50'
+              ? 'border-[#7C2946]/30 shadow-md'
+              : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-gray-600">Topics</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{topics.length}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Topics</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{topics.length}</div>
         </button>
         <button
           onClick={() => {
             setMainTab('applications');
             setApplicationSubTab('pending');
           }}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
             mainTab === 'applications' && applicationSubTab === 'pending'
-              ? 'bg-yellow-50'
-              : 'bg-white hover:bg-yellow-50/50'
+              ? 'border-[#7C2946]/30 shadow-md'
+              : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-yellow-600">Pending</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{pendingApplications.length}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Pending</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{pendingApplications.length}</div>
         </button>
         <button
           onClick={() => {
             setMainTab('applications');
             setApplicationSubTab('all');
           }}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
             mainTab === 'applications' && applicationSubTab === 'all' && acceptedApplications.length > 0
-              ? 'bg-green-50'
-              : 'bg-white hover:bg-green-50/50'
+              ? 'border-[#7C2946]/30 shadow-md'
+              : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-green-600">Accepted</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{acceptedApplications.length}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Accepted</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{acceptedApplications.length}</div>
         </button>
         <button
           onClick={() => {
             setMainTab('applications');
             setApplicationSubTab('all');
           }}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
             mainTab === 'applications' && applicationSubTab === 'all' && deniedApplications.length > 0 && acceptedApplications.length === 0
-              ? 'bg-red-50'
-              : 'bg-white hover:bg-red-50/50'
+              ? 'border-[#7C2946]/30 shadow-md'
+              : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-red-600">Denied</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{deniedApplications.length}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Denied</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{deniedApplications.length}</div>
         </button>
       </div>
 

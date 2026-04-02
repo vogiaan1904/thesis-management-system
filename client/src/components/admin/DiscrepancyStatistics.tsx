@@ -13,9 +13,7 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
     key: FilterKey;
     label: string;
     value: number;
-    labelColor: string;
-    activeBg: string;
-    hoverBg: string;
+    badgeColor: string;
     discrepancyType?: DiscrepancyType;
     status?: DiscrepancyStatus;
   }[] = [
@@ -23,29 +21,23 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
       key: 'total',
       label: 'Total',
       value: statistics.total,
-      labelColor: 'text-gray-600',
-      activeBg: 'bg-gray-200',
-      hoverBg: 'hover:bg-gray-50',
+      badgeColor: 'bg-gray-100 text-gray-700',
       discrepancyType: undefined,
       status: undefined,
     },
     {
       key: 'typeA',
-      label: 'In EDUSoft, Not TMS',
+      label: 'EDUSoft, Not TMS',
       value: statistics.typeA,
-      labelColor: 'text-amber-600',
-      activeBg: 'bg-amber-100',
-      hoverBg: 'hover:bg-amber-50/50',
+      badgeColor: 'bg-amber-100 text-amber-700',
       discrepancyType: 'STUDENT_IN_EDUSOFT_NOT_TMS',
       status: undefined,
     },
     {
       key: 'typeB',
-      label: 'In TMS, Not EDUSoft',
+      label: 'TMS, Not EDUSoft',
       value: statistics.typeB,
-      labelColor: 'text-red-600',
-      activeBg: 'bg-red-100',
-      hoverBg: 'hover:bg-red-50/50',
+      badgeColor: 'bg-rose-100 text-rose-700',
       discrepancyType: 'STUDENT_IN_TMS_NOT_EDUSOFT',
       status: undefined,
     },
@@ -53,9 +45,7 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
       key: 'resolved',
       label: 'Resolved',
       value: statistics.resolved,
-      labelColor: 'text-green-600',
-      activeBg: 'bg-green-100',
-      hoverBg: 'hover:bg-green-50/50',
+      badgeColor: 'bg-emerald-100 text-emerald-700',
       discrepancyType: undefined,
       status: 'RESOLVED',
     },
@@ -63,9 +53,7 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
       key: 'ignored',
       label: 'Ignored',
       value: statistics.ignored,
-      labelColor: 'text-gray-500',
-      activeBg: 'bg-gray-200',
-      hoverBg: 'hover:bg-gray-50',
+      badgeColor: 'bg-gray-100 text-gray-600',
       discrepancyType: undefined,
       status: 'IGNORED',
     },
@@ -79,12 +67,12 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
           <button
             key={card.key}
             onClick={() => onFilterChange?.(card.discrepancyType, card.status)}
-            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-              isActive ? card.activeBg : `bg-white ${card.hoverBg}`
+            className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+              isActive ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
             }`}
           >
-            <div className={`text-sm font-medium ${card.labelColor}`}>{card.label}</div>
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{card.value ?? 0}</div>
+            <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${card.badgeColor}`}>{card.label}</span>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{card.value ?? 0}</div>
           </button>
         );
       })}

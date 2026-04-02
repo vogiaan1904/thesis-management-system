@@ -126,17 +126,18 @@ Shadow scale: `shadow-sm` (cards) → `shadow-md` (hover) → `shadow-lg` (modal
 Pages use `bg-gray-50`; cards use `shadow-sm`, **not** `border border-gray-200`.
 
 ### Stat Filter Cards
-Container: `flex flex-wrap gap-3` (not grid — cards don't stretch). Each card: fixed `w-40`.
+Container: `flex flex-wrap gap-3`. Each card: `min-w-[10rem]` (flexes wider for long labels). Card is `bg-white`; label is a small colored pill badge. Active state uses `border-2 border-[#7C2946]/30` (never `ring-*` — ring uses `box-shadow` which conflicts with `transition-all`).
 ```tsx
 <div className="flex flex-wrap gap-3">
-  <button className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-    isActive ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
+  <button className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+    isActive ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
   }`}>
-    <div className="text-sm font-medium text-gray-600">Label</div>
-    <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{count ?? 0}</div>
+    <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Label</span>
+    <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{count ?? 0}</div>
   </button>
 </div>
 ```
+**Badge colors**: Total → `bg-gray-100 text-gray-700`, Pending → `bg-amber-100 text-amber-700`, Accepted → `bg-sky-100 text-sky-700`, Verified → `bg-emerald-100 text-emerald-700`, Not Enrolled/Denied → `bg-rose-100 text-rose-700`, Invalid Credits → `bg-orange-100 text-orange-700`, Revoked → `bg-gray-100 text-gray-600`.
 
 ### Filter Bar (search + dropdowns)
 ```tsx
