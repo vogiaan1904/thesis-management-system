@@ -370,6 +370,181 @@ describe('ThesisGradesService', () => {
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // getMyPendingGrades()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('getMyPendingGrades', () => {
+    const instructorId = 'ins-1';
+
+    beforeEach(() => {
+      // Default: all queries return empty
+      prisma.thesis.findMany.mockResolvedValue([]);
+      prisma.thesisReviewer.findMany.mockResolvedValue([]);
+      prisma.councilMember.findMany.mockResolvedValue([]);
+    });
+
+    it('should return supervisor theses with existing grade', async () => {
+      prisma.thesis.findMany.mockResolvedValue([
+        {
+          id: 't1',
+          thesisTitle: 'Thesis A',
+          status: 'PHASE1_GRADING',
+          student1UserId: 'S001',
+          student1Name: 'Stu 1',
+          student2UserId: null,
+          student2Name: null,
+          periodId: 'p1',
+          grades: [{ id: 'g1', score: 80, comment: 'Good', gradedAt: new Date() }],
+        },
+      ]);
+
+      const result = await service.getMyPendingGrades(instructorId, 'p1');
+
+      expect(result.asSupervisor).toHaveLength(1);
+      expect(result.asSupervisor[0].existingGrade).toBeTruthy();
+      expect(result.asSupervisor[0].existingGrade.score).toBe(80);
+      expect(result.asReviewer).toHaveLength(0);
+      expect(result.asCouncilMember).toHaveLength(0);
+    });
+
+    it('should return reviewer theses with supervisor name', async () => {
+      prisma.thesisReviewer.findMany.mockResolvedValue([
+        {
+          thesis: {
+            id: 't2',
+            thesisTitle: 'Thesis B',
+            status: 'PHASE1_GRADING',
+            student1UserId: 'S002',
+            student1Name: 'Stu 2',
+            student2UserId: null,
+            student2Name: null,
+            periodId: 'p1',
+            instructor: { fullName: 'Dr. Smith', academicTitle: 'PhD' },
+            grades: [],
+          },
+        },
+      ]);
+
+      const result = await service.getMyPendingGrades(instructorId, 'p1');
+
+      expect(result.asReviewer).toHaveLength(1);
+      expect(result.asReviewer[0].supervisorName).toBe('Dr. Smith');
+      expect(result.asReviewer[0].existingGrade).toBeNull();
+    });
+
+    it('should return council member theses with council info', async () => {
+      prisma.councilMember.findMany.mockResolvedValue([
+        {
+          role: 'CHAIR',
+          position: 1,
+          council: {
+            id: 'c1',
+            name: 'Council Alpha',
+            theses: [
+              {
+                thesis: {
+                  id: 't3',
+                  thesisTitle: 'Thesis C',
+                  status: 'DEFENSE_SCHEDULED',
+                  student1UserId: 'S003',
+                  student1Name: 'Stu 3',
+                  student2UserId: null,
+                  student2Name: null,
+                  periodId: 'p1',
+                  instructor: { fullName: 'Dr. Jones' },
+                  grades: [{ id: 'g5', score: 85, comment: null, gradedAt: new Date() }],
+                },
+              },
+            ],
+          },
+        },
+      ]);
+
+      const result = await service.getMyPendingGrades(instructorId, 'p1');
+
+      expect(result.asCouncilMember).toHaveLength(1);
+      expect(result.asCouncilMember[0].councilName).toBe('Council Alpha');
+      expect(result.asCouncilMember[0].councilRole).toBe('CHAIR');
+      expect(result.asCouncilMember[0].councilPosition).toBe(1);
+      expect(result.asCouncilMember[0].existingGrade.score).toBe(85);
+    });
+
+    it('should return empty arrays when no pending grades', async () => {
+      const result = await service.getMyPendingGrades(instructorId);
+
+      expect(result.asSupervisor).toHaveLength(0);
+      expect(result.asReviewer).toHaveLength(0);
+      expect(result.asCouncilMember).toHaveLength(0);
+    });
+
+    it('should not include periodId filter when not provided', async () => {
+      await service.getMyPendingGrades(instructorId);
+
+      expect(prisma.thesis.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { instructorId: 'ins-1', status: 'PHASE1_GRADING' },
+        }),
+      );
+    });
+
+    it('should include periodId filter when provided', async () => {
+      await service.getMyPendingGrades(instructorId, 'p1');
+
+      expect(prisma.thesis.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { instructorId: 'ins-1', status: 'PHASE1_GRADING', periodId: 'p1' },
+        }),
+      );
+    });
+
+    it('should flatten multiple council memberships', async () => {
+      prisma.councilMember.findMany.mockResolvedValue([
+        {
+          role: 'CHAIR',
+          position: 1,
+          council: {
+            id: 'c1',
+            name: 'Council 1',
+            theses: [
+              {
+                thesis: {
+                  id: 't1', thesisTitle: 'T1', status: 'DEFENSE_SCHEDULED',
+                  student1UserId: 'S1', student1Name: 'S1', student2UserId: null, student2Name: null,
+                  periodId: 'p1', instructor: { fullName: 'Dr. A' }, grades: [],
+                },
+              },
+            ],
+          },
+        },
+        {
+          role: 'MEMBER',
+          position: 3,
+          council: {
+            id: 'c2',
+            name: 'Council 2',
+            theses: [
+              {
+                thesis: {
+                  id: 't2', thesisTitle: 'T2', status: 'DEFENSE_SCHEDULED',
+                  student1UserId: 'S2', student1Name: 'S2', student2UserId: null, student2Name: null,
+                  periodId: 'p1', instructor: { fullName: 'Dr. B' }, grades: [],
+                },
+              },
+            ],
+          },
+        },
+      ]);
+
+      const result = await service.getMyPendingGrades(instructorId, 'p1');
+
+      expect(result.asCouncilMember).toHaveLength(2);
+      expect(result.asCouncilMember[0].councilName).toBe('Council 1');
+      expect(result.asCouncilMember[1].councilName).toBe('Council 2');
+      expect(result.asCouncilMember[1].councilPosition).toBe(3);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // getGrades()
   // ═══════════════════════════════════════════════════════════════════════════
 

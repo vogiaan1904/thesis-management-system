@@ -51,7 +51,7 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 | `REVIEW` | Instructors review and accept/deny pre-thesis applications. No new student applications. |
 | `VERIFICATION` | Admin uploads EDUSoft Excel data. System verifies enrollment & credits. |
 | `EXECUTION` | Students submit deliverables (optional). Digital signature workflow active. |
-| `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be COMPLETED. |
+| `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be in terminal state (COMPLETED, FAILED, DROPPED, or NOT_ELIGIBLE). |
 
 **Period key dates (must be provided in this chronological order):**
 - `planningStartDate` / `planningEndDate` — Admin configuration window
@@ -397,7 +397,7 @@ Students can optionally submit deliverables. There are no mandatory phases — s
 
 **Submission types:** Same as pre-thesis — `REPORT` (file upload) or `REPOSITORY` (GitHub link)
 
-**Thesis status:** `IN_PROGRESS` until admin marks `COMPLETED`. Submissions do not auto-advance status.
+**Thesis status:** Follows the expanded lifecycle: `IN_PROGRESS → SUBMITTED → PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE/NOT_ELIGIBLE → DEFENSE_SCHEDULED → COMPLETED/FAILED`. Supervisor can mark as `DROPPED` from `IN_PROGRESS`. See "Thesis Execution Status" section for full details.
 
 **Deadline enforcement:** Submissions blocked after `submissionDeadline` (if set on the period).
 
@@ -513,10 +513,33 @@ Any status can be manually → [ADMIN_REVOKED]
 ### Thesis Execution Status
 
 ```
-[IN_PROGRESS] → [COMPLETED]
+[IN_PROGRESS] → [SUBMITTED] → [PHASE1_GRADING] → [ELIGIBLE_FOR_DEFENSE] or [NOT_ELIGIBLE]
+[ELIGIBLE_FOR_DEFENSE] → [DEFENSE_SCHEDULED] → [COMPLETED] or [FAILED]
+Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
 ```
 
-Submissions are optional and do not drive status transitions. Admin marks thesis as `COMPLETED`.
+**Status transitions:**
+- `IN_PROGRESS → SUBMITTED`: Admin bulk-marks theses as submitted (readiness gate)
+- `SUBMITTED → PHASE1_GRADING`: Triggered when a reviewer is assigned to the thesis
+- `PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE`: Auto-calculated when both HD and PB grades are submitted and `(HD + PB) / 2 ≥ 50`
+- `PHASE1_GRADING → NOT_ELIGIBLE`: Auto-calculated when `(HD + PB) / 2 < 50` (terminal)
+- `ELIGIBLE_FOR_DEFENSE → DEFENSE_SCHEDULED`: Triggered when thesis is assigned to a defense council
+- `DEFENSE_SCHEDULED → COMPLETED`: Auto-calculated when all UV grades submitted and `avg(all grades) ≥ 50`
+- `DEFENSE_SCHEDULED → FAILED`: Auto-calculated when `avg(all grades) < 50` (terminal)
+- `IN_PROGRESS → DROPPED`: Supervisor marks thesis as dropped (terminal, no undo)
+
+**Grading (Phase 1 — Supervisor + Reviewer):**
+- HD grade: submitted by thesis supervisor only (score 0-100)
+- PB grade: submitted by assigned reviewer only (score 0-100)
+- When both HD and PB are submitted, system auto-calculates phase 1 average and transitions status
+
+**Grading (Phase 2 — Defense Council):**
+- UV grades: submitted by each council member for their position's column
+- When all council members have graded, system auto-calculates final grade (average of all HD+PB+UV grades) and transitions to COMPLETED or FAILED
+
+**Mark as Dropped:**
+- Only the thesis supervisor can mark their IN_PROGRESS thesis as DROPPED
+- Terminal status — no undo, thesis exits the pipeline entirely
 
 ### Period Status
 

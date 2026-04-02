@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { thesisService, registrationFormService } from '../../services/api';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import Button from '../../components/common/Button';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import InstructorSignatureModal from '../../components/instructor/InstructorSignatureModal';
 import GradeEntryForm from '../../components/instructor/GradeEntryForm';
 import { FileText, ExternalLink, Download, Check, Pencil, PenTool, Award } from 'lucide-react';
@@ -15,6 +16,7 @@ import {
   useThesisReviewer,
   useSubmitSupervisorGrade,
   useSubmitReviewerGrade,
+  useMarkDropped,
 } from '../../hooks';
 
 const GRADING_STATUSES = ['PHASE1_GRADING', 'ELIGIBLE_FOR_DEFENSE', 'NOT_ELIGIBLE', 'DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'];
@@ -29,6 +31,7 @@ export default function InstructorThesisDetail() {
   const [signatureStatus, setSignatureStatus] = useState<RegistrationFormSignatureStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
+  const [showDropModal, setShowDropModal] = useState(false);
 
   const fetchData = async () => {
     if (!id) return;
@@ -70,7 +73,10 @@ export default function InstructorThesisDetail() {
   const supervisorGrade = useSubmitSupervisorGrade();
   const reviewerGrade = useSubmitReviewerGrade();
 
+  const markDropped = useMarkDropped();
+
   const isSupervisor = thesis && user && thesis.instructorId === user.id;
+  const canDrop = isSupervisor && thesis?.status === 'IN_PROGRESS';
   const isReviewer = reviewerData && user && reviewerData.reviewerId === user.id;
 
   const hdGrade = gradesData?.grades.find((g) => g.gradeType === 'HD');
@@ -126,6 +132,15 @@ export default function InstructorThesisDetail() {
           >
             <Download className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
             Download PDF
+          </Button>
+        )}
+        {canDrop && (
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => setShowDropModal(true)}
+          >
+            Mark as Dropped
           </Button>
         )}
       </PageHeader>
@@ -510,6 +525,22 @@ export default function InstructorThesisDetail() {
           }}
         />
       )}
+
+      {/* Drop Thesis Confirmation */}
+      <ConfirmModal
+        isOpen={showDropModal}
+        onClose={() => setShowDropModal(false)}
+        onConfirm={async () => {
+          if (!thesis) return;
+          await markDropped.mutateAsync(thesis.id);
+          setShowDropModal(false);
+          fetchData();
+        }}
+        title="Mark Thesis as Dropped"
+        message={`Are you sure you want to mark "${thesis?.thesisTitle || 'this thesis'}" as dropped? This action is permanent and cannot be undone. The thesis will be removed from the grading pipeline.`}
+        variant="danger"
+        isLoading={markDropped.isPending}
+      />
     </div>
     </>
   );
