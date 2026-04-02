@@ -490,6 +490,7 @@ export interface Thesis {
   // Single registration relation (for my-thesis and instructor views)
   registration?: ThesisRegistration;
   submissions?: ThesisSubmission[];
+  reviewer?: ThesisReviewer | null;
 
   // Period relation
   period?: Period;

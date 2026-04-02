@@ -751,6 +751,19 @@ export class ThesisService {
               name: true,
             },
           },
+          reviewer: {
+            include: {
+              reviewer: {
+                select: {
+                  id: true,
+                  userId: true,
+                  fullName: true,
+                  email: true,
+                  academicTitle: true,
+                },
+              },
+            },
+          },
           enrollments: {
             include: {
               student: true,
