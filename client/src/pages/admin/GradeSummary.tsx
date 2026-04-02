@@ -33,26 +33,26 @@ export default function GradeSummary() {
 
       {/* Stats */}
       {theses && theses.length > 0 && (
-        <div className="grid grid-cols-5 gap-px bg-gray-100 rounded-lg overflow-hidden">
-          <div className="bg-white px-3 py-2">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Total Theses</p>
-            <p className="text-[13px] text-gray-900 font-medium">{theses.length}</p>
+        <div className="flex flex-wrap gap-3">
+          <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total Theses</span>
+            <p className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{theses.length}</p>
           </div>
-          <div className="bg-white px-3 py-2">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Completed</p>
-            <p className="text-[13px] text-gray-900 font-medium">{theses.filter(t => t.status === 'COMPLETED').length}</p>
+          <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Completed</span>
+            <p className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{theses.filter(t => t.status === 'COMPLETED').length}</p>
           </div>
-          <div className="bg-white px-3 py-2">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Failed</p>
-            <p className="text-[13px] text-gray-900 font-medium">{theses.filter(t => t.status === 'FAILED').length}</p>
+          <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Failed</span>
+            <p className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{theses.filter(t => t.status === 'FAILED').length}</p>
           </div>
-          <div className="bg-white px-3 py-2">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Not Eligible</p>
-            <p className="text-[13px] text-gray-900 font-medium">{theses.filter(t => t.status === 'NOT_ELIGIBLE').length}</p>
+          <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Not Eligible</span>
+            <p className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{theses.filter(t => t.status === 'NOT_ELIGIBLE').length}</p>
           </div>
-          <div className="bg-white px-3 py-2">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Avg Grade</p>
-            <p className="text-[13px] text-gray-900 font-medium">
+          <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Avg Grade</span>
+            <p className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
               {theses.filter(t => t.finalGrade !== null).length > 0
                 ? (theses.filter(t => t.finalGrade !== null).reduce((s, t) => s + (t.finalGrade ?? 0), 0) / theses.filter(t => t.finalGrade !== null).length).toFixed(1)
                 : '—'}
