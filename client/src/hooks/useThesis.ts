@@ -232,6 +232,21 @@ export function useMarkCompleted() {
 }
 
 /**
+ * Hook to mark thesis as dropped (supervisor only)
+ */
+export function useMarkDropped() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (thesisId: string) => thesisService.markDropped(thesisId),
+    onSuccess: (_, thesisId) => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+    },
+  });
+}
+
+/**
  * Hook to get thesis statistics
  */
 export function useThesisStats(periodId: string) {

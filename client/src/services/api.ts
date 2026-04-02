@@ -947,6 +947,14 @@ export const thesisService = {
     return response.data;
   },
 
+  async markDropped(thesisId: string): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>(
+      `/thesis/instructor/${thesisId}/drop`,
+    );
+    toast.success("Thesis marked as dropped.");
+    return response.data;
+  },
+
   async getStats(periodId: string): Promise<ThesisStats> {
     const response = await apiClient.get<ThesisStats>(
       `/thesis/admin/stats?semesterId=${periodId}`,

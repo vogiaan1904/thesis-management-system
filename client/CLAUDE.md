@@ -379,6 +379,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 | `useBulkUpdateCredits` | `useCourseEnrollments.ts` | `course-enrollments` |
 | `useBulkRevokeThesisEnrollments` | `useThesisEnrollments.ts` | `thesis-enrollments`, `thesis-enrollment-stats` |
 | `useBulkMarkSubmitted` | `useThesis.ts` | `thesis` (all thesis queries) |
+| `useMarkDropped` | `useThesis.ts` | `thesis` (detail + all) |
 | `useBulkResolveDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
 | `useBulkIgnoreDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
 | `useResolveDiscrepancyWithAction` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
