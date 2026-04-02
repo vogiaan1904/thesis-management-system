@@ -899,3 +899,31 @@ export interface PeriodGradeSummaryItem {
   uv: { graderName: string; score: number }[];
   finalGrade: number | null;
 }
+
+export interface PendingGradeThesis {
+  id: string;
+  thesisTitle: string;
+  status: ThesisStatus;
+  student1UserId: string;
+  student1Name: string;
+  student2UserId?: string | null;
+  student2Name?: string | null;
+  periodId: string;
+  existingGrade: {
+    id: string;
+    score: number;
+    comment?: string | null;
+    gradedAt: string;
+  } | null;
+  supervisorName?: string;
+  councilId?: string;
+  councilName?: string;
+  councilRole?: CouncilRole;
+  councilPosition?: number;
+}
+
+export interface MyPendingGrades {
+  asSupervisor: PendingGradeThesis[];
+  asReviewer: PendingGradeThesis[];
+  asCouncilMember: PendingGradeThesis[];
+}

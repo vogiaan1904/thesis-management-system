@@ -311,6 +311,158 @@ export class ThesisGradesService {
   }
 
   /**
+   * Get theses pending grading for the current instructor.
+   * Groups by role: supervisor (HD), reviewer (PB), council member (UV).
+   */
+  async getMyPendingGrades(instructorId: string, periodId?: string) {
+    const periodFilter = periodId ? { periodId } : {};
+
+    // 1. As Supervisor: PHASE1_GRADING theses where instructor is supervisor
+    const supervisorTheses = await this.prisma.thesis.findMany({
+      where: {
+        instructorId,
+        status: ThesisStatus.PHASE1_GRADING,
+        ...periodFilter,
+      },
+      select: {
+        id: true,
+        thesisTitle: true,
+        status: true,
+        student1UserId: true,
+        student1Name: true,
+        student2UserId: true,
+        student2Name: true,
+        periodId: true,
+        grades: {
+          where: { gradeType: GradeType.HD, graderId: instructorId },
+          select: { id: true, score: true, comment: true, gradedAt: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // 2. As Reviewer: PHASE1_GRADING theses where instructor is assigned reviewer
+    const reviewerAssignments = await this.prisma.thesisReviewer.findMany({
+      where: {
+        reviewerId: instructorId,
+        thesis: {
+          status: ThesisStatus.PHASE1_GRADING,
+          ...periodFilter,
+        },
+      },
+      select: {
+        thesis: {
+          select: {
+            id: true,
+            thesisTitle: true,
+            status: true,
+            student1UserId: true,
+            student1Name: true,
+            student2UserId: true,
+            student2Name: true,
+            periodId: true,
+            instructor: {
+              select: { fullName: true, academicTitle: true },
+            },
+            grades: {
+              where: { gradeType: GradeType.PB, graderId: instructorId },
+              select: { id: true, score: true, comment: true, gradedAt: true },
+            },
+          },
+        },
+      },
+    });
+
+    // 3. As Council Member: DEFENSE_SCHEDULED theses in instructor's councils
+    const councilMemberships = await this.prisma.councilMember.findMany({
+      where: { userId: instructorId },
+      select: {
+        role: true,
+        position: true,
+        council: {
+          select: {
+            id: true,
+            name: true,
+            theses: {
+              where: {
+                thesis: {
+                  status: ThesisStatus.DEFENSE_SCHEDULED,
+                  ...periodFilter,
+                },
+              },
+              select: {
+                thesis: {
+                  select: {
+                    id: true,
+                    thesisTitle: true,
+                    status: true,
+                    student1UserId: true,
+                    student1Name: true,
+                    student2UserId: true,
+                    student2Name: true,
+                    periodId: true,
+                    instructor: {
+                      select: { fullName: true, academicTitle: true },
+                    },
+                    grades: {
+                      where: { gradeType: GradeType.UV, graderId: instructorId },
+                      select: {
+                        id: true,
+                        score: true,
+                        comment: true,
+                        gradedAt: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // Flatten council member results
+    const councilTheses = councilMemberships.flatMap((membership) =>
+      membership.council.theses.map((ct) => ({
+        ...ct.thesis,
+        councilId: membership.council.id,
+        councilName: membership.council.name,
+        councilRole: membership.role,
+        councilPosition: membership.position,
+        existingGrade: ct.thesis.grades[0] || null,
+      })),
+    );
+
+    return {
+      asSupervisor: supervisorTheses.map((t) => ({
+        id: t.id,
+        thesisTitle: t.thesisTitle,
+        status: t.status,
+        student1UserId: t.student1UserId,
+        student1Name: t.student1Name,
+        student2UserId: t.student2UserId,
+        student2Name: t.student2Name,
+        periodId: t.periodId,
+        existingGrade: t.grades[0] || null,
+      })),
+      asReviewer: reviewerAssignments.map((ra) => ({
+        id: ra.thesis.id,
+        thesisTitle: ra.thesis.thesisTitle,
+        status: ra.thesis.status,
+        student1UserId: ra.thesis.student1UserId,
+        student1Name: ra.thesis.student1Name,
+        student2UserId: ra.thesis.student2UserId,
+        student2Name: ra.thesis.student2Name,
+        periodId: ra.thesis.periodId,
+        supervisorName: ra.thesis.instructor?.fullName,
+        existingGrade: ra.thesis.grades[0] || null,
+      })),
+      asCouncilMember: councilTheses,
+    };
+  }
+
+  /**
    * Get all grades for a thesis.
    */
   async getGrades(thesisId: string) {

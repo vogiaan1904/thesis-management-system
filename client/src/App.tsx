@@ -24,6 +24,7 @@ import CreateThesis from "./pages/instructor/CreateThesis";
 import InstructorPreThesisDetail from "./pages/instructor/InstructorPreThesisDetail";
 import InstructorThesisDetail from "./pages/instructor/InstructorThesisDetail";
 import InstructorProfilePage from "./pages/instructor/InstructorProfile";
+import InstructorGrading from "./pages/instructor/InstructorGrading";
 import PreThesisApplications from "./pages/admin/PreThesisApplications";
 import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
 import ThesisManagement from "./pages/admin/ThesisManagement";
@@ -241,6 +242,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <CreateThesis />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/grading"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorGrading />
             </Layout>
           </ProtectedRoute>
         }
