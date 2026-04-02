@@ -35,6 +35,7 @@ import VerificationDiscrepancies from "./pages/admin/VerificationDiscrepancies";
 import DomainManagement from "./pages/admin/DomainManagement";
 import InstructorDirectory from "./pages/admin/InstructorDirectory";
 import GradeSummary from "./pages/admin/GradeSummary";
+import ReviewerAssignment from "./pages/admin/ReviewerAssignment";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -365,6 +366,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <GradeSummary />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/reviewer-assignment"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <ReviewerAssignment />
             </Layout>
           </ProtectedRoute>
         }

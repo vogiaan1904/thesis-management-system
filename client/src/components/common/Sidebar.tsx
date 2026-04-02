@@ -23,6 +23,7 @@ import {
   Award,
   FileStack,
   PenLine,
+  UserPlus,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -144,6 +145,11 @@ export default function Sidebar() {
             path: "/admin/grade-summary",
             label: "Grade Summary",
             icon: Award,
+          },
+          {
+            path: "/admin/reviewer-assignment",
+            label: "Reviewer Assignment",
+            icon: UserPlus,
           },
         ];
       default:

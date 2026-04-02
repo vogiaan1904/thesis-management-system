@@ -881,6 +881,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 31, 2026 (added grading & defense council system — domains, instructors, reviewers, grades, defense councils)
+**Last Updated**: April 2, 2026 (getAllTheses now includes reviewer relation for admin reviewer assignment page)
 
 _For complete API documentation, see API_DOC.md_
