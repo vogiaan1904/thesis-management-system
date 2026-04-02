@@ -59,7 +59,7 @@ npm run lint         # ESLint
 `AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`
 
 ### `src/components/instructor/`
-`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`
+`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`
 
 ### `src/components/student/`
 `ApplicationModal`, `TopicDetailModal`, `RegistrationFormSignatures`
@@ -84,7 +84,7 @@ npm run lint         # ESLint
 | `useDomains.ts` | Domain CRUD hooks: `useDomains`, `useCreateDomain`, `useUpdateDomain`, `useRemoveDomain` |
 | `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
 | `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer` |
-| `useThesisGrades.ts` | Grade hooks: `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade` |
+| `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade` |
 | `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
 **Instructor saved signature** (`instructorService` in `api.ts`):
@@ -362,6 +362,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['reviewer-suggestions', thesisId]         // Reviewer suggestions
 ['reviewer-workload', periodId]            // Reviewer workload summary
 ['thesis-grades', thesisId]                // Grades for a thesis
+['my-pending-grades', periodId]            // Instructor's pending grades (by role)
 ['period-grade-summary', periodId]         // All thesis grades for a period
 ['defense-councils', periodId]             // Councils for a period
 ['defense-council', id]                    // Single council detail
@@ -390,7 +391,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 ### Route Map
 **Student** (`"student"` role): `/student` · `/student/topics` · `/student/pre-thesis/:id` · `/student/my-pre-thesis` · `/student/my-thesis`
 
-**Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
+**Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/grading` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
 
 **Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/thesis-management` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies`
 
@@ -410,6 +411,7 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 | Instructor | Users | Student Theses | `/instructor/student-theses` |
 | Instructor | FilePlus | Create Thesis | `/instructor/create-thesis` |
 | Instructor | BookOpen | My Semester Topics | `/instructor/topics` |
+| Instructor | PenLine | Grading | `/instructor/grading` |
 | Instructor | BookTemplate | My Topic Templates | `/instructor/templates` |
 | Admin | ClipboardList | Pre-Thesis Applications | `/admin` |
 | Admin | BookCheck | Thesis Enrollments | `/admin/thesis-enrollments` |
@@ -533,4 +535,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 2, 2026 (added Thesis Management admin page with bulk mark submitted, expanded thesis stats)
+**Last Updated**: April 2, 2026 (added instructor grading dashboard, inline grade forms in thesis detail, grading hooks export)

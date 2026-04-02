@@ -1,18 +1,29 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { thesisService, registrationFormService } from '../../services/api';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import Button from '../../components/common/Button';
 import InstructorSignatureModal from '../../components/instructor/InstructorSignatureModal';
-import { FileText, ExternalLink, Download, Check, Pencil, PenTool } from 'lucide-react';
+import GradeEntryForm from '../../components/instructor/GradeEntryForm';
+import { FileText, ExternalLink, Download, Check, Pencil, PenTool, Award } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { format } from 'date-fns';
+import {
+  useThesisGrades,
+  useThesisReviewer,
+  useSubmitSupervisorGrade,
+  useSubmitReviewerGrade,
+} from '../../hooks';
+
+const GRADING_STATUSES = ['PHASE1_GRADING', 'ELIGIBLE_FOR_DEFENSE', 'NOT_ELIGIBLE', 'DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'];
 
 export default function InstructorThesisDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
+  const { user } = useAuth();
 
   const [thesis, setThesis] = useState<Thesis | null>(null);
   const [signatureStatus, setSignatureStatus] = useState<RegistrationFormSignatureStatus | null>(null);
@@ -51,6 +62,20 @@ export default function InstructorThesisDetail() {
 
   const submissionDeadline = currentPeriod?.submissionDeadline;
   const submissions = thesis?.submissions || [];
+
+  // Grading data
+  const showGrades = thesis && GRADING_STATUSES.includes(thesis.status);
+  const { data: gradesData } = useThesisGrades(showGrades ? id! : '');
+  const { data: reviewerData } = useThesisReviewer(showGrades ? id! : '');
+  const supervisorGrade = useSubmitSupervisorGrade();
+  const reviewerGrade = useSubmitReviewerGrade();
+
+  const isSupervisor = thesis && user && thesis.instructorId === user.id;
+  const isReviewer = reviewerData && user && reviewerData.reviewerId === user.id;
+
+  const hdGrade = gradesData?.grades.find((g) => g.gradeType === 'HD');
+  const pbGrade = gradesData?.grades.find((g) => g.gradeType === 'PB');
+  const uvGrades = gradesData?.grades.filter((g) => g.gradeType === 'UV') || [];
 
   if (loading) {
     return (
@@ -272,6 +297,143 @@ export default function InstructorThesisDetail() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Grading Section */}
+      {showGrades && (
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <Award className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
+              <h2 className="text-sm font-semibold text-gray-900">Grades</h2>
+              {gradesData?.summary.phase1Average != null && (
+                <span
+                  className={`ml-auto px-2 py-0.5 rounded-md text-xs font-medium ${
+                    gradesData.summary.phase1Average >= 50
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  Phase 1 Avg: {gradesData.summary.phase1Average.toFixed(1)}
+                </span>
+              )}
+              {gradesData?.summary.finalGrade != null && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-xs font-medium ${
+                    gradesData.summary.finalGrade >= 50
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  Final: {gradesData.summary.finalGrade.toFixed(1)}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="px-6 py-4 space-y-4">
+            {/* Phase 1: HD Grade */}
+            <div>
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                Phase 1 — Supervisor & Reviewer
+              </p>
+              <div className="space-y-3">
+                {/* HD Grade: Supervisor */}
+                {isSupervisor && thesis.status === 'PHASE1_GRADING' ? (
+                  <GradeEntryForm
+                    thesisId={thesis.id}
+                    gradeType="HD"
+                    existingGrade={
+                      hdGrade
+                        ? { score: hdGrade.score, comment: hdGrade.comment, gradedAt: hdGrade.gradedAt }
+                        : null
+                    }
+                    onSubmit={(d) => supervisorGrade.mutate(d)}
+                    isLoading={supervisorGrade.isPending}
+                  />
+                ) : hdGrade ? (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-xs text-gray-500">Supervisor (HD):</span>
+                    <span
+                      className={`font-semibold tabular-nums ${
+                        hdGrade.score >= 50 ? 'text-green-700' : 'text-red-600'
+                      }`}
+                    >
+                      {hdGrade.score}
+                    </span>
+                    <span className="text-xs text-gray-400">
+                      by {hdGrade.grader.fullName}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-xs text-gray-400 italic">HD grade not yet submitted</div>
+                )}
+
+                {/* PB Grade: Reviewer */}
+                {isReviewer && thesis.status === 'PHASE1_GRADING' ? (
+                  <GradeEntryForm
+                    thesisId={thesis.id}
+                    gradeType="PB"
+                    existingGrade={
+                      pbGrade
+                        ? { score: pbGrade.score, comment: pbGrade.comment, gradedAt: pbGrade.gradedAt }
+                        : null
+                    }
+                    onSubmit={(d) => reviewerGrade.mutate(d)}
+                    isLoading={reviewerGrade.isPending}
+                  />
+                ) : pbGrade ? (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-xs text-gray-500">Reviewer (PB):</span>
+                    <span
+                      className={`font-semibold tabular-nums ${
+                        pbGrade.score >= 50 ? 'text-green-700' : 'text-red-600'
+                      }`}
+                    >
+                      {pbGrade.score}
+                    </span>
+                    <span className="text-xs text-gray-400">
+                      by {pbGrade.grader.fullName}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-xs text-gray-400 italic">PB grade not yet submitted</div>
+                )}
+              </div>
+            </div>
+
+            {/* Phase 2: UV Grades (show when defense scheduled or later) */}
+            {['DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'].includes(thesis.status) && (
+              <div>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                  Phase 2 — Defense Council
+                </p>
+                {uvGrades.length > 0 ? (
+                  <div className="space-y-2">
+                    {uvGrades.map((uv) => (
+                      <div key={uv.id} className="flex items-center gap-2 text-sm">
+                        <span className="text-xs text-gray-500">UV:</span>
+                        <span
+                          className={`font-semibold tabular-nums ${
+                            uv.score >= 50 ? 'text-green-700' : 'text-red-600'
+                          }`}
+                        >
+                          {uv.score}
+                        </span>
+                        <span className="text-xs text-gray-400">
+                          by {uv.grader.fullName}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-xs text-gray-400 italic">
+                    No council grades submitted yet
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

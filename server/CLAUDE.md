@@ -570,6 +570,20 @@ PUT    /verification-discrepancies/:id/add-note // Add note (for AWAITING_STUDEN
 POST   /verification-discrepancies/:id/ignore   // Ignore single
 ```
 
+### Thesis Grades
+
+```typescript
+POST   /thesis-grades/supervisor        // Submit supervisor (HD) grade (Instructor only)
+POST   /thesis-grades/reviewer          // Submit reviewer (PB) grade (Instructor only)
+POST   /thesis-grades/council           // Submit council (UV) grade (Instructor only)
+       // Body for all: { thesisId, score: 0-100, comment? }
+GET    /thesis-grades/my-pending        // Theses pending grading for current instructor
+       // Query: periodId? → { asSupervisor[], asReviewer[], asCouncilMember[] }
+GET    /thesis-grades/thesis/:thesisId  // Get all grades for a thesis
+GET    /thesis-grades/period-summary    // Grade summary for all theses in period (Admin only)
+       // Query: periodId
+```
+
 ---
 
 ## Business Logic

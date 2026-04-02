@@ -22,6 +22,7 @@ import {
   UserCheck,
   Award,
   FileStack,
+  PenLine,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -86,6 +87,11 @@ export default function Sidebar() {
             path: "/instructor/student-theses",
             label: "Student Theses",
             icon: Users,
+          },
+          {
+            path: "/instructor/grading",
+            label: "Grading",
+            icon: PenLine,
           },
           {
             path: "/instructor/topics",

@@ -68,6 +68,19 @@ export class ThesisGradesController {
     return this.thesisGradesService.submitCouncilGrade(dto, graderId);
   }
 
+  @Get('my-pending')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary:
+      'Get theses pending grading for the current instructor (as supervisor, reviewer, or council member)',
+  })
+  getMyPendingGrades(
+    @CurrentUser('id') instructorId: string,
+    @Query('periodId') periodId?: string,
+  ) {
+    return this.thesisGradesService.getMyPendingGrades(instructorId, periodId);
+  }
+
   @Get('thesis/:thesisId')
   @ApiOperation({ summary: 'Get all grades for a thesis' })
   getGrades(@Param('thesisId', ParseUUIDPipe) thesisId: string) {

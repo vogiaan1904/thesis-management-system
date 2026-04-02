@@ -33,6 +33,7 @@ import {
   ThesisGradeSummary,
   DefenseCouncil,
   PeriodGradeSummaryItem,
+  MyPendingGrades,
 } from "../types";
 import type {
   CourseType,
@@ -1773,6 +1774,14 @@ export const thesisGradeService = {
   }): Promise<void> {
     await apiClient.post("/thesis-grades/council", data);
     toast.success("Council grade submitted");
+  },
+
+  async getMyPendingGrades(periodId?: string): Promise<MyPendingGrades> {
+    const params = periodId ? `?periodId=${periodId}` : "";
+    const response = await apiClient.get<MyPendingGrades>(
+      `/thesis-grades/my-pending${params}`
+    );
+    return response.data;
   },
 
   async getGrades(thesisId: string): Promise<ThesisGradeSummary> {
