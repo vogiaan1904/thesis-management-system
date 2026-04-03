@@ -1306,7 +1306,252 @@ periodId: string (required)
 
 ---
 
-## 12. Data Models & Enums
+## 12. Defense Councils Endpoints
+
+> **Purpose**: Admin creates defense councils with instructor members, assigns theses for Phase 2 (UV) grading.
+> **Auth**: All endpoints require JWT. All endpoints Admin-only except `GET /:id` (Admin or Instructor).
+
+### 12.1 Create Defense Council
+
+**POST** `/defense-councils`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "name": "string",
+  "members": [
+    {
+      "userId": "string (UUID — instructor user ID)",
+      "role": "CHAIR" | "MEMBER" | "SECRETARY",
+      "position": 1
+    }
+  ]
+}
+```
+
+**Validation Rules:**
+- `members` array: 3–4 items
+- Exactly 1 `CHAIR`, exactly 1 `SECRETARY`, 1–2 `MEMBER`
+- Each member must have a unique `position` (1–4)
+- No duplicate `userId` values
+- All members must be active instructors
+
+**Response (201):**
+
+```json
+{
+  "id": "string",
+  "periodId": "string",
+  "name": "string",
+  "createdAt": "string (ISO 8601)",
+  "members": [
+    {
+      "id": "string",
+      "userId": "string",
+      "role": "CHAIR",
+      "position": 1,
+      "user": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "academicTitle": "string | null"
+      }
+    }
+  ]
+}
+```
+
+**Error Responses:**
+- **400** Invalid composition (wrong CHAIR/SECRETARY count, duplicate positions/users, non-instructor member)
+- **404** Period not found
+
+### 12.2 List Councils by Period
+
+**GET** `/defense-councils`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (required)
+```
+
+**Response (200):**
+
+```json
+[
+  {
+    "id": "string",
+    "periodId": "string",
+    "name": "string",
+    "createdAt": "string (ISO 8601)",
+    "members": [
+      {
+        "id": "string",
+        "userId": "string",
+        "role": "CHAIR",
+        "position": 1,
+        "user": {
+          "id": "string",
+          "fullName": "string",
+          "academicTitle": "string | null"
+        }
+      }
+    ],
+    "_count": {
+      "theses": "number"
+    }
+  }
+]
+```
+
+### 12.3 Get Council Detail
+
+**GET** `/defense-councils/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Admin or Instructor)
+
+**Response (200):**
+
+```json
+{
+  "id": "string",
+  "periodId": "string",
+  "name": "string",
+  "createdAt": "string (ISO 8601)",
+  "members": [
+    {
+      "id": "string",
+      "userId": "string",
+      "role": "CHAIR",
+      "position": 1,
+      "user": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "email": "string",
+        "academicTitle": "string | null"
+      }
+    }
+  ],
+  "theses": [
+    {
+      "id": "string",
+      "thesisId": "string",
+      "thesis": {
+        "id": "string",
+        "thesisTitle": "string",
+        "status": "DEFENSE_SCHEDULED",
+        "finalGrade": "number | null",
+        "student1UserId": "string",
+        "student1Name": "string",
+        "student2UserId": "string | null",
+        "student2Name": "string | null",
+        "instructor": {
+          "fullName": "string",
+          "academicTitle": "string | null"
+        },
+        "reviewer": {
+          "reviewer": {
+            "fullName": "string",
+            "academicTitle": "string | null"
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+**Error Responses:**
+- **404** Defense council not found
+
+### 12.4 Assign Theses to Council
+
+**POST** `/defense-councils/:id/assign-theses`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "thesisIds": ["string (UUID)"]
+}
+```
+
+**Notes:**
+- Only theses with status `ELIGIBLE_FOR_DEFENSE` can be assigned
+- Each thesis can belong to at most one council
+- Assigning transitions thesis status to `DEFENSE_SCHEDULED`
+- Emits `THESIS_ASSIGNED_TO_COUNCIL` notification to students, supervisor, and council members
+
+**Response (200):**
+
+```json
+{
+  "message": "3 theses assigned to council"
+}
+```
+
+**Error Responses:**
+- **400** Thesis status is not `ELIGIBLE_FOR_DEFENSE`
+- **404** Council or thesis not found
+- **409** Thesis already assigned to a council
+
+### 12.5 Remove Thesis from Council
+
+**DELETE** `/defense-councils/:id/theses/:thesisId`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Notes:**
+- Blocked if any UV grades have been submitted for this thesis
+- Removing reverts thesis status to `ELIGIBLE_FOR_DEFENSE`
+
+**Response (200):**
+
+```json
+{
+  "message": "Thesis removed from council"
+}
+```
+
+**Error Responses:**
+- **400** Cannot remove — council grades already submitted
+- **404** Thesis is not assigned to this council
+
+### 12.6 Delete Council
+
+**DELETE** `/defense-councils/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Notes:**
+- Blocked if any UV grades have been submitted for any thesis in the council
+- Deleting reverts all assigned theses to `ELIGIBLE_FOR_DEFENSE`
+- Cascade-deletes council members and thesis assignments
+
+**Response (200):**
+
+```json
+{
+  "message": "Council deleted"
+}
+```
+
+**Error Responses:**
+- **400** Cannot delete — grades already submitted
+- **404** Defense council not found
+
+---
+
+## 13. Data Models & Enums
 
 ### UserRole
 
@@ -1357,7 +1602,15 @@ ADMIN_REVOKED           # Admin manually revoked
 ### ThesisStatus
 
 ```
-IN_PROGRESS | PHASE1_SUBMITTED | PHASE2_SUBMITTED | COMPLETED
+IN_PROGRESS          # Thesis work started
+SUBMITTED            # Submitted to department (admin confirms)
+PHASE1_GRADING       # Reviewer assigned, HD/PB grading in progress
+ELIGIBLE_FOR_DEFENSE # Phase 1 avg >= 50, can proceed to defense
+NOT_ELIGIBLE         # Phase 1 avg < 50, cannot defend (terminal)
+DEFENSE_SCHEDULED    # Assigned to a defense council
+COMPLETED            # All grades in, final avg >= 50
+FAILED               # Final avg < 50 (terminal)
+DROPPED              # Supervisor marked during progress check (terminal)
 ```
 
 ### SubmissionType
@@ -1400,9 +1653,25 @@ GRANT_EXEMPTION      # Revert linked entity to pre-verification status (Type B)
 AWAITING_STUDENT     # Admin contacted student, waiting for action (Type B)
 ```
 
+### CouncilRole
+
+```
+CHAIR      # Chủ tịch Hội đồng (exactly 1 per council)
+MEMBER     # Ủy viên (1-2 per council)
+SECRETARY  # Ủy viên Thư ký (exactly 1 per council)
+```
+
+### GradeType
+
+```
+HD  # Supervisor grade (Hướng dẫn)
+PB  # Reviewer grade (Phản biện)
+UV  # Council member grade (Ủy viên) — 1 per council member position
+```
+
 ---
 
-## 13. Error Responses
+## 14. Error Responses
 
 ### Standard Error Format
 
@@ -1426,7 +1695,7 @@ AWAITING_STUDENT     # Admin contacted student, waiting for action (Type B)
 
 ---
 
-## 14. Business Logic Notes
+## 15. Business Logic Notes
 
 ### Pre-Thesis Flow
 
@@ -1483,7 +1752,7 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 ---
 
-## 15. File Upload Limits
+## 16. File Upload Limits
 
 ### Thesis Reports
 
@@ -1505,7 +1774,7 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 ---
 
-## 16. Migration Guide for Frontend
+## 17. Migration Guide for Frontend
 
 ### Endpoint Mapping
 
@@ -1573,5 +1842,5 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 ---
 
-_Last Updated: February 8, 2026_
-_API Version: 2.2_
+_Last Updated: April 2, 2026_
+_API Version: 2.3_

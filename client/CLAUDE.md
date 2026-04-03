@@ -56,7 +56,7 @@ npm run lint         # ESLint
 | **`PageHeader.tsx`** | **Full-width white header bar at top of every page — USE THIS for all page titles. Fixed height, no subtitle/back button — title must match sidebar label exactly.** | `title`, `infoTitle?`, `infoContent?`, `badge?`, `children` (right-side buttons) |
 
 ### `src/components/admin/`
-`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`
+`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`
 
 ### `src/components/instructor/`
 `TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`
@@ -394,7 +394,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 
 **Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/grading` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
 
-**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/thesis-management` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies` · `/admin/reviewer-assignment`
+**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/thesis-management` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies` · `/admin/reviewer-assignment` · `/admin/defense-councils`
 
 **Shared**: `/thesis/:id/edit` (students & instructors) · `/login` · `/auth/callback`
 
@@ -425,6 +425,7 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 | Admin | UserCheck | Instructor Directory | `/admin/instructors` |
 | Admin | Award | Grade Summary | `/admin/grade-summary` |
 | Admin | UserPlus | Reviewer Assignment | `/admin/reviewer-assignment` |
+| Admin | Shield | Defense Councils | `/admin/defense-councils` |
 
 Active: `bg-[#7C2946]/10 text-[#7C2946]` · Inactive: `text-gray-600 hover:bg-gray-100`
 
@@ -537,4 +538,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 2, 2026 (added admin Reviewer Assignment page, AssignReviewerModal component, reviewer field on Thesis type)
+**Last Updated**: April 2, 2026 (added admin Defense Councils page with CreateCouncilModal, AssignThesesModal — council CRUD, member management, thesis assignment)
