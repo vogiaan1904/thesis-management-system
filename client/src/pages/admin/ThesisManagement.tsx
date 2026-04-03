@@ -5,11 +5,10 @@ import ConfirmModal from '../../components/common/ConfirmModal';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import TablePagination from '../../components/common/TablePagination';
-import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
 import Dropdown from '../../components/common/Dropdown';
 import PageHeader from '../../components/common/PageHeader';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { Search, X, Send } from 'lucide-react';
+import { Search, X, Send, Download } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
   useAllTheses,
@@ -176,15 +175,15 @@ export default function ThesisManagement() {
 
       {/* Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex items-center gap-3">
+          <div className="relative w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search by student name or thesis title..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
             />
           </div>
           <Dropdown
@@ -200,12 +199,50 @@ export default function ThesisManagement() {
           {hasFilters && (
             <button
               onClick={clearFilters}
-              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors"
+              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Clear</span>
             </button>
           )}
+          <div className="flex items-center gap-2 ml-auto">
+            {table.selectedIds.size > 0 && (
+              <>
+                <span className="text-xs text-gray-500 tabular-nums">
+                  {table.selectedIds.size} selected
+                </span>
+                <button
+                  onClick={table.clearSelection}
+                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.5} />
+                </button>
+                <span className="text-gray-200">|</span>
+                {selectedInProgress.length > 0 && (
+                  <button
+                    onClick={() => setShowBulkSubmitModal(true)}
+                    disabled={bulkSubmitMutation.isPending}
+                    className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
+                  >
+                    <Send className="h-3 w-3" strokeWidth={1.5} />
+                    Mark Submitted ({selectedInProgress.length})
+                  </button>
+                )}
+                <span className="text-gray-200">|</span>
+              </>
+            )}
+            <button
+              disabled={table.selectedIds.size === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -331,24 +368,6 @@ export default function ThesisManagement() {
           />
         </div>
       )}
-
-      {/* Bulk Actions Toolbar */}
-      <BulkActionsToolbar
-        selectedCount={table.selectedIds.size}
-        onClearSelection={table.clearSelection}
-        actions={[
-          ...(selectedInProgress.length > 0
-            ? [
-                {
-                  label: `Mark as Submitted (${selectedInProgress.length})`,
-                  icon: <Send className="h-3.5 w-3.5" strokeWidth={1.5} />,
-                  onClick: () => setShowBulkSubmitModal(true),
-                  isLoading: bulkSubmitMutation.isPending,
-                },
-              ]
-            : []),
-        ]}
-      />
 
       {/* Bulk Submit Confirmation Modal */}
       <ConfirmModal

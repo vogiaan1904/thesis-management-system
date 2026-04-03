@@ -194,15 +194,15 @@ export default function ReviewerAssignment() {
 
       {/* Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex items-center gap-3">
+          <div className="relative w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search by student name or thesis title..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
             />
           </div>
           <Dropdown
@@ -215,7 +215,7 @@ export default function ReviewerAssignment() {
           {hasFilters && (
             <button
               onClick={clearFilters}
-              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors"
+              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Clear</span>

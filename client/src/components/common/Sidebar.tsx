@@ -24,6 +24,7 @@ import {
   FileStack,
   PenLine,
   UserPlus,
+  Shield,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -150,6 +151,11 @@ export default function Sidebar() {
             path: "/admin/reviewer-assignment",
             label: "Reviewer Assignment",
             icon: UserPlus,
+          },
+          {
+            path: "/admin/defense-councils",
+            label: "Defense Councils",
+            icon: Shield,
           },
         ];
       default:
