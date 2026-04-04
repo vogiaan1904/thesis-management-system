@@ -102,47 +102,39 @@ export default function InstructorStudentTheses() {
       <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setFilterTab('all')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            filterTab === 'all'
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            filterTab === 'all' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-gray-600">Total Students</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.total}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total Students</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.total}</div>
         </button>
         <button
           onClick={() => setFilterTab('needs-signature')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            filterTab === 'needs-signature'
-              ? 'bg-amber-100'
-              : 'bg-white hover:bg-amber-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            filterTab === 'needs-signature' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-amber-600">Needs Signature</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.needsSignature}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Needs Signature</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.needsSignature}</div>
         </button>
         <button
           onClick={() => setFilterTab('in-progress')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            filterTab === 'in-progress'
-              ? 'bg-yellow-100'
-              : 'bg-white hover:bg-yellow-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            filterTab === 'in-progress' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-yellow-600">In Progress</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.inProgress}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">In Progress</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.inProgress}</div>
         </button>
         <button
           onClick={() => setFilterTab('completed')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            filterTab === 'completed'
-              ? 'bg-green-100'
-              : 'bg-white hover:bg-green-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            filterTab === 'completed' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-green-600">Completed</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.completed}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Completed</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.completed}</div>
         </button>
       </div>
 

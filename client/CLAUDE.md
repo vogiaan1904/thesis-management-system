@@ -291,9 +291,13 @@ Period lifecycle: `PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXE
 | Context | Hook | Key exports |
 |---------|------|-------------|
 | `AuthContext` | `useAuth()` | `user`, `login`, `logout` |
-| `PeriodContext` | `usePeriod()` | `currentPeriod`, `canApply`, `canReview`, `canVerify` |
+| `PeriodContext` | `usePeriod()` | `currentPeriod`, `canApply`, `canReview`, `canVerify`, `isPeriodRoute` |
 
-`SemesterSelector` renders **once** in Navbar only. Pages always read `usePeriod().currentPeriod` — never add a selector to a page.
+**URL-driven period context**: The selected period is synced to `?periodId=xxx` in the URL, making period selection shareable and bookmarkable. PeriodContext reads from the URL on load and writes to the URL when the period changes.
+- `NON_PERIOD_ROUTES` (exported from PeriodContext): `/admin/semesters`, `/admin/domains`, `/admin/instructors` — these routes hide the period selector and have no `periodId` in the URL
+- `isPeriodRoute`: boolean indicating whether the current route is period-scoped
+- Sidebar links automatically include `?periodId=xxx` for period-scoped routes
+- `SemesterSelector` renders **once** in Navbar only, hidden on non-period routes. Pages always read `usePeriod().currentPeriod` — never add a selector to a page.
 
 ### Notification System
 

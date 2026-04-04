@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePeriod } from '../../contexts/PeriodContext';
 import NotificationBell from './NotificationBell';
 import SemesterSelector from './SemesterSelector';
 
 export default function Navbar() {
   const { user } = useAuth();
+  const { isPeriodRoute } = usePeriod();
 
   const getHomeLink = () => {
     if (!user) return '/';
@@ -44,8 +46,10 @@ export default function Navbar() {
           {/* Right side */}
           {user ? (
             <div className="flex items-center space-x-3">
+              {isPeriodRoute && (
+                <SemesterSelector variant="navbar" dropdownAlign="right" />
+              )}
               <NotificationBell />
-              <SemesterSelector variant="navbar" dropdownAlign="right" />
             </div>
           ) : (
             <Link

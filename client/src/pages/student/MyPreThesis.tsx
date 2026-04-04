@@ -43,36 +43,30 @@ export default function MyPreThesis() {
         <div className="flex flex-wrap gap-3">
           <button
             onClick={() => setStatusFilter('all')}
-            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-              statusFilter === 'all'
-                ? 'bg-gray-200'
-                : 'bg-white hover:bg-gray-50'
+            className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+              statusFilter === 'all' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
             }`}
           >
-            <div className="text-sm font-medium text-gray-600">Total</div>
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{applications.length}</div>
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total</span>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{applications.length}</div>
           </button>
           <button
             onClick={() => setStatusFilter('pending')}
-            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-              statusFilter === 'pending'
-                ? 'bg-gray-200'
-                : 'bg-white hover:bg-gray-50'
+            className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+              statusFilter === 'pending' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
             }`}
           >
-            <div className="text-sm font-medium text-gray-600">Pending</div>
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{pendingCount}</div>
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Pending</span>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{pendingCount}</div>
           </button>
           <button
             onClick={() => setStatusFilter('denied')}
-            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-              statusFilter === 'denied'
-                ? 'bg-gray-200'
-                : 'bg-white hover:bg-gray-50'
+            className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+              statusFilter === 'denied' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
             }`}
           >
-            <div className="text-sm font-medium text-gray-600">Denied</div>
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{deniedCount}</div>
+            <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Denied</span>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{deniedCount}</div>
           </button>
         </div>
 

@@ -111,25 +111,21 @@ export default function MyTopics() {
       <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setStatusFilter('all')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'all'
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === 'all' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-gray-600">Total</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{templates.length}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{templates.length}</div>
         </button>
         <button
           onClick={() => setStatusFilter('active')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'active'
-              ? 'bg-green-100'
-              : 'bg-white hover:bg-green-50/50'
+          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
+            statusFilter === 'active' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
           }`}
         >
-          <div className="text-sm font-medium text-green-600">Active</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{activeTemplates.length}</div>
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Active</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{activeTemplates.length}</div>
         </button>
       </div>
 
