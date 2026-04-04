@@ -1410,7 +1410,44 @@ periodId: string (required)
 ]
 ```
 
-### 12.3 Get Council Detail
+### 12.3 Suggest Council Members
+
+**GET** `/defense-councils/suggestions`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (required)
+```
+
+**Response (200):**
+
+```json
+[
+  {
+    "id": "string (user UUID)",
+    "userId": "string (display ID)",
+    "fullName": "string",
+    "email": "string",
+    "academicTitle": "string | null",
+    "domains": [{ "id": "string", "name": "string" }],
+    "domainCoverageCount": 2,
+    "currentCouncilCount": 1,
+    "score": 1.5
+  }
+]
+```
+
+**Notes:**
+- Ranks all active instructors by domain overlap with eligible theses in the period
+- Higher domain coverage = higher score; more existing council memberships = lower score
+- Composite score = domainCoverageCount - (currentCouncilCount * 0.5)
+
+---
+
+### 12.4 Get Council Detail
 
 **GET** `/defense-councils/:id`
 

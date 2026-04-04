@@ -43,13 +43,8 @@ const STAT_CARDS: StatCard[] = [
   { key: 'total', label: 'Total', badgeClass: 'bg-gray-100 text-gray-700', statusFilter: '' },
   { key: 'inProgress', label: 'In Progress', badgeClass: 'bg-yellow-100 text-yellow-700', statusFilter: 'IN_PROGRESS' },
   { key: 'submitted', label: 'Submitted', badgeClass: 'bg-blue-100 text-blue-700', statusFilter: 'SUBMITTED' },
-  { key: 'phase1Grading', label: 'Phase 1', badgeClass: 'bg-purple-100 text-purple-700', statusFilter: 'PHASE1_GRADING' },
-  { key: 'eligibleForDefense', label: 'Eligible', badgeClass: 'bg-emerald-100 text-emerald-700', statusFilter: 'ELIGIBLE_FOR_DEFENSE' },
-  { key: 'notEligible', label: 'Not Eligible', badgeClass: 'bg-rose-100 text-rose-700', statusFilter: 'NOT_ELIGIBLE' },
-  { key: 'defenseScheduled', label: 'Defense', badgeClass: 'bg-indigo-100 text-indigo-700', statusFilter: 'DEFENSE_SCHEDULED' },
   { key: 'completed', label: 'Completed', badgeClass: 'bg-emerald-100 text-emerald-700', statusFilter: 'COMPLETED' },
   { key: 'failed', label: 'Failed', badgeClass: 'bg-rose-100 text-rose-700', statusFilter: 'FAILED' },
-  { key: 'dropped', label: 'Dropped', badgeClass: 'bg-gray-100 text-gray-600', statusFilter: 'DROPPED' },
 ];
 
 export default function ThesisManagement() {

@@ -928,3 +928,15 @@ export interface MyPendingGrades {
   asReviewer: PendingGradeThesis[];
   asCouncilMember: PendingGradeThesis[];
 }
+
+export interface CouncilMemberSuggestion {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  academicTitle: string | null;
+  domains: { id: string; name: string }[];
+  domainCoverageCount: number;
+  currentCouncilCount: number;
+  score: number;
+}

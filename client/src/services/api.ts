@@ -1860,6 +1860,15 @@ export const defenseCouncilService = {
     await apiClient.delete(`/defense-councils/${councilId}`);
     toast.success("Council deleted");
   },
+
+  async getSuggestions(
+    periodId: string
+  ): Promise<import("../types").CouncilMemberSuggestion[]> {
+    const response = await apiClient.get<
+      import("../types").CouncilMemberSuggestion[]
+    >(`/defense-councils/suggestions?periodId=${periodId}`);
+    return response.data;
+  },
 };
 
 // Export the API client for custom requests
