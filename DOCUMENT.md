@@ -537,6 +537,27 @@ Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
 - UV grades: submitted by each council member for their position's column
 - When all council members have graded, system auto-calculates final grade (average of all HD+PB+UV grades) and transitions to COMPLETED or FAILED
 
+**Student Grade Visibility:**
+- Students can view their thesis grades ONLY after each phase completes — no real-time per-grade visibility
+- Phase 1 grades (HD, PB, phase 1 average, eligibility result) are shown when thesis status reaches `ELIGIBLE_FOR_DEFENSE`, `NOT_ELIGIBLE`, or later
+- Phase 2 grades (UV1-UV4, final grade, pass/fail result) are shown when thesis status reaches `COMPLETED` or `FAILED`
+- Before phase completion (`SUBMITTED`, `PHASE1_GRADING`): student sees a "Grading in progress" message only
+- When thesis is `DEFENSE_SCHEDULED`: student sees Phase 1 grades + "Defense scheduled" message (no UV grades yet)
+- Council information (council name) is shown when defense is scheduled
+- **API:** `GET /thesis-grades/thesis/:thesisId` returns all grades for a thesis (no role restriction on the endpoint itself — visibility filtering is done client-side based on thesis status)
+
+**Council Suggestion Algorithm:**
+- System suggests optimal council member composition based on domain coverage and workload balance
+- **API:** `GET /defense-councils/suggestions?periodId=...` (Admin only)
+- Algorithm:
+  1. Collect all domain IDs from supervisors of eligible theses (`ELIGIBLE_FOR_DEFENSE` + `DEFENSE_SCHEDULED`) in the period
+  2. For each active instructor, count domain overlap with the thesis domain pool (`domainCoverageCount`)
+  3. Count the instructor's current council memberships in this period (`currentCouncilCount`)
+  4. Composite score: `domainCoverageCount - (currentCouncilCount × 0.5)`
+  5. Sort by composite score descending (higher = better candidate)
+- The scoring logic is modular and designed to be upgraded (e.g., adding thesis-specific domain matching, availability constraints, or ML-based suggestions)
+- Admin can accept the suggestion or modify it before creating the council
+
 **Mark as Dropped:**
 - Only the thesis supervisor can mark their IN_PROGRESS thesis as DROPPED
 - Terminal status — no undo, thesis exits the pipeline entirely
@@ -573,6 +594,7 @@ Thesis projects have no slot system — the instructor directly assigns students
 - Browse pre-thesis topics and submit applications
 - View own application status and submit deliverables (pre-thesis)
 - View own thesis, edit contact info, submit deliverables (thesis)
+- View own thesis grades after each grading phase completes (not real-time per-grade)
 - Sign registration form (thesis only)
 - Download registration forms
 
@@ -591,6 +613,8 @@ Thesis projects have no slot system — the instructor directly assigns students
 - Revoke applications and enrollments
 - View and resolve verification discrepancies
 - Mark theses as completed
+- Create defense councils with domain-based member suggestions
+- View all grades and grade summaries for a period
 
 ---
 
@@ -630,4 +654,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 26, 2026
+**Last Updated**: April 4, 2026

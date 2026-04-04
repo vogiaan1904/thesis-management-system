@@ -12,6 +12,7 @@ import SubmissionForm from '../../components/thesis/SubmissionForm';
 import SubmissionList from '../../components/thesis/SubmissionList';
 import RegistrationFormSignatures from '../../components/student/RegistrationFormSignatures';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
+import ThesisGradeCard from '../../components/student/ThesisGradeCard';
 import PageHeader from '../../components/common/PageHeader';
 
 export default function MyThesis() {
@@ -262,6 +263,9 @@ export default function MyThesis() {
         studentNumber={studentNumber}
         hasSecondStudent={!!thesis.student2Id}
       />
+
+      {/* Grades & Results */}
+      <ThesisGradeCard thesisId={thesis.id} status={thesis.status} />
 
       {/* Submissions Section */}
       <div className="bg-white rounded-lg shadow-sm">

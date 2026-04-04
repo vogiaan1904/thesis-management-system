@@ -10,7 +10,7 @@ import { CreateCouncilDto } from './dto/create-council.dto';
 import { AssignThesesDto } from './dto/assign-theses.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ThesisAssignedToCouncilEvent } from '../notifications/notification-events';
-import { CouncilRole, ThesisStatus, UserRole } from '@prisma/client';
+import { CouncilRole, GradeType, ThesisStatus, UserRole } from '@prisma/client';
 
 @Injectable()
 export class DefenseCouncilsService {
@@ -326,5 +326,114 @@ export class DefenseCouncilsService {
     await this.prisma.defenseCouncil.delete({ where: { id: councilId } });
 
     return { message: 'Council deleted' };
+  }
+
+  /**
+   * Suggest council members for a period.
+   * Ranks instructors by domain coverage of eligible theses and workload balance.
+   */
+  async suggestCouncilMembers(periodId: string) {
+    // 1. Get all eligible theses and their supervisors' domains
+    const eligibleTheses = await this.prisma.thesis.findMany({
+      where: {
+        periodId,
+        status: {
+          in: [
+            ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+            ThesisStatus.DEFENSE_SCHEDULED,
+          ],
+        },
+      },
+      select: {
+        id: true,
+        instructorId: true,
+        instructor: {
+          select: {
+            instructorDomains: { select: { domainId: true } },
+          },
+        },
+      },
+    });
+
+    // Collect all domain IDs across eligible theses (via supervisors)
+    const thesisDomainIds = new Set<string>();
+    for (const thesis of eligibleTheses) {
+      for (const d of thesis.instructor.instructorDomains) {
+        thesisDomainIds.add(d.domainId);
+      }
+    }
+
+    // 2. Get all active instructors with domains + existing council workload for this period
+    const instructors = await this.prisma.user.findMany({
+      where: {
+        role: UserRole.INSTRUCTOR,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        userId: true,
+        fullName: true,
+        email: true,
+        academicTitle: true,
+        instructorDomains: {
+          include: {
+            domain: { select: { id: true, name: true } },
+          },
+        },
+        councilMemberships: {
+          where: {
+            council: { periodId },
+          },
+          select: { id: true },
+        },
+      },
+    });
+
+    // 3. Score each instructor
+    const suggestions = instructors.map((instructor) => {
+      const scores = this.scoreInstructor(
+        instructor.instructorDomains.map((d) => d.domain.id),
+        thesisDomainIds,
+        instructor.councilMemberships.length,
+      );
+
+      return {
+        id: instructor.id,
+        userId: instructor.userId,
+        fullName: instructor.fullName,
+        email: instructor.email,
+        academicTitle: instructor.academicTitle,
+        domains: instructor.instructorDomains.map((d) => d.domain),
+        domainCoverageCount: scores.domainCoverageCount,
+        currentCouncilCount: scores.currentCouncilCount,
+        score: scores.compositeScore,
+      };
+    });
+
+    // 4. Sort: higher composite score first
+    suggestions.sort((a, b) => b.score - a.score);
+
+    return suggestions;
+  }
+
+  /**
+   * Score an instructor for council suggestion.
+   * Separating scoring logic makes it easy to upgrade the algorithm later.
+   */
+  private scoreInstructor(
+    instructorDomainIds: string[],
+    thesisDomainIds: Set<string>,
+    currentCouncilCount: number,
+  ) {
+    // Domain coverage: how many of the period's thesis domains this instructor covers
+    const domainCoverageCount = instructorDomainIds.filter((id) =>
+      thesisDomainIds.has(id),
+    ).length;
+
+    // Composite score: domain coverage (primary), lower workload (secondary)
+    // workload penalty: each existing council membership reduces score by 0.5
+    const compositeScore = domainCoverageCount - currentCouncilCount * 0.5;
+
+    return { domainCoverageCount, currentCouncilCount, compositeScore };
   }
 }

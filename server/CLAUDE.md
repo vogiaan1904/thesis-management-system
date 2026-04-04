@@ -570,6 +570,14 @@ PUT    /verification-discrepancies/:id/add-note // Add note (for AWAITING_STUDEN
 POST   /verification-discrepancies/:id/ignore   // Ignore single
 ```
 
+### Defense Council Suggestions
+
+```typescript
+GET    /defense-councils/suggestions    // Suggest council members ranked by domain coverage + workload (Admin only)
+       // Query: periodId → CouncilMemberSuggestion[]
+       // Each suggestion: { id, userId, fullName, email, academicTitle, domains[], domainCoverageCount, currentCouncilCount, score }
+```
+
 ### Thesis Grades
 
 ```typescript
@@ -881,6 +889,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 2, 2026 (getAllTheses now includes reviewer relation for admin reviewer assignment page)
+**Last Updated**: April 3, 2026 (added council member suggestion endpoint GET /defense-councils/suggestions)
 
 _For complete API documentation, see API_DOC.md_

@@ -62,7 +62,7 @@ npm run lint         # ESLint
 `TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`
 
 ### `src/components/student/`
-`ApplicationModal`, `TopicDetailModal`, `RegistrationFormSignatures`
+`ApplicationModal`, `TopicDetailModal`, `RegistrationFormSignatures`, `ThesisGradeCard`
 
 ### `src/components/thesis/`
 `SubmissionForm`, `SubmissionList`, `ThesisStatusBadge`, `ThesisProgressCard`, `ThesisDeadlineBanner`
@@ -85,7 +85,7 @@ npm run lint         # ESLint
 | `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
 | `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer` |
 | `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade` |
-| `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
+| `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCouncilSuggestions`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
 **Instructor saved signature** (`instructorService` in `api.ts`):
 - `saveSignature(blob)` — upload default signature PNG
@@ -366,6 +366,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['period-grade-summary', periodId]         // All thesis grades for a period
 ['defense-councils', periodId]             // Councils for a period
 ['defense-council', id]                    // Single council detail
+['council-suggestions', periodId]          // Council member suggestions (admin)
 ```
 Mutation pattern: invalidate related keys on `onSuccess`.
 `useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis-enrollments`, `all-applications`, `verification-discrepancies`.
@@ -538,4 +539,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 2, 2026 (added admin Defense Councils page with CreateCouncilModal, AssignThesesModal — council CRUD, member management, thesis assignment)
+**Last Updated**: April 3, 2026 (added ThesisGradeCard for student grade view, council member suggestion with "Suggest Members" in CreateCouncilModal)

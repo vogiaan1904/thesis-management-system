@@ -47,6 +47,13 @@ export class DefenseCouncilsController {
     return this.defenseCouncilsService.findByPeriod(periodId);
   }
 
+  @Get('suggestions')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Suggest council members ranked by domain coverage and workload' })
+  suggestCouncilMembers(@Query('periodId') periodId: string) {
+    return this.defenseCouncilsService.suggestCouncilMembers(periodId);
+  }
+
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Get council with members and assigned theses' })

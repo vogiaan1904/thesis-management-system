@@ -1,12 +1,12 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
 import { InstructorProfile, CouncilRole } from '../../types';
 import { useInstructors } from '../../hooks/useInstructors';
-import { useCreateDefenseCouncil } from '../../hooks/useDefenseCouncils';
+import { useCreateDefenseCouncil, useCouncilSuggestions } from '../../hooks/useDefenseCouncils';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { Search, X, Plus, Users } from 'lucide-react';
+import { Search, X, Plus, Users, Sparkles } from 'lucide-react';
 
 interface CreateCouncilModalProps {
   isOpen: boolean;
@@ -40,6 +40,12 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
   const [name, setName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [members, setMembers] = useState<SelectedMember[]>([]);
+  const [suggestEnabled, setSuggestEnabled] = useState(false);
+
+  const { data: suggestions, isLoading: loadingSuggestions } = useCouncilSuggestions(
+    currentPeriod?.id || '',
+    suggestEnabled,
+  );
 
   const selectedIds = useMemo(() => new Set(members.map(m => m.instructor.id)), [members]);
 
@@ -69,6 +75,34 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
     else if (!hasSecretary) defaultRole = 'SECRETARY';
     setMembers([...members, { instructor, role: defaultRole, position: nextPosition }]);
     setSearchQuery('');
+  };
+
+  const populateFromSuggestions = useMemo(() => {
+    if (!suggestions || suggestions.length < 3 || !instructors) return null;
+    const instructorMap = new Map((instructors as InstructorProfile[]).map(i => [i.id, i]));
+    const topSuggestions = suggestions
+      .filter(s => instructorMap.has(s.id))
+      .slice(0, 3);
+    if (topSuggestions.length < 3) return null;
+    return topSuggestions;
+  }, [suggestions, instructors]);
+
+  // Auto-populate when suggestions arrive after first click
+  useEffect(() => {
+    if (!suggestEnabled || !populateFromSuggestions || !instructors) return;
+    const instructorMap = new Map((instructors as InstructorProfile[]).map(i => [i.id, i]));
+    const roles: CouncilRole[] = ['CHAIR', 'SECRETARY', 'MEMBER'];
+    const newMembers: SelectedMember[] = populateFromSuggestions.map((s, idx) => ({
+      instructor: instructorMap.get(s.id)!,
+      role: roles[idx],
+      position: idx + 1,
+    }));
+    setMembers(newMembers);
+    setSuggestEnabled(false);
+  }, [populateFromSuggestions, suggestEnabled, instructors]);
+
+  const handleSuggest = () => {
+    setSuggestEnabled(true);
   };
 
   const removeMember = (index: number) => {
@@ -136,6 +170,7 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
     setName('');
     setSearchQuery('');
     setMembers([]);
+    setSuggestEnabled(false);
     onClose();
   };
 
@@ -204,7 +239,22 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
 
         {members.length < 4 && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Add Members</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm font-medium text-gray-700">Add Members</label>
+              <button
+                type="button"
+                onClick={handleSuggest}
+                disabled={loadingSuggestions}
+                className="flex items-center gap-1 text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors disabled:opacity-50"
+              >
+                {loadingSuggestions ? (
+                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#7C2946]" />
+                ) : (
+                  <Sparkles className="h-3 w-3" strokeWidth={1.5} />
+                )}
+                Suggest Members
+              </button>
+            </div>
             <div className="relative mb-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
               <input

@@ -67,6 +67,14 @@ export function useRemoveThesisFromCouncil() {
   });
 }
 
+export function useCouncilSuggestions(periodId: string, enabled = false) {
+  return useQuery({
+    queryKey: ["council-suggestions", periodId],
+    queryFn: () => defenseCouncilService.getSuggestions(periodId),
+    enabled: !!periodId && enabled,
+  });
+}
+
 export function useDeleteDefenseCouncil() {
   const queryClient = useQueryClient();
   return useMutation({
