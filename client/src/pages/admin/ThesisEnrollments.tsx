@@ -109,7 +109,6 @@ export default function ThesisEnrollments() {
         creditsVerified: creditsVerified ? Number(creditsVerified) : undefined,
         comment: comment || undefined,
       });
-      toast.success(`Enrollment ${verifyStatus === 'VERIFIED' ? 'verified' : 'updated'} successfully`);
       setVerifyModalOpen(false);
       setSelectedEnrollment(null);
       setComment('');
@@ -238,7 +237,7 @@ export default function ThesisEnrollments() {
               placeholder="Search by name, ID, or title..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
             />
           </div>
           {hasFilters && (

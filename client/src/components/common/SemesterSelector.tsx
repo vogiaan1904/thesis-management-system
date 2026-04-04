@@ -218,7 +218,7 @@ export default function SemesterSelector({
         }`}>
           {/* Header */}
           <div className="px-4 py-2.5 border-b border-gray-100">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Switch Period</p>
+            <p className="text-xs font-semibold text-gray-400 tracking-wider">Switch Period</p>
           </div>
 
           {/* Scrollable list */}

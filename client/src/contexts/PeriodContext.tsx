@@ -8,7 +8,15 @@ import {
   useCallback,
   useRef,
 } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { Period, PeriodStatus } from "../types";
+
+// Routes where the period selector is hidden and periodId is not in the URL
+export const NON_PERIOD_ROUTES = [
+  "/admin/semesters",
+  "/admin/domains",
+  "/admin/instructors",
+];
 
 // API base URL - use VITE_API_BASE_URL to match api.ts
 const API_BASE =
@@ -26,6 +34,7 @@ interface PeriodContextType {
   loading: boolean;
   error: string | null;
   refreshPeriods: () => Promise<void>;
+  isPeriodRoute: boolean;
 }
 
 const PeriodContext = createContext<PeriodContextType | null>(null);
@@ -52,6 +61,22 @@ export function PeriodProvider({ children }: { children: ReactNode }) {
 
   // Track if user has manually selected a period
   const userSelectedPeriodRef = useRef<string | null>(null);
+
+  // Ref to always have the latest currentPeriod.id without adding it as an effect dep
+  const currentPeriodIdRef = useRef<string | undefined>(undefined);
+
+  // URL sync
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const isPeriodRoute = useMemo(
+    () =>
+      !NON_PERIOD_ROUTES.some(
+        (r) =>
+          location.pathname === r || location.pathname.startsWith(r + "/"),
+      ),
+    [location.pathname],
+  );
 
   const fetchPeriods = useCallback(async () => {
     setLoading(true);
@@ -80,17 +105,29 @@ export function PeriodProvider({ children }: { children: ReactNode }) {
       // Find active period from the list (where isCurrent = true)
       const activePeriod = periodsList.find((s: Period) => s.isCurrent) || null;
 
-      // Determine which period to show:
-      // 1. If user manually selected a period, keep that selection (if it still exists)
-      // 2. Otherwise, use the active period from server
-      // 3. Fallback: use the most recent non-completed period
+      // Determine which period to show (priority order):
+      // 1. periodId from URL (shared link / bookmark)
+      // 2. User's manual selection (if still exists)
+      // 3. Active period from server
+      // 4. Fallback: most recent non-completed period
+
+      const urlPeriodId = new URLSearchParams(window.location.search).get(
+        "periodId",
+      );
+      const urlPeriod = urlPeriodId
+        ? periodsList.find((s: Period) => s.id === urlPeriodId)
+        : null;
 
       const userSelectedId = userSelectedPeriodRef.current;
       const userSelectedStillExists = userSelectedId
         ? periodsList.find((s: Period) => s.id === userSelectedId)
         : null;
 
-      if (userSelectedStillExists) {
+      if (urlPeriod) {
+        // URL has a valid periodId — use it
+        setCurrentPeriodState(urlPeriod);
+        userSelectedPeriodRef.current = urlPeriod.id;
+      } else if (userSelectedStillExists) {
         // Keep user's manual selection
         setCurrentPeriodState(userSelectedStillExists);
       } else if (activePeriod) {
@@ -148,11 +185,65 @@ export function PeriodProvider({ children }: { children: ReactNode }) {
     };
   }, [fetchPeriods]);
 
-  const setCurrentPeriod = useCallback((period: Period | null) => {
-    setCurrentPeriodState(period);
-    // Track that user manually selected this period
-    userSelectedPeriodRef.current = period?.id || null;
-  }, []);
+  const setCurrentPeriod = useCallback(
+    (period: Period | null) => {
+      setCurrentPeriodState(period);
+      // Track that user manually selected this period
+      userSelectedPeriodRef.current = period?.id || null;
+    },
+    [],
+  );
+
+  // Sync context → URL: write periodId to URL on period-scoped routes
+  useEffect(() => {
+    if (!isPeriodRoute || !currentPeriod) return;
+    const urlPeriodId = searchParams.get("periodId");
+    if (urlPeriodId !== currentPeriod.id) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("periodId", currentPeriod.id);
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [currentPeriod?.id, isPeriodRoute, searchParams, setSearchParams]);
+
+  // Keep ref in sync with latest currentPeriod.id (runs during render, before effects)
+  currentPeriodIdRef.current = currentPeriod?.id;
+
+  // Sync URL → context: when periodId changes externally (browser back/forward, shared link)
+  // NOTE: currentPeriod?.id is intentionally NOT in deps — we use currentPeriodIdRef so this
+  // effect only fires when the URL actually changes, not when the context was just updated.
+  // Including currentPeriod?.id would cause the effect to fire while searchParams is still
+  // stale (old id), reverting the user's selection back to the previous period.
+  useEffect(() => {
+    if (!isPeriodRoute || availablePeriods.length === 0) return;
+    const urlPeriodId = searchParams.get("periodId");
+    if (urlPeriodId && urlPeriodId !== currentPeriodIdRef.current) {
+      const period = availablePeriods.find((p) => p.id === urlPeriodId);
+      if (period) {
+        setCurrentPeriodState(period);
+        userSelectedPeriodRef.current = period.id;
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, availablePeriods, isPeriodRoute]);
+
+  // Clean up: remove periodId from URL on non-period routes
+  useEffect(() => {
+    if (!isPeriodRoute && searchParams.has("periodId")) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("periodId");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [isPeriodRoute, searchParams, setSearchParams]);
 
   const activePeriods = useMemo(
     () => availablePeriods.filter((s) => s.status !== "ARCHIVED"), // Exclude archived periods
@@ -205,6 +296,7 @@ export function PeriodProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       refreshPeriods: fetchPeriods,
+      isPeriodRoute,
     }),
     [
       currentPeriod,
@@ -218,6 +310,7 @@ export function PeriodProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       fetchPeriods,
+      isPeriodRoute,
     ],
   );
 

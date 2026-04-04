@@ -63,7 +63,7 @@ export function useVerifyThesisEnrollment() {
       return await thesisEnrollmentService.verify(id, {
         status,
         creditsVerified,
-        comment,
+        adminComment: comment,
       });
     },
     onSuccess: () => {

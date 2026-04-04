@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { usePeriod, NON_PERIOD_ROUTES } from "../../contexts/PeriodContext";
 import {
   Calendar,
   BookOpen,
@@ -35,6 +36,7 @@ import { useMemo } from "react";
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
+  const { currentPeriod } = usePeriod();
   const location = useLocation();
 
   const isActiveLink = (path: string) => {
@@ -165,6 +167,17 @@ export default function Sidebar() {
 
   const navLinks = getNavLinks();
 
+  // Build link with periodId for period-scoped routes
+  const buildLink = (path: string) => {
+    const isNonPeriod = NON_PERIOD_ROUTES.some(
+      (r) => path === r || path.startsWith(r + "/"),
+    );
+    if (!isNonPeriod && currentPeriod) {
+      return `${path}?periodId=${currentPeriod.id}`;
+    }
+    return path;
+  };
+
   if (!user || navLinks.length === 0) return null;
 
   return (
@@ -177,7 +190,7 @@ export default function Sidebar() {
           return (
             <Link
               key={link.path}
-              to={link.path}
+              to={buildLink(link.path)}
               className={`flex items-center space-x-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                 isActive
                   ? "bg-[#7C2946]/10 text-[#7C2946]"

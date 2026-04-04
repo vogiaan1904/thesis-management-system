@@ -1520,7 +1520,7 @@ export const thesisEnrollmentService = {
     data: {
       status: import("../types").ThesisEnrollmentStatus;
       creditsVerified?: number;
-      comment?: string;
+      adminComment?: string;
     },
   ): Promise<import("../types").ThesisEnrollment> {
     const response = await apiClient.post<import("../types").ThesisEnrollment>(

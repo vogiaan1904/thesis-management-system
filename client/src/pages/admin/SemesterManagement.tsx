@@ -21,13 +21,13 @@ import {
   RefreshCw,
   Users,
   FileText,
-  ChevronLeft,
   Archive,
   CheckCircle,
   ClipboardList,
   BookOpen,
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
+import TablePagination from '../../components/common/TablePagination';
 
 // Valid status transitions
 const STATUS_TRANSITIONS: Record<SemesterStatus, SemesterStatus[]> = {
@@ -290,57 +290,13 @@ export default function SemesterManagement() {
         </div>
       )}
 
-      {/* Pagination Info & Controls */}
-      {pagination.total > 0 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-gray-600">
-            Showing <span className="font-medium text-gray-900">{(pagination.page - 1) * ITEMS_PER_PAGE + 1}</span> to{' '}
-            <span className="font-medium text-gray-900">{Math.min(pagination.page * ITEMS_PER_PAGE, pagination.total)}</span> of{' '}
-            <span className="font-medium text-gray-900">{pagination.total}</span> periods
-          </p>
-          {pagination.totalPages > 1 && (
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronLeft className="h-4 w-4 text-gray-600" />
-              </button>
-              <div className="flex items-center space-x-1">
-                {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
-                  .filter((page) => page === 1 || page === pagination.totalPages || Math.abs(page - currentPage) <= 1)
-                  .map((page, idx, arr) => {
-                    const prevPage = arr[idx - 1];
-                    const showEllipsis = prevPage && page - prevPage > 1;
-                    return (
-                      <span key={page} className="flex items-center">
-                        {showEllipsis && <span className="px-2 text-gray-400">...</span>}
-                        <button
-                          onClick={() => setCurrentPage(page)}
-                          className={`min-w-[36px] px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            currentPage === page
-                              ? 'bg-[#7C2946] text-white'
-                              : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
-                          }`}
-                        >
-                          {page}
-                        </button>
-                      </span>
-                    );
-                  })}
-              </div>
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
-                disabled={currentPage === pagination.totalPages}
-                className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronRight className="h-4 w-4 text-gray-600" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <TablePagination
+        page={currentPage}
+        totalPages={pagination.totalPages}
+        total={pagination.total}
+        limit={ITEMS_PER_PAGE}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Semester List */}
       <div className="space-y-4">
