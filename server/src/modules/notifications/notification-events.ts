@@ -237,7 +237,7 @@ export interface Phase1GradeSubmittedEvent {
   thesisId: string;
   thesisTitle: string;
   graderId: string;
-  gradeType: 'HD' | 'PB';
+  gradeType: 'SUPERVISOR' | 'REVIEWER';
   score: number;
 }
 

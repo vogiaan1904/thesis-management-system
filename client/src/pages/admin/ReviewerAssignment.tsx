@@ -134,7 +134,7 @@ export default function ReviewerAssignment() {
                 <li>Reviewer cannot be the same person as the thesis supervisor</li>
                 <li>Suggestions are ranked by domain match and current workload</li>
                 <li>Removing a reviewer reverts thesis back to Submitted</li>
-                <li>Cannot remove reviewer if PB grade already exists</li>
+                <li>Cannot remove reviewer if reviewer grade already exists</li>
               </ul>
             </div>
             {workloadData && workloadData.length > 0 && (

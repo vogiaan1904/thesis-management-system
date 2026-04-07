@@ -1,10 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { instructorService } from "../services/api";
 
-export function useInstructors() {
+export function useInstructors(periodId?: string) {
   return useQuery({
-    queryKey: ["instructors"],
-    queryFn: () => instructorService.getAll(),
+    queryKey: ["instructors", periodId],
+    queryFn: () => instructorService.getAll(periodId),
   });
 }
 

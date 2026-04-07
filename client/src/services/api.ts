@@ -1647,8 +1647,10 @@ export const domainService = {
 // ============ INSTRUCTOR SERVICE ============
 
 export const instructorService = {
-  async getAll(): Promise<InstructorProfile[]> {
-    const response = await apiClient.get<InstructorProfile[]>("/instructors");
+  async getAll(periodId?: string): Promise<InstructorProfile[]> {
+    const response = await apiClient.get<InstructorProfile[]>("/instructors", {
+      params: periodId ? { periodId } : undefined,
+    });
     return response.data;
   },
 
@@ -1867,6 +1869,43 @@ export const defenseCouncilService = {
     const response = await apiClient.get<
       import("../types").CouncilMemberSuggestion[]
     >(`/defense-councils/suggestions?periodId=${periodId}`);
+    return response.data;
+  },
+
+  async getGenerationOverview(
+    periodId: string
+  ): Promise<import("../types").GenerationOverview> {
+    const response = await apiClient.get<
+      import("../types").GenerationOverview
+    >(`/defense-councils/generation-overview?periodId=${periodId}`);
+    return response.data;
+  },
+
+  async generateDraft(data: {
+    periodId: string;
+    maxThesesPerCouncil?: number;
+    councilSize?: number;
+  }): Promise<import("../types").DraftCouncil[]> {
+    const response = await apiClient.post<import("../types").DraftCouncil[]>(
+      "/defense-councils/generate",
+      data
+    );
+    return response.data;
+  },
+
+  async bulkCreate(data: {
+    periodId: string;
+    councils: {
+      name: string;
+      members: { userId: string; role: string; position: number }[];
+      thesisIds: string[];
+    }[];
+  }): Promise<import("../types").DefenseCouncil[]> {
+    const response = await apiClient.post<import("../types").DefenseCouncil[]>(
+      "/defense-councils/bulk-create",
+      data
+    );
+    toast.success(`${data.councils.length} councils created successfully`);
     return response.data;
   },
 };

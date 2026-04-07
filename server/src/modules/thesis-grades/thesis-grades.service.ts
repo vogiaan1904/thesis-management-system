@@ -51,14 +51,14 @@ export class ThesisGradesService {
       where: {
         thesisId_gradeType_graderId: {
           thesisId: dto.thesisId,
-          gradeType: GradeType.HD,
+          gradeType: GradeType.SUPERVISOR,
           graderId,
         },
       },
       create: {
         thesisId: dto.thesisId,
         graderId,
-        gradeType: GradeType.HD,
+        gradeType: GradeType.SUPERVISOR,
         score: dto.score,
         comment: dto.comment,
       },
@@ -73,7 +73,7 @@ export class ThesisGradesService {
       thesisId: thesis.id,
       thesisTitle: thesis.thesisTitle,
       graderId,
-      gradeType: 'HD',
+      gradeType: 'SUPERVISOR',
       score: dto.score,
     } as Phase1GradeSubmittedEvent);
 
@@ -112,14 +112,14 @@ export class ThesisGradesService {
       where: {
         thesisId_gradeType_graderId: {
           thesisId: dto.thesisId,
-          gradeType: GradeType.PB,
+          gradeType: GradeType.REVIEWER,
           graderId,
         },
       },
       create: {
         thesisId: dto.thesisId,
         graderId,
-        gradeType: GradeType.PB,
+        gradeType: GradeType.REVIEWER,
         score: dto.score,
         comment: dto.comment,
       },
@@ -134,7 +134,7 @@ export class ThesisGradesService {
       thesisId: thesis.id,
       thesisTitle: thesis.thesisTitle,
       graderId,
-      gradeType: 'PB',
+      gradeType: 'REVIEWER',
       score: dto.score,
     } as Phase1GradeSubmittedEvent);
 
@@ -184,14 +184,14 @@ export class ThesisGradesService {
       where: {
         thesisId_gradeType_graderId: {
           thesisId: dto.thesisId,
-          gradeType: GradeType.UV,
+          gradeType: GradeType.COUNCIL,
           graderId,
         },
       },
       create: {
         thesisId: dto.thesisId,
         graderId,
-        gradeType: GradeType.UV,
+        gradeType: GradeType.COUNCIL,
         score: dto.score,
         comment: dto.comment,
       },
@@ -220,15 +220,15 @@ export class ThesisGradesService {
    */
   private async checkPhase1Completion(thesisId: string) {
     const grades = await this.prisma.thesisGrade.findMany({
-      where: { thesisId, gradeType: { in: [GradeType.HD, GradeType.PB] } },
+      where: { thesisId, gradeType: { in: [GradeType.SUPERVISOR, GradeType.REVIEWER] } },
     });
 
-    const hdGrade = grades.find((g) => g.gradeType === GradeType.HD);
-    const pbGrade = grades.find((g) => g.gradeType === GradeType.PB);
+    const supervisorGrade = grades.find((g) => g.gradeType === GradeType.SUPERVISOR);
+    const reviewerGrade = grades.find((g) => g.gradeType === GradeType.REVIEWER);
 
-    if (!hdGrade || !pbGrade) return; // Not all grades submitted yet
+    if (!supervisorGrade || !reviewerGrade) return; // Not all grades submitted yet
 
-    const phase1Average = (hdGrade.score + pbGrade.score) / 2;
+    const phase1Average = (supervisorGrade.score + reviewerGrade.score) / 2;
     const eligible = phase1Average >= 50;
 
     const thesis = await this.prisma.thesis.update({
@@ -252,7 +252,7 @@ export class ThesisGradesService {
   }
 
   /**
-   * Check if all Phase 2 grades (UV) are submitted.
+   * Check if all Phase 2 council grades are submitted.
    * If so, calculate final grade and transition status.
    */
   private async checkPhase2Completion(thesisId: string) {
@@ -274,14 +274,14 @@ export class ThesisGradesService {
     const councilMemberCount =
       thesis.defenseCouncilThesis.council.members.length;
 
-    // Get all UV grades for this thesis
-    const uvGrades = await this.prisma.thesisGrade.findMany({
-      where: { thesisId, gradeType: GradeType.UV },
+    // Get all council grades for this thesis
+    const councilGrades = await this.prisma.thesisGrade.findMany({
+      where: { thesisId, gradeType: GradeType.COUNCIL },
     });
 
-    if (uvGrades.length < councilMemberCount) return; // Not all council members graded
+    if (councilGrades.length < councilMemberCount) return; // Not all council members graded
 
-    // Get all grades (HD + PB + UV)
+    // Get all grades (supervisor + reviewer + council)
     const allGrades = await this.prisma.thesisGrade.findMany({
       where: { thesisId },
     });
@@ -312,7 +312,7 @@ export class ThesisGradesService {
 
   /**
    * Get theses pending grading for the current instructor.
-   * Groups by role: supervisor (HD), reviewer (PB), council member (UV).
+   * Groups by role: supervisor, reviewer, council member.
    */
   async getMyPendingGrades(instructorId: string, periodId?: string) {
     const periodFilter = periodId ? { periodId } : {};
@@ -334,7 +334,7 @@ export class ThesisGradesService {
         student2Name: true,
         periodId: true,
         grades: {
-          where: { gradeType: GradeType.HD, graderId: instructorId },
+          where: { gradeType: GradeType.SUPERVISOR, graderId: instructorId },
           select: { id: true, score: true, comment: true, gradedAt: true },
         },
       },
@@ -365,7 +365,7 @@ export class ThesisGradesService {
               select: { fullName: true, academicTitle: true },
             },
             grades: {
-              where: { gradeType: GradeType.PB, graderId: instructorId },
+              where: { gradeType: GradeType.REVIEWER, graderId: instructorId },
               select: { id: true, score: true, comment: true, gradedAt: true },
             },
           },
@@ -405,7 +405,7 @@ export class ThesisGradesService {
                       select: { fullName: true, academicTitle: true },
                     },
                     grades: {
-                      where: { gradeType: GradeType.UV, graderId: instructorId },
+                      where: { gradeType: GradeType.COUNCIL, graderId: instructorId },
                       select: {
                         id: true,
                         score: true,
@@ -498,20 +498,20 @@ export class ThesisGradesService {
       orderBy: [{ gradeType: 'asc' }, { gradedAt: 'asc' }],
     });
 
-    const hdGrade = grades.find((g) => g.gradeType === GradeType.HD);
-    const pbGrade = grades.find((g) => g.gradeType === GradeType.PB);
-    const uvGrades = grades.filter((g) => g.gradeType === GradeType.UV);
+    const supervisorGrade = grades.find((g) => g.gradeType === GradeType.SUPERVISOR);
+    const reviewerGrade = grades.find((g) => g.gradeType === GradeType.REVIEWER);
+    const councilGrades = grades.filter((g) => g.gradeType === GradeType.COUNCIL);
 
     const phase1Average =
-      hdGrade && pbGrade ? (hdGrade.score + pbGrade.score) / 2 : null;
+      supervisorGrade && reviewerGrade ? (supervisorGrade.score + reviewerGrade.score) / 2 : null;
 
     return {
       thesis,
       grades,
       summary: {
-        hdGrade: hdGrade?.score ?? null,
-        pbGrade: pbGrade?.score ?? null,
-        uvGrades: uvGrades.map((g) => ({
+        supervisorScore: supervisorGrade?.score ?? null,
+        reviewerScore: reviewerGrade?.score ?? null,
+        councilGrades: councilGrades.map((g) => ({
           graderId: g.graderId,
           graderName: g.grader.fullName,
           score: g.score,
@@ -568,10 +568,10 @@ export class ThesisGradesService {
     });
 
     return theses.map((thesis) => {
-      const hdGrade = thesis.grades.find((g) => g.gradeType === GradeType.HD);
-      const pbGrade = thesis.grades.find((g) => g.gradeType === GradeType.PB);
-      const uvGrades = thesis.grades.filter(
-        (g) => g.gradeType === GradeType.UV,
+      const supervisorGrade = thesis.grades.find((g) => g.gradeType === GradeType.SUPERVISOR);
+      const reviewerGrade = thesis.grades.find((g) => g.gradeType === GradeType.REVIEWER);
+      const councilGrades = thesis.grades.filter(
+        (g) => g.gradeType === GradeType.COUNCIL,
       );
 
       return {
@@ -585,9 +585,9 @@ export class ThesisGradesService {
         reviewer: thesis.reviewer?.reviewer,
         council: thesis.defenseCouncilThesis?.council,
         status: thesis.status,
-        hd: hdGrade?.score ?? null,
-        pb: pbGrade?.score ?? null,
-        uv: uvGrades.map((g) => ({
+        supervisorScore: supervisorGrade?.score ?? null,
+        reviewerScore: reviewerGrade?.score ?? null,
+        councilGrades: councilGrades.map((g) => ({
           graderName: g.grader.fullName,
           score: g.score,
         })),

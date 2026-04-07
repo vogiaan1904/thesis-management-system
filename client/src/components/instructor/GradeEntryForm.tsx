@@ -4,7 +4,7 @@ import { Check, Pencil, X } from 'lucide-react';
 
 interface GradeEntryFormProps {
   thesisId: string;
-  gradeType: 'HD' | 'PB' | 'UV';
+  gradeType: 'SUPERVISOR' | 'REVIEWER' | 'COUNCIL';
   existingGrade: {
     score: number;
     comment?: string | null;
@@ -27,7 +27,7 @@ export default function GradeEntryForm({
   );
   const [comment, setComment] = useState(existingGrade?.comment || '');
 
-  const gradeLabel = gradeType === 'HD' ? 'Supervisor (HD)' : gradeType === 'PB' ? 'Reviewer (PB)' : 'Council (UV)';
+  const gradeLabel = gradeType === 'SUPERVISOR' ? 'Supervisor' : gradeType === 'REVIEWER' ? 'Reviewer' : 'Council Member';
 
   const handleSubmit = () => {
     const numScore = parseFloat(score);

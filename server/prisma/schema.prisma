@@ -164,16 +164,16 @@ enum NotificationPriority {
 
 // Grade column type
 enum GradeType {
-  HD // Supervisor grade (Hướng dẫn)
-  PB // Reviewer grade (Phản biện)
-  UV // Council member grade (Ủy viên)
+  SUPERVISOR // Supervisor's grade — Phase 1
+  REVIEWER // Reviewer's grade — Phase 1
+  COUNCIL // Council member's grade — Phase 2
 }
 
 // Defense council member role
 enum CouncilRole {
-  CHAIR // Chủ tịch Hội đồng
-  MEMBER // Ủy viên
-  SECRETARY // Ủy viên Thư ký
+  CHAIR
+  MEMBER
+  SECRETARY
 }
 
 // ============ NEW ENUMS FOR SEPARATION ============
@@ -658,7 +658,7 @@ model DefenseCouncil {
   id       String @id @default(uuid())
   periodId String
   period   Period @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  name     String // e.g., "Hội đồng 1", "Council A"
+  name     String // e.g., "Council 1", "Council A"
 
   members CouncilMember[]
   theses  DefenseCouncilThesis[]
@@ -703,7 +703,7 @@ model ThesisGrade {
   thesis    Thesis    @relation(fields: [thesisId], references: [id], onDelete: Cascade)
   graderId  String
   grader    User      @relation("GraderGrades", fields: [graderId], references: [id])
-  gradeType GradeType // HD, PB, UV
+  gradeType GradeType // SUPERVISOR, REVIEWER, COUNCIL
   score     Float // 0-100
   comment   String?   @db.Text
   gradedAt  DateTime  @default(now())

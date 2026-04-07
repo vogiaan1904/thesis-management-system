@@ -22,6 +22,8 @@ import { UserRole } from '@prisma/client';
 import { DefenseCouncilsService } from './defense-councils.service';
 import { CreateCouncilDto } from './dto/create-council.dto';
 import { AssignThesesDto } from './dto/assign-theses.dto';
+import { GenerateCouncilsDto } from './dto/generate-councils.dto';
+import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
 
 @ApiTags('defense-councils')
 @Controller('defense-councils')
@@ -45,6 +47,29 @@ export class DefenseCouncilsController {
   @ApiOperation({ summary: 'List all councils for a period' })
   findByPeriod(@Query('periodId') periodId: string) {
     return this.defenseCouncilsService.findByPeriod(periodId);
+  }
+
+  @Get('generation-overview')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get overview data for council generation dashboard' })
+  getGenerationOverview(@Query('periodId') periodId: string) {
+    return this.defenseCouncilsService.getGenerationOverview(periodId);
+  }
+
+  @Post('generate')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Generate draft councils using domain-based algorithm (not persisted)' })
+  @ApiResponse({ status: 201, description: 'Draft councils generated' })
+  generateDraftCouncils(@Body() dto: GenerateCouncilsDto) {
+    return this.defenseCouncilsService.generateDraftCouncils(dto);
+  }
+
+  @Post('bulk-create')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Create multiple councils with thesis assignments in one transaction' })
+  @ApiResponse({ status: 201, description: 'All councils created' })
+  bulkCreate(@Body() dto: BulkCreateCouncilsDto) {
+    return this.defenseCouncilsService.bulkCreate(dto);
   }
 
   @Get('suggestions')

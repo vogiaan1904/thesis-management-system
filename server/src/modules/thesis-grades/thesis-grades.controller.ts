@@ -32,9 +32,9 @@ export class ThesisGradesController {
   @Post('supervisor')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit supervisor (HD) grade for a thesis',
+    summary: 'Submit supervisor grade for a thesis',
   })
-  @ApiResponse({ status: 201, description: 'HD grade submitted' })
+  @ApiResponse({ status: 201, description: 'Supervisor grade submitted' })
   submitSupervisorGrade(
     @Body() dto: SubmitGradeDto,
     @CurrentUser('id') graderId: string,
@@ -45,9 +45,9 @@ export class ThesisGradesController {
   @Post('reviewer')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit reviewer (PB) grade for an assigned thesis',
+    summary: 'Submit reviewer grade for an assigned thesis',
   })
-  @ApiResponse({ status: 201, description: 'PB grade submitted' })
+  @ApiResponse({ status: 201, description: 'Reviewer grade submitted' })
   submitReviewerGrade(
     @Body() dto: SubmitGradeDto,
     @CurrentUser('id') graderId: string,
@@ -58,9 +58,9 @@ export class ThesisGradesController {
   @Post('council')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit council member (UV) grade for a thesis in your council',
+    summary: 'Submit council member grade for a thesis in your council',
   })
-  @ApiResponse({ status: 201, description: 'UV grade submitted' })
+  @ApiResponse({ status: 201, description: 'Council grade submitted' })
   submitCouncilGrade(
     @Body() dto: SubmitGradeDto,
     @CurrentUser('id') graderId: string,

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   useDefenseCouncils,
@@ -6,14 +6,14 @@ import {
   useDeleteDefenseCouncil,
   useRemoveThesisFromCouncil,
 } from '../../hooks/useDefenseCouncils';
-import { useThesisStats } from '../../hooks';
 import PageHeader from '../../components/common/PageHeader';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
-import CreateCouncilModal from '../../components/admin/CreateCouncilModal';
 import AssignThesesModal from '../../components/admin/AssignThesesModal';
-import { DefenseCouncil, CouncilRole } from '../../types';
+import CouncilGenerationOverview from '../../components/admin/CouncilGenerationOverview';
+import DraftReviewPanel from '../../components/admin/DraftReviewPanel';
+import { DefenseCouncil, DraftCouncil, CouncilRole } from '../../types';
 import {
   Plus,
   ArrowLeft,
@@ -48,26 +48,20 @@ function RoleBadge({ role }: { role: CouncilRole }) {
 export default function DefenseCouncils() {
   const { currentPeriod } = usePeriod();
   const [selectedCouncilId, setSelectedCouncilId] = useState<string | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [deleteCouncilId, setDeleteCouncilId] = useState<string | null>(null);
   const [removeThesis, setRemoveThesis] = useState<{
     councilId: string;
     thesisId: string;
   } | null>(null);
+  const [draftCouncils, setDraftCouncils] = useState<DraftCouncil[] | null>(null);
 
   const { data: councils, isLoading } = useDefenseCouncils(currentPeriod?.id || '');
   const { data: councilDetail, isLoading: loadingDetail } = useDefenseCouncil(
     selectedCouncilId || '',
   );
-  const { data: statsData } = useThesisStats(currentPeriod?.id || '');
   const deleteMutation = useDeleteDefenseCouncil();
   const removeMutation = useRemoveThesisFromCouncil();
-
-  const totalThesesAssigned = useMemo(
-    () => (councils || []).reduce((sum, c) => sum + (c._count?.theses || 0), 0),
-    [councils],
-  );
 
   const handleDeleteCouncil = async () => {
     if (!deleteCouncilId) return;
@@ -89,6 +83,21 @@ export default function DefenseCouncils() {
       // Error handled by interceptor
     }
   };
+
+  // ─── Draft Review View ──────────────────────────────────────
+  if (draftCouncils) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Defense Councils" />
+        <DraftReviewPanel
+          drafts={draftCouncils}
+          onUpdateDrafts={setDraftCouncils}
+          onDiscard={() => setDraftCouncils(null)}
+          onCreated={() => setDraftCouncils(null)}
+        />
+      </div>
+    );
+  }
 
   // ─── Detail View ───────────────────────────────────────────
   if (selectedCouncilId) {
@@ -163,7 +172,7 @@ export default function DefenseCouncils() {
                         <tr key={member.id} className="hover:bg-gray-50">
                           <td className="px-6 py-3">
                             <span className="text-sm font-medium text-gray-900">
-                              UV{member.position}
+                              Member {member.position}
                             </span>
                           </td>
                           <td className="px-6 py-3">
@@ -324,52 +333,26 @@ export default function DefenseCouncils() {
         infoContent={
           <div className="space-y-4">
             <p className="text-xs text-gray-500">
-              Create defense councils and assign eligible theses for Phase 2 grading. Each council
+              Generate defense councils automatically, then review and finalize. Each council
               evaluates theses during a defense session.
             </p>
             <div>
               <p className="text-xs font-semibold text-gray-900 mb-1.5">How it works</p>
               <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Councils have 3–4 members: 1 Chair, 1 Secretary, 1–2 Members</li>
-                <li>Each member is assigned a position (UV1–UV4) mapping to grade columns</li>
-                <li>Only theses with "Eligible for Defense" status can be assigned</li>
-                <li>Assigning a thesis sets its status to Defense Scheduled</li>
-                <li>Removing a thesis reverts it to Eligible for Defense</li>
-                <li>Cannot remove theses or delete councils once UV grading has started</li>
+                <li>Configure council size and theses per council, then click Generate</li>
+                <li>Algorithm groups theses by domain and assigns instructors optimally</li>
+                <li>Review the draft: adjust members, roles, positions, move theses</li>
+                <li>Assign Chair and Secretary for each council, then Create All</li>
+                <li>All eligible theses transition to Defense Scheduled</li>
+                <li>Cannot delete councils or remove theses once grading has started</li>
               </ul>
             </div>
           </div>
         }
-      >
-        <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-          Create Council
-        </Button>
-      </PageHeader>
+      />
 
-      {/* Stats */}
-      <div className="flex flex-wrap gap-3">
-        <StatCard
-          label="Councils"
-          value={(councils || []).length}
-          badgeClass="bg-gray-100 text-gray-700"
-        />
-        <StatCard
-          label="Theses Assigned"
-          value={totalThesesAssigned}
-          badgeClass="bg-blue-100 text-blue-700"
-        />
-        <StatCard
-          label="Eligible for Defense"
-          value={statsData?.eligibleForDefense ?? 0}
-          badgeClass="bg-emerald-100 text-emerald-700"
-        />
-        <StatCard
-          label="Defense Scheduled"
-          value={statsData?.defenseScheduled ?? 0}
-          badgeClass="bg-indigo-100 text-indigo-700"
-        />
-      </div>
+      {/* Generation Overview */}
+      <CouncilGenerationOverview onGenerated={setDraftCouncils} />
 
       {/* Council List */}
       {isLoading ? (
@@ -393,38 +376,11 @@ export default function DefenseCouncils() {
         </div>
       )}
 
-      {showCreateModal && (
-        <CreateCouncilModal
-          isOpen={showCreateModal}
-          onClose={() => setShowCreateModal(false)}
-        />
-      )}
     </div>
   );
 }
 
 // ─── Sub-components ────────────────────────────────────────
-
-function StatCard({
-  label,
-  value,
-  badgeClass,
-}: {
-  label: string;
-  value: number;
-  badgeClass: string;
-}) {
-  return (
-    <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-      <span
-        className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${badgeClass}`}
-      >
-        {label}
-      </span>
-      <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{value}</div>
-    </div>
-  );
-}
 
 function CouncilCard({
   council,
@@ -451,8 +407,8 @@ function CouncilCard({
       <div className="space-y-1.5 mb-3">
         {sorted.map(member => (
           <div key={member.id} className="flex items-center gap-2">
-            <span className="text-xs text-gray-400 w-8 flex-shrink-0 tabular-nums">
-              UV{member.position}
+            <span className="text-xs text-gray-400 w-10 flex-shrink-0 tabular-nums">
+              #{member.position}
             </span>
             <span className="text-sm text-gray-700 truncate flex-1">
               {member.user.academicTitle ? `${member.user.academicTitle} ` : ''}

@@ -40,7 +40,7 @@ export class CreateCouncilDto {
   @IsUUID()
   periodId: string;
 
-  @ApiProperty({ description: 'Council name', example: 'Hội đồng 1' })
+  @ApiProperty({ description: 'Council name', example: 'Council 1' })
   @IsString()
   @MinLength(1)
   name: string;

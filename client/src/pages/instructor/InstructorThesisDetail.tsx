@@ -79,9 +79,9 @@ export default function InstructorThesisDetail() {
   const canDrop = isSupervisor && thesis?.status === 'IN_PROGRESS';
   const isReviewer = reviewerData && user && reviewerData.reviewerId === user.id;
 
-  const hdGrade = gradesData?.grades.find((g) => g.gradeType === 'HD');
-  const pbGrade = gradesData?.grades.find((g) => g.gradeType === 'PB');
-  const uvGrades = gradesData?.grades.filter((g) => g.gradeType === 'UV') || [];
+  const supervisorGradeData = gradesData?.grades.find((g) => g.gradeType === 'SUPERVISOR');
+  const reviewerGradeData = gradesData?.grades.find((g) => g.gradeType === 'REVIEWER');
+  const councilGrades = gradesData?.grades.filter((g) => g.gradeType === 'COUNCIL') || [];
 
   if (loading) {
     return (
@@ -348,96 +348,96 @@ export default function InstructorThesisDetail() {
             </div>
           </div>
           <div className="px-6 py-4 space-y-4">
-            {/* Phase 1: HD Grade */}
+            {/* Phase 1: Supervisor & Reviewer */}
             <div>
               <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
                 Phase 1 — Supervisor & Reviewer
               </p>
               <div className="space-y-3">
-                {/* HD Grade: Supervisor */}
+                {/* Supervisor Grade */}
                 {isSupervisor && thesis.status === 'PHASE1_GRADING' ? (
                   <GradeEntryForm
                     thesisId={thesis.id}
-                    gradeType="HD"
+                    gradeType="SUPERVISOR"
                     existingGrade={
-                      hdGrade
-                        ? { score: hdGrade.score, comment: hdGrade.comment, gradedAt: hdGrade.gradedAt }
+                      supervisorGradeData
+                        ? { score: supervisorGradeData.score, comment: supervisorGradeData.comment, gradedAt: supervisorGradeData.gradedAt }
                         : null
                     }
                     onSubmit={(d) => supervisorGrade.mutate(d)}
                     isLoading={supervisorGrade.isPending}
                   />
-                ) : hdGrade ? (
+                ) : supervisorGradeData ? (
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="text-xs text-gray-500">Supervisor (HD):</span>
+                    <span className="text-xs text-gray-500">Supervisor:</span>
                     <span
                       className={`font-semibold tabular-nums ${
-                        hdGrade.score >= 50 ? 'text-green-700' : 'text-red-600'
+                        supervisorGradeData.score >= 50 ? 'text-green-700' : 'text-red-600'
                       }`}
                     >
-                      {hdGrade.score}
+                      {supervisorGradeData.score}
                     </span>
                     <span className="text-xs text-gray-400">
-                      by {hdGrade.grader.fullName}
+                      by {supervisorGradeData.grader.fullName}
                     </span>
                   </div>
                 ) : (
-                  <div className="text-xs text-gray-400 italic">HD grade not yet submitted</div>
+                  <div className="text-xs text-gray-400 italic">Supervisor grade not yet submitted</div>
                 )}
 
-                {/* PB Grade: Reviewer */}
+                {/* Reviewer Grade */}
                 {isReviewer && thesis.status === 'PHASE1_GRADING' ? (
                   <GradeEntryForm
                     thesisId={thesis.id}
-                    gradeType="PB"
+                    gradeType="REVIEWER"
                     existingGrade={
-                      pbGrade
-                        ? { score: pbGrade.score, comment: pbGrade.comment, gradedAt: pbGrade.gradedAt }
+                      reviewerGradeData
+                        ? { score: reviewerGradeData.score, comment: reviewerGradeData.comment, gradedAt: reviewerGradeData.gradedAt }
                         : null
                     }
                     onSubmit={(d) => reviewerGrade.mutate(d)}
                     isLoading={reviewerGrade.isPending}
                   />
-                ) : pbGrade ? (
+                ) : reviewerGradeData ? (
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="text-xs text-gray-500">Reviewer (PB):</span>
+                    <span className="text-xs text-gray-500">Reviewer:</span>
                     <span
                       className={`font-semibold tabular-nums ${
-                        pbGrade.score >= 50 ? 'text-green-700' : 'text-red-600'
+                        reviewerGradeData.score >= 50 ? 'text-green-700' : 'text-red-600'
                       }`}
                     >
-                      {pbGrade.score}
+                      {reviewerGradeData.score}
                     </span>
                     <span className="text-xs text-gray-400">
-                      by {pbGrade.grader.fullName}
+                      by {reviewerGradeData.grader.fullName}
                     </span>
                   </div>
                 ) : (
-                  <div className="text-xs text-gray-400 italic">PB grade not yet submitted</div>
+                  <div className="text-xs text-gray-400 italic">Reviewer grade not yet submitted</div>
                 )}
               </div>
             </div>
 
-            {/* Phase 2: UV Grades (show when defense scheduled or later) */}
+            {/* Phase 2: Council Grades (show when defense scheduled or later) */}
             {['DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'].includes(thesis.status) && (
               <div>
                 <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
                   Phase 2 — Defense Council
                 </p>
-                {uvGrades.length > 0 ? (
+                {councilGrades.length > 0 ? (
                   <div className="space-y-2">
-                    {uvGrades.map((uv) => (
-                      <div key={uv.id} className="flex items-center gap-2 text-sm">
-                        <span className="text-xs text-gray-500">UV:</span>
+                    {councilGrades.map((cg) => (
+                      <div key={cg.id} className="flex items-center gap-2 text-sm">
+                        <span className="text-xs text-gray-500">Council:</span>
                         <span
                           className={`font-semibold tabular-nums ${
-                            uv.score >= 50 ? 'text-green-700' : 'text-red-600'
+                            cg.score >= 50 ? 'text-green-700' : 'text-red-600'
                           }`}
                         >
-                          {uv.score}
+                          {cg.score}
                         </span>
                         <span className="text-xs text-gray-400">
-                          by {uv.grader.fullName}
+                          by {cg.grader.fullName}
                         </span>
                       </div>
                     ))}

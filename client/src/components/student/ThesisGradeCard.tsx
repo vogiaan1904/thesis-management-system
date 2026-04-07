@@ -116,24 +116,24 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
               Phase 1 — Reviewer Grading
             </p>
             <div className="grid grid-cols-3 gap-px bg-gray-100 rounded-lg overflow-hidden">
-              {/* HD */}
+              {/* Supervisor */}
               <div className="bg-white px-3 py-2">
                 <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
-                  Supervisor (HD)
+                  Supervisor
                 </p>
-                {summary.hdGrade !== null ? (
-                  <ScoreCell score={summary.hdGrade} />
+                {summary.supervisorScore !== null ? (
+                  <ScoreCell score={summary.supervisorScore} />
                 ) : (
                   <span className="text-xs text-gray-300">—</span>
                 )}
               </div>
-              {/* PB */}
+              {/* Reviewer */}
               <div className="bg-white px-3 py-2">
                 <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
-                  Reviewer (PB)
+                  Reviewer
                 </p>
-                {summary.pbGrade !== null ? (
-                  <ScoreCell score={summary.pbGrade} />
+                {summary.reviewerScore !== null ? (
+                  <ScoreCell score={summary.reviewerScore} />
                 ) : (
                   <span className="text-xs text-gray-300">—</span>
                 )}
@@ -169,11 +169,11 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
             {data?.grades && (
               <div className="flex items-center gap-4 mt-1.5 px-1">
                 {data.grades
-                  .filter((g) => g.gradeType === 'HD' || g.gradeType === 'PB')
+                  .filter((g) => g.gradeType === 'SUPERVISOR' || g.gradeType === 'REVIEWER')
                   .map((g) => (
                     <GraderName
                       key={g.id}
-                      name={`${g.gradeType === 'HD' ? 'HD' : 'PB'}: ${g.grader.academicTitle ? g.grader.academicTitle + ' ' : ''}${g.grader.fullName}`}
+                      name={`${g.gradeType === 'SUPERVISOR' ? 'Supervisor' : 'Reviewer'}: ${g.grader.academicTitle ? g.grader.academicTitle + ' ' : ''}${g.grader.fullName}`}
                     />
                   ))}
               </div>
@@ -182,7 +182,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
         )}
 
         {/* Phase 2: Defense Council */}
-        {showPhase2 && summary.uvGrades.length > 0 && (
+        {showPhase2 && summary.councilGrades.length > 0 && (
           <div>
             <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
               Phase 2 — Defense Council
@@ -190,15 +190,15 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
             <div
               className="grid gap-px bg-gray-100 rounded-lg overflow-hidden"
               style={{
-                gridTemplateColumns: `repeat(${summary.uvGrades.length + 1}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${summary.councilGrades.length + 1}, minmax(0, 1fr))`,
               }}
             >
-              {summary.uvGrades.map((uv, idx) => (
-                <div key={uv.graderId} className="bg-white px-3 py-2">
+              {summary.councilGrades.map((cg, idx) => (
+                <div key={cg.graderId} className="bg-white px-3 py-2">
                   <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
-                    UV{idx + 1}
+                    Member {idx + 1}
                   </p>
-                  <ScoreCell score={uv.score} />
+                  <ScoreCell score={cg.score} />
                 </div>
               ))}
               {/* Final Grade */}
@@ -228,10 +228,10 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
                 )}
               </div>
             </div>
-            {/* UV grader names */}
+            {/* Council grader names */}
             <div className="flex items-center gap-4 mt-1.5 px-1 flex-wrap">
-              {summary.uvGrades.map((uv, idx) => (
-                <GraderName key={uv.graderId} name={`UV${idx + 1}: ${uv.graderName}`} />
+              {summary.councilGrades.map((cg, idx) => (
+                <GraderName key={cg.graderId} name={`Member ${idx + 1}: ${cg.graderName}`} />
               ))}
             </div>
           </div>

@@ -143,7 +143,7 @@ describe('ThesisReviewersService', () => {
 
     it('should throw BadRequestException when PB grade exists', async () => {
       prisma.thesisReviewer.findUnique.mockResolvedValue({ id: 'ra-1', thesisId: 'thesis-1' });
-      prisma.thesisGrade.findFirst.mockResolvedValue({ id: 'g-1', gradeType: 'PB', score: 70 });
+      prisma.thesisGrade.findFirst.mockResolvedValue({ id: 'g-1', gradeType: 'REVIEWER', score: 70 });
 
       await expect(service.removeReviewer('thesis-1')).rejects.toThrow(BadRequestException);
     });
