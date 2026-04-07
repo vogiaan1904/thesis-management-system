@@ -86,3 +86,43 @@ export function useDeleteDefenseCouncil() {
     },
   });
 }
+
+export function useGenerationOverview(periodId: string) {
+  return useQuery({
+    queryKey: ["council-generation-overview", periodId],
+    queryFn: () => defenseCouncilService.getGenerationOverview(periodId),
+    enabled: !!periodId,
+    staleTime: 30_000,
+  });
+}
+
+export function useGenerateDraftCouncils() {
+  return useMutation({
+    mutationFn: (data: {
+      periodId: string;
+      maxThesesPerCouncil?: number;
+      councilSize?: number;
+    }) => defenseCouncilService.generateDraft(data),
+  });
+}
+
+export function useBulkCreateCouncils() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: {
+      periodId: string;
+      councils: {
+        name: string;
+        members: { userId: string; role: string; position: number }[];
+        thesisIds: string[];
+      }[];
+    }) => defenseCouncilService.bulkCreate(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["defense-councils"] });
+      queryClient.invalidateQueries({ queryKey: ["thesis"] });
+      queryClient.invalidateQueries({
+        queryKey: ["council-generation-overview"],
+      });
+    },
+  });
+}

@@ -67,17 +67,17 @@ export default function GradeSummary() {
           <thead className="bg-gray-50">
             <tr>
               <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
-              <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">MSSV</th>
+              <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student ID</th>
               <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student</th>
               <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thesis Title</th>
-              <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">GVHD</th>
-              <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">GVPB</th>
-              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">HD</th>
-              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">PB</th>
-              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">UV1</th>
-              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">UV2</th>
-              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">UV3</th>
-              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase font-bold">TB</th>
+              <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Supervisor</th>
+              <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reviewer</th>
+              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">Sup.</th>
+              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">Rev.</th>
+              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">M1</th>
+              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">M2</th>
+              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">M3</th>
+              <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase font-bold">Avg</th>
               <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
             </tr>
           </thead>
@@ -103,11 +103,11 @@ export default function GradeSummary() {
                     </>
                   ) : <span className="text-gray-400">—</span>}
                 </td>
-                <GradeCell score={thesis.hd} />
-                <GradeCell score={thesis.pb} />
-                <GradeCell score={thesis.uv[0]?.score} />
-                <GradeCell score={thesis.uv[1]?.score} />
-                <GradeCell score={thesis.uv[2]?.score} />
+                <GradeCell score={thesis.supervisorScore} />
+                <GradeCell score={thesis.reviewerScore} />
+                <GradeCell score={thesis.councilGrades[0]?.score} />
+                <GradeCell score={thesis.councilGrades[1]?.score} />
+                <GradeCell score={thesis.councilGrades[2]?.score} />
                 <td className="px-3 py-2.5 text-center">
                   {thesis.finalGrade !== null ? (
                     <span className={`text-sm font-bold ${thesis.finalGrade >= 50 ? 'text-green-700' : 'text-red-700'}`}>

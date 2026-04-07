@@ -21,6 +21,9 @@ dist-ssr
 **/uploads/*
 !**/uploads/.gitkeep
 docs/
+testing/
+
+*/sql/
 
 # Editor directories and files
 .vscode/*

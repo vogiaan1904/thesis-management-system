@@ -6,6 +6,7 @@ import {
   Post,
   Patch,
   Body,
+  Query,
   Res,
   UploadedFile,
   UseGuards,
@@ -52,9 +53,11 @@ export class InstructorsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: 'List all instructors with domains and workload (Admin only)',
+    description:
+      'When periodId is provided, the _count fields (thesesAsInstructor, reviewerAssignments, councilMemberships) are scoped to that period. Without periodId, counts are lifetime totals across all periods.',
   })
-  findAll() {
-    return this.instructorsService.findAll();
+  findAll(@Query('periodId') periodId?: string) {
+    return this.instructorsService.findAll(periodId);
   }
 
   @Get('profile')

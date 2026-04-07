@@ -26,10 +26,10 @@ const ROLE_OPTIONS = [
 ];
 
 const ALL_POSITION_OPTIONS = [
-  { value: '1', label: 'UV1' },
-  { value: '2', label: 'UV2' },
-  { value: '3', label: 'UV3' },
-  { value: '4', label: 'UV4' },
+  { value: '1', label: 'Member 1' },
+  { value: '2', label: 'Member 2' },
+  { value: '3', label: 'Member 3' },
+  { value: '4', label: 'Member 4' },
 ];
 
 export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilModalProps) {
@@ -183,7 +183,7 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder='e.g., Council A, Hội đồng 1'
+            placeholder='e.g., Council A'
             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
           />
         </div>

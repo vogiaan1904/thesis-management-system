@@ -107,7 +107,7 @@ export class ThesisReviewersService {
 
     // Check if any grades exist
     const gradesExist = await this.prisma.thesisGrade.findFirst({
-      where: { thesisId, gradeType: 'PB' },
+      where: { thesisId, gradeType: 'REVIEWER' },
     });
 
     if (gradesExist) {

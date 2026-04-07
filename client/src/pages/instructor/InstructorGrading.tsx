@@ -23,7 +23,7 @@ function GradingSection({
   title: string;
   icon: React.ElementType;
   theses: PendingGradeThesis[];
-  gradeType: 'HD' | 'PB' | 'UV';
+  gradeType: 'SUPERVISOR' | 'REVIEWER' | 'COUNCIL';
   onSubmit: (data: { thesisId: string; score: number; comment?: string }) => void;
   isLoading: boolean;
   emptyMessage: string;
@@ -171,16 +171,16 @@ export default function InstructorGrading() {
             <div>
               <p className="text-xs font-semibold text-gray-900 mb-1.5">Grade Types</p>
               <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li><strong>HD (Supervisor)</strong> — Grade for theses you supervise (Phase 1)</li>
-                <li><strong>PB (Reviewer)</strong> — Grade for theses you review (Phase 1)</li>
-                <li><strong>UV (Council)</strong> — Grade for theses in your defense council (Phase 2)</li>
+                <li><strong>Supervisor</strong> — Grade for theses you supervise (Phase 1)</li>
+                <li><strong>Reviewer</strong> — Grade for theses you review (Phase 1)</li>
+                <li><strong>Council Member</strong> — Grade for theses in your defense council (Phase 2)</li>
               </ul>
             </div>
             <div>
               <p className="text-xs font-semibold text-gray-900 mb-1.5">Auto-Calculation</p>
               <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Phase 1: When both HD + PB are submitted, eligibility is auto-calculated (avg &ge; 50 = eligible)</li>
-                <li>Phase 2: When all UV grades are in, final grade is auto-calculated</li>
+                <li>Phase 1: When both supervisor + reviewer grades are submitted, eligibility is auto-calculated (avg &ge; 50 = eligible)</li>
+                <li>Phase 2: When all council grades are in, final grade is auto-calculated</li>
               </ul>
             </div>
           </div>
@@ -217,30 +217,30 @@ export default function InstructorGrading() {
 
       {/* Grading Sections */}
       <GradingSection
-        title="As Supervisor (HD Grade)"
+        title="As Supervisor"
         icon={BookOpen}
         theses={data?.asSupervisor || []}
-        gradeType="HD"
+        gradeType="SUPERVISOR"
         onSubmit={(d) => supervisorGrade.mutate(d)}
         isLoading={supervisorGrade.isPending}
         emptyMessage="No theses pending your supervisor grade."
       />
 
       <GradingSection
-        title="As Reviewer (PB Grade)"
+        title="As Reviewer"
         icon={ClipboardCheck}
         theses={data?.asReviewer || []}
-        gradeType="PB"
+        gradeType="REVIEWER"
         onSubmit={(d) => reviewerGrade.mutate(d)}
         isLoading={reviewerGrade.isPending}
         emptyMessage="No theses pending your reviewer grade."
       />
 
       <GradingSection
-        title="As Council Member (UV Grade)"
+        title="As Council Member"
         icon={Users}
         theses={data?.asCouncilMember || []}
-        gradeType="UV"
+        gradeType="COUNCIL"
         onSubmit={(d) => councilGrade.mutate(d)}
         isLoading={councilGrade.isPending}
         emptyMessage="No theses pending your council grade."

@@ -15,7 +15,6 @@ import { Period, PeriodStatus } from "../types";
 export const NON_PERIOD_ROUTES = [
   "/admin/semesters",
   "/admin/domains",
-  "/admin/instructors",
 ];
 
 // API base URL - use VITE_API_BASE_URL to match api.ts

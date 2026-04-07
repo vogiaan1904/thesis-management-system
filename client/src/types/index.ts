@@ -774,7 +774,7 @@ export interface InstructorProfile {
 
 // ============ GRADING & DEFENSE TYPES ============
 
-export type GradeType = "HD" | "PB" | "UV";
+export type GradeType = "SUPERVISOR" | "REVIEWER" | "COUNCIL";
 export type CouncilRole = "CHAIR" | "MEMBER" | "SECRETARY";
 
 export interface ThesisReviewer {
@@ -829,9 +829,9 @@ export interface ThesisGradeSummary {
   };
   grades: ThesisGrade[];
   summary: {
-    hdGrade: number | null;
-    pbGrade: number | null;
-    uvGrades: { graderId: string; graderName: string; score: number }[];
+    supervisorScore: number | null;
+    reviewerScore: number | null;
+    councilGrades: { graderId: string; graderName: string; score: number }[];
     phase1Average: number | null;
     finalGrade: number | null;
     totalGrades: number;
@@ -895,9 +895,9 @@ export interface PeriodGradeSummaryItem {
   reviewer?: { fullName: string; academicTitle?: string | null } | null;
   council?: { id: string; name: string } | null;
   status: ThesisStatus;
-  hd: number | null;
-  pb: number | null;
-  uv: { graderName: string; score: number }[];
+  supervisorScore: number | null;
+  reviewerScore: number | null;
+  councilGrades: { graderName: string; score: number }[];
   finalGrade: number | null;
 }
 
@@ -939,4 +939,51 @@ export interface CouncilMemberSuggestion {
   domainCoverageCount: number;
   currentCouncilCount: number;
   score: number;
+}
+
+// ============ Council Generation ============
+
+export interface GenerationOverview {
+  eligibleThesesCount: number;
+  unresolvedCount: number;
+  existingCouncilsCount: number;
+  availableInstructorsCount: number;
+  domainDistribution: {
+    domainId: string;
+    domainName: string;
+    count: number;
+  }[];
+  canGenerate: boolean;
+  blockingReasons: string[];
+}
+
+export interface DraftCouncilMember {
+  userId: string;
+  fullName: string;
+  email: string;
+  academicTitle: string | null;
+  domains: { id: string; name: string }[];
+  role: CouncilRole;
+  position: number;
+  isSupervisor: boolean;
+  score: number;
+}
+
+export interface DraftCouncilThesis {
+  id: string;
+  thesisTitle: string;
+  student1Name: string;
+  student2Name?: string | null;
+  supervisorName: string;
+  supervisorId: string;
+}
+
+export interface DraftCouncil {
+  name: string;
+  members: DraftCouncilMember[];
+  theses: DraftCouncilThesis[];
+  stats: {
+    thesisCount: number;
+    supervisorsIncluded: number;
+  };
 }

@@ -4,9 +4,11 @@ import PageHeader from '../../components/common/PageHeader';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import { useInstructors, usePreRegisterInstructor } from '../../hooks/useInstructors';
+import { usePeriod } from '../../contexts/PeriodContext';
 
 export default function InstructorDirectory() {
-  const { data: instructors, isLoading } = useInstructors();
+  const { currentPeriod } = usePeriod();
+  const { data: instructors, isLoading } = useInstructors(currentPeriod?.id);
   const preRegister = usePreRegisterInstructor();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form, setForm] = useState({ userId: '', fullName: '', email: '', academicTitle: '' });
@@ -47,9 +49,15 @@ export default function InstructorDirectory() {
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Domains</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Theses</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reviews</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Councils</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase" title={currentPeriod ? `Theses supervised in ${currentPeriod.code}` : 'Theses (all periods)'}>
+                Theses{currentPeriod ? ` (${currentPeriod.code})` : ''}
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase" title={currentPeriod ? `Reviewer assignments in ${currentPeriod.code}` : 'Reviews (all periods)'}>
+                Reviews{currentPeriod ? ` (${currentPeriod.code})` : ''}
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase" title={currentPeriod ? `Council memberships in ${currentPeriod.code}` : 'Councils (all periods)'}>
+                Councils{currentPeriod ? ` (${currentPeriod.code})` : ''}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
