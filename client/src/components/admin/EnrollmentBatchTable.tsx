@@ -1,5 +1,6 @@
 import React from 'react';
 import { FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import TableHeader from '../common/TableHeader';
 import type { EnrollmentBatch, EnrollmentPaginatedResponse } from '../../types/enrollment';
 
 interface EnrollmentBatchTableProps {
@@ -53,27 +54,19 @@ export default function EnrollmentBatchTable({
     <div className="overflow-hidden -mx-4 -mb-4 flex flex-col flex-1">
       {/* Scrollable table — max 5 rows visible */}
       <div className="overflow-auto" style={{ maxHeight: '265px' }}>
-        <table className="min-w-full divide-y divide-gray-200">
+        <table className="min-w-full">
           <thead className="sticky top-0 z-10 bg-white">
             <tr className="border-b border-gray-100">
-              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                Upload Date
-              </th>
-              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                File Name
-              </th>
-              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                Students
-              </th>
-              <th className="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                Status
-              </th>
+              <TableHeader>Upload Date</TableHeader>
+              <TableHeader>File Name</TableHeader>
+              <TableHeader>Students</TableHeader>
+              <TableHeader>Status</TableHeader>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-50">
+          <tbody className="bg-white divide-y divide-gray-100">
             {batches.map((batch) => (
               <tr key={batch.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 tabular-nums">
+                <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-900 tabular-nums">
                   {new Date(batch.uploadedAt).toLocaleString('en-GB', {
                     day: '2-digit',
                     month: '2-digit',
@@ -83,7 +76,7 @@ export default function EnrollmentBatchTable({
                     hour12: false,
                   })}
                 </td>
-                <td className="px-4 py-3 text-sm text-gray-900">
+                <td className="px-4 py-2 text-sm text-gray-900">
                   <div className="flex items-center space-x-2">
                     <FileText className="h-4 w-4 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
                     <span className="truncate max-w-[180px]" title={batch.fileName}>
@@ -91,10 +84,10 @@ export default function EnrollmentBatchTable({
                     </span>
                   </div>
                 </td>
-                <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 tabular-nums">
+                <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-900 tabular-nums">
                   {batch.totalStudents}
                 </td>
-                <td className="px-4 py-3 whitespace-nowrap">
+                <td className="px-4 py-2 whitespace-nowrap">
                   {getStatusBadge(batch.status)}
                 </td>
               </tr>
@@ -103,7 +96,7 @@ export default function EnrollmentBatchTable({
         </table>
       </div>
       {meta.totalPages > 1 && (
-        <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
+        <div className="px-4 py-2 border-t border-gray-200 flex items-center justify-between">
           <p className="text-xs text-gray-500">
             Showing {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
           </p>

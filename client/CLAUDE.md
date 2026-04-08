@@ -50,13 +50,15 @@ npm run lint         # ESLint
 | `Sidebar.tsx` | Role-based nav links + user info | — |
 | `ErrorBoundary.tsx` | Catches rendering errors | `children`, `fallback` |
 | **`SortableTableHeader.tsx`** | **Clickable sortable column header — USE THIS for all sortable tables** | `label`, `field`, `currentSortBy`, `currentSortOrder`, `onSort`, `className?` |
+| **`TableHeader.tsx`** | **Non-sortable table header — USE THIS for all static `<th>` elements. Matches SortableTableHeader styling exactly.** | `children`, `className?`, `align?` (left/center/right), `title?` |
+| **`tableStyles.ts`** | **Shared CSS class constants for table cells, rows, dividers** | `TABLE_STYLES.header`, `.cell` (`px-4 py-2`), `.row`, `.rowSelected`, `.divider`, `.thead` |
 | **`SelectionCheckbox.tsx`** | **Row/page checkbox with indeterminate support** | `checked`, `indeterminate?`, `onChange` |
 | **`BulkActionsToolbar.tsx`** | **Fixed bottom toolbar for bulk operations — appears when selection > 0** | `selectedCount`, `totalCount`, `selectAllMatching`, `onSelectAll`, `onClearSelection`, `actions: BulkAction[]` |
 | **`TablePagination.tsx`** | **Reusable pagination with smart ellipsis — USE THIS for all paginated tables** | `page`, `totalPages`, `total`, `limit`, `onPageChange` |
 | **`PageHeader.tsx`** | **Full-width white header bar at top of every page — USE THIS for all page titles. Fixed height, no subtitle/back button — title must match sidebar label exactly.** | `title`, `infoTitle?`, `infoContent?`, `badge?`, `children` (right-side buttons) |
 
 ### `src/components/admin/`
-`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`
+`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `BulkAssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`
 
 ### `src/components/instructor/`
 `TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`
@@ -83,7 +85,7 @@ npm run lint         # ESLint
 | `usePreThesis.ts` | Pre-thesis work hooks: `useMyPreThesis`, `usePreThesisById`, `usePreThesisSubmissions`, `useSubmitPreThesisDeliverable`, `useDeletePreThesisSubmission`, `useInstructorPreTheses` |
 | `useDomains.ts` | Domain CRUD hooks: `useDomains`, `useCreateDomain`, `useUpdateDomain`, `useRemoveDomain` |
 | `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
-| `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer` |
+| `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer`, `useBulkReviewerSuggestions`, `useBulkAssignReviewer` |
 | `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade` |
 | `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCouncilSuggestions`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
@@ -245,11 +247,12 @@ Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 
 ```
 When inside an existing card (e.g., table area), omit outer card and use `py-8` padding.
 Icon: `text-gray-300` (not `text-gray-400`). Text: `text-sm text-gray-600`.
-**Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-200">` · `<tr className="hover:bg-gray-50">`. Last column: empty `<th>` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer. Selected rows: `bg-[#7C2946]/5`.
+**Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-100">` · `<tr className="hover:bg-gray-50/50">`. Headers use `<TableHeader>` (static) or `<SortableTableHeader>` (sortable) — both render `text-xs font-semibold text-gray-400 uppercase tracking-wider` with `px-4 py-2`. Data cells: `px-4 py-2`. Last column: empty `<TableHeader />` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer. Selected rows: `bg-[#7C2946]/5`.
 
 **Sortable table pattern:**
 ```tsx
 import SortableTableHeader from '../../components/common/SortableTableHeader';
+import TableHeader from '../../components/common/TableHeader';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import TablePagination from '../../components/common/TablePagination';
 import BulkActionsToolbar from '../../components/common/BulkActionsToolbar';
@@ -258,7 +261,9 @@ import { useTableState } from '../../hooks/useTableState';
 const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 // Pass table.sortBy, table.sortOrder to API hook
 // Use table.toggleRow, table.togglePage, table.selectedIds for selection
-// Render <SortableTableHeader>, <SelectionCheckbox>, <TablePagination>, <BulkActionsToolbar>
+// Render <SortableTableHeader> (sortable), <TableHeader> (static), <SelectionCheckbox>, <TablePagination>
+// Data cells: className="px-4 py-2" — NEVER use py-3 or larger
+// Non-sortable headers: <TableHeader>Label</TableHeader> — NEVER use raw <th> with custom classes
 ```
 
 **Modal rules:**
@@ -363,7 +368,8 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['instructors']                            // Instructor directory
 ['instructor-profile']                     // Own instructor profile
 ['thesis-reviewer', thesisId]              // Reviewer for a thesis
-['reviewer-suggestions', thesisId]         // Reviewer suggestions
+['reviewer-suggestions', thesisId]         // Reviewer suggestions (single thesis)
+['reviewer-suggestions', 'bulk', ...ids]  // Reviewer suggestions (multiple theses)
 ['reviewer-workload', periodId]            // Reviewer workload summary
 ['thesis-grades', thesisId]                // Grades for a thesis
 ['my-pending-grades', periodId]            // Instructor's pending grades (by role)
@@ -399,7 +405,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 
 **Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/grading` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
 
-**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/thesis-management` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies` · `/admin/reviewer-assignment` · `/admin/defense-councils`
+**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/thesis-management` · `/admin/thesis-management/:id` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies` · `/admin/defense-councils`
 
 **Shared**: `/thesis/:id/edit` (students & instructors) · `/login` · `/auth/callback`
 
@@ -428,8 +434,6 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 | Admin | AlertTriangle | Discrepancies | `/admin/verification-discrepancies` |
 | Admin | Globe | Research Domains | `/admin/domains` |
 | Admin | UserCheck | Instructor Directory | `/admin/instructors` |
-| Admin | Award | Grade Summary | `/admin/grade-summary` |
-| Admin | UserPlus | Reviewer Assignment | `/admin/reviewer-assignment` |
 | Admin | Shield | Defense Councils | `/admin/defense-councils` |
 
 Active: `bg-[#7C2946]/10 text-[#7C2946]` · Inactive: `text-gray-600 hover:bg-gray-100`
@@ -466,7 +470,8 @@ type TopicStatus = "ACTIVE" | "INACTIVE" | "FULL"
 type SubmissionType = "REPORT" | "REPOSITORY"
 // Enrollment types: src/types/enrollment.ts (CourseEnrollment[credits: number|null], EnrollmentBatch, VerificationDiscrepancy, DiscrepancyStatistics, DiscrepancyAction)
 // ThesisEnrollmentStatus includes PENDING_CREDIT_UPDATE
-// All main types: src/types/index.ts (~669 lines)
+// BulkAssignReviewerResponse: { succeeded: string[], failed: { id: string, reason: string }[] }
+// All main types: src/types/index.ts
 // Notification types: src/types/notification.ts
 ```
 
@@ -543,4 +548,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 3, 2026 (added ThesisGradeCard for student grade view, council member suggestion with "Suggest Members" in CreateCouncilModal)
+**Last Updated**: April 7, 2026 (consolidated ReviewerAssignment + GradeSummary into ThesisManagement — added bulk reviewer assignment, admin thesis detail page, removed /admin/grade-summary and /admin/reviewer-assignment routes)

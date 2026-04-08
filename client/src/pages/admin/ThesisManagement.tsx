@@ -4,6 +4,7 @@ import { ThesisStatus } from '../../types';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
+import TableHeader from '../../components/common/TableHeader';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import TablePagination from '../../components/common/TablePagination';
 import Dropdown from '../../components/common/Dropdown';
@@ -289,23 +290,22 @@ export default function ThesisManagement() {
       ) : (
         <div className="bg-white rounded-lg shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="min-w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 w-10">
+                  <TableHeader className="w-10">
                     <SelectionCheckbox
                       checked={allPageSelected}
                       indeterminate={somePageSelected && !allPageSelected}
                       onChange={() => table.togglePage(pageIds)}
                     />
-                  </th>
+                  </TableHeader>
                   <SortableTableHeader
                     label="Students"
                     field="student1.fullName"
                     currentSortBy={table.sortBy}
                     currentSortOrder={table.sortOrder}
                     onSort={table.onSort}
-                    className="px-4 py-3"
                   />
                   <SortableTableHeader
                     label="Thesis Title"
@@ -313,26 +313,20 @@ export default function ThesisManagement() {
                     currentSortBy={table.sortBy}
                     currentSortOrder={table.sortOrder}
                     onSort={table.onSort}
-                    className="px-4 py-3"
                   />
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Supervisor
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Reviewer
-                  </th>
+                  <TableHeader>Supervisor</TableHeader>
+                  <TableHeader>Reviewer</TableHeader>
                   <SortableTableHeader
                     label="Status"
                     field="status"
                     currentSortBy={table.sortBy}
                     currentSortOrder={table.sortOrder}
                     onSort={table.onSort}
-                    className="px-4 py-3"
                   />
-                  <th className="px-4 py-3 w-20" />
+                  <TableHeader className="w-20" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-100">
                 {theses.map((thesis) => {
                   const isSelected = table.selectedIds.has(thesis.id);
                   return (
@@ -341,47 +335,47 @@ export default function ThesisManagement() {
                       className={`${isSelected ? 'bg-[#7C2946]/5' : 'hover:bg-gray-50'} cursor-pointer`}
                       onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
                     >
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>
                         <SelectionCheckbox
                           checked={isSelected}
                           onChange={() => table.toggleRow(thesis.id)}
                         />
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="text-sm font-medium text-gray-900">
+                      <td className="px-4 py-2">
+                        <div className="text-sm font-medium text-gray-900 leading-tight">
                           {thesis.student1Name}
                         </div>
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-gray-500 leading-tight">
                           {thesis.student1UserId}
                         </div>
                         {thesis.student2Name && (
                           <>
-                            <div className="text-sm font-medium text-gray-900 mt-1">
+                            <div className="text-sm font-medium text-gray-900 leading-tight mt-0.5">
                               {thesis.student2Name}
                             </div>
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-gray-500 leading-tight">
                               {thesis.student2UserId}
                             </div>
                           </>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <div className="text-sm text-gray-900 max-w-xs truncate">
                           {thesis.thesisTitle || 'Untitled'}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <div className="text-sm text-gray-700">
                           {thesis.instructor?.fullName || thesis.instructorName || '—'}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <ReviewerCell thesis={thesis} />
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <ThesisStatusBadge status={thesis.status} size="sm" />
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-4 py-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
                           className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"

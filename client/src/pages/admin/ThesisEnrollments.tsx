@@ -4,6 +4,7 @@ import { ThesisEnrollment, ThesisEnrollmentStatus } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
+import TableHeader from '../../components/common/TableHeader';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import TablePagination from '../../components/common/TablePagination';
 import { usePeriod } from '../../contexts/PeriodContext';
@@ -302,53 +303,53 @@ export default function ThesisEnrollments() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-100">
-                    <th className="px-5 py-2.5 w-8">
+                    <TableHeader className="w-8">
                       <SelectionCheckbox
                         checked={allPageSelected}
                         indeterminate={somePageSelected && !allPageSelected}
                         onChange={() => table.togglePage(pageIds)}
                       />
-                    </th>
+                    </TableHeader>
                     <SortableTableHeader label="Student" field="studentName" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Instructor</th>
+                    <TableHeader>Instructor</TableHeader>
                     <SortableTableHeader label="Status" field="status" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                     <SortableTableHeader label="Verified" field="verifiedAt" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 w-40"></th>
+                    <TableHeader className="w-40" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-gray-100">
                   {enrollments.map((enrollment: ThesisEnrollment) => (
                     <tr
                       key={enrollment.id}
                       className={`hover:bg-gray-50/50 transition-colors ${table.selectedIds.has(enrollment.id) ? 'bg-[#7C2946]/5' : ''}`}
                     >
-                      <td className="px-5 py-3 w-8">
+                      <td className="px-4 py-2 w-8">
                         <SelectionCheckbox
                           checked={table.selectedIds.has(enrollment.id)}
                           onChange={() => table.toggleRow(enrollment.id)}
                         />
                       </td>
-                      <td className="px-5 py-3 max-w-0 w-[28%]">
-                        <p className="text-sm font-medium text-gray-900 truncate">{enrollment.student?.fullName}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{enrollment.student?.userId}</p>
-                        <p className="text-xs text-gray-500 mt-0.5 truncate" title={enrollment.thesis?.thesisTitle || 'No title'}>
+                      <td className="px-4 py-2 max-w-0 w-[28%]">
+                        <p className="text-sm font-medium text-gray-900 truncate leading-tight">{enrollment.student?.fullName}</p>
+                        <p className="text-xs text-gray-400 leading-tight">{enrollment.student?.userId}</p>
+                        <p className="text-xs text-gray-500 truncate leading-tight" title={enrollment.thesis?.thesisTitle || 'No title'}>
                           {enrollment.thesis?.thesisTitle || 'No title'}
                         </p>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-2">
                         <p className="text-sm text-gray-600">
                           {enrollment.thesis?.instructor?.fullName ?? 'N/A'}
                         </p>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-2">
                         <StatusBadge status={enrollment.status} size="sm" />
                       </td>
-                      <td className="px-5 py-3 text-sm text-gray-500 tabular-nums">
+                      <td className="px-4 py-2 text-sm text-gray-500 tabular-nums">
                         {enrollment.verifiedAt
                           ? (() => { const d = new Date(enrollment.verifiedAt); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; })()
                           : '-'}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => {

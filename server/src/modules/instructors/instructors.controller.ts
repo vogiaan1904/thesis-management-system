@@ -54,10 +54,13 @@ export class InstructorsController {
   @ApiOperation({
     summary: 'List all instructors with domains and workload (Admin only)',
     description:
-      'When periodId is provided, the _count fields (thesesAsInstructor, reviewerAssignments, councilMemberships) are scoped to that period. Without periodId, counts are lifetime totals across all periods.',
+      'When periodId is provided, the _count fields (thesesAsInstructor, reviewerAssignments, councilMemberships) are scoped to that period. Without periodId, counts are lifetime totals across all periods. Use search to filter by name or email.',
   })
-  findAll(@Query('periodId') periodId?: string) {
-    return this.instructorsService.findAll(periodId);
+  findAll(
+    @Query('periodId') periodId?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.instructorsService.findAll(periodId, search);
   }
 
   @Get('profile')

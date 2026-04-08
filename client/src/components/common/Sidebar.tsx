@@ -24,6 +24,7 @@ import {
   FileStack,
   PenLine,
   Shield,
+  type LucideIcon,
 } from "lucide-react";
 import {
   parseStudentId,
@@ -62,90 +63,92 @@ export default function Sidebar() {
     };
   }, [user, studentInfo]);
 
-  const getNavLinks = () => {
+  interface NavLink {
+    path: string;
+    label: string;
+    icon: LucideIcon;
+  }
+
+  interface NavGroup {
+    label?: string;
+    links: NavLink[];
+  }
+
+  const getNavGroups = (): NavGroup[] => {
     if (!user) return [];
 
     switch (user.role) {
       case "student":
         return [
-          { path: "/student/topics", label: "Pre-Thesis Topics", icon: Search },
-          { path: "/student", label: "Pre-Thesis Applications", icon: FileText },
-          { path: "/student/my-pre-thesis", label: "My Pre-Thesis", icon: GraduationCap },
-          { path: "/student/my-thesis", label: "My Thesis", icon: FileEdit },
+          {
+            links: [
+              { path: "/student/topics", label: "Pre-Thesis Topics", icon: Search },
+              { path: "/student", label: "Pre-Thesis Applications", icon: FileText },
+              { path: "/student/my-pre-thesis", label: "My Pre-Thesis", icon: GraduationCap },
+              { path: "/student/my-thesis", label: "My Thesis", icon: FileEdit },
+            ],
+          },
         ];
       case "instructor":
         return [
           {
-            path: "/instructor/applications",
-            label: "Pre-Thesis Applications",
-            icon: ClipboardList,
+            label: "Topics",
+            links: [
+              { path: "/instructor/topics", label: "My Semester Topics", icon: BookOpen },
+              { path: "/instructor/templates", label: "My Topic Templates", icon: BookTemplate },
+            ],
           },
           {
-            path: "/instructor/pre-thesis-students",
-            label: "Student Pre-Theses",
-            icon: FileText,
+            label: "Pre-Thesis",
+            links: [
+              { path: "/instructor/applications", label: "Applications", icon: ClipboardList },
+              { path: "/instructor/pre-thesis-students", label: "Student Pre-Theses", icon: FileText },
+            ],
           },
           {
-            path: "/instructor/student-theses",
-            label: "Student Theses",
-            icon: Users,
+            label: "Thesis",
+            links: [
+              { path: "/instructor/student-theses", label: "Student Theses", icon: Users },
+              { path: "/instructor/grading", label: "Grading", icon: PenLine },
+            ],
           },
           {
-            path: "/instructor/grading",
-            label: "Grading",
-            icon: PenLine,
-          },
-          {
-            path: "/instructor/topics",
-            label: "My Semester Topics",
-            icon: BookOpen,
-          },
-          {
-            path: "/instructor/templates",
-            label: "My Topic Templates",
-            icon: BookTemplate,
-          },
-          {
-            path: "/instructor/profile",
-            label: "My Profile",
-            icon: User,
+            links: [
+              { path: "/instructor/profile", label: "My Profile", icon: User },
+            ],
           },
         ];
       case "admin":
         return [
-          { path: "/admin", label: "Pre-Thesis Applications", icon: ClipboardList },
-          { path: "/admin/thesis-enrollments", label: "Thesis Enrollments", icon: BookCheck },
-          { path: "/admin/thesis-management", label: "Thesis Management", icon: FileStack },
-          { path: "/admin/semesters", label: "Periods", icon: Calendar },
           {
-            path: "/admin/batch-requirements",
-            label: "Batch Credit Requirements",
-            icon: Calculator,
+            label: "Setup",
+            links: [
+              { path: "/admin/semesters", label: "Periods", icon: Calendar },
+              { path: "/admin/batch-requirements", label: "Batch Credit Req.", icon: Calculator },
+              { path: "/admin/domains", label: "Research Domains", icon: Globe },
+              { path: "/admin/instructors", label: "Instructor Directory", icon: UserCheck },
+            ],
           },
           {
-            path: "/admin/course-enrollments",
-            label: "Course Enrollments",
-            icon: Database,
+            label: "Pre-Thesis",
+            links: [
+              { path: "/admin", label: "Applications", icon: ClipboardList },
+            ],
           },
           {
-            path: "/admin/verification-discrepancies",
-            label: "Discrepancies",
-            icon: AlertTriangle,
+            label: "Verification",
+            links: [
+              { path: "/admin/course-enrollments", label: "Course Enrollments", icon: Database },
+              { path: "/admin/thesis-enrollments", label: "Thesis Enrollments", icon: BookCheck },
+              { path: "/admin/verification-discrepancies", label: "Discrepancies", icon: AlertTriangle },
+            ],
           },
           {
-            path: "/admin/domains",
-            label: "Research Domains",
-            icon: Globe,
-          },
-          {
-            path: "/admin/instructors",
-            label: "Instructor Directory",
-            icon: UserCheck,
-          },
-          {
-            path: "/admin/defense-councils",
-            label: "Defense Councils",
-            icon: Shield,
+            label: "Thesis",
+            links: [
+              { path: "/admin/thesis-management", label: "Thesis Management", icon: FileStack },
+              { path: "/admin/defense-councils", label: "Defense Councils", icon: Shield },
+            ],
           },
         ];
       default:
@@ -153,7 +156,8 @@ export default function Sidebar() {
     }
   };
 
-  const navLinks = getNavLinks();
+  const navGroups = getNavGroups();
+  const navLinks = navGroups.flatMap((g) => g.links);
 
   // Build link with periodId for period-scoped routes
   const buildLink = (path: string) => {
@@ -171,28 +175,39 @@ export default function Sidebar() {
   return (
     <aside className="w-56 bg-white border-r border-gray-200 h-[calc(100vh-56px)] flex-shrink-0 fixed top-14 left-0 flex flex-col">
       {/* Navigation Links */}
-      <nav className="p-4 space-y-1 flex-1 overflow-y-auto">
-        {navLinks.map((link) => {
-          const Icon = link.icon;
-          const isActive = isActiveLink(link.path);
-          return (
-            <Link
-              key={link.path}
-              to={buildLink(link.path)}
-              className={`flex items-center space-x-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                isActive
-                  ? "bg-[#7C2946]/10 text-[#7C2946]"
-                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-              }`}
-            >
-              <Icon
-                className={`h-4 w-4 flex-shrink-0 ${isActive ? "text-[#7C2946]" : "text-gray-500"}`}
-                strokeWidth={1.5}
-              />
-              <span className="truncate">{link.label}</span>
-            </Link>
-          );
-        })}
+      <nav className="p-4 space-y-4 flex-1 overflow-y-auto">
+        {navGroups.map((group, groupIdx) => (
+          <div key={groupIdx}>
+            {group.label && (
+              <p className="px-3 mb-1 text-xs font-semibold text-gray-400">
+                {group.label}
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {group.links.map((link) => {
+                const Icon = link.icon;
+                const isActive = isActiveLink(link.path);
+                return (
+                  <Link
+                    key={link.path}
+                    to={buildLink(link.path)}
+                    className={`flex items-center space-x-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                      isActive
+                        ? "bg-[#7C2946]/10 text-[#7C2946]"
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 flex-shrink-0 ${isActive ? "text-[#7C2946]" : "text-gray-500"}`}
+                      strokeWidth={1.5}
+                    />
+                    <span className="truncate">{link.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* User Info Section - Bottom */}

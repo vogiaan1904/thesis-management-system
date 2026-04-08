@@ -3,6 +3,7 @@ import { Users, Pencil, Search, X } from 'lucide-react';
 import type { CourseEnrollment, EnrollmentPaginatedResponse } from '../../types/enrollment';
 import UpdateCreditsModal from './UpdateCreditsModal';
 import SortableTableHeader from '../common/SortableTableHeader';
+import TableHeader from '../common/TableHeader';
 import SelectionCheckbox from '../common/SelectionCheckbox';
 import TablePagination from '../common/TablePagination';
 
@@ -56,7 +57,7 @@ export default function EnrollmentsTable({
   return (
     <>
     <div className="bg-white rounded-lg shadow-sm">
-      <div className="px-5 py-3 border-b border-gray-100">
+      <div className="px-4 py-2 border-b border-gray-100">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-gray-900 shrink-0">
             Current Enrollments
@@ -93,13 +94,13 @@ export default function EnrollmentsTable({
           <thead>
             <tr className="border-b border-gray-100">
               {hasSelection && (
-                <th className="px-5 py-2.5 w-8">
+                <TableHeader className="w-8">
                   <SelectionCheckbox
                     checked={allPageSelected}
                     indeterminate={somePageSelected && !allPageSelected}
                     onChange={() => onTogglePage(pageIds)}
                   />
-                </th>
+                </TableHeader>
               )}
               {onSort ? (
                 <>
@@ -110,15 +111,15 @@ export default function EnrollmentsTable({
                 </>
               ) : (
                 <>
-                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Student ID</th>
-                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Full Name</th>
-                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Credits</th>
-                  <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Uploaded At</th>
+                  <TableHeader>Student ID</TableHeader>
+                  <TableHeader>Full Name</TableHeader>
+                  <TableHeader>Credits</TableHeader>
+                  <TableHeader>Uploaded At</TableHeader>
                 </>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-50">
+          <tbody className="divide-y divide-gray-100">
             {enrollments.length === 0 ? (
               <tr>
                 <td colSpan={hasSelection ? 5 : 4} className="px-5 py-8 text-center text-sm text-gray-500">
@@ -128,20 +129,20 @@ export default function EnrollmentsTable({
             ) : enrollments.map((enrollment) => (
               <tr key={enrollment.id} className={`hover:bg-gray-50/50 transition-colors ${hasSelection && selectedIds.has(enrollment.id) ? 'bg-[#7C2946]/5' : ''}`}>
                 {hasSelection && (
-                  <td className="px-5 py-3 w-8">
+                  <td className="px-4 py-2 w-8">
                     <SelectionCheckbox
                       checked={selectedIds.has(enrollment.id)}
                       onChange={() => onToggleRow(enrollment.id)}
                     />
                   </td>
                 )}
-                <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                <td className="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900">
                   {enrollment.studentId}
                 </td>
-                <td className="px-5 py-3 whitespace-nowrap text-sm text-gray-900">
+                <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-900">
                   {enrollment.studentName || '-'}
                 </td>
-                <td className="px-5 py-3 whitespace-nowrap text-sm">
+                <td className="px-4 py-2 whitespace-nowrap text-sm">
                   <div className="flex items-center gap-1.5">
                     {enrollment.credits !== null ? (
                       <span className="text-gray-700 tabular-nums">{enrollment.credits}</span>
@@ -160,7 +161,7 @@ export default function EnrollmentsTable({
                     </button>
                   </div>
                 </td>
-                <td className="px-5 py-3 whitespace-nowrap text-sm text-gray-500 tabular-nums">
+                <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500 tabular-nums">
                   {enrollment.createdAt
                     ? (() => { const d = new Date(enrollment.createdAt); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; })()
                     : '-'}

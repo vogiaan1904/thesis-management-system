@@ -157,7 +157,7 @@ export class InstructorsService {
    * When periodId is provided, workload counts (theses/reviews/councils) are
    * scoped to that period. Otherwise returns lifetime totals.
    */
-  async findAll(periodId?: string) {
+  async findAll(periodId?: string, search?: string) {
     const countSelect = periodId
       ? {
           thesesAsInstructor: { where: { periodId } },
@@ -170,8 +170,17 @@ export class InstructorsService {
           councilMemberships: true,
         };
 
+    const searchFilter = search?.trim()
+      ? {
+          OR: [
+            { fullName: { contains: search.trim(), mode: 'insensitive' as const } },
+            { email: { contains: search.trim(), mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+
     const instructors = await this.prisma.user.findMany({
-      where: { role: UserRole.INSTRUCTOR, isActive: true },
+      where: { role: UserRole.INSTRUCTOR, isActive: true, ...searchFilter },
       select: {
         id: true,
         userId: true,

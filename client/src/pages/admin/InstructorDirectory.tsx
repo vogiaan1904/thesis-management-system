@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Users, UserPlus } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
+import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import { useInstructors, usePreRegisterInstructor } from '../../hooks/useInstructors';
@@ -44,30 +45,30 @@ export default function InstructorDirectory() {
         <table className="min-w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Domains</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase" title={currentPeriod ? `Theses supervised in ${currentPeriod.code}` : 'Theses (all periods)'}>
+              <TableHeader>ID</TableHeader>
+              <TableHeader>Name</TableHeader>
+              <TableHeader>Title</TableHeader>
+              <TableHeader>Email</TableHeader>
+              <TableHeader>Domains</TableHeader>
+              <TableHeader title={currentPeriod ? `Theses supervised in ${currentPeriod.code}` : 'Theses (all periods)'}>
                 Theses{currentPeriod ? ` (${currentPeriod.code})` : ''}
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase" title={currentPeriod ? `Reviewer assignments in ${currentPeriod.code}` : 'Reviews (all periods)'}>
+              </TableHeader>
+              <TableHeader title={currentPeriod ? `Reviewer assignments in ${currentPeriod.code}` : 'Reviews (all periods)'}>
                 Reviews{currentPeriod ? ` (${currentPeriod.code})` : ''}
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase" title={currentPeriod ? `Council memberships in ${currentPeriod.code}` : 'Councils (all periods)'}>
+              </TableHeader>
+              <TableHeader title={currentPeriod ? `Council memberships in ${currentPeriod.code}` : 'Councils (all periods)'}>
                 Councils{currentPeriod ? ` (${currentPeriod.code})` : ''}
-              </th>
+              </TableHeader>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-gray-100">
             {instructors?.map((instructor) => (
               <tr key={instructor.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 text-sm text-gray-600">{instructor.userId}</td>
-                <td className="px-4 py-3 text-sm text-gray-900 font-medium">{instructor.fullName}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{instructor.academicTitle || '—'}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{instructor.email}</td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-2 text-sm text-gray-600">{instructor.userId}</td>
+                <td className="px-4 py-2 text-sm text-gray-900 font-medium">{instructor.fullName}</td>
+                <td className="px-4 py-2 text-sm text-gray-600">{instructor.academicTitle || '—'}</td>
+                <td className="px-4 py-2 text-sm text-gray-600">{instructor.email}</td>
+                <td className="px-4 py-2">
                   <div className="flex flex-wrap gap-1">
                     {instructor.domains.length > 0 ? instructor.domains.map((d) => (
                       <span key={d.id} className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
@@ -76,9 +77,9 @@ export default function InstructorDirectory() {
                     )) : <span className="text-xs text-gray-400">No domains</span>}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-sm text-gray-600 tabular-nums">{instructor._count?.thesesAsInstructor ?? 0}</td>
-                <td className="px-4 py-3 text-sm text-gray-600 tabular-nums">{instructor._count?.reviewerAssignments ?? 0}</td>
-                <td className="px-4 py-3 text-sm text-gray-600 tabular-nums">{instructor._count?.councilMemberships ?? 0}</td>
+                <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.thesesAsInstructor ?? 0}</td>
+                <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.reviewerAssignments ?? 0}</td>
+                <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.councilMemberships ?? 0}</td>
               </tr>
             ))}
           </tbody>

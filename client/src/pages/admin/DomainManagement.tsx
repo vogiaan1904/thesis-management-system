@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Globe, Plus, Pencil, X } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
+import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import { useDomains, useCreateDomain, useUpdateDomain, useRemoveDomain } from '../../hooks/useDomains';
@@ -58,23 +59,23 @@ export default function DomainManagement() {
         <table className="min-w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Instructors</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th className="px-4 py-3"></th>
+              <TableHeader>Name</TableHeader>
+              <TableHeader>Instructors</TableHeader>
+              <TableHeader>Status</TableHeader>
+              <TableHeader />
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-gray-100">
             {domains?.map((domain) => (
               <tr key={domain.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 text-sm text-gray-900">{domain.name}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{domain._count?.instructors ?? 0}</td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-2 text-sm text-gray-900">{domain.name}</td>
+                <td className="px-4 py-2 text-sm text-gray-600">{domain._count?.instructors ?? 0}</td>
+                <td className="px-4 py-2">
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${domain.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
                     {domain.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right space-x-2">
+                <td className="px-4 py-2 text-right space-x-2">
                   <button onClick={() => openEdit(domain)} className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors">
                     <Pencil className="h-3.5 w-3.5 inline mr-1" strokeWidth={1.5} />Edit
                   </button>

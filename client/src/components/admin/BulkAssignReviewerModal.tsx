@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
-import { ReviewerSuggestion } from '../../types';
+import { ReviewerSuggestion, InstructorProfile } from '../../types';
 import { useBulkReviewerSuggestions, useBulkAssignReviewer } from '../../hooks/useThesisReviewers';
+import { useSearchInstructors } from '../../hooks/useInstructors';
 import { Search, Users, Globe, Briefcase } from 'lucide-react';
 
 interface BulkAssignReviewerModalProps {
@@ -20,21 +21,40 @@ export default function BulkAssignReviewerModal({
 }: BulkAssignReviewerModalProps) {
   const [selectedReviewerId, setSelectedReviewerId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  const { data: suggestions, isLoading } = useBulkReviewerSuggestions(
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const isSearching = debouncedSearch.trim().length > 0;
+
+  const { data: suggestions, isLoading: suggestionsLoading } = useBulkReviewerSuggestions(
     isOpen ? thesisIds : []
+  );
+  const { data: searchResults, isLoading: searchLoading } = useSearchInstructors(
+    debouncedSearch,
+    isOpen && isSearching
   );
   const assignMutation = useBulkAssignReviewer();
 
-  const filteredSuggestions = (suggestions || []).filter((s) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      s.fullName.toLowerCase().includes(q) ||
-      s.email.toLowerCase().includes(q) ||
-      s.domains.some((d) => d.name.toLowerCase().includes(q))
-    );
-  });
+  const isLoading = isSearching ? searchLoading : suggestionsLoading;
+
+  // Map InstructorProfile[] to the same shape as ReviewerSuggestion[] for display
+  const displayList: ReviewerSuggestion[] = isSearching
+    ? (searchResults || []).map((inst: InstructorProfile) => ({
+        id: inst.id,
+        userId: inst.userId,
+        fullName: inst.fullName,
+        email: inst.email,
+        academicTitle: inst.academicTitle,
+        domains: inst.domains,
+        domainMatchCount: 0,
+        currentWorkload: inst._count?.reviewerAssignments ?? 0,
+        _count: { reviewerAssignments: inst._count?.reviewerAssignments ?? 0 },
+      }))
+    : (suggestions || []);
 
   const handleAssign = async () => {
     if (!selectedReviewerId) return;
@@ -53,6 +73,7 @@ export default function BulkAssignReviewerModal({
   const handleClose = () => {
     setSelectedReviewerId(null);
     setSearchQuery('');
+    setDebouncedSearch('');
     onClose();
   };
 
@@ -69,7 +90,9 @@ export default function BulkAssignReviewerModal({
               All theses must be in <span className="font-medium text-blue-700">Submitted</span> status.
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              Suggestions are ranked by domain overlap across all supervisors and current workload.
+              {isSearching
+                ? 'Showing instructors matching your search.'
+                : 'Suggestions are ranked by domain overlap across all supervisors and current workload.'}
             </p>
           </div>
         </div>
@@ -78,7 +101,7 @@ export default function BulkAssignReviewerModal({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
           <input
             type="text"
-            placeholder="Search by name, email, or domain..."
+            placeholder="Search by name or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
@@ -90,18 +113,19 @@ export default function BulkAssignReviewerModal({
             <div className="flex items-center justify-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
             </div>
-          ) : filteredSuggestions.length === 0 ? (
+          ) : displayList.length === 0 ? (
             <div className="py-8 text-center">
               <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
               <p className="text-sm text-gray-600">No matching instructors found.</p>
             </div>
           ) : (
-            filteredSuggestions.map((suggestion) => (
+            displayList.map((suggestion) => (
               <SuggestionCard
                 key={suggestion.id}
                 suggestion={suggestion}
                 isSelected={selectedReviewerId === suggestion.id}
                 onSelect={() => setSelectedReviewerId(suggestion.id)}
+                showDomainMatch={!isSearching}
               />
             ))
           )}
@@ -129,10 +153,12 @@ function SuggestionCard({
   suggestion,
   isSelected,
   onSelect,
+  showDomainMatch,
 }: {
   suggestion: ReviewerSuggestion;
   isSelected: boolean;
   onSelect: () => void;
+  showDomainMatch: boolean;
 }) {
   return (
     <button
@@ -173,12 +199,14 @@ function SuggestionCard({
         </div>
 
         <div className="flex-shrink-0 text-right space-y-1">
-          <div className="flex items-center gap-1 justify-end">
-            <Globe className="h-3 w-3 text-emerald-500" strokeWidth={1.5} />
-            <span className="text-xs font-medium text-gray-700">
-              {suggestion.domainMatchCount} match{suggestion.domainMatchCount !== 1 ? 'es' : ''}
-            </span>
-          </div>
+          {showDomainMatch && (
+            <div className="flex items-center gap-1 justify-end">
+              <Globe className="h-3 w-3 text-emerald-500" strokeWidth={1.5} />
+              <span className="text-xs font-medium text-gray-700">
+                {suggestion.domainMatchCount} match{suggestion.domainMatchCount !== 1 ? 'es' : ''}
+              </span>
+            </div>
+          )}
           <div className="flex items-center gap-1 justify-end">
             <Briefcase className="h-3 w-3 text-blue-500" strokeWidth={1.5} />
             <span className="text-xs font-medium text-gray-700">

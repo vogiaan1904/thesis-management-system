@@ -1648,9 +1648,12 @@ export const domainService = {
 // ============ INSTRUCTOR SERVICE ============
 
 export const instructorService = {
-  async getAll(periodId?: string): Promise<InstructorProfile[]> {
+  async getAll(periodId?: string, search?: string): Promise<InstructorProfile[]> {
+    const params: Record<string, string> = {};
+    if (periodId) params.periodId = periodId;
+    if (search?.trim()) params.search = search.trim();
     const response = await apiClient.get<InstructorProfile[]>("/instructors", {
-      params: periodId ? { periodId } : undefined,
+      params: Object.keys(params).length > 0 ? params : undefined,
     });
     return response.data;
   },

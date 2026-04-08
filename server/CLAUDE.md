@@ -74,7 +74,7 @@ server/
 │   │   ├── batch-requirements/            # Credit requirements
 │   │   ├── domains/                       # Research domain catalog (admin-managed)
 │   │   ├── instructors/                   # Instructor profile & pre-registration
-│   │   ├── thesis-reviewers/              # Reviewer assignment & suggestions
+│   │   ├── thesis-reviewers/              # Reviewer assignment (single + bulk) & suggestions
 │   │   ├── thesis-grades/                 # Grading (HD/PB/UV) & grade calculation
 │   │   ├── defense-councils/              # Defense council management
 │   │   └── documents/                     # DOCX generation
@@ -107,7 +107,7 @@ ThesisRegistrationFormsModule → Signatures, form generation
 # Grading & Defense Workflow
 DomainsModule → Research domain catalog CRUD
 InstructorsModule → Instructor pre-registration, profile, directory
-ThesisReviewersModule → Reviewer assignment, suggestions, workload
+ThesisReviewersModule → Reviewer assignment (single + bulk), suggestions (single + bulk), workload
 ThesisGradesModule → HD/PB/UV grading, Phase 1/2 auto-calculation
 DefenseCouncilsModule → Council creation, thesis assignment
 
@@ -889,6 +889,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 3, 2026 (added council member suggestion endpoint GET /defense-councils/suggestions)
+**Last Updated**: April 7, 2026 (added bulk reviewer assignment POST /thesis-reviewers/bulk-assign and bulk suggestions GET /thesis-reviewers/bulk-suggestions)
 
 _For complete API documentation, see API_DOC.md_

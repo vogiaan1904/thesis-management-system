@@ -520,7 +520,7 @@ Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
 
 **Status transitions:**
 - `IN_PROGRESS → SUBMITTED`: Admin bulk-marks theses as submitted (readiness gate)
-- `SUBMITTED → PHASE1_GRADING`: Triggered when a reviewer is assigned to the thesis
+- `SUBMITTED → PHASE1_GRADING`: Triggered when a reviewer is assigned to the thesis (single or bulk assignment)
 - `PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE`: Auto-calculated when both HD and PB grades are submitted and `(HD + PB) / 2 ≥ 50`
 - `PHASE1_GRADING → NOT_ELIGIBLE`: Auto-calculated when `(HD + PB) / 2 < 50` (terminal)
 - `ELIGIBLE_FOR_DEFENSE → DEFENSE_SCHEDULED`: Triggered when thesis is assigned to a defense council
@@ -557,6 +557,46 @@ Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
   5. Sort by composite score descending (higher = better candidate)
 - The scoring logic is modular and designed to be upgraded (e.g., adding thesis-specific domain matching, availability constraints, or ML-based suggestions)
 - Admin can accept the suggestion or modify it before creating the council
+
+**Reviewer Assignment:**
+
+Admin assigns a reviewer to one or more SUBMITTED theses. This transitions each thesis to `PHASE1_GRADING`.
+
+*Single assignment:*
+- `POST /thesis-reviewers` — Assign one reviewer to one thesis
+- Reviewer must be an active instructor and cannot be the thesis supervisor
+- Thesis must be in `SUBMITTED` status
+
+*Bulk assignment:*
+- `POST /thesis-reviewers/bulk-assign` — Assign one reviewer to multiple theses at once
+- Body: `{ thesisIds: string[], reviewerId: string }`
+- Each thesis is validated independently (partial success allowed)
+- Returns: `{ succeeded: string[], failed: { id: string, reason: string }[] }`
+- Per-thesis validation: must be SUBMITTED, no existing reviewer, reviewer ≠ supervisor
+- UI gate: bulk assign button is only enabled when ALL selected theses have status `SUBMITTED`
+
+*Bulk suggestions:*
+- `GET /thesis-reviewers/bulk-suggestions?thesisIds=id1,id2,...` — Reviewer suggestions for multiple theses
+- Builds the **union** of all supervisor domain IDs across the selected theses
+- Excludes **all** supervisors from the candidate pool (not just one)
+- Ranks candidates by domain match count against the union set (descending), then workload (ascending)
+- Returns the same `ReviewerSuggestion[]` shape as single-thesis suggestions
+
+*Single-thesis suggestions:*
+- `GET /thesis-reviewers/suggestions/:thesisId` — Reviewer suggestions for a single thesis
+- Matches candidate instructor domains against the thesis supervisor's domains
+- Ranks by domain overlap (descending), then current workload (ascending)
+
+**Admin Thesis Detail Page:**
+
+Route: `/admin/thesis-management/:id`
+
+Provides a consolidated admin view of a single thesis with:
+- Thesis info (title, students, supervisor, status, dates)
+- Reviewer section (assigned reviewer, or assign/remove actions)
+- Grade summary (Phase 1: supervisor + reviewer scores + average; Phase 2: council grades; final grade)
+
+This replaces the previously separate "Grade Summary" and "Reviewer Assignment" pages, which have been removed.
 
 **Mark as Dropped:**
 - Only the thesis supervisor can mark their IN_PROGRESS thesis as DROPPED
@@ -612,9 +652,10 @@ Thesis projects have no slot system — the instructor directly assigns students
 - View and manage all applications and thesis enrollments
 - Revoke applications and enrollments
 - View and resolve verification discrepancies
+- Mark theses as submitted (bulk) and assign reviewers (single or bulk)
 - Mark theses as completed
 - Create defense councils with domain-based member suggestions
-- View all grades and grade summaries for a period
+- View thesis details and grade summaries (via admin thesis detail page)
 
 ---
 
@@ -654,4 +695,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 4, 2026
+**Last Updated**: April 7, 2026
