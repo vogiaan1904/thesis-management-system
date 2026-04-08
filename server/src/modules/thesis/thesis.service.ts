@@ -685,6 +685,14 @@ export class ThesisService {
       whereClause.status = filterDto.status;
     }
 
+    if (filterDto?.instructorId) {
+      whereClause.instructorId = filterDto.instructorId;
+    }
+
+    if (filterDto?.reviewerId) {
+      whereClause.reviewer = { reviewerId: filterDto.reviewerId };
+    }
+
     if (filterDto?.search) {
       whereClause.OR = [
         {

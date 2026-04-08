@@ -20,6 +20,20 @@ export class ThesisFilterDto {
   status?: ThesisStatus;
 
   @ApiPropertyOptional({
+    description: 'Filter by instructor (supervisor) ID',
+  })
+  @IsOptional()
+  @IsString()
+  instructorId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by reviewer ID',
+  })
+  @IsOptional()
+  @IsString()
+  reviewerId?: string;
+
+  @ApiPropertyOptional({
     description: 'Search by student name or topic title',
   })
   @IsOptional()

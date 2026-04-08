@@ -188,6 +188,8 @@ export function useInstructorStudents(
 export function useAllTheses(filters?: {
   periodId?: string;
   status?: ThesisStatus;
+  instructorId?: string;
+  reviewerId?: string;
   search?: string;
   page?: number;
   limit?: number;

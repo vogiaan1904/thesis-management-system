@@ -19,6 +19,7 @@ import {
   useBulkMarkSubmitted,
 } from '../../hooks';
 import { useTableState } from '../../hooks/useTableState';
+import { useInstructors } from '../../hooks/useInstructors';
 
 const PAGE_LIMIT = 20;
 
@@ -56,6 +57,8 @@ export default function ThesisManagement() {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ThesisStatus | ''>('');
+  const [instructorFilter, setInstructorFilter] = useState('');
+  const [reviewerFilter, setReviewerFilter] = useState('');
   const [showBulkSubmitModal, setShowBulkSubmitModal] = useState(false);
   const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
 
@@ -68,13 +71,43 @@ export default function ThesisManagement() {
 
   useEffect(() => {
     table.onPageChange(1);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, instructorFilter, reviewerFilter]);
+
+  const { data: instructorsData } = useInstructors();
 
   const { data: statsData } = useThesisStats(currentPeriod?.id || '');
+
+  const instructorOptions = useMemo(() => {
+    const opts = [{ value: '', label: 'All Supervisors' }];
+    if (instructorsData) {
+      for (const inst of instructorsData) {
+        const label = inst.academicTitle
+          ? `${inst.academicTitle} ${inst.fullName}`
+          : inst.fullName;
+        opts.push({ value: inst.id, label });
+      }
+    }
+    return opts;
+  }, [instructorsData]);
+
+  const reviewerOptions = useMemo(() => {
+    const opts = [{ value: '', label: 'All Reviewers' }];
+    if (instructorsData) {
+      for (const inst of instructorsData) {
+        const label = inst.academicTitle
+          ? `${inst.academicTitle} ${inst.fullName}`
+          : inst.fullName;
+        opts.push({ value: inst.id, label });
+      }
+    }
+    return opts;
+  }, [instructorsData]);
 
   const { data: thesesData, isLoading } = useAllTheses({
     periodId: currentPeriod?.id,
     status: statusFilter || undefined,
+    instructorId: instructorFilter || undefined,
+    reviewerId: reviewerFilter || undefined,
     search: search || undefined,
     page: table.page,
     limit: PAGE_LIMIT,
@@ -117,12 +150,14 @@ export default function ThesisManagement() {
     }
   };
 
-  const hasFilters = searchInput || statusFilter;
+  const hasFilters = searchInput || statusFilter || instructorFilter || reviewerFilter;
 
   const clearFilters = () => {
     setSearchInput('');
     setSearch('');
     setStatusFilter('');
+    setInstructorFilter('');
+    setReviewerFilter('');
     table.resetAll();
   };
 
@@ -190,7 +225,8 @@ export default function ThesisManagement() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+      <div className="bg-white rounded-lg shadow-sm px-4 py-3 space-y-2">
+        {/* Row 1: Search + filter dropdowns */}
         <div className="flex items-center gap-3">
           <div className="relative w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
@@ -210,6 +246,26 @@ export default function ThesisManagement() {
               table.clearSelection();
             }}
             placeholder="All Statuses"
+            minWidth="160px"
+          />
+          <Dropdown
+            options={instructorOptions}
+            value={instructorFilter}
+            onChange={(val) => {
+              setInstructorFilter(val);
+              table.clearSelection();
+            }}
+            placeholder="All Supervisors"
+            minWidth="180px"
+          />
+          <Dropdown
+            options={reviewerOptions}
+            value={reviewerFilter}
+            onChange={(val) => {
+              setReviewerFilter(val);
+              table.clearSelection();
+            }}
+            placeholder="All Reviewers"
             minWidth="180px"
           />
           {hasFilters && (
@@ -221,61 +277,56 @@ export default function ThesisManagement() {
               <span>Clear</span>
             </button>
           )}
-          <div className="flex items-center gap-2 ml-auto">
-            {table.selectedIds.size > 0 && (
+        </div>
+
+        {/* Row 2: Selection info + bulk actions + export (only when selection active) */}
+        {table.selectedIds.size > 0 && (
+          <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+            <span className="text-xs text-gray-500 tabular-nums">
+              {table.selectedIds.size} selected
+            </span>
+            <button
+              onClick={table.clearSelection}
+              className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            >
+              <X className="h-3 w-3" strokeWidth={1.5} />
+            </button>
+            <span className="text-gray-200">|</span>
+            {selectedInProgress.length > 0 && (
               <>
-                <span className="text-xs text-gray-500 tabular-nums">
-                  {table.selectedIds.size} selected
-                </span>
                 <button
-                  onClick={table.clearSelection}
-                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                  onClick={() => setShowBulkSubmitModal(true)}
+                  disabled={bulkSubmitMutation.isPending}
+                  className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
                 >
-                  <X className="h-3 w-3" strokeWidth={1.5} />
-                </button>
-                <span className="text-gray-200">|</span>
-                {selectedInProgress.length > 0 && (
-                  <>
-                    <button
-                      onClick={() => setShowBulkSubmitModal(true)}
-                      disabled={bulkSubmitMutation.isPending}
-                      className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                    >
-                      <Send className="h-3 w-3" strokeWidth={1.5} />
-                      Mark Submitted ({selectedInProgress.length})
-                    </button>
-                    <span className="text-gray-200">|</span>
-                  </>
-                )}
-                <button
-                  onClick={() => setShowBulkAssignModal(true)}
-                  disabled={!allSelectedAreSubmitted}
-                  className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
-                    allSelectedAreSubmitted
-                      ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
-                      : 'text-gray-300 cursor-not-allowed'
-                  }`}
-                  title={allSelectedAreSubmitted ? 'Assign reviewer to selected theses' : 'All selected theses must be in Submitted status'}
-                >
-                  <UserPlus className="h-3 w-3" strokeWidth={1.5} />
-                  Assign Reviewer ({selectedSubmittedIds.length})
+                  <Send className="h-3 w-3" strokeWidth={1.5} />
+                  Mark Submitted ({selectedInProgress.length})
                 </button>
                 <span className="text-gray-200">|</span>
               </>
             )}
             <button
-              disabled={table.selectedIds.size === 0}
-              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
-                table.selectedIds.size > 0
+              onClick={() => setShowBulkAssignModal(true)}
+              disabled={!allSelectedAreSubmitted}
+              className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                allSelectedAreSubmitted
                   ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
                   : 'text-gray-300 cursor-not-allowed'
               }`}
+              title={allSelectedAreSubmitted ? 'Assign reviewer to selected theses' : 'All selected theses must be in Submitted status'}
+            >
+              <UserPlus className="h-3 w-3" strokeWidth={1.5} />
+              Assign Reviewer ({selectedSubmittedIds.length})
+            </button>
+            <span className="text-gray-200">|</span>
+            <button
+              className="flex items-center gap-1.5 text-xs text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-2 py-1.5 rounded-md transition-colors"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Export CSV</span>
             </button>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Table */}
@@ -359,8 +410,8 @@ export default function ThesisManagement() {
                           </>
                         )}
                       </td>
-                      <td className="px-4 py-2">
-                        <div className="text-sm text-gray-900 max-w-xs truncate">
+                      <td className="px-4 py-2 max-w-[200px]">
+                        <div className="text-sm text-gray-900 truncate" title={thesis.thesisTitle || 'Untitled'}>
                           {thesis.thesisTitle || 'Untitled'}
                         </div>
                       </td>
