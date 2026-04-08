@@ -804,6 +804,11 @@ export interface ReviewerSuggestion {
   _count: { reviewerAssignments: number };
 }
 
+export interface BulkAssignReviewerResponse {
+  succeeded: string[];
+  failed: { id: string; reason: string }[];
+}
+
 export interface ThesisGrade {
   id: string;
   thesisId: string;

@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ThesisStatus } from '../../types';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -7,8 +8,9 @@ import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import TablePagination from '../../components/common/TablePagination';
 import Dropdown from '../../components/common/Dropdown';
 import PageHeader from '../../components/common/PageHeader';
+import BulkAssignReviewerModal from '../../components/admin/BulkAssignReviewerModal';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { Search, X, Send, Download } from 'lucide-react';
+import { Search, X, Send, Download, UserPlus } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
   useAllTheses,
@@ -48,15 +50,16 @@ const STAT_CARDS: StatCard[] = [
 ];
 
 export default function ThesisManagement() {
+  const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ThesisStatus | ''>('');
   const [showBulkSubmitModal, setShowBulkSubmitModal] = useState(false);
+  const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 
-  // Debounced search
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchInput), 500);
     return () => clearTimeout(timer);
@@ -84,9 +87,19 @@ export default function ThesisManagement() {
   const totalPages = thesesData?.meta?.totalPages || 0;
   const total = thesesData?.meta?.total || 0;
 
-  // Only allow bulk submit for IN_PROGRESS theses
-  const selectedInProgress = theses.filter(
-    (t) => table.selectedIds.has(t.id) && t.status === 'IN_PROGRESS'
+  const selectedTheses = useMemo(
+    () => theses.filter((t) => table.selectedIds.has(t.id)),
+    [theses, table.selectedIds]
+  );
+
+  const selectedInProgress = selectedTheses.filter((t) => t.status === 'IN_PROGRESS');
+
+  const allSelectedAreSubmitted = selectedTheses.length > 0 &&
+    selectedTheses.every((t) => t.status === 'SUBMITTED');
+
+  const selectedSubmittedIds = useMemo(
+    () => selectedTheses.filter((t) => t.status === 'SUBMITTED').map((t) => t.id),
+    [selectedTheses]
   );
 
   const handleBulkSubmit = async () => {
@@ -99,7 +112,6 @@ export default function ThesisManagement() {
       table.clearSelection();
       setShowBulkSubmitModal(false);
     } catch {
-      // Error toast handled by interceptor
       setShowBulkSubmitModal(false);
     }
   };
@@ -125,7 +137,7 @@ export default function ThesisManagement() {
         infoContent={
           <div className="space-y-4">
             <p className="text-xs text-gray-500">
-              Manage thesis status transitions throughout the grading pipeline. Use this page to mark theses as submitted to the department and track their progress through grading phases.
+              Manage thesis status transitions throughout the grading pipeline. Use this page to mark theses as submitted, assign reviewers, and track progress through grading phases.
             </p>
             <div>
               <p className="text-xs font-semibold text-gray-900 mb-1.5">Status Flow</p>
@@ -135,6 +147,14 @@ export default function ThesisManagement() {
                 <li>Phase 1 → Eligible / Not Eligible (auto on grades)</li>
                 <li>Eligible → Defense Scheduled (auto on council assign)</li>
                 <li>Defense → Completed / Failed (auto on final grades)</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Bulk Actions</p>
+              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+                <li>Mark Submitted — select IN_PROGRESS theses</li>
+                <li>Assign Reviewer — select SUBMITTED theses only</li>
+                <li>Click any row to view thesis details and grade summary</li>
               </ul>
             </div>
           </div>
@@ -214,15 +234,31 @@ export default function ThesisManagement() {
                 </button>
                 <span className="text-gray-200">|</span>
                 {selectedInProgress.length > 0 && (
-                  <button
-                    onClick={() => setShowBulkSubmitModal(true)}
-                    disabled={bulkSubmitMutation.isPending}
-                    className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                  >
-                    <Send className="h-3 w-3" strokeWidth={1.5} />
-                    Mark Submitted ({selectedInProgress.length})
-                  </button>
+                  <>
+                    <button
+                      onClick={() => setShowBulkSubmitModal(true)}
+                      disabled={bulkSubmitMutation.isPending}
+                      className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
+                    >
+                      <Send className="h-3 w-3" strokeWidth={1.5} />
+                      Mark Submitted ({selectedInProgress.length})
+                    </button>
+                    <span className="text-gray-200">|</span>
+                  </>
                 )}
+                <button
+                  onClick={() => setShowBulkAssignModal(true)}
+                  disabled={!allSelectedAreSubmitted}
+                  className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                    allSelectedAreSubmitted
+                      ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                      : 'text-gray-300 cursor-not-allowed'
+                  }`}
+                  title={allSelectedAreSubmitted ? 'Assign reviewer to selected theses' : 'All selected theses must be in Submitted status'}
+                >
+                  <UserPlus className="h-3 w-3" strokeWidth={1.5} />
+                  Assign Reviewer ({selectedSubmittedIds.length})
+                </button>
                 <span className="text-gray-200">|</span>
               </>
             )}
@@ -282,6 +318,9 @@ export default function ThesisManagement() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Supervisor
                   </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Reviewer
+                  </th>
                   <SortableTableHeader
                     label="Status"
                     field="status"
@@ -290,14 +329,7 @@ export default function ThesisManagement() {
                     onSort={table.onSort}
                     className="px-4 py-3"
                   />
-                  <SortableTableHeader
-                    label="Created"
-                    field="createdAt"
-                    currentSortBy={table.sortBy}
-                    currentSortOrder={table.sortOrder}
-                    onSort={table.onSort}
-                    className="px-4 py-3"
-                  />
+                  <th className="px-4 py-3 w-20" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -306,9 +338,10 @@ export default function ThesisManagement() {
                   return (
                     <tr
                       key={thesis.id}
-                      className={isSelected ? 'bg-[#7C2946]/5' : 'hover:bg-gray-50'}
+                      className={`${isSelected ? 'bg-[#7C2946]/5' : 'hover:bg-gray-50'} cursor-pointer`}
+                      onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
                     >
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <SelectionCheckbox
                           checked={isSelected}
                           onChange={() => table.toggleRow(thesis.id)}
@@ -343,10 +376,18 @@ export default function ThesisManagement() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
+                        <ReviewerCell thesis={thesis} />
+                      </td>
+                      <td className="px-4 py-3">
                         <ThesisStatusBadge status={thesis.status} size="sm" />
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-500">
-                        {new Date(thesis.createdAt).toLocaleDateString()}
+                      <td className="px-4 py-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
+                          className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
+                        >
+                          View
+                        </button>
                       </td>
                     </tr>
                   );
@@ -374,6 +415,40 @@ export default function ThesisManagement() {
         variant="confirm"
         isLoading={bulkSubmitMutation.isPending}
       />
+
+      {/* Bulk Assign Reviewer Modal */}
+      <BulkAssignReviewerModal
+        isOpen={showBulkAssignModal}
+        onClose={() => setShowBulkAssignModal(false)}
+        thesisIds={selectedSubmittedIds}
+        onSuccess={() => table.clearSelection()}
+      />
     </div>
   );
+}
+
+function ReviewerCell({ thesis }: { thesis: { reviewer?: { reviewer: { fullName: string; academicTitle?: string | null; email: string } } | null } | { status: string } }) {
+  const t = thesis as { reviewer?: { reviewer: { fullName: string; academicTitle?: string | null; email: string } } | null; status: string };
+  if (t.reviewer) {
+    const r = t.reviewer.reviewer;
+    return (
+      <div>
+        <div className="text-sm font-medium text-gray-900">
+          {r.academicTitle ? `${r.academicTitle} ` : ''}{r.fullName}
+        </div>
+        <div className="text-xs text-gray-500">{r.email}</div>
+      </div>
+    );
+  }
+
+  if (t.status === 'SUBMITTED') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-amber-50 text-amber-700">
+        <UserPlus className="h-3 w-3" strokeWidth={1.5} />
+        Unassigned
+      </span>
+    );
+  }
+
+  return <span className="text-sm text-gray-400">—</span>;
 }

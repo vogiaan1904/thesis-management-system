@@ -7,6 +7,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AssignReviewerDto } from './dto/assign-reviewer.dto';
+import { BulkAssignReviewerDto } from './dto/bulk-assign-reviewer.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ReviewerAssignedEvent } from '../notifications/notification-events';
 import { ThesisStatus, UserRole } from '@prisma/client';
@@ -219,6 +220,174 @@ export class ThesisReviewersService {
     });
 
     // Sort by domain match (descending), then workload (ascending)
+    suggestions.sort((a, b) => {
+      if (b.domainMatchCount !== a.domainMatchCount) {
+        return b.domainMatchCount - a.domainMatchCount;
+      }
+      return a.currentWorkload - b.currentWorkload;
+    });
+
+    return suggestions;
+  }
+
+  /**
+   * Admin bulk assigns a single reviewer to multiple theses.
+   * Each thesis must be SUBMITTED. Partial success is allowed.
+   */
+  async bulkAssignReviewer(
+    dto: BulkAssignReviewerDto,
+    adminId: string,
+  ): Promise<{
+    succeeded: string[];
+    failed: { id: string; reason: string }[];
+  }> {
+    const reviewer = await this.prisma.user.findUnique({
+      where: { id: dto.reviewerId },
+    });
+
+    if (!reviewer || reviewer.role !== UserRole.INSTRUCTOR) {
+      throw new BadRequestException('Reviewer must be an active instructor');
+    }
+
+    const succeeded: string[] = [];
+    const failed: { id: string; reason: string }[] = [];
+
+    for (const thesisId of dto.thesisIds) {
+      try {
+        const thesis = await this.prisma.thesis.findUnique({
+          where: { id: thesisId },
+          include: { reviewer: true },
+        });
+
+        if (!thesis) {
+          failed.push({ id: thesisId, reason: 'Thesis not found' });
+          continue;
+        }
+
+        if (thesis.status !== ThesisStatus.SUBMITTED) {
+          failed.push({
+            id: thesisId,
+            reason: `Thesis status is "${thesis.status}", must be SUBMITTED`,
+          });
+          continue;
+        }
+
+        if (thesis.reviewer) {
+          failed.push({
+            id: thesisId,
+            reason: 'Thesis already has a reviewer assigned',
+          });
+          continue;
+        }
+
+        if (dto.reviewerId === thesis.instructorId) {
+          failed.push({
+            id: thesisId,
+            reason: 'Reviewer cannot be the thesis supervisor',
+          });
+          continue;
+        }
+
+        await this.prisma.$transaction([
+          this.prisma.thesisReviewer.create({
+            data: {
+              thesisId,
+              reviewerId: dto.reviewerId,
+              assignedBy: adminId,
+            },
+          }),
+          this.prisma.thesis.update({
+            where: { id: thesisId },
+            data: { status: ThesisStatus.PHASE1_GRADING },
+          }),
+        ]);
+
+        this.eventEmitter.emit(NOTIFICATION_EVENTS.REVIEWER_ASSIGNED, {
+          thesisId: thesis.id,
+          thesisTitle: thesis.thesisTitle,
+          reviewerId: dto.reviewerId,
+          reviewerName: reviewer.fullName,
+          student1Id: thesis.student1Id,
+          student2Id: thesis.student2Id,
+          instructorId: thesis.instructorId,
+        } as ReviewerAssignedEvent);
+
+        succeeded.push(thesisId);
+      } catch {
+        failed.push({ id: thesisId, reason: 'Unexpected error during assignment' });
+      }
+    }
+
+    return { succeeded, failed };
+  }
+
+  /**
+   * Suggest reviewers for multiple theses based on union of all supervisors' domains.
+   * Excludes all supervisors from the candidate pool.
+   */
+  async suggestReviewersForMultiple(thesisIds: string[]) {
+    const theses = await this.prisma.thesis.findMany({
+      where: { id: { in: thesisIds } },
+      include: {
+        instructor: {
+          include: {
+            instructorDomains: { select: { domainId: true } },
+          },
+        },
+      },
+    });
+
+    if (theses.length === 0) {
+      throw new NotFoundException('No theses found');
+    }
+
+    const supervisorIds = new Set(theses.map((t) => t.instructorId));
+    const allSupervisorDomainIds = new Set(
+      theses.flatMap((t) =>
+        t.instructor.instructorDomains.map((d) => d.domainId),
+      ),
+    );
+
+    const instructors = await this.prisma.user.findMany({
+      where: {
+        role: UserRole.INSTRUCTOR,
+        isActive: true,
+        NOT: { id: { in: [...supervisorIds] } },
+      },
+      select: {
+        id: true,
+        userId: true,
+        fullName: true,
+        email: true,
+        academicTitle: true,
+        instructorDomains: {
+          include: {
+            domain: { select: { id: true, name: true } },
+          },
+        },
+        _count: {
+          select: { reviewerAssignments: true },
+        },
+      },
+    });
+
+    const suggestions = instructors.map((instructor) => {
+      const instructorDomainIds = instructor.instructorDomains.map(
+        (d) => d.domain.id,
+      );
+      const matchingDomains = instructorDomainIds.filter((id) =>
+        allSupervisorDomainIds.has(id),
+      );
+
+      return {
+        ...instructor,
+        domains: instructor.instructorDomains.map((d) => d.domain),
+        instructorDomains: undefined,
+        domainMatchCount: matchingDomains.length,
+        currentWorkload: instructor._count.reviewerAssignments,
+      };
+    });
+
     suggestions.sort((a, b) => {
       if (b.domainMatchCount !== a.domainMatchCount) {
         return b.domainMatchCount - a.domainMatchCount;
