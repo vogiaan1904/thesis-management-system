@@ -54,3 +54,25 @@ export function useRemoveReviewer() {
     },
   });
 }
+
+export function useBulkReviewerSuggestions(thesisIds: string[]) {
+  return useQuery({
+    queryKey: ["reviewer-suggestions", "bulk", ...thesisIds],
+    queryFn: () => thesisReviewerService.getBulkSuggestions(thesisIds),
+    enabled: thesisIds.length > 0,
+  });
+}
+
+export function useBulkAssignReviewer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { thesisIds: string[]; reviewerId: string }) =>
+      thesisReviewerService.bulkAssign(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["thesis-reviewer"] });
+      queryClient.invalidateQueries({ queryKey: ["reviewer-workload"] });
+      queryClient.invalidateQueries({ queryKey: ["reviewer-suggestions"] });
+      queryClient.invalidateQueries({ queryKey: ["thesis"] });
+    },
+  });
+}

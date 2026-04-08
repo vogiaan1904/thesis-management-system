@@ -22,6 +22,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { UserRole } from '@prisma/client';
 import { ThesisReviewersService } from './thesis-reviewers.service';
 import { AssignReviewerDto } from './dto/assign-reviewer.dto';
+import { BulkAssignReviewerDto } from './dto/bulk-assign-reviewer.dto';
 
 @ApiTags('thesis-reviewers')
 @Controller('thesis-reviewers')
@@ -31,6 +32,25 @@ export class ThesisReviewersController {
   constructor(
     private readonly thesisReviewersService: ThesisReviewersService,
   ) {}
+
+  @Post('bulk-assign')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bulk assign a single reviewer to multiple theses (Admin only)' })
+  @ApiResponse({ status: 201, description: 'Bulk assignment result with succeeded/failed arrays' })
+  bulkAssign(
+    @Body() dto: BulkAssignReviewerDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisReviewersService.bulkAssignReviewer(dto, adminId);
+  }
+
+  @Get('bulk-suggestions')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get reviewer suggestions for multiple theses (union of domains)' })
+  bulkSuggestReviewers(@Query('thesisIds') thesisIds: string) {
+    const ids = thesisIds.split(',').filter(Boolean);
+    return this.thesisReviewersService.suggestReviewersForMultiple(ids);
+  }
 
   @Post()
   @Roles(UserRole.ADMIN)

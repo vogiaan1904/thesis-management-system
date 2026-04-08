@@ -21,10 +21,8 @@ import {
   BookCheck,
   Globe,
   UserCheck,
-  Award,
   FileStack,
   PenLine,
-  UserPlus,
   Shield,
 } from "lucide-react";
 import {
@@ -143,16 +141,6 @@ export default function Sidebar() {
             path: "/admin/instructors",
             label: "Instructor Directory",
             icon: UserCheck,
-          },
-          {
-            path: "/admin/grade-summary",
-            label: "Grade Summary",
-            icon: Award,
-          },
-          {
-            path: "/admin/reviewer-assignment",
-            label: "Reviewer Assignment",
-            icon: UserPlus,
           },
           {
             path: "/admin/defense-councils",

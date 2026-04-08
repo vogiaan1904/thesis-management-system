@@ -34,6 +34,7 @@ import {
   DefenseCouncil,
   PeriodGradeSummaryItem,
   MyPendingGrades,
+  BulkAssignReviewerResponse,
 } from "../types";
 import type {
   CourseType,
@@ -1752,6 +1753,33 @@ export const thesisReviewerService = {
   > {
     const params = periodId ? `?periodId=${periodId}` : "";
     const response = await apiClient.get(`/thesis-reviewers/workload${params}`);
+    return response.data;
+  },
+
+  async bulkAssign(data: {
+    thesisIds: string[];
+    reviewerId: string;
+  }): Promise<BulkAssignReviewerResponse> {
+    const response = await apiClient.post<BulkAssignReviewerResponse>(
+      "/thesis-reviewers/bulk-assign",
+      data
+    );
+    const { succeeded, failed } = response.data;
+    if (succeeded.length > 0) {
+      toast.success(`Reviewer assigned to ${succeeded.length} thesis(es)`);
+    }
+    if (failed.length > 0) {
+      toast.error(`${failed.length} thesis(es) failed assignment`);
+    }
+    return response.data;
+  },
+
+  async getBulkSuggestions(
+    thesisIds: string[]
+  ): Promise<ReviewerSuggestion[]> {
+    const response = await apiClient.get<ReviewerSuggestion[]>(
+      `/thesis-reviewers/bulk-suggestions?thesisIds=${thesisIds.join(",")}`
+    );
     return response.data;
   },
 };
