@@ -4,6 +4,7 @@ import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
+import TableHeader from '../../components/common/TableHeader';
 import TablePagination from '../../components/common/TablePagination';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ApplicationReviewModal from '../../components/instructor/ApplicationReviewModal';
@@ -274,51 +275,51 @@ export default function InstructorApplications() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-100">
-                    <th className="px-5 py-2.5 w-8">
+                    <TableHeader className="w-8">
                       <SelectionCheckbox
                         checked={allPageSelected}
                         indeterminate={somePageSelected && !allPageSelected}
                         onChange={() => table.togglePage(pageIds)}
                       />
-                    </th>
+                    </TableHeader>
                     <SortableTableHeader label="Student" field="student.fullName" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Topic</th>
+                    <TableHeader>Topic</TableHeader>
                     <SortableTableHeader label="Status" field="status" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                     <SortableTableHeader label="Date" field="createdAt" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 w-10"></th>
+                    <TableHeader className="w-10" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-gray-100">
                   {applications.map((app: ThesisApplication) => (
                     <tr
                       key={app.id}
                       onClick={() => handleReviewClick(app)}
                       className={`hover:bg-gray-50/50 cursor-pointer group transition-colors ${table.selectedIds.has(app.id) ? 'bg-[#7C2946]/5' : ''}`}
                     >
-                      <td className="px-5 py-3 w-8" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-4 py-2 w-8" onClick={(e) => e.stopPropagation()}>
                         <SelectionCheckbox
                           checked={table.selectedIds.has(app.id)}
                           onChange={() => table.toggleRow(app.id)}
                         />
                       </td>
-                      <td className="px-5 py-3 max-w-0 w-[28%]">
-                        <p className="text-sm font-medium text-gray-900 truncate">{app.student?.fullName}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{app.student?.userId}</p>
+                      <td className="px-4 py-2 max-w-0 w-[28%]">
+                        <p className="text-sm font-medium text-gray-900 truncate leading-tight">{app.student?.fullName}</p>
+                        <p className="text-xs text-gray-400 leading-tight">{app.student?.userId}</p>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-2">
                         <p className="text-sm text-gray-900 max-w-xs truncate" title={app.topic?.title || ''}>
                           {app.topic?.title || 'No topic'}
                         </p>
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <StatusBadge status={app.status} size="sm" />
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap text-sm text-gray-500 tabular-nums">
+                      <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500 tabular-nums">
                         {new Date(app.createdAt).toLocaleDateString('en-GB', {
                           day: '2-digit', month: '2-digit', year: 'numeric',
                         })}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap text-right">
+                      <td className="px-4 py-2 whitespace-nowrap text-right">
                         <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-[#7C2946] transition-colors ml-auto" strokeWidth={1.5} />
                       </td>
                     </tr>

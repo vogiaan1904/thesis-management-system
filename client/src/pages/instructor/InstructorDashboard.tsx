@@ -5,6 +5,7 @@ import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService, topicService } from '../../services/api';
 import { ThesisApplication, ThesisTopic } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
+import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
 
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -382,51 +383,41 @@ export default function InstructorDashboard() {
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
+                      <table className="min-w-full">
                         <thead className="bg-gray-50">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Student
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Topic
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Status
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Date
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Actions
-                            </th>
+                            <TableHeader>Student</TableHeader>
+                            <TableHeader>Topic</TableHeader>
+                            <TableHeader>Status</TableHeader>
+                            <TableHeader>Date</TableHeader>
+                            <TableHeader>Actions</TableHeader>
                           </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
+                        <tbody className="bg-white divide-y divide-gray-100">
                           {applications.map((app) => (
-                            <tr key={app.id} className="hover:bg-gray-50">
-                              <td className="px-4 py-3 whitespace-nowrap">
+                            <tr key={app.id} className="hover:bg-gray-50/50">
+                              <td className="px-4 py-2 whitespace-nowrap">
                                 <div>
-                                  <div className="text-sm font-medium text-gray-900">
+                                  <div className="text-sm font-medium text-gray-900 leading-tight">
                                     {app.student?.fullName}
                                   </div>
-                                  <div className="text-sm text-gray-500">
+                                  <div className="text-xs text-gray-500 leading-tight">
                                     {app.student?.userId}
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-4 py-2">
                                 <div className="text-sm text-gray-900 max-w-xs truncate">
                                   {app.topic?.title}
                                 </div>
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
+                              <td className="px-4 py-2 whitespace-nowrap">
                                 <StatusBadge status={app.status} size="sm" />
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(app.createdAt).toLocaleDateString()}
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
+                              <td className="px-4 py-2 whitespace-nowrap">
                                 {app.status === 'PENDING_INSTRUCTOR_REVIEW' && (
                                   <Button
                                     onClick={() => handleReviewClick(app)}

@@ -7,6 +7,7 @@ import {
   useRemoveThesisFromCouncil,
 } from '../../hooks/useDefenseCouncils';
 import PageHeader from '../../components/common/PageHeader';
+import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
@@ -151,42 +152,36 @@ export default function DefenseCouncils() {
                 <h3 className="text-sm font-semibold text-gray-900">Council Members</h3>
               </div>
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
+                <table className="min-w-full">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Position
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Instructor
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Role
-                      </th>
+                      <TableHeader>Position</TableHeader>
+                      <TableHeader>Instructor</TableHeader>
+                      <TableHeader>Role</TableHeader>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200">
+                  <tbody className="divide-y divide-gray-100">
                     {[...councilDetail.members]
                       .sort((a, b) => a.position - b.position)
                       .map(member => (
-                        <tr key={member.id} className="hover:bg-gray-50">
-                          <td className="px-6 py-3">
+                        <tr key={member.id} className="hover:bg-gray-50/50">
+                          <td className="px-4 py-2">
                             <span className="text-sm font-medium text-gray-900">
                               Member {member.position}
                             </span>
                           </td>
-                          <td className="px-6 py-3">
-                            <p className="text-sm font-medium text-gray-900">
+                          <td className="px-4 py-2">
+                            <p className="text-sm font-medium text-gray-900 leading-tight">
                               {member.user.academicTitle
                                 ? `${member.user.academicTitle} `
                                 : ''}
                               {member.user.fullName}
                             </p>
                             {member.user.email && (
-                              <p className="text-xs text-gray-500">{member.user.email}</p>
+                              <p className="text-xs text-gray-500 leading-tight">{member.user.email}</p>
                             )}
                           </td>
-                          <td className="px-6 py-3">
+                          <td className="px-4 py-2">
                             <RoleBadge role={member.role} />
                           </td>
                         </tr>
@@ -210,50 +205,42 @@ export default function DefenseCouncils() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
+                  <table className="min-w-full">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Students
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Thesis
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Supervisor
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Status
-                        </th>
-                        <th className="px-6 py-3 w-24" />
+                        <TableHeader>Students</TableHeader>
+                        <TableHeader>Thesis</TableHeader>
+                        <TableHeader>Supervisor</TableHeader>
+                        <TableHeader>Status</TableHeader>
+                        <TableHeader className="w-24" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
+                    <tbody className="divide-y divide-gray-100">
                       {councilDetail.theses.map(ct => {
                         const t = ct.thesis;
                         const isGraded = t.status === 'COMPLETED' || t.status === 'FAILED';
                         return (
-                          <tr key={ct.id} className="hover:bg-gray-50">
-                            <td className="px-6 py-3">
-                              <p className="text-sm font-medium text-gray-900">
+                          <tr key={ct.id} className="hover:bg-gray-50/50">
+                            <td className="px-4 py-2">
+                              <p className="text-sm font-medium text-gray-900 leading-tight">
                                 {t.student1Name}
                               </p>
-                              <p className="text-xs text-gray-500">{t.student1UserId}</p>
+                              <p className="text-xs text-gray-500 leading-tight">{t.student1UserId}</p>
                               {t.student2Name && (
                                 <>
-                                  <p className="text-sm font-medium text-gray-900 mt-1">
+                                  <p className="text-sm font-medium text-gray-900 leading-tight mt-0.5">
                                     {t.student2Name}
                                   </p>
-                                  <p className="text-xs text-gray-500">{t.student2UserId}</p>
+                                  <p className="text-xs text-gray-500 leading-tight">{t.student2UserId}</p>
                                 </>
                               )}
                             </td>
-                            <td className="px-6 py-3">
+                            <td className="px-4 py-2">
                               <p className="text-sm text-gray-900 max-w-xs truncate">
                                 {t.thesisTitle || 'Untitled'}
                               </p>
                             </td>
-                            <td className="px-6 py-3">
+                            <td className="px-4 py-2">
                               <p className="text-sm text-gray-700">
                                 {t.instructor?.academicTitle
                                   ? `${t.instructor.academicTitle} `
@@ -261,10 +248,10 @@ export default function DefenseCouncils() {
                                 {t.instructor?.fullName || '—'}
                               </p>
                             </td>
-                            <td className="px-6 py-3">
+                            <td className="px-4 py-2">
                               <ThesisStatusBadge status={t.status} size="sm" />
                             </td>
-                            <td className="px-6 py-3 whitespace-nowrap">
+                            <td className="px-4 py-2 whitespace-nowrap">
                               <button
                                 onClick={() =>
                                   setRemoveThesis({

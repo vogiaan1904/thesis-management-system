@@ -7,7 +7,7 @@ import Button from '../common/Button';
 import ConfirmModal from '../common/ConfirmModal';
 import DraftCouncilCard from './DraftCouncilCard';
 import { useState } from 'react';
-import { ArrowLeft, CheckCircle, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
 
 interface Props {
   drafts: DraftCouncil[];
@@ -132,7 +132,7 @@ export default function DraftReviewPanel({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="bg-white rounded-lg shadow-sm px-5 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowDiscardConfirm(true)}
@@ -145,25 +145,20 @@ export default function DraftReviewPanel({
           <h2 className="text-sm font-semibold text-gray-900">
             Review Generated Councils
           </h2>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Summary */}
-          <div className="flex items-center gap-3 text-xs text-gray-400">
-            <span>
-              {drafts.length} council{drafts.length !== 1 ? 's' : ''}
-            </span>
+          <div className="flex items-center gap-2 text-xs text-gray-400 ml-1">
+            <span>{drafts.length} councils</span>
             <span>·</span>
             <span>{totalTheses} theses</span>
             <span>·</span>
             <span>{uniqueMembers.size} instructors</span>
           </div>
+        </div>
 
+        <div className="flex items-center gap-3">
           {!allValid && (
-            <span className="inline-flex items-center gap-1 text-xs text-amber-600">
-              <AlertTriangle className="h-3 w-3" strokeWidth={1.5} />
-              {invalidCount} council{invalidCount > 1 ? 's' : ''} need
-              attention
+            <span className="inline-flex items-center gap-1 text-xs text-gray-400 font-medium">
+              <AlertCircle className="h-3 w-3" strokeWidth={2} />
+              {invalidCount} need attention
             </span>
           )}
 

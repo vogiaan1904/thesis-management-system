@@ -8,6 +8,14 @@ export function useInstructors(periodId?: string) {
   });
 }
 
+export function useSearchInstructors(search: string, enabled: boolean = true) {
+  return useQuery({
+    queryKey: ["instructors", "search", search],
+    queryFn: () => instructorService.getAll(undefined, search),
+    enabled: enabled && search.trim().length > 0,
+  });
+}
+
 export function useInstructorProfile() {
   return useQuery({
     queryKey: ["instructor-profile"],
