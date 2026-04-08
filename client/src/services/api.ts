@@ -906,6 +906,8 @@ export const thesisService = {
   async getAllTheses(filters?: {
     periodId?: string;
     status?: ThesisStatus;
+    instructorId?: string;
+    reviewerId?: string;
     search?: string;
     page?: number;
     limit?: number;
