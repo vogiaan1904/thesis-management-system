@@ -93,8 +93,7 @@ export interface ThesisCreatedEvent {
   thesisId: string;
   instructorId: string;
   instructorName: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   thesisTitle: string;
 }
 
@@ -102,8 +101,7 @@ export interface ThesisCompletedEvent {
   thesisId: string;
   thesisTitle: string;
   instructorId: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
 }
 
 export interface DeliverableSubmittedEvent {
@@ -120,10 +118,9 @@ export interface SignatureUploadedEvent {
   thesisId: string;
   thesisTitle: string;
   signerId: string;
-  signerRole: 'student1' | 'student2' | 'instructor';
+  signerRole: 'student' | 'instructor';
   signerName: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
   allSigned: boolean;
 }
@@ -131,8 +128,7 @@ export interface SignatureUploadedEvent {
 export interface AllSignaturesCompleteEvent {
   thesisId: string;
   thesisTitle: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
 }
 
@@ -140,9 +136,8 @@ export interface SignatureDeletedEvent {
   thesisId: string;
   thesisTitle: string;
   deletedByName: string;
-  deletedRole: 'student1' | 'student2' | 'instructor';
-  student1Id: string;
-  student2Id?: string;
+  deletedRole: 'student' | 'instructor';
+  studentId: string;
   instructorId: string;
 }
 
@@ -208,8 +203,7 @@ export interface ThesisInfoUpdatedEvent {
   updatedById: string;
   updatedByName: string;
   updatedFields: string[];
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
 }
 
@@ -219,8 +213,7 @@ export interface ThesisDroppedEvent {
   thesisId: string;
   thesisTitle: string;
   instructorId: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
 }
 
 export interface ReviewerAssignedEvent {
@@ -228,8 +221,7 @@ export interface ReviewerAssignedEvent {
   thesisTitle: string;
   reviewerId: string;
   reviewerName: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
 }
 
@@ -244,8 +236,7 @@ export interface Phase1GradeSubmittedEvent {
 export interface DefenseEligibilityEvent {
   thesisId: string;
   thesisTitle: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
   eligible: boolean;
   phase1Average: number;
@@ -256,8 +247,7 @@ export interface ThesisAssignedToCouncilEvent {
   thesisTitle: string;
   councilId: string;
   councilName: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
   memberIds: string[];
 }
@@ -272,8 +262,7 @@ export interface Phase2GradeSubmittedEvent {
 export interface FinalGradeCalculatedEvent {
   thesisId: string;
   thesisTitle: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
   finalGrade: number;
   passed: boolean;

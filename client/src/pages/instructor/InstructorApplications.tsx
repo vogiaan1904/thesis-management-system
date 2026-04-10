@@ -145,51 +145,26 @@ export default function InstructorApplications() {
       <PageHeader title="Pre-Thesis Applications" />
       {/* Statistics Cards */}
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setStatusFilter('')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === '' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.total}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('PENDING_INSTRUCTOR_REVIEW')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'PENDING_INSTRUCTOR_REVIEW' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Pending</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.pending}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('INSTRUCTOR_ACCEPTED')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'INSTRUCTOR_ACCEPTED' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Accepted</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.accepted}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('VERIFIED')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'VERIFIED' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Verified</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.verified}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('INSTRUCTOR_DENIED')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'INSTRUCTOR_DENIED' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Denied</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.denied}</div>
-        </button>
+        </div>
       </div>
 
       {/* Search & Action Bar */}
@@ -214,42 +189,45 @@ export default function InstructorApplications() {
             </button>
           )}
           <div className="flex items-center gap-2 ml-auto">
-            {table.selectedIds.size > 0 && (
-              <>
-                <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
-                <button
-                  onClick={table.clearSelection}
-                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                >
-                  <X className="h-3 w-3" strokeWidth={1.5} />
-                </button>
-                <span className="text-gray-200">|</span>
-                <button
-                  onClick={() => setBulkAction('ACCEPT')}
-                  disabled={selectedPendingIds.length === 0}
-                  className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
-                    selectedPendingIds.length > 0
-                      ? 'text-green-700 hover:bg-green-50'
-                      : 'text-gray-300 cursor-not-allowed'
-                  }`}
-                >
-                  <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Accept</span>
-                </button>
-                <button
-                  onClick={() => setBulkAction('REJECT')}
-                  disabled={selectedPendingIds.length === 0}
-                  className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
-                    selectedPendingIds.length > 0
-                      ? 'text-[#7C2946] hover:bg-[#7C2946]/5'
-                      : 'text-gray-300 cursor-not-allowed'
-                  }`}
-                >
-                  <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Deny</span>
-                </button>
-              </>
-            )}
+            <span className={`text-xs tabular-nums ${table.selectedIds.size > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+              {table.selectedIds.size} selected
+            </span>
+            <button
+              onClick={table.clearSelection}
+              disabled={table.selectedIds.size === 0}
+              className={`p-1 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <X className="h-3 w-3" strokeWidth={1.5} />
+            </button>
+            <span className="text-gray-200">|</span>
+            <button
+              onClick={() => setBulkAction('ACCEPT')}
+              disabled={selectedPendingIds.length === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                selectedPendingIds.length > 0
+                  ? 'text-green-700 hover:bg-green-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Accept</span>
+            </button>
+            <button
+              onClick={() => setBulkAction('REJECT')}
+              disabled={selectedPendingIds.length === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                selectedPendingIds.length > 0
+                  ? 'text-[#7C2946] hover:bg-[#7C2946]/5'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Deny</span>
+            </button>
           </div>
         </div>
       </div>

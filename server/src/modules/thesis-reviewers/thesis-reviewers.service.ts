@@ -85,8 +85,7 @@ export class ThesisReviewersService {
       thesisTitle: thesis.thesisTitle,
       reviewerId: dto.reviewerId,
       reviewerName: reviewer.fullName,
-      student1Id: thesis.student1Id,
-      student2Id: thesis.student2Id,
+      studentId: thesis.studentId,
       instructorId: thesis.instructorId,
     } as ReviewerAssignedEvent);
 
@@ -307,8 +306,7 @@ export class ThesisReviewersService {
           thesisTitle: thesis.thesisTitle,
           reviewerId: dto.reviewerId,
           reviewerName: reviewer.fullName,
-          student1Id: thesis.student1Id,
-          student2Id: thesis.student2Id,
+          studentId: thesis.studentId,
           instructorId: thesis.instructorId,
         } as ReviewerAssignedEvent);
 

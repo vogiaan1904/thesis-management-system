@@ -201,17 +201,10 @@ export default function ThesisManagement() {
       <div className="flex flex-wrap gap-3">
         {STAT_CARDS.map((card) => {
           const count = statsData?.[card.key as keyof typeof statsData] ?? 0;
-          const isActive = statusFilter === card.statusFilter;
           return (
-            <button
+            <div
               key={card.key}
-              onClick={() => {
-                setStatusFilter(isActive ? '' : card.statusFilter);
-                table.clearSelection();
-              }}
-              className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-                isActive ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-              }`}
+              className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent"
             >
               <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${card.badgeClass}`}>
                 {card.label}
@@ -219,7 +212,7 @@ export default function ThesisManagement() {
               <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
                 {count}
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -279,54 +272,57 @@ export default function ThesisManagement() {
           )}
         </div>
 
-        {/* Row 2: Selection info + bulk actions + export (only when selection active) */}
-        {table.selectedIds.size > 0 && (
-          <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
-            <span className="text-xs text-gray-500 tabular-nums">
-              {table.selectedIds.size} selected
-            </span>
-            <button
-              onClick={table.clearSelection}
-              className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-            >
-              <X className="h-3 w-3" strokeWidth={1.5} />
-            </button>
-            <span className="text-gray-200">|</span>
-            {selectedInProgress.length > 0 && (
-              <>
-                <button
-                  onClick={() => setShowBulkSubmitModal(true)}
-                  disabled={bulkSubmitMutation.isPending}
-                  className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                >
-                  <Send className="h-3 w-3" strokeWidth={1.5} />
-                  Mark Submitted ({selectedInProgress.length})
-                </button>
-                <span className="text-gray-200">|</span>
-              </>
-            )}
-            <button
-              onClick={() => setShowBulkAssignModal(true)}
-              disabled={!allSelectedAreSubmitted}
-              className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
-                allSelectedAreSubmitted
-                  ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
-                  : 'text-gray-300 cursor-not-allowed'
-              }`}
-              title={allSelectedAreSubmitted ? 'Assign reviewer to selected theses' : 'All selected theses must be in Submitted status'}
-            >
-              <UserPlus className="h-3 w-3" strokeWidth={1.5} />
-              Assign Reviewer ({selectedSubmittedIds.length})
-            </button>
-            <span className="text-gray-200">|</span>
-            <button
-              className="flex items-center gap-1.5 text-xs text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-2 py-1.5 rounded-md transition-colors"
-            >
-              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Export CSV</span>
-            </button>
-          </div>
-        )}
+        {/* Row 2: Selection info + bulk actions + export (always visible; buttons disable when no selection) */}
+        <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+          <span className={`text-xs tabular-nums ${table.selectedIds.size > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+            {table.selectedIds.size} selected
+          </span>
+          <button
+            onClick={table.clearSelection}
+            disabled={table.selectedIds.size === 0}
+            className={`p-1 rounded-md transition-colors ${
+              table.selectedIds.size > 0
+                ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+                : 'text-gray-300 cursor-not-allowed'
+            }`}
+          >
+            <X className="h-3 w-3" strokeWidth={1.5} />
+          </button>
+          <span className="text-gray-200">|</span>
+          <button
+            onClick={() => setShowBulkSubmitModal(true)}
+            disabled={selectedInProgress.length === 0 || bulkSubmitMutation.isPending}
+            className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+              selectedInProgress.length > 0
+                ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                : 'text-gray-300 cursor-not-allowed'
+            }`}
+          >
+            <Send className="h-3 w-3" strokeWidth={1.5} />
+            Mark Submitted ({selectedInProgress.length})
+          </button>
+          <span className="text-gray-200">|</span>
+          <button
+            onClick={() => setShowBulkAssignModal(true)}
+            disabled={!allSelectedAreSubmitted}
+            className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+              allSelectedAreSubmitted
+                ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                : 'text-gray-300 cursor-not-allowed'
+            }`}
+            title={allSelectedAreSubmitted ? 'Assign reviewer to selected theses' : 'All selected theses must be in Submitted status'}
+          >
+            <UserPlus className="h-3 w-3" strokeWidth={1.5} />
+            Assign Reviewer ({selectedSubmittedIds.length})
+          </button>
+          <span className="text-gray-200">|</span>
+          <button
+            className="flex items-center gap-1.5 text-xs text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-2 py-1.5 rounded-md transition-colors"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Export CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -394,21 +390,11 @@ export default function ThesisManagement() {
                       </td>
                       <td className="px-4 py-2">
                         <div className="text-sm font-medium text-gray-900 leading-tight">
-                          {thesis.student1Name}
+                          {thesis.studentName}
                         </div>
                         <div className="text-xs text-gray-500 leading-tight">
-                          {thesis.student1UserId}
+                          {thesis.studentUserId}
                         </div>
-                        {thesis.student2Name && (
-                          <>
-                            <div className="text-sm font-medium text-gray-900 leading-tight mt-0.5">
-                              {thesis.student2Name}
-                            </div>
-                            <div className="text-xs text-gray-500 leading-tight">
-                              {thesis.student2UserId}
-                            </div>
-                          </>
-                        )}
                       </td>
                       <td className="px-4 py-2 max-w-[200px]">
                         <div className="text-sm text-gray-900 truncate" title={thesis.thesisTitle || 'Untitled'}>

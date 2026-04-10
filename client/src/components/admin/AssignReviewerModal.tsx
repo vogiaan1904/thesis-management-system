@@ -59,7 +59,7 @@ export default function AssignReviewerModal({ isOpen, onClose, thesis }: AssignR
             <div className="flex items-center gap-3 text-xs text-gray-500">
               <span>Supervisor: <span className="text-gray-700 font-medium">{supervisorName}</span></span>
               <span className="text-gray-300">|</span>
-              <span>{thesis.student1Name}{thesis.student2Name ? ` & ${thesis.student2Name}` : ''}</span>
+              <span>{thesis.studentName}</span>
             </div>
           </div>
         </div>

@@ -127,16 +127,14 @@ npm run lint         # ESLint
 Shadow scale: `shadow-sm` (cards) → `shadow-md` (hover) → `shadow-lg` (modals) → `shadow-xl` (elevated).
 Pages use `bg-gray-50`; cards use `shadow-sm`, **not** `border border-gray-200`.
 
-### Stat Filter Cards
-Container: `flex flex-wrap gap-3`. Each card: `min-w-[10rem]` (flexes wider for long labels). Card is `bg-white`; label is a small colored pill badge. Active state uses `border-2 border-[#7C2946]/30` (never `ring-*` — ring uses `box-shadow` which conflicts with `transition-all`).
+### Stat Cards (Display Only)
+Container: `flex flex-wrap gap-3`. Each card: `min-w-[10rem]` (flexes wider for long labels). Card is `bg-white`; label is a small colored pill badge. Cards are **display-only** (no click handlers, no hover effects, no active state) — filtering is done via filter dropdowns in the filter bar.
 ```tsx
 <div className="flex flex-wrap gap-3">
-  <button className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-    isActive ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-  }`}>
+  <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
     <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Label</span>
     <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{count ?? 0}</div>
-  </button>
+  </div>
 </div>
 ```
 **Badge colors**: Total → `bg-gray-100 text-gray-700`, Pending → `bg-amber-100 text-amber-700`, Accepted → `bg-sky-100 text-sky-700`, Verified → `bg-emerald-100 text-emerald-700`, Not Enrolled/Denied → `bg-rose-100 text-rose-700`, Invalid Credits → `bg-orange-100 text-orange-700`, Revoked → `bg-gray-100 text-gray-600`.
@@ -247,7 +245,7 @@ Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 
 ```
 When inside an existing card (e.g., table area), omit outer card and use `py-8` padding.
 Icon: `text-gray-300` (not `text-gray-400`). Text: `text-sm text-gray-600`.
-**Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-100">` · `<tr className="hover:bg-gray-50/50">`. Headers use `<TableHeader>` (static) or `<SortableTableHeader>` (sortable) — both render `text-xs font-semibold text-gray-400 uppercase tracking-wider` with `px-4 py-2`. Data cells: `px-4 py-2`. Last column: empty `<TableHeader />` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer. Selected rows: `bg-[#7C2946]/5`.
+**Table:** `<thead className="bg-gray-50">` · `<tbody className="divide-y divide-gray-100">` · `<tr className="hover:bg-gray-50/50">`. Headers use `<TableHeader>` (static) or `<SortableTableHeader>` (sortable) — both render `text-xs font-medium text-gray-500` with `px-4 py-2` (sentence case, no uppercase). Data cells: `px-4 py-2`. Last column: empty `<TableHeader />` (no "Actions" label) with `View` text button. All edit/delete/revoke actions go in the detail modal footer. Selected rows: `bg-[#7C2946]/5`.
 
 **Sortable table pattern:**
 ```tsx
@@ -355,6 +353,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['instructor-topics', periodId]
 ['templates', includeInactive]
 ['periods', 'withStats', page, limit]
+['periods', 'current-with-stats']           // Active period with aggregated stats (30s staleTime)
 ['batch-requirements', filters]
 ['thesis-enrollments', filters]             // includes search, sortBy, sortOrder
 ['thesis-enrollment-stats', periodId]       // stats by status (30s staleTime)
@@ -548,4 +547,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 7, 2026 (consolidated ReviewerAssignment + GradeSummary into ThesisManagement — added bulk reviewer assignment, admin thesis detail page, removed /admin/grade-summary and /admin/reviewer-assignment routes)
+**Last Updated**: April 8, 2026 (added instructor/reviewer filter dropdowns to ThesisManagement; updated table headers to sentence case per design style — no uppercase)

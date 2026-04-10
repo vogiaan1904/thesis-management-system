@@ -15,14 +15,10 @@ import Button from '../common/Button';
 
 interface RegistrationFormSignaturesProps {
   thesisId: string;
-  studentNumber: 1 | 2;
-  hasSecondStudent: boolean;
 }
 
 export default function RegistrationFormSignatures({
   thesisId,
-  studentNumber,
-  hasSecondStudent,
 }: RegistrationFormSignaturesProps) {
   const queryClient = useQueryClient();
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
@@ -44,7 +40,6 @@ export default function RegistrationFormSignatures({
       await registrationFormService.uploadStudentSignature(
         thesisId,
         signatureBlob,
-        studentNumber,
       );
     },
     onSuccess: () => {
@@ -59,7 +54,7 @@ export default function RegistrationFormSignatures({
   // Delete signature mutation
   const deleteSignatureMutation = useMutation({
     mutationFn: async () => {
-      await registrationFormService.deleteStudentSignature(thesisId, studentNumber);
+      await registrationFormService.deleteStudentSignature(thesisId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -103,20 +98,12 @@ export default function RegistrationFormSignatures({
     await registrationFormService.downloadFormWithSignatures(thesisId);
   };
 
-  // Whether the current student has signed
-  const currentStudentSigned =
-    studentNumber === 1
-      ? signatureStatus?.student1Signed
-      : signatureStatus?.student2Signed;
-
-  const currentStudentSignedAt =
-    studentNumber === 1
-      ? signatureStatus?.student1SignedAt
-      : signatureStatus?.student2SignedAt;
+  // Whether the student has signed
+  const currentStudentSigned = signatureStatus?.studentSigned;
+  const currentStudentSignedAt = signatureStatus?.studentSignedAt;
 
   const hasAnySignature =
-    signatureStatus?.student1Signed ||
-    signatureStatus?.student2Signed ||
+    signatureStatus?.studentSigned ||
     signatureStatus?.instructorSigned;
 
   if (isLoading) {
@@ -151,7 +138,7 @@ export default function RegistrationFormSignatures({
           {/* Your Signature */}
           <div>
             <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">
-              Your Signature (Student {studentNumber})
+              Your Signature
             </p>
 
             {!currentStudentSigned && !isSigningMode && (

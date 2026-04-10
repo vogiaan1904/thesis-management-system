@@ -1,10 +1,8 @@
-import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, AlertTriangle } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { useAuth } from '../../contexts/AuthContext';
 import { usePeriodChangeRedirect } from '../../hooks/usePeriodChangeRedirect';
 import { registrationFormService } from '../../services/api';
 import ThesisDeadlineBanner from '../../components/thesis/ThesisDeadlineBanner';
@@ -17,14 +15,8 @@ import PageHeader from '../../components/common/PageHeader';
 
 export default function MyThesis() {
   const { currentPeriod } = usePeriod();
-  const { user } = useAuth();
   usePeriodChangeRedirect('/student');
   const { data: thesis, isLoading, refetch } = useMyThesis(currentPeriod?.id);
-
-  const studentNumber = useMemo((): 1 | 2 => {
-    if (!thesis || !user?.id) return 1;
-    return thesis.student2Id === user.id ? 2 : 1;
-  }, [thesis, user?.id]);
 
   const { data: signatureStatus } = useQuery({
     queryKey: ['registration-form-signatures', thesis?.id],
@@ -140,7 +132,7 @@ export default function MyThesis() {
 
       {/* People — Instructors (left) & Students (right) */}
       {/* Contact Info Warning */}
-      {(!thesis.student1PersonalEmail || !thesis.student1Phone) && (
+      {(!thesis.studentPersonalEmail || !thesis.studentPhone) && (
         <div className="flex items-start gap-2 p-3 rounded-lg border border-gray-200 bg-gray-50">
           <AlertTriangle className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
           <div>
@@ -212,47 +204,24 @@ export default function MyThesis() {
             <h2 className="text-sm font-semibold text-gray-900">Students</h2>
           </div>
           <div className="px-6 py-4 space-y-3">
-            {/* Student 1 */}
             <div>
               <div className="flex items-baseline gap-2">
-                <p className="text-sm font-medium text-gray-900">{thesis.student1Name}</p>
-                <span className="text-xs text-gray-400">{thesis.student1UserId}</span>
-                {signatureStatus?.student1Signed && (
+                <p className="text-sm font-medium text-gray-900">{thesis.studentName}</p>
+                <span className="text-xs text-gray-400">{thesis.studentUserId}</span>
+                {signatureStatus?.studentSigned && (
                   <span className="text-[11px] text-green-600 font-medium">(signed)</span>
                 )}
               </div>
               <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
                 <span>
-                  {thesis.student1PersonalEmail || <span className="text-gray-400 italic">No email</span>}
+                  {thesis.studentPersonalEmail || <span className="text-gray-400 italic">No email</span>}
                 </span>
                 <span className="text-gray-300">·</span>
                 <span>
-                  {thesis.student1Phone || <span className="text-gray-400 italic">No phone</span>}
+                  {thesis.studentPhone || <span className="text-gray-400 italic">No phone</span>}
                 </span>
               </div>
             </div>
-
-            {/* Student 2 */}
-            {thesis.student2Id && (
-              <div>
-                <div className="flex items-baseline gap-2">
-                  <p className="text-sm font-medium text-gray-900">{thesis.student2Name}</p>
-                  <span className="text-xs text-gray-400">{thesis.student2UserId}</span>
-                  {signatureStatus?.student2Signed && (
-                    <span className="text-[11px] text-green-600 font-medium">(signed)</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
-                  <span>
-                    {thesis.student2PersonalEmail || <span className="text-gray-400 italic">No email</span>}
-                  </span>
-                  <span className="text-gray-300">·</span>
-                  <span>
-                    {thesis.student2Phone || <span className="text-gray-400 italic">No phone</span>}
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -260,8 +229,6 @@ export default function MyThesis() {
       {/* Registration Form & Signatures */}
       <RegistrationFormSignatures
         thesisId={thesis.id}
-        studentNumber={studentNumber}
-        hasSecondStudent={!!thesis.student2Id}
       />
 
       {/* Grades & Results */}

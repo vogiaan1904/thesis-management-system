@@ -264,19 +264,12 @@ model Thesis {
   status           ThesisStatus  // IN_PROGRESS | SUBMITTED | PHASE1_GRADING | ELIGIBLE_FOR_DEFENSE | NOT_ELIGIBLE | DEFENSE_SCHEDULED | COMPLETED | FAILED | DROPPED
   finalGrade       Float?        // Final average of all grade columns (0-100)
 
-  // Student 1 (required)
-  student1Id       String
-  student1UserId   String   // Display ID like ITCSIU22999
-  student1Name     String
-  student1PersonalEmail String?
-  student1Phone    String?
-
-  // Student 2 (optional)
-  student2Id       String?
-  student2UserId   String?
-  student2Name     String?
-  student2PersonalEmail String?
-  student2Phone    String?
+  // Student (required)
+  studentId        String
+  studentUserId    String   // Display ID like ITCSIU22999
+  studentName      String
+  studentPersonalEmail String?
+  studentPhone     String?
 
   extraInstructors Json?    // Co-advisors
   notes            String?
@@ -306,10 +299,8 @@ model ThesisEnrollment {
 model ThesisTopicRegistrationForm {
   id                     String   @id @default(uuid())
   thesisId               String   @unique
-  student1SignaturePath  String?
-  student1SignedAt       DateTime?
-  student2SignaturePath  String?
-  student2SignedAt       DateTime?
+  studentSignaturePath   String?
+  studentSignedAt        DateTime?
   instructorSignaturePath String?
   instructorSignedAt     DateTime?
   allSigned              Boolean  @default(false)
@@ -441,7 +432,7 @@ DELETE /thesis/:id/submissions/:subId  // Delete submission
 
 // Admin endpoints
 GET    /thesis/admin/all                // Get all theses (paginated, sortable, searchable)
-       // Query: periodId, status, search, page, limit, sortBy, sortOrder
+       // Query: periodId, status, instructorId, reviewerId, search, page, limit, sortBy, sortOrder
 POST   /thesis/admin/bulk-submitted     // Bulk mark theses as submitted (Admin only)
        // Body: { thesisIds: string[] }
        // Returns: { succeeded: string[], failed: { id: string, reason: string }[] }
@@ -456,11 +447,9 @@ GET    /thesis/admin/stats              // Thesis stats for a period (all status
 
 ```typescript
 GET    /thesis-registration-forms/:thesisId/status              // Signature status
-POST   /thesis-registration-forms/:thesisId/student1-signature  // Upload student 1 signature
-POST   /thesis-registration-forms/:thesisId/student2-signature  // Upload student 2 signature
+POST   /thesis-registration-forms/:thesisId/student-signature     // Upload student signature
 POST   /thesis-registration-forms/:thesisId/instructor-signature // Upload instructor signature
-DELETE /thesis-registration-forms/:thesisId/student1-signature  // Delete student 1 signature
-DELETE /thesis-registration-forms/:thesisId/student2-signature  // Delete student 2 signature
+DELETE /thesis-registration-forms/:thesisId/student-signature    // Delete student signature
 DELETE /thesis-registration-forms/:thesisId/instructor-signature // Delete instructor signature
 GET    /thesis-registration-forms/:thesisId/download/base       // Download unsigned form
 GET    /thesis-registration-forms/:thesisId/download/signed     // Download signed form
@@ -528,7 +517,13 @@ DELETE /batch-requirements/:id     // Delete
 ```typescript
 POST   /periods                    // Create period
 GET    /periods                    // List all
+GET    /periods/current            // Get the active period — returns Period + aggregated `stats`
+                                   //   { topics: { total, active, full },
+                                   //     applications: { total, pending, verified },
+                                   //     thesisEnrollments: { total, verified, pending },
+                                   //     theses: { total, inProgress, completed } }
 GET    /periods/:id                // Get single
+GET    /periods/:id/stats          // Full period stats breakdown (admin)
 PATCH  /periods/:id                // Update period
 POST   /periods/:id/transition     // Transition status
 POST   /periods/:id/activate       // Activate period
@@ -647,12 +642,11 @@ Re-uploading a complete Excel file also clears `PENDING_CREDIT_UPDATE` statuses 
 
 ```typescript
 // allSigned calculation
-Solo project: student1 + instructor
-Team project: student1 + student2 + instructor
+student + instructor (allSigned when both present)
 
 // Signature storage
 MinIO bucket: thesis-registration-forms
-Path: {thesisId}/signatures/{student1|student2|instructor}-signature.png
+Path: {thesisId}/signatures/{student|instructor}-signature.png
 ```
 
 ### Event-Driven Notifications
@@ -862,7 +856,7 @@ npm run prisma:generate   # Generate Prisma Client
 4. **File Storage**: All files in MinIO (enrollment Excel, signatures, reports)
 5. **Signatures**: Thesis only (NOT pre-thesis). PNG format, max 2MB, stored in MinIO
 6. **Period vs Semester**: Use `periodRef` for Period relation
-7. **Student IDs**: Use `student1UserId`/`student2UserId` for display, `student1Id`/`student2Id` for database UUIDs
+7. **Student IDs**: Use `studentUserId` for display, `studentId` for database UUID. Each thesis has exactly 1 student.
 8. **Pagination & Sorting**: Always use `getPaginationParams()`, `createPaginationMeta()`, and `getSortParams()` from `common/utils/pagination.util.ts`. `PaginationDto` includes optional `sortBy`/`sortOrder` fields
 9. **Verification**: CourseEnrollmentsModule handles BOTH pre-thesis and thesis verification
 10. **MinIO Config**: Ensure `MINIO_SECRET_KEY=minioadmin123` matches docker-compose.dev.yml

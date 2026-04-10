@@ -161,8 +161,8 @@ describe('DefenseCouncilsService', () => {
         members: [{ userId: 'u1' }, { userId: 'u2' }, { userId: 'u3' }],
       });
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE', student1Id: 's1', student2Id: null, instructorId: 'i1', defenseCouncilThesis: null },
-        { id: 't2', thesisTitle: 'T2', status: 'ELIGIBLE_FOR_DEFENSE', student1Id: 's2', student2Id: null, instructorId: 'i2', defenseCouncilThesis: null },
+        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE', studentId: 's1', instructorId: 'i1', defenseCouncilThesis: null },
+        { id: 't2', thesisTitle: 'T2', status: 'ELIGIBLE_FOR_DEFENSE', studentId: 's2', instructorId: 'i2', defenseCouncilThesis: null },
       ]);
 
       const result = await service.assignTheses(councilId, dto);
@@ -411,8 +411,7 @@ describe('DefenseCouncilsService', () => {
       id,
       thesisTitle: `Thesis ${id}`,
       instructorId,
-      student1Name: `Student ${id}`,
-      student2Name: null,
+      studentName: `Student ${id}`,
       instructor: {
         id: instructorId,
         fullName: `Instructor ${instructorId}`,
@@ -672,11 +671,11 @@ describe('DefenseCouncilsService', () => {
       // For notifications — re-fetch theses
       prisma.thesis.findMany
         .mockResolvedValueOnce([
-          { id: 't1', thesisTitle: 'T1', student1Id: 's1', student2Id: null, instructorId: 'i1' },
-          { id: 't2', thesisTitle: 'T2', student1Id: 's2', student2Id: null, instructorId: 'i2' },
+          { id: 't1', thesisTitle: 'T1', studentId: 's1', instructorId: 'i1' },
+          { id: 't2', thesisTitle: 'T2', studentId: 's2', instructorId: 'i2' },
         ])
         .mockResolvedValueOnce([
-          { id: 't3', thesisTitle: 'T3', student1Id: 's3', student2Id: null, instructorId: 'i3' },
+          { id: 't3', thesisTitle: 'T3', studentId: 's3', instructorId: 'i3' },
         ]);
 
       const result = await service.bulkCreate(validBulkDto);

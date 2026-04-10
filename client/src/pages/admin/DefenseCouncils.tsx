@@ -223,17 +223,9 @@ export default function DefenseCouncils() {
                           <tr key={ct.id} className="hover:bg-gray-50/50">
                             <td className="px-4 py-2">
                               <p className="text-sm font-medium text-gray-900 leading-tight">
-                                {t.student1Name}
+                                {t.studentName}
                               </p>
-                              <p className="text-xs text-gray-500 leading-tight">{t.student1UserId}</p>
-                              {t.student2Name && (
-                                <>
-                                  <p className="text-sm font-medium text-gray-900 leading-tight mt-0.5">
-                                    {t.student2Name}
-                                  </p>
-                                  <p className="text-xs text-gray-500 leading-tight">{t.student2UserId}</p>
-                                </>
-                              )}
+                              <p className="text-xs text-gray-500 leading-tight">{t.studentUserId}</p>
                             </td>
                             <td className="px-4 py-2">
                               <p className="text-sm text-gray-900 max-w-xs truncate">

@@ -79,8 +79,17 @@ export interface Period {
     preThesisTopics: number;
     verificationBatches: number;
   };
+  // Aggregated stats — populated by GET /periods/current
+  stats?: CurrentPeriodStats;
   createdAt: string | Date;
   updatedAt: string | Date;
+}
+
+export interface CurrentPeriodStats {
+  topics: { total: number; active: number; full: number };
+  applications: { total: number; pending: number; verified: number };
+  thesisEnrollments: { total: number; verified: number; pending: number };
+  theses: { total: number; inProgress: number; completed: number };
 }
 // Alias for backward compatibility
 export type Semester = Period;
@@ -452,23 +461,12 @@ export interface Thesis {
   // Registration ID (for signature operations)
   registrationId?: string;
 
-  // Student 1 (primary) - REQUIRED
-  student1Id: string; // Database UUID
-  student1UserId: string; // Actual student ID (e.g., ITCSIU22999)
-  student1Name: string;
-  student1PersonalEmail?: string | null;
-  student1Phone?: string | null;
-
-  // Student 2 (optional for team projects)
-  student2Id?: string | null; // Database UUID
-  student2UserId?: string | null; // Actual student ID
-  student2Name?: string | null;
-  student2PersonalEmail?: string | null;
-  student2Phone?: string | null;
-
-  // Legacy team member fields (for backwards compatibility)
-  teamMemberId?: string | null;
-  teamMemberName?: string | null;
+  // Student (required)
+  studentId: string; // Database UUID
+  studentUserId: string; // Actual student ID (e.g., ITCSIU22999)
+  studentName: string;
+  studentPersonalEmail?: string | null;
+  studentPhone?: string | null;
 
   // Project details
   thesisTitle: string;
@@ -568,16 +566,8 @@ export interface SubmissionFormData {
 // Manual thesis creation (instructor-created)
 export interface CreateManualThesisData {
   periodId: string;
-  student1Id: string; // Database UUID
-  student1UserId?: string; // Actual student ID (optional, auto-fetched from student record)
-  student1Name: string;
-  student1PersonalEmail?: string;
-  student1Phone?: string;
-  student2Id?: string; // Database UUID
-  student2UserId?: string; // Actual student ID (optional, auto-fetched from student record)
-  student2Name?: string;
-  student2PersonalEmail?: string;
-  student2Phone?: string;
+  studentId: string; // Database UUID
+  studentName: string;
   thesisTitle: string;
   goals?: string; // Optional
   agreedRequirements?: string;
@@ -595,12 +585,9 @@ export interface UpdateThesisInfoData {
   thesisTitle?: string;
   goals?: string;
   agreedRequirements?: string;
-  // Student 1 contact info
-  student1PersonalEmail?: string;
-  student1Phone?: string;
-  // Student 2 contact info (if exists)
-  student2PersonalEmail?: string;
-  student2Phone?: string;
+  // Student contact info
+  studentPersonalEmail?: string;
+  studentPhone?: string;
 }
 
 // Thesis statistics
@@ -659,13 +646,10 @@ export interface FilterBatchRequirementsDto {
 
 // Signature status for a thesis registration form
 export interface RegistrationFormSignatureStatus {
-  student1Signed: boolean;
-  student2Signed: boolean;
+  studentSigned: boolean;
   instructorSigned: boolean;
-  student1SignedAt?: string | Date | null;
-  student2SignedAt?: string | Date | null;
+  studentSignedAt?: string | Date | null;
   instructorSignedAt?: string | Date | null;
-  hasSecondStudent: boolean;
   allSigned: boolean;
 }
 
@@ -878,10 +862,8 @@ export interface DefenseCouncilThesis {
     thesisTitle: string;
     status: ThesisStatus;
     finalGrade: number | null;
-    student1UserId: string;
-    student1Name: string;
-    student2UserId?: string | null;
-    student2Name?: string | null;
+    studentUserId: string;
+    studentName: string;
     instructor: { fullName: string; academicTitle?: string | null };
     reviewer?: {
       reviewer: { fullName: string; academicTitle?: string | null };
@@ -891,10 +873,8 @@ export interface DefenseCouncilThesis {
 
 export interface PeriodGradeSummaryItem {
   thesisId: string;
-  student1UserId: string;
-  student1Name: string;
-  student2UserId?: string | null;
-  student2Name?: string | null;
+  studentUserId: string;
+  studentName: string;
   thesisTitle: string;
   supervisor: { fullName: string; academicTitle?: string | null };
   reviewer?: { fullName: string; academicTitle?: string | null } | null;
@@ -910,10 +890,8 @@ export interface PendingGradeThesis {
   id: string;
   thesisTitle: string;
   status: ThesisStatus;
-  student1UserId: string;
-  student1Name: string;
-  student2UserId?: string | null;
-  student2Name?: string | null;
+  studentUserId: string;
+  studentName: string;
   periodId: string;
   existingGrade: {
     id: string;
@@ -977,8 +955,7 @@ export interface DraftCouncilMember {
 export interface DraftCouncilThesis {
   id: string;
   thesisTitle: string;
-  student1Name: string;
-  student2Name?: string | null;
+  studentName: string;
   supervisorName: string;
   supervisorId: string;
 }

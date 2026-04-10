@@ -89,19 +89,12 @@ export default function AdminThesisDetail() {
           </div>
 
           {/* Stat grid */}
-          <div className={`grid ${thesis.student2Name ? 'grid-cols-4' : 'grid-cols-3'} gap-px bg-gray-100 border-t border-gray-100`}>
+          <div className="grid grid-cols-3 gap-px bg-gray-100 border-t border-gray-100">
             <div className="bg-white px-4 py-3">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Student 1</p>
-              <p className="text-[13px] text-gray-900 font-medium truncate">{thesis.student1Name}</p>
-              <p className="text-[11px] text-gray-400 truncate">{thesis.student1UserId}</p>
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Student</p>
+              <p className="text-[13px] text-gray-900 font-medium truncate">{thesis.studentName}</p>
+              <p className="text-[11px] text-gray-400 truncate">{thesis.studentUserId}</p>
             </div>
-            {thesis.student2Name && (
-              <div className="bg-white px-4 py-3">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Student 2</p>
-                <p className="text-[13px] text-gray-900 font-medium truncate">{thesis.student2Name}</p>
-                <p className="text-[11px] text-gray-400 truncate">{thesis.student2UserId}</p>
-              </div>
-            )}
             <div className="bg-white px-4 py-3">
               <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Supervisor</p>
               <p className="text-[13px] text-gray-900 font-medium truncate">

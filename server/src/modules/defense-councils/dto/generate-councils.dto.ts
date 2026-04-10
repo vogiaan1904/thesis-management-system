@@ -7,26 +7,26 @@ export class GenerateCouncilsDto {
   periodId: string;
 
   @ApiPropertyOptional({
-    description: 'Max theses per council (default 10)',
-    minimum: 5,
+    description: 'Max theses per council (default 8)',
+    minimum: 3,
     maximum: 20,
-    default: 10,
+    default: 8,
   })
   @IsOptional()
   @IsInt()
-  @Min(5)
+  @Min(3)
   @Max(20)
   maxThesesPerCouncil?: number;
 
   @ApiPropertyOptional({
     description: 'Number of members per council (default 3)',
     minimum: 3,
-    maximum: 4,
+    maximum: 5,
     default: 3,
   })
   @IsOptional()
   @IsInt()
   @Min(3)
-  @Max(4)
+  @Max(5)
   councilSize?: number;
 }

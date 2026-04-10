@@ -13,7 +13,7 @@ A digital thesis management system for the CSE Department at HCMIU with **two co
 | **Verification record** | `PreThesisApplication` (status field) | `ThesisEnrollment` (separate model) |
 | **Work tracking** | `PreThesis` (auto-created on VERIFIED) | `Thesis` (created by instructor) |
 | **EDUSoft course** | `PRE_THESIS` | `THESIS` |
-| **Digital signatures** | Not applicable | Student 1, Student 2 (if team), Instructor |
+| **Digital signatures** | Not applicable | Student + Instructor |
 | **Registration form** | Not applicable | `ThesisTopicRegistrationForm` DOCX generation |
 
 **Key rule**: There is NO automatic connection between the two workflows. Completing a pre-thesis does NOT auto-create a thesis.
@@ -332,8 +332,8 @@ Students with a `PreThesis` record (created when their application is `VERIFIED`
 
 The instructor directly creates a thesis project and assigns students. There is no topic browsing or application step — the instructor defines everything.
 
-**Required fields:** Period, student 1 (ID + name), thesis title, goals
-**Optional fields:** Student 2 (for team projects), agreed requirements, extra instructors (co-advisors), notes
+**Required fields:** Period, student (ID + name), thesis title, goals
+**Optional fields:** agreed requirements, extra instructors (co-advisors), notes
 
 **System auto-creates:**
 - `ThesisEnrollment` records for each student with status `PENDING_VERIFICATION`
@@ -411,40 +411,36 @@ Students can optionally submit deliverables. There are no mandatory phases — s
 The thesis registration form requires digital signatures from all parties. This is a **thesis-only** feature (NOT available for pre-thesis).
 
 **Signature order:**
-1. Student 1 signs
-2. Student 2 signs (if team project)
-3. Instructor signs
+1. Student signs
+2. Instructor signs
 
 **`allSigned` calculation:**
-- Solo project: student1 + instructor signatures required
-- Team project: student1 + student2 + instructor signatures required
+- Student + Instructor signatures required (allSigned when both present)
 
 **Signature process:**
 1. User draws signature on a canvas component (`react-signature-canvas`)
 2. Canvas exported as PNG blob
-3. PNG uploaded to MinIO: `{thesisId}/signatures/{student1|student2|instructor}-signature.png`
+3. PNG uploaded to MinIO: `{thesisId}/signatures/{student|instructor}-signature.png`
 4. Database record (`ThesisTopicRegistrationForm`) tracks paths and timestamps
 5. System recalculates `allSigned` after each upload/delete
 
 **Authorization:**
-- Students can only sign/delete their own signature (student1Id or student2Id match)
+- Student can only sign/delete their own signature (studentId match)
 - Instructors can only sign/delete for theses they supervise (instructorId match)
 - Admin can view/download but cannot sign
 
 **Form download:**
 - **Unsigned form:** DOCX generated from template with thesis data, no signatures
 - **Signed form:** DOCX generated on-demand with whatever signatures currently exist, embedded via `docxtemplater-image-module-free` (150×50 pixels)
-- Filename pattern: `DangKyDeTai_{student1UserId}_{status}.docx`
+- Filename pattern: `DangKyDeTai_{studentUserId}_{status}.docx`
 
 **Re-signing:** Delete existing signature, then upload a new one.
 
 **API:**
 - `GET /thesis-registration-forms/:thesisId/status` — Signature status
-- `POST /thesis-registration-forms/:thesisId/student1-signature` — Upload student 1 signature (PNG, max 2MB)
-- `POST /thesis-registration-forms/:thesisId/student2-signature` — Upload student 2 signature
+- `POST /thesis-registration-forms/:thesisId/student-signature` — Upload student signature (PNG, max 2MB)
 - `POST /thesis-registration-forms/:thesisId/instructor-signature` — Upload instructor signature
-- `DELETE /thesis-registration-forms/:thesisId/student1-signature` — Delete for re-signing
-- `DELETE /thesis-registration-forms/:thesisId/student2-signature`
+- `DELETE /thesis-registration-forms/:thesisId/student-signature` — Delete for re-signing
 - `DELETE /thesis-registration-forms/:thesisId/instructor-signature`
 - `GET /thesis-registration-forms/:thesisId/download/base` — Download unsigned DOCX
 - `GET /thesis-registration-forms/:thesisId/download/signed` — Download DOCX with available signatures
@@ -555,8 +551,40 @@ Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
   3. Count the instructor's current council memberships in this period (`currentCouncilCount`)
   4. Composite score: `domainCoverageCount - (currentCouncilCount × 0.5)`
   5. Sort by composite score descending (higher = better candidate)
-- The scoring logic is modular and designed to be upgraded (e.g., adding thesis-specific domain matching, availability constraints, or ML-based suggestions)
 - Admin can accept the suggestion or modify it before creating the council
+
+**Council Generation Algorithm (`POST /defense-councils/generate`):**
+
+The generation algorithm produces draft councils (not persisted) using a supervisor/reviewer-based clustering approach that mirrors real department practice.
+
+*Parameters:*
+- `maxThesesPerCouncil`: default 8, range 3-20
+- `councilSize`: default 3, range 3-5
+
+*Step 1 — Cluster by supervisor:*
+- Group all eligible theses by their supervisor (`instructorId`)
+
+*Step 2 — Merge clusters via reviewer links (Union-Find):*
+- If a thesis's reviewer is also a supervisor of another group, those groups are connected
+- If the same reviewer reviews theses across different supervisor groups, those groups are connected
+- Merging respects `maxThesesPerCouncil` — groups are not merged if the combined size would exceed the limit
+
+*Step 3 — Split oversized clusters:*
+- If a merged cluster exceeds `maxThesesPerCouncil`, it is split back into supervisor subgroups and greedily packed into chunks
+
+*Step 4 — Merge tiny clusters (1-2 theses):*
+- Tiny clusters are merged into the most compatible larger cluster, prioritizing supervisor/reviewer overlap, then domain overlap
+
+*Step 5 — Select council members per cluster:*
+- Scoring prioritizes instructors already involved in Phase 1 grading:
+  - `supervisorCount × 3` — supervises theses in this cluster
+  - `reviewerCount × 2` — reviewed theses in this cluster during Phase 1
+  - `domainCoverage × 1` — domain overlap with cluster's thesis domains
+  - `-workloadPenalty × 0.5` — existing council memberships in this period
+- Top N instructors by score are selected (N = `councilSize`)
+- Workload is tracked globally across councils to ensure balance
+
+*Design rationale:* In real department practice, a defense council is typically formed around the supervisors and reviewers who are already familiar with the theses from Phase 1 grading. For example, if Instructor A supervises 5 theses and Instructor B supervises 4 theses, and they also review each other's theses, all 9 theses go into one council with A, B, and possibly a third domain-related instructor.
 
 **Reviewer Assignment:**
 
@@ -586,6 +614,20 @@ Admin assigns a reviewer to one or more SUBMITTED theses. This transitions each 
 - `GET /thesis-reviewers/suggestions/:thesisId` — Reviewer suggestions for a single thesis
 - Matches candidate instructor domains against the thesis supervisor's domains
 - Ranks by domain overlap (descending), then current workload (ascending)
+
+**Admin Thesis Management Page:**
+
+Route: `/admin/thesis-management`
+
+Lists all theses with server-side filtering:
+- Search by student name or thesis title
+- Filter by status (dropdown)
+- Filter by supervisor / instructor (dropdown, `instructorId` query param)
+- Filter by reviewer (dropdown, `reviewerId` query param)
+- Sortable columns, paginated (20 per page)
+- Bulk actions (Mark Submitted, Assign Reviewer, Export CSV) appear in a dedicated row when rows are selected
+
+**API:** `GET /thesis/admin/all` — Query params: `periodId`, `status`, `instructorId`, `reviewerId`, `search`, `page`, `limit`, `sortBy`, `sortOrder`
 
 **Admin Thesis Detail Page:**
 
@@ -695,4 +737,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 7, 2026
+**Last Updated**: April 9, 2026

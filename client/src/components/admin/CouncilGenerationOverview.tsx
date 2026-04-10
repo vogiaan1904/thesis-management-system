@@ -78,68 +78,66 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
       </div>
 
       {/* Config + Generate */}
-      <div className="px-4 py-3 border-t border-gray-100">
-        <div className="flex flex-col lg:flex-row lg:items-end gap-4">
-          {/* Domain Distribution */}
-          {overview.domainDistribution.length > 0 && (
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-gray-500 mb-1.5">
-                Domain distribution
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {overview.domainDistribution.map((d) => (
-                  <span
-                    key={d.domainId}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-md bg-gray-50 text-gray-600 ring-1 ring-inset ring-gray-200"
-                  >
-                    {d.domainName}
-                    <span className="text-gray-400 font-medium tabular-nums">
-                      {d.count}
-                    </span>
+      <div className="px-4 py-3 border-t border-gray-100 space-y-3">
+        {/* Domain Distribution */}
+        {overview.domainDistribution.length > 0 && (
+          <div>
+            <p className="text-xs font-medium text-gray-500 mb-1.5">
+              Domain distribution
+            </p>
+            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+              {overview.domainDistribution.map((d) => (
+                <span
+                  key={d.domainId}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-md bg-gray-50 text-gray-600 ring-1 ring-inset ring-gray-200"
+                >
+                  {d.domainName}
+                  <span className="text-gray-400 font-medium tabular-nums">
+                    {d.count}
                   </span>
-                ))}
-              </div>
+                </span>
+              ))}
             </div>
-          )}
-
-          {/* Config + Generate */}
-          <div className="flex items-end gap-3 flex-shrink-0">
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Max theses/council
-              </label>
-              <input
-                type="number"
-                min={5}
-                max={20}
-                value={maxTheses}
-                onChange={(e) => setMaxTheses(Number(e.target.value))}
-                className="w-24 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Council size
-              </label>
-              <Dropdown
-                options={[
-                  { value: '3', label: '3 members' },
-                  { value: '4', label: '4 members' },
-                ]}
-                value={String(councilSize)}
-                onChange={(v) => setCouncilSize(Number(v))}
-                minWidth="130px"
-              />
-            </div>
-            <Button
-              onClick={handleGenerate}
-              disabled={!overview.canGenerate}
-              isLoading={generateMutation.isPending}
-            >
-              <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-              Generate Councils
-            </Button>
           </div>
+        )}
+
+        {/* Config + Generate */}
+        <div className="flex items-end gap-3 justify-end">
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">
+              Max theses/council
+            </label>
+            <input
+              type="number"
+              min={5}
+              max={20}
+              value={maxTheses}
+              onChange={(e) => setMaxTheses(Number(e.target.value))}
+              className="w-24 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">
+              Council size
+            </label>
+            <Dropdown
+              options={[
+                { value: '3', label: '3 members' },
+                { value: '4', label: '4 members' },
+              ]}
+              value={String(councilSize)}
+              onChange={(v) => setCouncilSize(Number(v))}
+              minWidth="130px"
+            />
+          </div>
+          <Button
+            onClick={handleGenerate}
+            disabled={!overview.canGenerate}
+            isLoading={generateMutation.isPending}
+          >
+            <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Generate Councils
+          </Button>
         </div>
 
         {/* Blocking Reasons */}

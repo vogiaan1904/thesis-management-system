@@ -17,8 +17,7 @@ import { ThesisStatus, SubmissionType, UserRole } from '@prisma/client';
 // ─── Test Data Factories ────────────────────────────────────────────────────
 
 const INSTRUCTOR_UUID = 'inst-uuid-001';
-const STUDENT1_UUID = 'student1-uuid-001';
-const STUDENT2_UUID = 'student2-uuid-001';
+const STUDENT_UUID = 'student-uuid-001';
 const OUTSIDER_UUID = 'outsider-uuid-999';
 const PERIOD_ID = 'period-uuid-001';
 const THESIS_ID = 'thesis-uuid-001';
@@ -41,12 +40,9 @@ function makeThesis(overrides: Record<string, unknown> = {}) {
     id: THESIS_ID,
     periodId: PERIOD_ID,
     instructorId: INSTRUCTOR_UUID,
-    student1Id: STUDENT1_UUID,
-    student1UserId: 'ITCSIU22001',
-    student1Name: 'Student One',
-    student2Id: STUDENT2_UUID,
-    student2UserId: 'ITCSIU22002',
-    student2Name: 'Student Two',
+    studentId: STUDENT_UUID,
+    studentUserId: 'ITCSIU22001',
+    studentName: 'Student One',
     thesisTitle: 'AI Research',
     goals: 'Explore AI',
     agreedRequirements: 'Deliver report',
@@ -63,19 +59,11 @@ function makeThesisWithRelations(overrides: Record<string, unknown> = {}) {
   const base = makeThesis(overrides);
   return {
     ...base,
-    student1: {
-      id: STUDENT1_UUID,
+    student: {
+      id: STUDENT_UUID,
       userId: 'ITCSIU22001',
       fullName: 'Student One',
       email: 's1@mail.com',
-      major: 'CS',
-      program: 'IU',
-    },
-    student2: {
-      id: STUDENT2_UUID,
-      userId: 'ITCSIU22002',
-      fullName: 'Student Two',
-      email: 's2@mail.com',
       major: 'CS',
       program: 'IU',
     },
@@ -154,33 +142,17 @@ describe('ThesisService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('getMyThesis', () => {
-    it('should return thesis when user is student1', async () => {
+    it('should return thesis when user is the student', async () => {
       const thesis = makeThesisWithRelations();
       prisma.thesis.findFirst.mockResolvedValue(thesis);
 
-      const result = await service.getMyThesis(STUDENT1_UUID);
+      const result = await service.getMyThesis(STUDENT_UUID);
 
       expect(result).toEqual(thesis);
       expect(prisma.thesis.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            OR: [{ student1Id: STUDENT1_UUID }, { student2Id: STUDENT1_UUID }],
-          }),
-        }),
-      );
-    });
-
-    it('should return thesis when user is student2', async () => {
-      const thesis = makeThesisWithRelations();
-      prisma.thesis.findFirst.mockResolvedValue(thesis);
-
-      const result = await service.getMyThesis(STUDENT2_UUID);
-
-      expect(result).toEqual(thesis);
-      expect(prisma.thesis.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            OR: [{ student1Id: STUDENT2_UUID }, { student2Id: STUDENT2_UUID }],
+            studentId: STUDENT_UUID,
           }),
         }),
       );
@@ -197,7 +169,7 @@ describe('ThesisService', () => {
     it('should filter by periodId when provided', async () => {
       prisma.thesis.findFirst.mockResolvedValue(null);
 
-      await service.getMyThesis(STUDENT1_UUID, PERIOD_ID);
+      await service.getMyThesis(STUDENT_UUID, PERIOD_ID);
 
       expect(prisma.thesis.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -211,7 +183,7 @@ describe('ThesisService', () => {
     it('should not include periodId filter when not provided', async () => {
       prisma.thesis.findFirst.mockResolvedValue(null);
 
-      await service.getMyThesis(STUDENT1_UUID);
+      await service.getMyThesis(STUDENT_UUID);
 
       const callArgs = prisma.thesis.findFirst.mock.calls[0][0];
       expect(callArgs.where.periodId).toBeUndefined();
@@ -253,45 +225,30 @@ describe('ThesisService', () => {
   describe('createThesis', () => {
     const baseDto = {
       periodId: PERIOD_ID,
-      student1Id: 'ITCSIU22001',
-      student1Name: 'Student One',
+      studentId: 'ITCSIU22001',
+      studentName: 'Student One',
       thesisTitle: 'AI Research',
       goals: 'Explore AI',
       agreedRequirements: 'Deliver report',
     };
 
-    function setupCreateMocks(options?: {
-      student2Id?: string;
-      student2User?: { id: string; userId: string; fullName: string } | null;
-    }) {
+    function setupCreateMocks() {
       const period = makePeriod();
       prisma.period.findUnique.mockResolvedValue(period);
 
-      // lookupStudentsByUserId calls prisma.user.findUnique per student
-      const student1User = {
-        id: STUDENT1_UUID,
+      const studentUser = {
+        id: STUDENT_UUID,
         userId: 'ITCSIU22001',
         fullName: 'Student One',
       };
       prisma.user.findUnique.mockImplementation(({ where }) => {
-        if (where.userId === 'ITCSIU22001') return Promise.resolve(student1User);
-        if (where.userId === 'ITCSIU22002') {
-          return Promise.resolve(
-            options?.student2User !== undefined
-              ? options.student2User
-              : {
-                  id: STUDENT2_UUID,
-                  userId: 'ITCSIU22002',
-                  fullName: 'Student Two',
-                },
-          );
-        }
+        if (where.userId === 'ITCSIU22001') return Promise.resolve(studentUser);
         return Promise.resolve(null);
       });
 
       const createdThesis = makeThesis();
       prisma.thesis.create.mockResolvedValue(createdThesis);
-      prisma.thesisEnrollment.createMany.mockResolvedValue({ count: 1 });
+      prisma.thesisEnrollment.create.mockResolvedValue({});
 
       const resultThesis = {
         ...createdThesis,
@@ -304,10 +261,10 @@ describe('ThesisService', () => {
       };
       prisma.thesis.findUnique.mockResolvedValue(resultThesis);
 
-      return { period, student1User, createdThesis, resultThesis };
+      return { period, studentUser, createdThesis, resultThesis };
     }
 
-    it('should create thesis with 1 student (no student2)', async () => {
+    it('should create thesis with student', async () => {
       const { resultThesis } = setupCreateMocks();
 
       const result = await service.createThesis(
@@ -319,49 +276,21 @@ describe('ThesisService', () => {
       expect(prisma.thesis.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            student1Id: STUDENT1_UUID,
-            student2Id: undefined,
+            studentId: STUDENT_UUID,
             status: ThesisStatus.IN_PROGRESS,
           }),
         }),
       );
       // Should create 1 enrollment
-      expect(prisma.thesisEnrollment.createMany).toHaveBeenCalledWith({
-        data: [
-          expect.objectContaining({
-            studentId: STUDENT1_UUID,
+      expect(prisma.thesisEnrollment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            studentId: STUDENT_UUID,
             thesisId: THESIS_ID,
             status: 'PENDING_VERIFICATION',
           }),
-        ],
-      });
-    });
-
-    it('should create thesis with 2 students', async () => {
-      setupCreateMocks();
-      const dtoWith2 = {
-        ...baseDto,
-        student2Id: 'ITCSIU22002',
-        student2Name: 'Student Two',
-      };
-
-      await service.createThesis(dtoWith2 as any, INSTRUCTOR_UUID);
-
-      expect(prisma.thesis.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            student1Id: STUDENT1_UUID,
-            student2Id: STUDENT2_UUID,
-          }),
         }),
       );
-      // Should create 2 enrollments
-      expect(prisma.thesisEnrollment.createMany).toHaveBeenCalledWith({
-        data: [
-          expect.objectContaining({ studentId: STUDENT1_UUID }),
-          expect.objectContaining({ studentId: STUDENT2_UUID }),
-        ],
-      });
     });
 
     it('should throw NotFoundException when period not found', async () => {
@@ -382,48 +311,13 @@ describe('ThesisService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should throw BadRequestException when student1 not found in system', async () => {
+    it('should throw BadRequestException when student not found in system', async () => {
       prisma.period.findUnique.mockResolvedValue(makePeriod());
       prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
         service.createThesis(baseDto as any, INSTRUCTOR_UUID),
       ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw BadRequestException when student2 specified but not found', async () => {
-      setupCreateMocks({ student2User: null });
-      const dtoWith2 = {
-        ...baseDto,
-        student2Id: 'ITCSIU22002',
-        student2Name: 'Student Two',
-      };
-
-      await expect(
-        service.createThesis(dtoWith2 as any, INSTRUCTOR_UUID),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should auto-create ThesisEnrollment records', async () => {
-      setupCreateMocks();
-      const dtoWith2 = {
-        ...baseDto,
-        student2Id: 'ITCSIU22002',
-        student2Name: 'Student Two',
-      };
-
-      await service.createThesis(dtoWith2 as any, INSTRUCTOR_UUID);
-
-      expect(prisma.thesisEnrollment.createMany).toHaveBeenCalledTimes(1);
-      const createManyArg =
-        prisma.thesisEnrollment.createMany.mock.calls[0][0];
-      expect(createManyArg.data).toHaveLength(2);
-      expect(createManyArg.data[0]).toEqual(
-        expect.objectContaining({
-          periodId: PERIOD_ID,
-          status: 'PENDING_VERIFICATION',
-        }),
-      );
     });
 
     it('should emit THESIS_CREATED event', async () => {
@@ -437,7 +331,7 @@ describe('ThesisService', () => {
           thesisId: THESIS_ID,
           instructorId: INSTRUCTOR_UUID,
           instructorName: 'Dr. Instructor',
-          student1Id: STUDENT1_UUID,
+          studentId: STUDENT_UUID,
           thesisTitle: 'AI Research',
         }),
       );
@@ -453,8 +347,7 @@ describe('ThesisService', () => {
       const thesis = {
         ...makeThesis(),
         instructor: { id: INSTRUCTOR_UUID, fullName: 'Dr. Instructor' },
-        student1: { id: STUDENT1_UUID, fullName: 'Student One' },
-        student2: { id: STUDENT2_UUID, fullName: 'Student Two' },
+        student: { id: STUDENT_UUID, fullName: 'Student One' },
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
 
@@ -485,27 +378,13 @@ describe('ThesisService', () => {
       });
     });
 
-    it('should allow student1 to update thesis info', async () => {
+    it('should allow student to update thesis info', async () => {
       setupUpdateMocks();
       const dto = { goals: 'New goals' } as any;
 
       await service.updateThesisInfo(
         THESIS_ID,
-        STUDENT1_UUID,
-        UserRole.STUDENT,
-        dto,
-      );
-
-      expect(prisma.thesis.update).toHaveBeenCalled();
-    });
-
-    it('should allow student2 to update thesis info', async () => {
-      setupUpdateMocks();
-      const dto = { notes: 'Some notes' } as any;
-
-      await service.updateThesisInfo(
-        THESIS_ID,
-        STUDENT2_UUID,
+        STUDENT_UUID,
         UserRole.STUDENT,
         dto,
       );
@@ -571,12 +450,12 @@ describe('ThesisService', () => {
       );
     });
 
-    it('should emit event with student1 name when student1 updates', async () => {
+    it('should emit event with student name when student updates', async () => {
       setupUpdateMocks();
 
       await service.updateThesisInfo(
         THESIS_ID,
-        STUDENT1_UUID,
+        STUDENT_UUID,
         UserRole.STUDENT,
         { goals: 'New goals' } as any,
       );
@@ -585,51 +464,7 @@ describe('ThesisService', () => {
         NOTIFICATION_EVENTS.THESIS_INFO_UPDATED,
         expect.objectContaining({
           updatedByName: 'Student One',
-          updatedById: STUDENT1_UUID,
-        }),
-      );
-    });
-
-    it('should emit event with student2 name when student2 updates', async () => {
-      setupUpdateMocks();
-
-      await service.updateThesisInfo(
-        THESIS_ID,
-        STUDENT2_UUID,
-        UserRole.STUDENT,
-        { notes: 'Notes' } as any,
-      );
-
-      expect(eventEmitter.emit).toHaveBeenCalledWith(
-        NOTIFICATION_EVENTS.THESIS_INFO_UPDATED,
-        expect.objectContaining({
-          updatedByName: 'Student Two',
-          updatedById: STUDENT2_UUID,
-        }),
-      );
-    });
-
-    it('should emit event with "Student" fallback when student2 has no name', async () => {
-      const thesis = {
-        ...makeThesis(),
-        instructor: { id: INSTRUCTOR_UUID, fullName: 'Dr. Instructor' },
-        student1: { id: STUDENT1_UUID, fullName: 'Student One' },
-        student2: { id: STUDENT2_UUID, fullName: null },
-      };
-      prisma.thesis.findUnique.mockResolvedValue(thesis);
-      prisma.thesis.update.mockResolvedValue(makeThesis());
-
-      await service.updateThesisInfo(
-        THESIS_ID,
-        STUDENT2_UUID,
-        UserRole.STUDENT,
-        { notes: 'Notes' } as any,
-      );
-
-      expect(eventEmitter.emit).toHaveBeenCalledWith(
-        NOTIFICATION_EVENTS.THESIS_INFO_UPDATED,
-        expect.objectContaining({
-          updatedByName: 'Student',
+          updatedById: STUDENT_UUID,
         }),
       );
     });
@@ -679,7 +514,7 @@ describe('ThesisService', () => {
 
       const result = await service.createSubmission(
         THESIS_ID,
-        STUDENT1_UUID,
+        STUDENT_UUID,
         dto as any,
         makeFile(),
       );
@@ -703,7 +538,7 @@ describe('ThesisService', () => {
         repositoryName: 'My Repo',
       };
 
-      await service.createSubmission(THESIS_ID, STUDENT1_UUID, dto as any);
+      await service.createSubmission(THESIS_ID, STUDENT_UUID, dto as any);
 
       expect(prisma.thesisSubmission.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -719,7 +554,7 @@ describe('ThesisService', () => {
       await expect(
         service.createSubmission(
           THESIS_ID,
-          STUDENT1_UUID,
+          STUDENT_UUID,
           { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
@@ -745,7 +580,7 @@ describe('ThesisService', () => {
       await expect(
         service.createSubmission(
           THESIS_ID,
-          STUDENT1_UUID,
+          STUDENT_UUID,
           { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
@@ -762,7 +597,7 @@ describe('ThesisService', () => {
       await expect(
         service.createSubmission(
           THESIS_ID,
-          STUDENT1_UUID,
+          STUDENT_UUID,
           { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
@@ -777,7 +612,7 @@ describe('ThesisService', () => {
       await expect(
         service.createSubmission(
           THESIS_ID,
-          STUDENT1_UUID,
+          STUDENT_UUID,
           { type: SubmissionType.REPORT } as any,
           makeFile(),
         ),
@@ -788,7 +623,7 @@ describe('ThesisService', () => {
       setupSubmissionMocks();
 
       await expect(
-        service.createSubmission(THESIS_ID, STUDENT1_UUID, {
+        service.createSubmission(THESIS_ID, STUDENT_UUID, {
           type: SubmissionType.REPORT,
         } as any),
       ).rejects.toThrow(BadRequestException);
@@ -798,7 +633,7 @@ describe('ThesisService', () => {
       setupSubmissionMocks();
 
       await expect(
-        service.createSubmission(THESIS_ID, STUDENT1_UUID, {
+        service.createSubmission(THESIS_ID, STUDENT_UUID, {
           type: SubmissionType.REPOSITORY,
         } as any),
       ).rejects.toThrow(BadRequestException);
@@ -813,7 +648,7 @@ describe('ThesisService', () => {
 
       await service.createSubmission(
         THESIS_ID,
-        STUDENT1_UUID,
+        STUDENT_UUID,
         dto as any,
         makeFile(),
       );
@@ -823,7 +658,7 @@ describe('ThesisService', () => {
         expect.objectContaining({
           entityType: 'thesis',
           entityId: THESIS_ID,
-          studentId: STUDENT1_UUID,
+          studentId: STUDENT_UUID,
           studentName: 'Student One',
           instructorId: INSTRUCTOR_UUID,
           submissionType: SubmissionType.REPORT,
@@ -831,24 +666,6 @@ describe('ThesisService', () => {
       );
     });
 
-    it('should emit event with student2 info when student2 submits', async () => {
-      setupSubmissionMocks();
-
-      await service.createSubmission(
-        THESIS_ID,
-        STUDENT2_UUID,
-        { type: SubmissionType.REPORT } as any,
-        makeFile(),
-      );
-
-      expect(eventEmitter.emit).toHaveBeenCalledWith(
-        NOTIFICATION_EVENTS.DELIVERABLE_SUBMITTED,
-        expect.objectContaining({
-          studentId: STUDENT2_UUID,
-          studentName: 'Student Two',
-        }),
-      );
-    });
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -895,7 +712,7 @@ describe('ThesisService', () => {
       const result = await service.deleteSubmission(
         THESIS_ID,
         SUBMISSION_ID,
-        STUDENT1_UUID,
+        STUDENT_UUID,
       );
 
       expect(result).toEqual({ message: 'Submission deleted successfully' });
@@ -908,7 +725,7 @@ describe('ThesisService', () => {
       prisma.thesis.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT1_UUID),
+        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT_UUID),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -926,7 +743,7 @@ describe('ThesisService', () => {
       prisma.thesisSubmission.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT1_UUID),
+        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT_UUID),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -940,7 +757,7 @@ describe('ThesisService', () => {
       prisma.thesisSubmission.findUnique.mockResolvedValue(wrongSubmission);
 
       await expect(
-        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT1_UUID),
+        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT_UUID),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -955,21 +772,10 @@ describe('ThesisService', () => {
       prisma.thesisSubmission.findUnique.mockResolvedValue(submission);
 
       await expect(
-        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT1_UUID),
+        service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT_UUID),
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should allow student2 to delete submission', async () => {
-      setupDeleteMocks();
-
-      const result = await service.deleteSubmission(
-        THESIS_ID,
-        SUBMISSION_ID,
-        STUDENT2_UUID,
-      );
-
-      expect(result).toEqual({ message: 'Submission deleted successfully' });
-    });
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1134,12 +940,7 @@ describe('ThesisService', () => {
           where: expect.objectContaining({
             OR: [
               {
-                student1: {
-                  fullName: { contains: 'AI', mode: 'insensitive' },
-                },
-              },
-              {
-                student2: {
+                student: {
                   fullName: { contains: 'AI', mode: 'insensitive' },
                 },
               },
@@ -1233,8 +1034,7 @@ describe('ThesisService', () => {
           thesisId: THESIS_ID,
           thesisTitle: 'AI Research',
           instructorId: INSTRUCTOR_UUID,
-          student1Id: STUDENT1_UUID,
-          student2Id: STUDENT2_UUID,
+          studentId: STUDENT_UUID,
         }),
       );
     });

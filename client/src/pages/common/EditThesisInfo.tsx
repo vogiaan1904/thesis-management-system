@@ -5,7 +5,6 @@ import {
   Mail,
   Phone,
   User,
-  Users,
   FileText,
 } from "lucide-react";
 import { useThesisById, useUpdateThesisInfo } from "../../hooks/useThesis";
@@ -32,10 +31,8 @@ export default function EditThesisInfo() {
   const [thesisTitle, setThesisTitle] = useState("");
   const [goals, setGoals] = useState("");
   const [agreedRequirements, setAgreedRequirements] = useState("");
-  const [student1Email, setStudent1Email] = useState("");
-  const [student1Phone, setStudent1Phone] = useState("");
-  const [student2Email, setStudent2Email] = useState("");
-  const [student2Phone, setStudent2Phone] = useState("");
+  const [studentEmail, setStudentEmail] = useState("");
+  const [studentPhone, setStudentPhone] = useState("");
 
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -45,10 +42,8 @@ export default function EditThesisInfo() {
       setThesisTitle(thesis.thesisTitle || "");
       setGoals(thesis.goals || "");
       setAgreedRequirements(thesis.agreedRequirements || "");
-      setStudent1Email(thesis.student1PersonalEmail || "");
-      setStudent1Phone(thesis.student1Phone || "");
-      setStudent2Email(thesis.student2PersonalEmail || "");
-      setStudent2Phone(thesis.student2Phone || "");
+      setStudentEmail(thesis.studentPersonalEmail || "");
+      setStudentPhone(thesis.studentPhone || "");
     }
   }, [thesis]);
 
@@ -71,21 +66,12 @@ export default function EditThesisInfo() {
       newErrors.thesisTitle = "Thesis title is required";
     }
 
-    if (student1Email && !validateEmail(student1Email.trim())) {
-      newErrors.student1Email = "Please enter a valid email address";
+    if (studentEmail && !validateEmail(studentEmail.trim())) {
+      newErrors.studentEmail = "Please enter a valid email address";
     }
 
-    if (student1Phone && !validatePhone(student1Phone.trim())) {
-      newErrors.student1Phone =
-        "Please enter a valid phone number (10-15 digits)";
-    }
-
-    if (student2Email && !validateEmail(student2Email.trim())) {
-      newErrors.student2Email = "Please enter a valid email address";
-    }
-
-    if (student2Phone && !validatePhone(student2Phone.trim())) {
-      newErrors.student2Phone =
+    if (studentPhone && !validatePhone(studentPhone.trim())) {
+      newErrors.studentPhone =
         "Please enter a valid phone number (10-15 digits)";
     }
 
@@ -104,15 +90,9 @@ export default function EditThesisInfo() {
       thesisTitle: thesisTitle.trim(),
       goals: goals.trim() || undefined,
       agreedRequirements: agreedRequirements.trim() || undefined,
-      student1PersonalEmail: student1Email.trim() || undefined,
-      student1Phone: student1Phone.trim() || undefined,
+      studentPersonalEmail: studentEmail.trim() || undefined,
+      studentPhone: studentPhone.trim() || undefined,
     };
-
-    // Only include student 2 fields if student 2 exists
-    if (thesis?.student2Id) {
-      data.student2PersonalEmail = student2Email.trim() || undefined;
-      data.student2Phone = student2Phone.trim() || undefined;
-    }
 
     try {
       await updateMutation.mutateAsync({ thesisId: id!, data });
@@ -194,7 +174,7 @@ export default function EditThesisInfo() {
               <div className="h-5 w-5 rounded-full bg-[#7C2946]/10 flex items-center justify-center flex-shrink-0">
                 <User className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
               </div>
-              <h4 className="text-sm font-medium text-gray-900">Student 1 (Primary)</h4>
+              <h4 className="text-sm font-medium text-gray-900">Student</h4>
             </div>
 
             {/* Student 1 Info & Contact */}
@@ -210,7 +190,7 @@ export default function EditThesisInfo() {
                   </div>
                   <input
                     type="text"
-                    value={thesis.student1Name}
+                    value={thesis.studentName}
                     disabled
                     className="w-full pl-10 pr-3 py-2 text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-600 cursor-not-allowed"
                   />
@@ -228,7 +208,7 @@ export default function EditThesisInfo() {
                   </div>
                   <input
                     type="text"
-                    value={thesis.student1UserId}
+                    value={thesis.studentUserId}
                     disabled
                     className="w-full pl-10 pr-3 py-2 text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-600 cursor-not-allowed"
                   />
@@ -238,7 +218,7 @@ export default function EditThesisInfo() {
               {/* Email */}
               <div>
                 <label
-                  htmlFor="student1Email"
+                  htmlFor="studentEmail"
                   className="block text-sm font-medium text-gray-700 mb-2"
                 >
                   Personal Email
@@ -249,20 +229,20 @@ export default function EditThesisInfo() {
                   </div>
                   <input
                     type="email"
-                    id="student1Email"
-                    value={student1Email}
-                    onChange={(e) => setStudent1Email(e.target.value)}
+                    id="studentEmail"
+                    value={studentEmail}
+                    onChange={(e) => setStudentEmail(e.target.value)}
                     className={`w-full pl-10 pr-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                      errors.student1Email
+                      errors.studentEmail
                         ? "border-red-300"
                         : "border-gray-300"
                     }`}
                     placeholder="student@gmail.com"
                   />
                 </div>
-                {errors.student1Email && (
+                {errors.studentEmail && (
                   <p className="mt-1 text-sm text-red-600">
-                    {errors.student1Email}
+                    {errors.studentEmail}
                   </p>
                 )}
               </div>
@@ -270,7 +250,7 @@ export default function EditThesisInfo() {
               {/* Phone */}
               <div>
                 <label
-                  htmlFor="student1Phone"
+                  htmlFor="studentPhone"
                   className="block text-sm font-medium text-gray-700 mb-2"
                 >
                   Phone Number
@@ -284,145 +264,26 @@ export default function EditThesisInfo() {
                   </div>
                   <input
                     type="tel"
-                    id="student1Phone"
-                    value={student1Phone}
-                    onChange={(e) => setStudent1Phone(e.target.value)}
+                    id="studentPhone"
+                    value={studentPhone}
+                    onChange={(e) => setStudentPhone(e.target.value)}
                     className={`w-full pl-10 pr-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                      errors.student1Phone
+                      errors.studentPhone
                         ? "border-red-300"
                         : "border-gray-300"
                     }`}
                     placeholder="0901234567"
                   />
                 </div>
-                {errors.student1Phone && (
+                {errors.studentPhone && (
                   <p className="mt-1 text-sm text-red-600">
-                    {errors.student1Phone}
+                    {errors.studentPhone}
                   </p>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Student 2 (if exists) */}
-          {thesis.student2Id && (
-            <div className="pt-6 border-t border-gray-200">
-              <div className="flex items-center space-x-2 mb-4">
-                <div className="h-5 w-5 rounded-full bg-[#7C2946]/10 flex items-center justify-center flex-shrink-0">
-                  <Users className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                </div>
-                <h4 className="text-sm font-medium text-gray-900">Student 2</h4>
-              </div>
-
-              {/* Student 2 Info & Contact */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Name */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Users className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
-                    </div>
-                    <input
-                      type="text"
-                      value={thesis.student2Name || ''}
-                      disabled
-                      className="w-full pl-10 pr-3 py-2 text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-600 cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-
-                {/* Student ID */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Student ID
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Users className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
-                    </div>
-                    <input
-                      type="text"
-                      value={thesis.student2UserId || ''}
-                      disabled
-                      className="w-full pl-10 pr-3 py-2 text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-600 cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-                {/* Email */}
-                <div>
-                  <label
-                    htmlFor="student2Email"
-                    className="block text-sm font-medium text-gray-700 mb-2"
-                  >
-                    Personal Email
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Mail
-                        className="h-4 w-4 text-gray-400"
-                        strokeWidth={1.5}
-                      />
-                    </div>
-                    <input
-                      type="email"
-                      id="student2Email"
-                      value={student2Email}
-                      onChange={(e) => setStudent2Email(e.target.value)}
-                      className={`w-full pl-10 pr-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                        errors.student2Email
-                          ? "border-red-300"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="student@gmail.com"
-                    />
-                  </div>
-                  {errors.student2Email && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {errors.student2Email}
-                    </p>
-                  )}
-                </div>
-
-                {/* Phone */}
-                <div>
-                  <label
-                    htmlFor="student2Phone"
-                    className="block text-sm font-medium text-gray-700 mb-2"
-                  >
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Phone
-                        className="h-4 w-4 text-gray-400"
-                        strokeWidth={1.5}
-                      />
-                    </div>
-                    <input
-                      type="tel"
-                      id="student2Phone"
-                      value={student2Phone}
-                      onChange={(e) => setStudent2Phone(e.target.value)}
-                      className={`w-full pl-10 pr-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                        errors.student2Phone
-                          ? "border-red-300"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="0901234567"
-                    />
-                  </div>
-                  {errors.student2Phone && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {errors.student2Phone}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Project Details */}

@@ -83,15 +83,9 @@ function GradingSection({
                       {thesis.thesisTitle || 'Untitled Thesis'}
                     </button>
                     <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
-                      <span>{thesis.student1Name}</span>
+                      <span>{thesis.studentName}</span>
                       <span className="text-gray-300">·</span>
-                      <span>{thesis.student1UserId}</span>
-                      {thesis.student2Name && (
-                        <>
-                          <span className="text-gray-300">·</span>
-                          <span>{thesis.student2Name}</span>
-                        </>
-                      )}
+                      <span>{thesis.studentUserId}</span>
                       {thesis.supervisorName && (
                         <>
                           <span className="text-gray-300">|</span>

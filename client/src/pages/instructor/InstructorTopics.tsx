@@ -32,7 +32,7 @@ export default function InstructorTopics() {
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
   const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [statusFilter] = useState<StatusFilter>('all');
 
   const handleCreateTopic = () => {
     navigate('/instructor/topics/create');
@@ -105,35 +105,20 @@ export default function InstructorTopics() {
         </Button>
       </PageHeader>
 
-      {/* Statistics Cards - CLICKABLE */}
+      {/* Statistics Cards */}
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'all' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total Topics</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{topics.length}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('active')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'active' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Active Topics</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{activeTopics.length}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('full')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'full' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Full Topics</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{fullTopics.length}</div>
-        </button>
+        </div>
       </div>
 
       {/* Topics List */}
