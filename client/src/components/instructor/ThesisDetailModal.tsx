@@ -1,6 +1,6 @@
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import Modal from '../common/Modal';
-import { User, Users, FileText, Calendar, CheckCircle, XCircle, Download, ExternalLink, Mail, Phone, BookOpen, Circle } from 'lucide-react';
+import { User, FileText, Calendar, CheckCircle, XCircle, Download, ExternalLink, Mail, Phone, BookOpen, Circle } from 'lucide-react';
 import { format } from 'date-fns';
 import CollapsibleText from '../common/CollapsibleText';
 
@@ -58,53 +58,27 @@ export default function ThesisDetailModal({
           <div className="bg-gray-50 rounded-lg p-4">
             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Students</h4>
             <div className="space-y-3">
-              {/* Student 1 */}
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <User className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                  <span className="text-sm font-medium text-gray-900">{thesis.student1Name}</span>
+                  <span className="text-sm font-medium text-gray-900">{thesis.studentName}</span>
                 </div>
-                <p className="text-xs text-gray-600 ml-5.5 mb-1">{thesis.student1UserId}</p>
+                <p className="text-xs text-gray-600 ml-5.5 mb-1">{thesis.studentUserId}</p>
                 <div className="ml-5.5 space-y-0.5">
                   <div className="flex items-center gap-1.5 text-xs">
                     <Mail className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
-                    <span className={thesis.student1PersonalEmail ? 'text-gray-700' : 'text-gray-400 italic'}>
-                      {thesis.student1PersonalEmail || 'No email'}
+                    <span className={thesis.studentPersonalEmail ? 'text-gray-700' : 'text-gray-400 italic'}>
+                      {thesis.studentPersonalEmail || 'No email'}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs">
                     <Phone className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
-                    <span className={thesis.student1Phone ? 'text-gray-700' : 'text-gray-400 italic'}>
-                      {thesis.student1Phone || 'No phone'}
+                    <span className={thesis.studentPhone ? 'text-gray-700' : 'text-gray-400 italic'}>
+                      {thesis.studentPhone || 'No phone'}
                     </span>
                   </div>
                 </div>
               </div>
-
-              {/* Student 2 */}
-              {thesis.student2Id && (
-                <div className="pt-3 border-t border-gray-200">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Users className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                    <span className="text-sm font-medium text-gray-900">{thesis.student2Name}</span>
-                  </div>
-                  <p className="text-xs text-gray-600 ml-5.5 mb-1">{thesis.student2UserId}</p>
-                  <div className="ml-5.5 space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <Mail className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
-                      <span className={thesis.student2PersonalEmail ? 'text-gray-700' : 'text-gray-400 italic'}>
-                        {thesis.student2PersonalEmail || 'No email'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <Phone className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
-                      <span className={thesis.student2Phone ? 'text-gray-700' : 'text-gray-400 italic'}>
-                        {thesis.student2Phone || 'No phone'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -177,40 +151,22 @@ export default function ThesisDetailModal({
           <div className="bg-gray-50 rounded-lg p-4">
             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Registration Form</h4>
             <div className="space-y-2">
-              {/* Student 1 signature status */}
+              {/* Student signature status */}
               <div className="flex items-center gap-2">
-                {signatureStatus?.student1Signed ? (
+                {signatureStatus?.studentSigned ? (
                   <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
                 ) : (
                   <Circle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
                 )}
                 <span className="text-xs text-gray-700">
-                  Student 1 Signature
-                  {signatureStatus?.student1SignedAt && (
+                  Student Signature
+                  {signatureStatus?.studentSignedAt && (
                     <span className="text-gray-500 ml-1">
-                      ({new Date(signatureStatus.student1SignedAt).toLocaleDateString()})
+                      ({new Date(signatureStatus.studentSignedAt).toLocaleDateString()})
                     </span>
                   )}
                 </span>
               </div>
-              {/* Student 2 signature status (if team) */}
-              {signatureStatus?.hasSecondStudent && (
-                <div className="flex items-center gap-2">
-                  {signatureStatus?.student2Signed ? (
-                    <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
-                  ) : (
-                    <Circle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                  )}
-                  <span className="text-xs text-gray-700">
-                    Student 2 Signature
-                    {signatureStatus?.student2SignedAt && (
-                      <span className="text-gray-500 ml-1">
-                        ({new Date(signatureStatus.student2SignedAt).toLocaleDateString()})
-                      </span>
-                    )}
-                  </span>
-                </div>
-              )}
               {/* Instructor signature status */}
               <div className="flex items-center gap-2">
                 {signatureStatus?.instructorSigned ? (

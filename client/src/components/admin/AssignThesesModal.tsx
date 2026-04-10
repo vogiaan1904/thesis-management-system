@@ -33,8 +33,7 @@ export default function AssignThesesModal({ isOpen, onClose, councilId }: Assign
     return data.filter(
       t =>
         t.thesisTitle?.toLowerCase().includes(q) ||
-        t.student1Name?.toLowerCase().includes(q) ||
-        t.student2Name?.toLowerCase().includes(q) ||
+        t.studentName?.toLowerCase().includes(q) ||
         t.instructor?.fullName?.toLowerCase().includes(q) ||
         t.instructorName?.toLowerCase().includes(q),
     );
@@ -133,13 +132,7 @@ export default function AssignThesesModal({ isOpen, onClose, councilId }: Assign
                             {thesis.thesisTitle || 'Untitled'}
                           </p>
                           <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
-                            <span>{thesis.student1Name}</span>
-                            {thesis.student2Name && (
-                              <>
-                                <span className="text-gray-300">&amp;</span>
-                                <span>{thesis.student2Name}</span>
-                              </>
-                            )}
+                            <span>{thesis.studentName}</span>
                             <span className="text-gray-300">·</span>
                             <span>
                               Supervisor:{' '}

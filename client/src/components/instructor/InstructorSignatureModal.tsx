@@ -141,16 +141,10 @@ export default function InstructorSignatureModal({
 
   const signatureRows = [
     {
-      label: 'Student 1',
-      signed: signatureStatus?.student1Signed,
-      signedAt: signatureStatus?.student1SignedAt,
+      label: 'Student',
+      signed: signatureStatus?.studentSigned,
+      signedAt: signatureStatus?.studentSignedAt,
       show: true,
-    },
-    {
-      label: 'Student 2',
-      signed: signatureStatus?.student2Signed,
-      signedAt: signatureStatus?.student2SignedAt,
-      show: !!signatureStatus?.hasSecondStudent,
     },
     {
       label: 'Instructor',
@@ -159,7 +153,7 @@ export default function InstructorSignatureModal({
       show: true,
       isYou: true,
     },
-  ].filter(r => r.show);
+  ];
 
   return (
     <Modal
@@ -175,15 +169,8 @@ export default function InstructorSignatureModal({
             {thesis.thesisTitle || 'Untitled'}
           </h3>
           <div className="flex items-center gap-2 mt-1 text-xs text-gray-400">
-            <span className="text-gray-600 font-medium">{thesis.student1UserId}</span>
-            <span>{thesis.student1Name}</span>
-            {thesis.student2Id && (
-              <>
-                <span>·</span>
-                <span className="text-gray-600 font-medium">{thesis.student2UserId}</span>
-                <span>{thesis.student2Name}</span>
-              </>
-            )}
+            <span className="text-gray-600 font-medium">{thesis.studentUserId}</span>
+            <span>{thesis.studentName}</span>
           </div>
         </div>
 

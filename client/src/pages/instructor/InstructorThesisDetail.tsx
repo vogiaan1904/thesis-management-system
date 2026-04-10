@@ -229,46 +229,24 @@ export default function InstructorThesisDetail() {
           <h2 className="text-sm font-semibold text-gray-900">Students</h2>
         </div>
         <div className="px-6 py-4 space-y-3">
-          {/* Student 1 */}
           <div>
             <div className="flex items-baseline gap-2">
-              <p className="text-sm font-medium text-gray-900">{thesis.student1Name}</p>
-              <span className="text-xs text-gray-400">{thesis.student1UserId}</span>
-              {signatureStatus?.student1Signed && (
+              <p className="text-sm font-medium text-gray-900">{thesis.studentName}</p>
+              <span className="text-xs text-gray-400">{thesis.studentUserId}</span>
+              {signatureStatus?.studentSigned && (
                 <span className="text-[11px] text-green-600 font-medium">(signed)</span>
               )}
             </div>
             <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
-              <span>{thesis.student1PersonalEmail || <span className="text-gray-400 italic">No email</span>}</span>
-              {thesis.student1Phone && (
+              <span>{thesis.studentPersonalEmail || <span className="text-gray-400 italic">No email</span>}</span>
+              {thesis.studentPhone && (
                 <>
                   <span className="text-gray-300">·</span>
-                  <span>{thesis.student1Phone}</span>
+                  <span>{thesis.studentPhone}</span>
                 </>
               )}
             </div>
           </div>
-          {/* Student 2 */}
-          {thesis.student2Id && (
-            <div>
-              <div className="flex items-baseline gap-2">
-                <p className="text-sm font-medium text-gray-900">{thesis.student2Name}</p>
-                <span className="text-xs text-gray-400">{thesis.student2UserId}</span>
-                {signatureStatus?.student2Signed && (
-                  <span className="text-[11px] text-green-600 font-medium">(signed)</span>
-                )}
-              </div>
-              <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
-                <span>{thesis.student2PersonalEmail || <span className="text-gray-400 italic">No email</span>}</span>
-                {thesis.student2Phone && (
-                  <>
-                    <span className="text-gray-300">·</span>
-                    <span>{thesis.student2Phone}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -304,7 +282,7 @@ export default function InstructorThesisDetail() {
                 </button>
                 <button
                   onClick={handleDownloadForm}
-                  disabled={!signatureStatus.student1Signed && !signatureStatus.student2Signed && !signatureStatus.instructorSigned}
+                  disabled={!signatureStatus.studentSigned && !signatureStatus.instructorSigned}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#7C2946] bg-[#7C2946]/5 border border-[#7C2946]/20 rounded-lg hover:bg-[#7C2946]/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Download className="w-3.5 h-3.5" strokeWidth={1.5} />

@@ -152,32 +152,25 @@ export class NotificationListener {
 
   @OnEvent(NOTIFICATION_EVENTS.THESIS_CREATED)
   async handleThesisCreated(event: ThesisCreatedEvent) {
-    const recipients = [event.student1Id, event.student2Id].filter(Boolean);
-    for (const studentId of recipients) {
-      await this.notificationsService.createAndSend({
-        userId: studentId,
-        type: 'THESIS_CREATED',
-        priority: 'HIGH',
-        title: 'Thesis Project Assigned',
-        message: `${event.instructorName} has created a thesis project: "${event.thesisTitle}"`,
-        entityId: event.thesisId,
-        entityType: 'thesis',
-        metadata: {
-          thesisTitle: event.thesisTitle,
-          instructorName: event.instructorName,
-        },
-        sendEmail: true,
-      });
-    }
+    await this.notificationsService.createAndSend({
+      userId: event.studentId,
+      type: 'THESIS_CREATED',
+      priority: 'HIGH',
+      title: 'Thesis Project Assigned',
+      message: `${event.instructorName} has created a thesis project: "${event.thesisTitle}"`,
+      entityId: event.thesisId,
+      entityType: 'thesis',
+      metadata: {
+        thesisTitle: event.thesisTitle,
+        instructorName: event.instructorName,
+      },
+      sendEmail: true,
+    });
   }
 
   @OnEvent(NOTIFICATION_EVENTS.THESIS_COMPLETED)
   async handleThesisCompleted(event: ThesisCompletedEvent) {
-    const recipients = [
-      event.student1Id,
-      event.student2Id,
-      event.instructorId,
-    ].filter(Boolean);
+    const recipients = [event.studentId, event.instructorId];
 
     for (const userId of recipients) {
       await this.notificationsService.createAndSend({
@@ -218,11 +211,7 @@ export class NotificationListener {
   @OnEvent(NOTIFICATION_EVENTS.SIGNATURE_UPLOADED)
   async handleSignatureUploaded(event: SignatureUploadedEvent) {
     // Determine recipients (everyone except the signer)
-    const allParties = [
-      event.student1Id,
-      event.student2Id,
-      event.instructorId,
-    ].filter(Boolean);
+    const allParties = [event.studentId, event.instructorId];
     const recipients = allParties.filter((id) => id !== event.signerId);
 
     const roleLabel =
@@ -247,11 +236,7 @@ export class NotificationListener {
 
   @OnEvent(NOTIFICATION_EVENTS.ALL_SIGNATURES_COMPLETE)
   async handleAllSignaturesComplete(event: AllSignaturesCompleteEvent) {
-    const recipients = [
-      event.student1Id,
-      event.student2Id,
-      event.instructorId,
-    ].filter(Boolean);
+    const recipients = [event.studentId, event.instructorId];
 
     for (const userId of recipients) {
       await this.notificationsService.createAndSend({
@@ -269,11 +254,7 @@ export class NotificationListener {
 
   @OnEvent(NOTIFICATION_EVENTS.SIGNATURE_DELETED)
   async handleSignatureDeleted(event: SignatureDeletedEvent) {
-    const allParties = [
-      event.student1Id,
-      event.student2Id,
-      event.instructorId,
-    ].filter(Boolean);
+    const allParties = [event.studentId, event.instructorId];
 
     const roleLabel =
       event.deletedRole === 'instructor' ? 'Instructor' : 'Student';
@@ -437,11 +418,7 @@ export class NotificationListener {
   @OnEvent(NOTIFICATION_EVENTS.THESIS_INFO_UPDATED)
   async handleThesisInfoUpdated(event: ThesisInfoUpdatedEvent) {
     const fieldsText = event.updatedFields.join(', ');
-    const allParties = [
-      event.student1Id,
-      event.student2Id,
-      event.instructorId,
-    ].filter(Boolean);
+    const allParties = [event.studentId, event.instructorId];
     const recipients = allParties.filter((id) => id !== event.updatedById);
 
     for (const userId of recipients) {

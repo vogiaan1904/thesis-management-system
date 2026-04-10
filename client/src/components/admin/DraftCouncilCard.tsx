@@ -310,10 +310,7 @@ export default function DraftCouncilCard({
                       </p>
                       <div className="flex items-center gap-1.5 text-xs text-gray-400 leading-tight">
                         <span className="truncate">
-                          {thesis.student1Name}
-                          {thesis.student2Name
-                            ? ` · ${thesis.student2Name}`
-                            : ''}
+                          {thesis.studentName}
                         </span>
                         <span className="text-gray-300">·</span>
                         <span className="flex-shrink-0">

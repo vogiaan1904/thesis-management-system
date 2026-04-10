@@ -34,6 +34,15 @@ import {
 import { parseStudentId } from '../../shared/utils/student-id-parser';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
+const studentSelect = {
+  id: true,
+  userId: true,
+  fullName: true,
+  email: true,
+  major: true,
+  program: true,
+};
+
 @Injectable()
 export class ThesisService {
   private readonly logger = new Logger(ThesisService.name);
@@ -48,12 +57,10 @@ export class ThesisService {
    * @param userUuid - The user's UUID (User.id), not the student ID string
    */
   async getMyThesis(userUuid: string, periodId?: string) {
-    // Find thesis where student is either student1 or student2 (by UUID)
     const whereClause: Prisma.ThesisWhereInput = {
-      OR: [{ student1Id: userUuid }, { student2Id: userUuid }],
+      studentId: userUuid,
     };
 
-    // Filter by period if provided
     if (periodId) {
       whereClause.periodId = periodId;
     }
@@ -61,26 +68,7 @@ export class ThesisService {
     const thesis = await this.prisma.thesis.findFirst({
       where: whereClause,
       include: {
-        student1: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            major: true,
-            program: true,
-          },
-        },
-        student2: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            major: true,
-            program: true,
-          },
-        },
+        student: { select: studentSelect },
         instructor: {
           select: {
             id: true,
@@ -120,26 +108,7 @@ export class ThesisService {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: {
-        student1: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            major: true,
-            program: true,
-          },
-        },
-        student2: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            major: true,
-            program: true,
-          },
-        },
+        student: { select: studentSelect },
         instructor: {
           select: {
             id: true,
@@ -189,40 +158,18 @@ export class ThesisService {
     }
     assertPeriodStatus(period, ['REGISTRATION', 'REVIEW'], 'create thesis');
 
-    // 1. Lookup students by their student ID strings to get UUIDs
-    const studentUserIds = [dto.student1Id, dto.student2Id].filter(
-      Boolean,
-    ) as string[];
-    this.logger.log(`Looking up students: ${studentUserIds.join(', ')}`);
+    // Lookup student by their student ID string to get UUID
+    this.logger.log(`Looking up student: ${dto.studentId}`);
+    const student = await this.lookupStudentByUserId(dto.studentId);
 
-    const studentMap = await this.lookupStudentsByUserId(studentUserIds);
-
-    // Get student 1 data (required)
-    const student1 = studentMap.get(dto.student1Id.toUpperCase());
-    if (!student1) {
-      throw new BadRequestException(`Student ${dto.student1Id} not found`);
-    }
-
-    // Get student 2 data (optional)
-    const student2 = dto.student2Id
-      ? studentMap.get(dto.student2Id.toUpperCase())
-      : null;
-
-    // 2. Create thesis with UUID references and denormalized fields
+    // Create thesis with UUID reference and denormalized fields
     const thesis = await this.prisma.thesis.create({
       data: {
         periodId: dto.periodId,
         instructorId,
-        // UUID for FK (referential integrity)
-        student1Id: student1.id,
-        // Denormalized fields for display
-        student1UserId: student1.userId,
-        student1Name: dto.student1Name || student1.fullName,
-        // Student 2 (optional)
-        student2Id: student2?.id,
-        student2UserId: student2?.userId,
-        student2Name: dto.student2Name || student2?.fullName,
-        // Project details
+        studentId: student.id,
+        studentUserId: student.userId,
+        studentName: dto.studentName || student.fullName,
         thesisTitle: dto.thesisTitle,
         goals: dto.goals,
         agreedRequirements: dto.agreedRequirements,
@@ -232,28 +179,15 @@ export class ThesisService {
       },
     });
 
-    // 3. Auto-create ThesisEnrollment(s) with UUID references for admin verification
-    const enrollments = [];
-
-    // ThesisEnrollment for student 1 (using UUID)
-    enrollments.push({
-      periodId: dto.periodId,
-      studentId: student1.id,
-      thesisId: thesis.id,
-      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
-    });
-
-    // ThesisEnrollment for student 2 (if exists, using UUID)
-    if (student2) {
-      enrollments.push({
+    // Auto-create ThesisEnrollment for admin verification
+    await this.prisma.thesisEnrollment.create({
+      data: {
         periodId: dto.periodId,
-        studentId: student2.id,
+        studentId: student.id,
         thesisId: thesis.id,
         status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
-      });
-    }
-
-    await this.prisma.thesisEnrollment.createMany({ data: enrollments });
+      },
+    });
 
     const result = await this.prisma.thesis.findUnique({
       where: { id: thesis.id },
@@ -271,8 +205,7 @@ export class ThesisService {
       thesisId: thesis.id,
       instructorId,
       instructorName: instructor.fullName,
-      student1Id: student1.id,
-      student2Id: student2?.id,
+      studentId: student.id,
       thesisTitle: dto.thesisTitle,
     } as ThesisCreatedEvent);
 
@@ -281,7 +214,7 @@ export class ThesisService {
 
   /**
    * Update thesis information
-   * Both students (members of the thesis) and the main instructor can update all thesis fields
+   * Both the student and the main instructor can update all thesis fields
    * @param userUuid - The user's UUID (User.id), not the student ID string
    */
   async updateThesisInfo(
@@ -295,8 +228,7 @@ export class ThesisService {
       where: { id: thesisId },
       include: {
         instructor: { select: { id: true, fullName: true } },
-        student1: { select: { id: true, fullName: true } },
-        student2: { select: { id: true, fullName: true } },
+        student: { select: { id: true, fullName: true } },
       },
     });
 
@@ -304,11 +236,10 @@ export class ThesisService {
       throw new NotFoundException('Thesis not found');
     }
 
-    // 2. Check permissions - students or instructor of this thesis
+    // 2. Check permissions - student or instructor of this thesis
     const isInstructor = thesis.instructorId === userUuid;
-    const isStudent1 = thesis.student1Id === userUuid;
-    const isStudent2 = thesis.student2Id === userUuid;
-    const isThesisMember = isInstructor || isStudent1 || isStudent2;
+    const isStudent = thesis.studentId === userUuid;
+    const isThesisMember = isInstructor || isStudent;
 
     if (!isThesisMember) {
       throw new ForbiddenException(
@@ -330,14 +261,10 @@ export class ThesisService {
         dto.extraInstructors as unknown as Prisma.InputJsonValue;
 
     // Student contact info (all members can update)
-    if (dto.student1PersonalEmail !== undefined)
-      updateData.student1PersonalEmail = dto.student1PersonalEmail;
-    if (dto.student1Phone !== undefined)
-      updateData.student1Phone = dto.student1Phone;
-    if (dto.student2PersonalEmail !== undefined)
-      updateData.student2PersonalEmail = dto.student2PersonalEmail;
-    if (dto.student2Phone !== undefined)
-      updateData.student2Phone = dto.student2Phone;
+    if (dto.studentPersonalEmail !== undefined)
+      updateData.studentPersonalEmail = dto.studentPersonalEmail;
+    if (dto.studentPhone !== undefined)
+      updateData.studentPhone = dto.studentPhone;
 
     // 4. Validate that there's something to update
     if (Object.keys(updateData).length === 0) {
@@ -352,14 +279,9 @@ export class ThesisService {
 
     // 6. Notify other thesis members
     const updatedFields = Object.keys(updateData);
-    let updatedByName: string;
-    if (isInstructor) {
-      updatedByName = thesis.instructor.fullName;
-    } else if (isStudent1) {
-      updatedByName = thesis.student1.fullName;
-    } else {
-      updatedByName = thesis.student2?.fullName || 'Student';
-    }
+    const updatedByName = isInstructor
+      ? thesis.instructor.fullName
+      : thesis.student.fullName;
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_INFO_UPDATED, {
       thesisId,
@@ -367,8 +289,7 @@ export class ThesisService {
       updatedById: userUuid,
       updatedByName,
       updatedFields,
-      student1Id: thesis.student1Id,
-      student2Id: thesis.student2Id,
+      studentId: thesis.studentId,
       instructorId: thesis.instructorId,
     } as ThesisInfoUpdatedEvent);
 
@@ -396,36 +317,27 @@ export class ThesisService {
   }
 
   /**
-   * Lookup students by their student ID strings (userId field)
-   * Returns User objects with UUID (id) and userId for denormalization
+   * Lookup a student by their student ID string (userId field)
+   * Returns User object with UUID (id) and userId for denormalization
    * Format: ITMMPPBBXXX (e.g., ITCSIU22241)
    */
-  private async lookupStudentsByUserId(
-    studentUserIds: string[],
-  ): Promise<Map<string, { id: string; userId: string; fullName: string }>> {
-    const studentMap = new Map<
-      string,
-      { id: string; userId: string; fullName: string }
-    >();
+  private async lookupStudentByUserId(
+    studentUserId: string,
+  ): Promise<{ id: string; userId: string; fullName: string }> {
+    const normalizedUserId = studentUserId.toUpperCase();
 
-    for (const studentUserId of studentUserIds) {
-      const normalizedUserId = studentUserId.toUpperCase();
+    const user = await this.prisma.user.findUnique({
+      where: { userId: normalizedUserId },
+      select: { id: true, userId: true, fullName: true },
+    });
 
-      const user = await this.prisma.user.findUnique({
-        where: { userId: normalizedUserId },
-        select: { id: true, userId: true, fullName: true },
-      });
-
-      if (!user) {
-        throw new BadRequestException(
-          `Student ${studentUserId} not found in system. Students must have an account before thesis creation.`,
-        );
-      }
-
-      studentMap.set(normalizedUserId, user);
+    if (!user) {
+      throw new BadRequestException(
+        `Student ${studentUserId} not found in system. Students must have an account before thesis creation.`,
+      );
     }
 
-    return studentMap;
+    return user;
   }
 
   /**
@@ -443,8 +355,7 @@ export class ThesisService {
       where: { id: thesisId },
       include: {
         period: true,
-        student1: true,
-        student2: true,
+        student: true,
       },
     });
 
@@ -461,11 +372,8 @@ export class ThesisService {
       );
     }
 
-    // Check if student is either student1 or student2 (by UUID)
-    const isStudent1 = thesis.student1Id === userUuid;
-    const isStudent2 = thesis.student2Id === userUuid;
-
-    if (!isStudent1 && !isStudent2) {
+    // Check if user is the student of this thesis
+    if (thesis.studentId !== userUuid) {
       throw new ForbiddenException('You can only submit to your own thesis');
     }
 
@@ -517,12 +425,11 @@ export class ThesisService {
     });
 
     // Emit notification
-    const submitter = isStudent1 ? thesis.student1 : thesis.student2;
     this.eventEmitter.emit(NOTIFICATION_EVENTS.DELIVERABLE_SUBMITTED, {
       entityType: 'thesis',
       entityId: thesisId,
       studentId: userUuid,
-      studentName: submitter?.fullName || 'Student',
+      studentName: thesis.student?.fullName || 'Student',
       instructorId: thesis.instructorId,
       submissionType: dto.type,
       title: thesis.thesisTitle,
@@ -561,11 +468,8 @@ export class ThesisService {
       throw new NotFoundException('Thesis not found');
     }
 
-    // Check if student is either student1 or student2 (by UUID)
-    const isStudent1 = thesis.student1Id === userUuid;
-    const isStudent2 = thesis.student2Id === userUuid;
-
-    if (!isStudent1 && !isStudent2) {
+    // Check if user is the student of this thesis
+    if (thesis.studentId !== userUuid) {
       throw new ForbiddenException(
         'You can only delete submissions from your own thesis',
       );
@@ -607,7 +511,6 @@ export class ThesisService {
     instructorId: string,
     filterDto?: ThesisFilterDto,
   ) {
-    // NEW SCHEMA: Filter by instructor directly
     const whereClause: Prisma.ThesisWhereInput = {
       instructorId,
     };
@@ -623,26 +526,7 @@ export class ThesisService {
     return this.prisma.thesis.findMany({
       where: whereClause,
       include: {
-        student1: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            major: true,
-            program: true,
-          },
-        },
-        student2: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            major: true,
-            program: true,
-          },
-        },
+        student: { select: studentSelect },
         instructor: {
           select: {
             id: true,
@@ -676,7 +560,6 @@ export class ThesisService {
   async getAllTheses(filterDto?: ThesisFilterDto) {
     const whereClause: Prisma.ThesisWhereInput = {};
 
-    // NEW SCHEMA: Filter by period directly
     if (filterDto?.periodId) {
       whereClause.periodId = filterDto.periodId;
     }
@@ -696,12 +579,7 @@ export class ThesisService {
     if (filterDto?.search) {
       whereClause.OR = [
         {
-          student1: {
-            fullName: { contains: filterDto.search, mode: 'insensitive' },
-          },
-        },
-        {
-          student2: {
+          student: {
             fullName: { contains: filterDto.search, mode: 'insensitive' },
           },
         },
@@ -714,7 +592,7 @@ export class ThesisService {
     const { skip, take } = getPaginationParams(filterDto);
     const orderBy = getSortParams(
       filterDto,
-      ['createdAt', 'status', 'thesisTitle', 'student1.fullName', 'instructor.fullName'],
+      ['createdAt', 'status', 'thesisTitle', 'student.fullName', 'instructor.fullName'],
       'createdAt',
       'desc',
     );
@@ -725,26 +603,7 @@ export class ThesisService {
         skip,
         take,
         include: {
-          student1: {
-            select: {
-              id: true,
-              userId: true,
-              fullName: true,
-              email: true,
-              major: true,
-              program: true,
-            },
-          },
-          student2: {
-            select: {
-              id: true,
-              userId: true,
-              fullName: true,
-              email: true,
-              major: true,
-              program: true,
-            },
-          },
+          student: { select: studentSelect },
           instructor: {
             select: {
               id: true,
@@ -830,8 +689,7 @@ export class ThesisService {
       thesisId: updated.id,
       thesisTitle: updated.thesisTitle,
       instructorId: updated.instructorId,
-      student1Id: updated.student1Id,
-      student2Id: updated.student2Id,
+      studentId: updated.studentId,
     } as ThesisCompletedEvent);
 
     return updated;
@@ -881,8 +739,7 @@ export class ThesisService {
       thesisId: updated.id,
       thesisTitle: updated.thesisTitle,
       instructorId: updated.instructorId,
-      student1Id: updated.student1Id,
-      student2Id: updated.student2Id,
+      studentId: updated.studentId,
     } as ThesisDroppedEvent);
 
     return updated;

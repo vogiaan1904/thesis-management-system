@@ -1067,17 +1067,16 @@ export const registrationFormService = {
   async uploadStudentSignature(
     thesisId: string,
     signatureBlob: Blob,
-    studentNumber: 1 | 2 = 1,
   ): Promise<void> {
     const formData = new FormData();
     formData.append(
       "signature",
       signatureBlob,
-      `student${studentNumber}-signature.png`,
+      "student-signature.png",
     );
 
     await apiClient.post(
-      `/thesis-registration-forms/${thesisId}/student${studentNumber}-signature`,
+      `/thesis-registration-forms/${thesisId}/student-signature`,
       formData,
       { headers: { "Content-Type": "multipart/form-data" } },
     );
@@ -1184,10 +1183,9 @@ export const registrationFormService = {
 
   async deleteStudentSignature(
     thesisId: string,
-    studentNumber: 1 | 2 = 1,
   ): Promise<void> {
     await apiClient.delete(
-      `/thesis-registration-forms/${thesisId}/student${studentNumber}-signature`,
+      `/thesis-registration-forms/${thesisId}/student-signature`,
     );
     toast.success("Signature deleted successfully!");
   },

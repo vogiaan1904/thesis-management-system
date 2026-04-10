@@ -232,8 +232,7 @@ model User {
 
   // THESIS RELATIONS
   thesesAsInstructor Thesis[]           @relation("InstructorTheses")
-  thesesAsStudent1   Thesis[]           @relation("ThesisStudent1")
-  thesesAsStudent2   Thesis[]           @relation("ThesisStudent2")
+  thesesAsStudent   Thesis[]           @relation("ThesisStudent")
   thesisEnrollments  ThesisEnrollment[] @relation("StudentThesisEnrollments")
 
   // GRADING & DEFENSE RELATIONS
@@ -469,13 +468,11 @@ model ThesisTopicRegistrationForm {
   thesis   Thesis @relation(fields: [thesisId], references: [id], onDelete: Cascade)
 
   // Signature files (MinIO paths)
-  student1SignaturePath   String?
-  student2SignaturePath   String?
+  studentSignaturePath    String?
   instructorSignaturePath String?
 
   // Signature timestamps
-  student1SignedAt   DateTime?
-  student2SignedAt   DateTime?
+  studentSignedAt    DateTime?
   instructorSignedAt DateTime?
 
   // Status tracking
@@ -497,21 +494,13 @@ model Thesis {
   instructorId String
   instructor   User   @relation("InstructorTheses", fields: [instructorId], references: [id])
 
-  // Student 1 (primary) - REQUIRED
-  student1Id            String
-  student1              User    @relation("ThesisStudent1", fields: [student1Id], references: [id])
-  student1UserId        String // Denormalized student ID (ITCSIU22241)
-  student1Name          String
-  student1PersonalEmail String?
-  student1Phone         String?
-
-  // Student 2 (optional for team projects)
-  student2Id            String?
-  student2              User?   @relation("ThesisStudent2", fields: [student2Id], references: [id])
-  student2UserId        String? // Denormalized student ID
-  student2Name          String?
-  student2PersonalEmail String?
-  student2Phone         String?
+  // Student
+  studentId            String
+  student              User    @relation("ThesisStudent", fields: [studentId], references: [id])
+  studentUserId        String // Denormalized student ID (ITCSIU22241)
+  studentName          String
+  studentPersonalEmail String?
+  studentPhone         String?
 
   // Thesis topic registration form
   thesisTopicRegistrationForm ThesisTopicRegistrationForm?
@@ -543,11 +532,9 @@ model Thesis {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([periodId, student1Id])
-  @@index([student1Id])
-  @@index([student2Id])
-  @@index([student1UserId])
-  @@index([student2UserId])
+  @@unique([periodId, studentId])
+  @@index([studentId])
+  @@index([studentUserId])
   @@index([periodId])
   @@index([instructorId])
   @@index([status])

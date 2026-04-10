@@ -43,6 +43,12 @@ async function main() {
     { userId: 'INST004', fullName: 'Pham Van D', email: 'instructor4@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
     { userId: 'INST005', fullName: 'Nguyen Thi E', email: 'instructor5@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
     { userId: 'INST006', fullName: 'Tran Van F', email: 'instructor6@hcmiu.edu.vn', academicTitle: 'M.Sc.' },
+    { userId: 'INST007', fullName: 'Hoang Thi G', email: 'instructor7@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
+    { userId: 'INST008', fullName: 'Vo Minh H', email: 'instructor8@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
+    { userId: 'INST009', fullName: 'Dang Thi I', email: 'instructor9@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
+    { userId: 'INST010', fullName: 'Bui Van J', email: 'instructor10@hcmiu.edu.vn', academicTitle: 'M.Sc.' },
+    { userId: 'INST011', fullName: 'Do Thi K', email: 'instructor11@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
+    { userId: 'INST012', fullName: 'Ly Van L', email: 'instructor12@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
   ];
   const instructors = [];
   for (const data of instructorSeeds) {
@@ -61,7 +67,7 @@ async function main() {
     });
     instructors.push(instructor);
   }
-  const [inst1, inst2, inst3, inst4, inst5, inst6] = instructors;
+  const [inst1, inst2, inst3, inst4, inst5, inst6, inst7, inst8, inst9, inst10, inst11, inst12] = instructors;
 
   const studentPassword = await bcrypt.hash('student123', SALT_ROUNDS);
   await prisma.user.upsert({
@@ -79,7 +85,7 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 1 admin, 6 instructors, 1 demo student');
+  console.log('[SEED] Created 1 admin, 12 instructors, 1 demo student');
 
   // ============ PERIODS ============
   console.log('[SEED] Creating 3 periods...');
@@ -205,6 +211,22 @@ async function main() {
     { instructorId: inst6.id, domainId: domains['Computer Networks & Security'] },
     { instructorId: inst6.id, domainId: domains['Internet of Things'] },
     { instructorId: inst6.id, domainId: domains['Embedded Systems'] },
+    { instructorId: inst7.id, domainId: domains['Cloud Computing'] },
+    { instructorId: inst7.id, domainId: domains['Distributed Systems'] },
+    { instructorId: inst7.id, domainId: domains['DevOps & Site Reliability'] },
+    { instructorId: inst8.id, domainId: domains['Blockchain & Distributed Ledger'] },
+    { instructorId: inst8.id, domainId: domains['Cybersecurity'] },
+    { instructorId: inst8.id, domainId: domains['Computer Networks & Security'] },
+    { instructorId: inst9.id, domainId: domains['Mobile Computing'] },
+    { instructorId: inst9.id, domainId: domains['Web Technologies'] },
+    { instructorId: inst9.id, domainId: domains['UI/UX Design & Research'] },
+    { instructorId: inst10.id, domainId: domains['Database Systems'] },
+    { instructorId: inst10.id, domainId: domains['Big Data Engineering'] },
+    { instructorId: inst11.id, domainId: domains['Artificial Intelligence & Machine Learning'] },
+    { instructorId: inst11.id, domainId: domains['Natural Language Processing'] },
+    { instructorId: inst11.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst12.id, domainId: domains['Software Architecture'] },
+    { instructorId: inst12.id, domainId: domains['Software Engineering'] },
   ];
   for (const pair of instructorDomainPairs) {
     await prisma.instructorDomain.upsert({
@@ -213,7 +235,7 @@ async function main() {
       create: pair,
     });
   }
-  console.log(`[SEED] Created ${domainNames.length} domains, assigned domains to 6 instructors`);
+  console.log(`[SEED] Created ${domainNames.length} domains, assigned domains to 12 instructors`);
 
   // ============ PRE-THESIS TOPIC TEMPLATES ============
   console.log('[SEED] Creating pre-thesis topic templates...');
@@ -584,7 +606,7 @@ async function main() {
   console.log('');
   console.log('[SEED] Test accounts:');
   console.log('  Admin: admin@hcmiu.edu.vn / admin123');
-  console.log('  Instructors: instructor1..6@hcmiu.edu.vn / instructor123');
+  console.log('  Instructors: instructor1..12@hcmiu.edu.vn / instructor123');
   console.log('');
   console.log('[SEED] Periods:');
   console.log('  HK12526 (Last)    — EXECUTION — Sem 1 2025-2026');

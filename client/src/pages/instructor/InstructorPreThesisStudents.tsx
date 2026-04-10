@@ -17,7 +17,7 @@ export default function InstructorPreThesisStudents() {
 
   const { data: preTheses = [], isLoading: loading } = useInstructorPreTheses(currentPeriod?.id);
 
-  const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [filterTab] = useState<FilterTab>('all');
 
   const hasSubmissions = (pt: PreThesis) => (pt.submissions?.length || 0) > 0;
 
@@ -36,24 +36,14 @@ export default function InstructorPreThesisStudents() {
       <PageHeader title="Student Pre-Theses" />
       {/* Statistics Cards */}
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setFilterTab('all')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            filterTab === 'all' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total Students</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.total}</div>
-        </button>
-        <button
-          onClick={() => setFilterTab('has-submissions')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            filterTab === 'has-submissions' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Has Submissions</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.hasSubmissions}</div>
-        </button>
+        </div>
       </div>
 
       {/* Content Card */}

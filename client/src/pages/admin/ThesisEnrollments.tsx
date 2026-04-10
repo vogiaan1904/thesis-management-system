@@ -170,62 +170,32 @@ export default function ThesisEnrollments() {
     <div className="space-y-4">
       <PageHeader title="Thesis Enrollments" />
 
-      {/* Statistics Cards - Clickable Filters */}
+      {/* Statistics Cards */}
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setStatusFilter('')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === '' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.total ?? 0}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('PENDING_VERIFICATION')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'PENDING_VERIFICATION' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Pending</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.pendingVerification ?? 0}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('VERIFIED')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'VERIFIED' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Verified</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.verified ?? 0}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'NOT_ENROLLED_EDUSOFT' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Not Enrolled</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.notEnrolled ?? 0}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('INVALID_CREDITS')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'INVALID_CREDITS' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-orange-100 text-orange-700">Invalid Credits</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.invalidCredits ?? 0}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('ADMIN_REVOKED')}
-          className={`min-w-[10rem] rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md bg-white border-2 ${
-            statusFilter === 'ADMIN_REVOKED' ? 'border-[#7C2946]/30 shadow-md' : 'border-transparent hover:bg-gray-50'
-          }`}
-        >
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
           <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-600">Revoked</span>
           <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.revoked ?? 0}</div>
-        </button>
+        </div>
       </div>
 
       {/* Search & Action Bar */}
@@ -250,25 +220,33 @@ export default function ThesisEnrollments() {
             </button>
           )}
           <div className="flex items-center gap-2 ml-auto">
-            {table.selectedIds.size > 0 && (
-              <>
-                <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
-                <button
-                  onClick={table.clearSelection}
-                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                >
-                  <X className="h-3 w-3" strokeWidth={1.5} />
-                </button>
-                <span className="text-gray-200">|</span>
-                <button
-                  onClick={() => setBulkRevokeModalOpen(true)}
-                  className="flex items-center gap-1.5 text-xs font-medium text-[#7C2946] hover:text-[#631d38] px-2 py-1.5 rounded-md hover:bg-[#7C2946]/5 transition-colors"
-                >
-                  Bulk Revoke
-                </button>
-                <span className="text-gray-200">|</span>
-              </>
-            )}
+            <span className={`text-xs tabular-nums ${table.selectedIds.size > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+              {table.selectedIds.size} selected
+            </span>
+            <button
+              onClick={table.clearSelection}
+              disabled={table.selectedIds.size === 0}
+              className={`p-1 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <X className="h-3 w-3" strokeWidth={1.5} />
+            </button>
+            <span className="text-gray-200">|</span>
+            <button
+              onClick={() => setBulkRevokeModalOpen(true)}
+              disabled={table.selectedIds.size === 0}
+              className={`flex items-center gap-1.5 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-[#7C2946] hover:text-[#631d38] hover:bg-[#7C2946]/5'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              Bulk Revoke
+            </button>
+            <span className="text-gray-200">|</span>
             <button
               onClick={handleExport}
               disabled={table.selectedIds.size === 0}

@@ -336,7 +336,7 @@ export class PeriodsService {
   }
 
   async findCurrent() {
-    return this.prisma.period.findFirst({
+    const period = await this.prisma.period.findFirst({
       where: { isCurrent: true },
       include: {
         _count: {
@@ -347,6 +347,67 @@ export class PeriodsService {
         },
       },
     });
+
+    if (!period) return null;
+
+    const [topicStats, applicationStats, enrollmentStats, thesisStats] =
+      await Promise.all([
+        this.prisma.preThesisTopic.groupBy({
+          by: ['status'],
+          where: { periodId: period.id },
+          _count: { status: true },
+        }),
+        this.prisma.preThesisApplication.groupBy({
+          by: ['status'],
+          where: { periodId: period.id },
+          _count: { status: true },
+        }),
+        this.prisma.thesisEnrollment.groupBy({
+          by: ['status'],
+          where: { periodId: period.id },
+          _count: { status: true },
+        }),
+        this.prisma.thesis.groupBy({
+          by: ['status'],
+          where: { periodId: period.id },
+          _count: { status: true },
+        }),
+      ]);
+
+    const sumCounts = (
+      rows: { _count: { status: number } }[],
+    ): number => rows.reduce((sum, r) => sum + r._count.status, 0);
+
+    const findCount = (
+      rows: { status: string; _count: { status: number } }[],
+      status: string,
+    ): number => rows.find((r) => r.status === status)?._count.status || 0;
+
+    return {
+      ...period,
+      stats: {
+        topics: {
+          total: sumCounts(topicStats),
+          active: findCount(topicStats, 'ACTIVE'),
+          full: findCount(topicStats, 'FULL'),
+        },
+        applications: {
+          total: sumCounts(applicationStats),
+          pending: findCount(applicationStats, 'PENDING_INSTRUCTOR_REVIEW'),
+          verified: findCount(applicationStats, 'VERIFIED'),
+        },
+        thesisEnrollments: {
+          total: sumCounts(enrollmentStats),
+          verified: findCount(enrollmentStats, 'VERIFIED'),
+          pending: findCount(enrollmentStats, 'PENDING_VERIFICATION'),
+        },
+        theses: {
+          total: sumCounts(thesisStats),
+          inProgress: findCount(thesisStats, 'IN_PROGRESS'),
+          completed: findCount(thesisStats, 'COMPLETED'),
+        },
+      },
+    };
   }
 
   async findOne(id: string) {

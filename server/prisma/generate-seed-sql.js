@@ -14,7 +14,7 @@ const path = require('path');
 
 // ============ CONFIGURATION ============
 
-const INSTRUCTORS = ['INST001', 'INST002', 'INST003', 'INST004', 'INST005', 'INST006'];
+const INSTRUCTORS = ['INST001', 'INST002', 'INST003', 'INST004', 'INST005', 'INST006', 'INST007', 'INST008', 'INST009', 'INST010', 'INST011', 'INST012'];
 const ADMIN_ID = 'ADMIN001';
 
 // Period codes
@@ -86,9 +86,9 @@ function userNameRef(userId) {
   return `(SELECT "fullName" FROM users WHERE "userId" = '${userId}')`;
 }
 
-/** Subquery: get thesis UUID by student1UserId + period */
-function thesisRef(student1UserId, periodCode) {
-  return `(SELECT id FROM theses WHERE "student1UserId" = '${student1UserId}' AND "periodId" = ${periodRef(periodCode)})`;
+/** Subquery: get thesis UUID by studentUserId + period */
+function thesisRef(studentUserId, periodCode) {
+  return `(SELECT id FROM theses WHERE "studentUserId" = '${studentUserId}' AND "periodId" = ${periodRef(periodCode)})`;
 }
 
 /** Subquery: get pre-thesis topic UUID by topicCode */
@@ -151,63 +151,31 @@ VALUES
 }
 
 function generateTheses(students, periodCode, groupLabel, statusAssigner) {
-  // Determine team and solo theses
-  // Teams: first N pairs, Solos: remaining
-  let teamCount, soloStart;
-  if (groupLabel === 'A') {
-    teamCount = 10; // students 0-19 form 10 teams
-    soloStart = 20; // students 20-59 are solo
-  } else {
-    teamCount = 15; // students 0-29 form 15 teams
-    soloStart = 30; // students 30-119 are solo
-  }
-
-  const theses = [];
-  let thesisIdx = 0;
-
-  // Team theses
-  for (let i = 0; i < teamCount; i++) {
-    const s1 = students[i * 2];
-    const s2 = students[i * 2 + 1];
-    const instructor = instructorForThesis(thesisIdx);
-    const status = statusAssigner(thesisIdx, 'team');
-    theses.push({ s1, s2, instructor, status, thesisIdx });
-    thesisIdx++;
-  }
-
-  // Solo theses
-  for (let i = soloStart; i < students.length; i++) {
-    const s1 = students[i];
-    const instructor = instructorForThesis(thesisIdx);
-    const status = statusAssigner(thesisIdx, 'solo');
-    theses.push({ s1, s2: null, instructor, status, thesisIdx });
-    thesisIdx++;
-  }
+  // One thesis per student — no team theses
+  const theses = students.map((s, idx) => ({
+    student: s,
+    instructor: instructorForThesis(idx),
+    status: statusAssigner(idx),
+    idx,
+  }));
 
   let sql = `-- =============================================================================
--- SECTION: THESES FOR GROUP ${groupLabel} (${periodCode}) - ${theses.length} theses
+-- SECTION: THESES FOR GROUP ${groupLabel} (${periodCode}) - ${theses.length} theses (1 student per thesis)
 -- =============================================================================
 
 INSERT INTO theses (id, "periodId", "instructorId",
-  "student1Id", "student1UserId", "student1Name",
-  "student2Id", "student2UserId", "student2Name",
+  "studentId", "studentUserId", "studentName",
   "thesisTitle", goals, status, "createdAt", "updatedAt")
 VALUES
 `;
 
   const rows = theses.map((t, i) => {
-    const s2Id = t.s2 ? userRef(t.s2.studentId) : 'NULL';
-    const s2UserId = t.s2 ? `'${t.s2.studentId}'` : 'NULL';
-    const s2Name = t.s2 ? `'${escapeSQL(t.s2.fullName)}'` : 'NULL';
-    const title = t.s2
-      ? `Thesis Project - ${t.s1.studentId} and ${t.s2.studentId}`
-      : `Thesis Project - ${t.s1.studentId}`;
+    const title = `Thesis Project - ${t.student.studentId}`;
     const goals = 'Research and development project for thesis requirements.';
     const comma = i < theses.length - 1 ? ',' : ';';
 
     return `  (gen_random_uuid(), ${periodRef(periodCode)}, ${userRef(t.instructor)},
-    ${userRef(t.s1.studentId)}, '${t.s1.studentId}', '${escapeSQL(t.s1.fullName)}',
-    ${s2Id}, ${s2UserId}, ${s2Name},
+    ${userRef(t.student.studentId)}, '${t.student.studentId}', '${escapeSQL(t.student.fullName)}',
     '${escapeSQL(title)}', '${goals}', '${t.status}', NOW(), NOW())${comma}`;
   });
 
@@ -215,29 +183,20 @@ VALUES
   return { sql, theses };
 }
 
-function generateEnrollments(theses, periodCode, students) {
-  // Build enrollment rows: one per student per thesis
-  // For team theses, both student1 and student2 get enrollments
-  const enrollments = [];
-  for (const t of theses) {
-    enrollments.push({ studentId: t.s1.studentId, student1UserId: t.s1.studentId, credits: t.s1.credits, periodCode });
-    if (t.s2) {
-      enrollments.push({ studentId: t.s2.studentId, student1UserId: t.s1.studentId, credits: t.s2.credits, periodCode });
-    }
-  }
-
+function generateEnrollments(theses, periodCode) {
+  // One enrollment per thesis (1 student per thesis)
   const verifyDate = periodCode === PERIOD_HK12526 ? VERIFY_DATE_HK12526 : VERIFY_DATE_HK22526;
 
-  let sql = `-- Thesis Enrollments for ${periodCode} (${enrollments.length} rows)
+  let sql = `-- Thesis Enrollments for ${periodCode} (${theses.length} rows)
 INSERT INTO thesis_enrollments (id, "studentId", "thesisId", "periodId", status,
   "creditsVerified", "verifiedBy", "verifiedAt", "createdAt", "updatedAt")
 VALUES
 `;
 
-  const rows = enrollments.map((e, i) => {
-    const comma = i < enrollments.length - 1 ? ',' : ';';
-    return `  (gen_random_uuid(), ${userRef(e.studentId)}, ${thesisRef(e.student1UserId, e.periodCode)}, ${periodRef(e.periodCode)},
-    'VERIFIED', ${e.credits}, ${userRef(ADMIN_ID)}, '${verifyDate}', NOW(), NOW())${comma}`;
+  const rows = theses.map((t, i) => {
+    const comma = i < theses.length - 1 ? ',' : ';';
+    return `  (gen_random_uuid(), ${userRef(t.student.studentId)}, ${thesisRef(t.student.studentId, periodCode)}, ${periodRef(periodCode)},
+    'VERIFIED', ${t.student.credits}, ${userRef(ADMIN_ID)}, '${verifyDate}', NOW(), NOW())${comma}`;
   });
 
   sql += rows.join('\n') + '\n\n';
@@ -253,7 +212,7 @@ VALUES
   const rows = theses.map((t, i) => {
     const allSigned = t.status === 'SUBMITTED' ? 'true' : 'false';
     const comma = i < theses.length - 1 ? ',' : ';';
-    return `  (gen_random_uuid(), ${thesisRef(t.s1.studentId, periodCode)}, ${allSigned}, NOW(), NOW())${comma}`;
+    return `  (gen_random_uuid(), ${thesisRef(t.student.studentId, periodCode)}, ${allSigned}, NOW(), NOW())${comma}`;
   });
 
   sql += rows.join('\n') + '\n\n';
@@ -387,13 +346,13 @@ function main() {
   const students = parseStudents();
   console.log(`[GENERATOR] Parsed ${students.length} students`);
 
-  // Group assignments
-  const groupA = students.slice(0, 60);   // HK12526 theses
-  const groupB = students.slice(60, 180); // HK22526 theses
+  // Group assignments (1 thesis per student — no teams)
+  const groupA = students.slice(0, 60);   // HK12526 theses: 60 students → 60 theses
+  const groupB = students.slice(60, 180); // HK22526 theses: 120 students → 120 theses
   const groupC = students.slice(180);     // HK22526 pre-thesis
 
-  console.log(`[GENERATOR] Group A: ${groupA.length} students (HK12526 theses)`);
-  console.log(`[GENERATOR] Group B: ${groupB.length} students (HK22526 theses)`);
+  console.log(`[GENERATOR] Group A: ${groupA.length} students → ${groupA.length} theses (HK12526)`);
+  console.log(`[GENERATOR] Group B: ${groupB.length} students → ${groupB.length} theses (HK22526)`);
   console.log(`[GENERATOR] Group C: ${groupC.length} students (HK22526 pre-thesis)`);
 
   let sql = `-- =============================================================================
@@ -413,24 +372,22 @@ BEGIN;
   sql += generateUsers(students);
 
   // Section 2: Theses for Group A (HK12526)
-  // Status: first 40 SUBMITTED, next 5 IN_PROGRESS, last 5 DROPPED
+  // Status distribution: first 40 SUBMITTED, next 15 IN_PROGRESS, last 5 DROPPED
   console.log('[GENERATOR] Generating Group A theses (HK12526)...');
-  const { sql: thesesASql, theses: thesesA } = generateTheses(groupA, PERIOD_HK12526, 'A', (idx, _type) => {
+  const { sql: thesesASql, theses: thesesA } = generateTheses(groupA, PERIOD_HK12526, 'A', (idx) => {
     if (idx < 40) return 'SUBMITTED';
-    if (idx < 45) return 'IN_PROGRESS';
+    if (idx < 55) return 'IN_PROGRESS';
     return 'DROPPED';
   });
   sql += thesesASql;
 
   // Section 3: Theses for Group B (HK22526)
-  // Teams (0-14): IN_PROGRESS, Solos 0-24: SUBMITTED, Solos 25-84: IN_PROGRESS, Solos 85-89: DROPPED
+  // Status distribution: first 15 IN_PROGRESS, next 25 SUBMITTED, next 70 IN_PROGRESS, last 10 DROPPED
   console.log('[GENERATOR] Generating Group B theses (HK22526)...');
-  const { sql: thesesBSql, theses: thesesB } = generateTheses(groupB, PERIOD_HK22526, 'B', (idx, type) => {
-    if (type === 'team') return 'IN_PROGRESS'; // first 15 theses are teams
-    // Solo theses start at index 15
-    const soloIdx = idx - 15;
-    if (soloIdx < 25) return 'SUBMITTED';
-    if (soloIdx < 85) return 'IN_PROGRESS';
+  const { sql: thesesBSql, theses: thesesB } = generateTheses(groupB, PERIOD_HK22526, 'B', (idx) => {
+    if (idx < 15) return 'IN_PROGRESS';
+    if (idx < 40) return 'SUBMITTED';
+    if (idx < 110) return 'IN_PROGRESS';
     return 'DROPPED';
   });
   sql += thesesBSql;
@@ -442,8 +399,8 @@ BEGIN;
 -- =============================================================================
 
 `;
-  sql += generateEnrollments(thesesA, PERIOD_HK12526, groupA);
-  sql += generateEnrollments(thesesB, PERIOD_HK22526, groupB);
+  sql += generateEnrollments(thesesA, PERIOD_HK12526);
+  sql += generateEnrollments(thesesB, PERIOD_HK22526);
 
   // Section 5: Thesis Registration Forms
   console.log('[GENERATOR] Generating registration forms...');
@@ -480,20 +437,18 @@ BEGIN;
   // Summary
   const thesisCountA = thesesA.length;
   const thesisCountB = thesesB.length;
-  const enrollmentCountA = thesesA.reduce((sum, t) => sum + (t.s2 ? 2 : 1), 0);
-  const enrollmentCountB = thesesB.reduce((sum, t) => sum + (t.s2 ? 2 : 1), 0);
   const verifiedApps = apps.filter(a => a.status === 'VERIFIED').length;
 
   console.log('\n[GENERATOR] ========== SUMMARY ==========');
   console.log(`[GENERATOR] Users:                    ${students.length}`);
-  console.log(`[GENERATOR] Theses (HK12526):         ${thesisCountA}`);
-  console.log(`[GENERATOR] Theses (HK22526):         ${thesisCountB}`);
-  console.log(`[GENERATOR] Thesis Enrollments:        ${enrollmentCountA + enrollmentCountB} (${enrollmentCountA} + ${enrollmentCountB})`);
+  console.log(`[GENERATOR] Theses (HK12526):         ${thesisCountA} (1 per student)`);
+  console.log(`[GENERATOR] Theses (HK22526):         ${thesisCountB} (1 per student)`);
+  console.log(`[GENERATOR] Thesis Enrollments:        ${thesisCountA + thesisCountB} (${thesisCountA} + ${thesisCountB})`);
   console.log(`[GENERATOR] Registration Forms:        ${thesisCountA + thesisCountB}`);
   console.log(`[GENERATOR] Pre-Thesis Topics:         ${PRE_THESIS_TOPICS.length}`);
   console.log(`[GENERATOR] Pre-Thesis Applications:   ${apps.length}`);
   console.log(`[GENERATOR] Pre-Theses:                ${verifiedApps}`);
-  console.log(`[GENERATOR] Total rows:                ${students.length + thesisCountA + thesisCountB + enrollmentCountA + enrollmentCountB + thesisCountA + thesisCountB + PRE_THESIS_TOPICS.length + apps.length + verifiedApps}`);
+  console.log(`[GENERATOR] Total rows:                ${students.length + thesisCountA + thesisCountB + thesisCountA + thesisCountB + thesisCountA + thesisCountB + PRE_THESIS_TOPICS.length + apps.length + verifiedApps}`);
   console.log(`\n[GENERATOR] SQL written to: ${outputPath}`);
 }
 

@@ -259,33 +259,46 @@ export default function CourseEnrollments() {
             minWidth="140px"
           />
           <div className="flex items-center gap-2 ml-auto">
-            {table.selectedIds.size > 0 && (
-              <>
-                <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
-                <button
-                  onClick={table.clearSelection}
-                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                >
-                  <X className="h-3 w-3" strokeWidth={1.5} />
-                </button>
-                <span className="text-gray-200">|</span>
-                <button
-                  onClick={() => setShowBulkCreditsModal(true)}
-                  className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                >
-                  <Pencil className="h-3 w-3" strokeWidth={1.5} />
-                  Credits
-                </button>
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                >
-                  <Trash2 className="h-3 w-3" strokeWidth={1.5} />
-                  Delete
-                </button>
-                <span className="text-gray-200">|</span>
-              </>
-            )}
+            <span className={`text-xs tabular-nums ${table.selectedIds.size > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+              {table.selectedIds.size} selected
+            </span>
+            <button
+              onClick={table.clearSelection}
+              disabled={table.selectedIds.size === 0}
+              className={`p-1 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <X className="h-3 w-3" strokeWidth={1.5} />
+            </button>
+            <span className="text-gray-200">|</span>
+            <button
+              onClick={() => setShowBulkCreditsModal(true)}
+              disabled={table.selectedIds.size === 0}
+              className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <Pencil className="h-3 w-3" strokeWidth={1.5} />
+              Credits
+            </button>
+            <button
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={table.selectedIds.size === 0}
+              className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <Trash2 className="h-3 w-3" strokeWidth={1.5} />
+              Delete
+            </button>
+            <span className="text-gray-200">|</span>
             <button
               onClick={handleExport}
               disabled={table.selectedIds.size === 0}
