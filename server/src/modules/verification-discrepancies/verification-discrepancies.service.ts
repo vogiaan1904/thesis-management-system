@@ -68,14 +68,13 @@ export class VerificationDiscrepanciesService {
         id: app.id,
       }));
     } else if (courseType === CourseType.THESIS) {
-      const thesisEnrollments = await this.prisma.thesisEnrollment.findMany({
+      const theses = await this.prisma.thesis.findMany({
         where: { periodId },
-        include: { student: true },
       });
-      tmsRecords = thesisEnrollments.map((te) => ({
-        studentId: te.student.userId,
-        studentName: te.student.fullName,
-        id: te.id,
+      tmsRecords = theses.map((t) => ({
+        studentId: t.studentUserId,
+        studentName: t.studentName,
+        id: t.id,
       }));
     }
 
@@ -129,11 +128,12 @@ export class VerificationDiscrepanciesService {
             },
           });
         } else if (courseType === CourseType.THESIS) {
-          await this.prisma.thesisEnrollment.update({
+          await this.prisma.thesis.update({
             where: { id: record.id },
             data: {
-              status: ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
-              adminComment: 'Student not found in EDUSoft enrollment data',
+              enrollmentStatus: ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
+              enrollmentAdminComment:
+                'Student not found in EDUSoft enrollment data',
             },
           });
         }
@@ -516,29 +516,28 @@ export class VerificationDiscrepanciesService {
         adminComment: resolution || 'Student not enrolled in EDUSoft course',
       } as ApplicationRevokedEvent);
     } else if (courseType === CourseType.THESIS) {
-      const enrollment = await this.prisma.thesisEnrollment.findUnique({
+      const thesis = await this.prisma.thesis.findUnique({
         where: { id: entityId },
-        include: {
-          thesis: { select: { thesisTitle: true, instructorId: true } },
-        },
       });
-      if (!enrollment) return;
+      if (!thesis) return;
 
-      await this.prisma.thesisEnrollment.update({
+      await this.prisma.thesis.update({
         where: { id: entityId },
         data: {
-          status: ThesisEnrollmentStatus.ADMIN_REVOKED,
-          adminComment: resolution || 'Revoked via discrepancy resolution: student not enrolled in EDUSoft',
-          verifiedBy: adminId,
-          verifiedAt: new Date(),
+          enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
+          enrollmentAdminComment:
+            resolution ||
+            'Revoked via discrepancy resolution: student not enrolled in EDUSoft',
+          enrollmentVerifiedBy: adminId,
+          enrollmentVerifiedAt: new Date(),
         },
       });
 
       this.eventEmitter.emit(NOTIFICATION_EVENTS.ENROLLMENT_REVOKED, {
-        enrollmentId: enrollment.id,
-        studentId: enrollment.studentId,
-        instructorId: enrollment.thesis.instructorId,
-        thesisTitle: enrollment.thesis.thesisTitle,
+        enrollmentId: thesis.id,
+        studentId: thesis.studentId,
+        instructorId: thesis.instructorId,
+        thesisTitle: thesis.thesisTitle,
         comment: resolution || 'Student not enrolled in EDUSoft course',
       } as EnrollmentRevokedEvent);
     }
@@ -565,13 +564,14 @@ export class VerificationDiscrepanciesService {
         },
       });
     } else if (courseType === CourseType.THESIS) {
-      await this.prisma.thesisEnrollment.update({
+      await this.prisma.thesis.update({
         where: { id: entityId },
         data: {
-          status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
-          adminComment: resolution || 'Exempted from EDUSoft enrollment requirement',
-          verifiedBy: adminId,
-          verifiedAt: new Date(),
+          enrollmentStatus: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+          enrollmentAdminComment:
+            resolution || 'Exempted from EDUSoft enrollment requirement',
+          enrollmentVerifiedBy: adminId,
+          enrollmentVerifiedAt: new Date(),
         },
       });
     }

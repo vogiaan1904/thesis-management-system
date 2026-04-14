@@ -810,19 +810,18 @@ describe('CourseEnrollmentsService', () => {
         );
       });
 
-      it('should update credits and re-verify linked thesis enrollment as VERIFIED', async () => {
-        const thesisEnrollment = {
-          id: 'te-1',
+      it('should update credits and re-verify linked thesis as VERIFIED', async () => {
+        const thesis = {
+          id: 'thesis-1',
           periodId: 'period-1',
-          student: { id: 'student-uuid-2', userId: 'ITCSIU22002' },
-          status: 'PENDING_CREDIT_UPDATE',
+          studentId: 'student-uuid-2',
+          studentUserId: 'ITCSIU22002',
+          enrollmentStatus: 'PENDING_CREDIT_UPDATE',
         };
-        prisma.thesisEnrollment.findMany.mockResolvedValue([
-          thesisEnrollment,
-        ]);
-        prisma.thesisEnrollment.update.mockResolvedValue({
-          ...thesisEnrollment,
-          status: 'VERIFIED',
+        prisma.thesis.findMany.mockResolvedValue([thesis]);
+        prisma.thesis.update.mockResolvedValue({
+          ...thesis,
+          enrollmentStatus: 'VERIFIED',
         });
         creditChecker.verifyStudentCredits.mockResolvedValue({
           success: true,
@@ -838,13 +837,13 @@ describe('CourseEnrollmentsService', () => {
           'ITCSIU22002',
           credits,
         );
-        expect(prisma.thesisEnrollment.update).toHaveBeenCalledWith({
-          where: { id: 'te-1' },
+        expect(prisma.thesis.update).toHaveBeenCalledWith({
+          where: { id: 'thesis-1' },
           data: expect.objectContaining({
-            status: 'VERIFIED',
+            enrollmentStatus: 'VERIFIED',
             creditsVerified: credits,
-            adminComment: null,
-            verifiedBy: adminId,
+            enrollmentAdminComment: null,
+            enrollmentVerifiedBy: adminId,
           }),
         });
         expect(result.summary).toEqual(
@@ -855,19 +854,18 @@ describe('CourseEnrollmentsService', () => {
         );
       });
 
-      it('should re-verify linked thesis enrollment as INVALID_CREDITS when credits insufficient', async () => {
-        const thesisEnrollment = {
-          id: 'te-1',
+      it('should re-verify linked thesis as INVALID_CREDITS when credits insufficient', async () => {
+        const thesis = {
+          id: 'thesis-1',
           periodId: 'period-1',
-          student: { id: 'student-uuid-2', userId: 'ITCSIU22002' },
-          status: 'PENDING_VERIFICATION',
+          studentId: 'student-uuid-2',
+          studentUserId: 'ITCSIU22002',
+          enrollmentStatus: 'PENDING_VERIFICATION',
         };
-        prisma.thesisEnrollment.findMany.mockResolvedValue([
-          thesisEnrollment,
-        ]);
-        prisma.thesisEnrollment.update.mockResolvedValue({
-          ...thesisEnrollment,
-          status: 'INVALID_CREDITS',
+        prisma.thesis.findMany.mockResolvedValue([thesis]);
+        prisma.thesis.update.mockResolvedValue({
+          ...thesis,
+          enrollmentStatus: 'INVALID_CREDITS',
         });
         creditChecker.verifyStudentCredits.mockResolvedValue({
           success: false,
@@ -880,12 +878,12 @@ describe('CourseEnrollmentsService', () => {
           adminId,
         );
 
-        expect(prisma.thesisEnrollment.update).toHaveBeenCalledWith({
-          where: { id: 'te-1' },
+        expect(prisma.thesis.update).toHaveBeenCalledWith({
+          where: { id: 'thesis-1' },
           data: expect.objectContaining({
-            status: 'INVALID_CREDITS',
+            enrollmentStatus: 'INVALID_CREDITS',
             creditsVerified: 30,
-            adminComment: 'Credits too low',
+            enrollmentAdminComment: 'Credits too low',
           }),
         });
         expect(result.summary).toEqual(
@@ -897,18 +895,17 @@ describe('CourseEnrollmentsService', () => {
       });
 
       it('should emit MANUAL_CREDIT_UPDATE event for thesis', async () => {
-        const thesisEnrollment = {
-          id: 'te-1',
+        const thesis = {
+          id: 'thesis-1',
           periodId: 'period-1',
-          student: { id: 'student-uuid-2', userId: 'ITCSIU22002' },
-          status: 'PENDING_CREDIT_UPDATE',
+          studentId: 'student-uuid-2',
+          studentUserId: 'ITCSIU22002',
+          enrollmentStatus: 'PENDING_CREDIT_UPDATE',
         };
-        prisma.thesisEnrollment.findMany.mockResolvedValue([
-          thesisEnrollment,
-        ]);
-        prisma.thesisEnrollment.update.mockResolvedValue({
-          ...thesisEnrollment,
-          status: 'VERIFIED',
+        prisma.thesis.findMany.mockResolvedValue([thesis]);
+        prisma.thesis.update.mockResolvedValue({
+          ...thesis,
+          enrollmentStatus: 'VERIFIED',
         });
         creditChecker.verifyStudentCredits.mockResolvedValue({
           success: true,
@@ -919,7 +916,7 @@ describe('CourseEnrollmentsService', () => {
         expect(eventEmitter.emit).toHaveBeenCalledWith(
           NOTIFICATION_EVENTS.MANUAL_CREDIT_UPDATE,
           expect.objectContaining({
-            enrollmentId: 'te-1',
+            enrollmentId: 'thesis-1',
             studentId: 'student-uuid-2',
             credits,
             resultStatus: 'VERIFIED',
@@ -928,8 +925,8 @@ describe('CourseEnrollmentsService', () => {
         );
       });
 
-      it('should return empty summary when no linked thesis enrollment is found', async () => {
-        prisma.thesisEnrollment.findMany.mockResolvedValue([]);
+      it('should return empty summary when no linked thesis is found', async () => {
+        prisma.thesis.findMany.mockResolvedValue([]);
 
         const result = await service.updateCreditsAndReverify(
           enrollmentId,
@@ -946,19 +943,18 @@ describe('CourseEnrollmentsService', () => {
         );
       });
 
-      it('should set verifiedBy to adminId on thesis enrollment update', async () => {
-        const thesisEnrollment = {
-          id: 'te-1',
+      it('should set enrollmentVerifiedBy to adminId on thesis update', async () => {
+        const thesis = {
+          id: 'thesis-1',
           periodId: 'period-1',
-          student: { id: 'student-uuid-2', userId: 'ITCSIU22002' },
-          status: 'PENDING_CREDIT_UPDATE',
+          studentId: 'student-uuid-2',
+          studentUserId: 'ITCSIU22002',
+          enrollmentStatus: 'PENDING_CREDIT_UPDATE',
         };
-        prisma.thesisEnrollment.findMany.mockResolvedValue([
-          thesisEnrollment,
-        ]);
-        prisma.thesisEnrollment.update.mockResolvedValue({
-          ...thesisEnrollment,
-          status: 'VERIFIED',
+        prisma.thesis.findMany.mockResolvedValue([thesis]);
+        prisma.thesis.update.mockResolvedValue({
+          ...thesis,
+          enrollmentStatus: 'VERIFIED',
         });
         creditChecker.verifyStudentCredits.mockResolvedValue({
           success: true,
@@ -966,10 +962,10 @@ describe('CourseEnrollmentsService', () => {
 
         await service.updateCreditsAndReverify(enrollmentId, credits, adminId);
 
-        expect(prisma.thesisEnrollment.update).toHaveBeenCalledWith({
-          where: { id: 'te-1' },
+        expect(prisma.thesis.update).toHaveBeenCalledWith({
+          where: { id: 'thesis-1' },
           data: expect.objectContaining({
-            verifiedBy: adminId,
+            enrollmentVerifiedBy: adminId,
           }),
         });
       });
@@ -1047,15 +1043,14 @@ describe('CourseEnrollmentsService', () => {
             credits,
           }),
         );
-        const thesisEnrollment = {
-          id: 'te-1',
+        const thesis = {
+          id: 'thesis-1',
           periodId: 'period-1',
-          student: { id: 'student-uuid-2', userId: 'ITCSIU22002' },
-          status: 'PENDING_CREDIT_UPDATE',
+          studentId: 'student-uuid-2',
+          studentUserId: 'ITCSIU22002',
+          enrollmentStatus: 'PENDING_CREDIT_UPDATE',
         };
-        prisma.thesisEnrollment.findMany.mockResolvedValue([
-          thesisEnrollment,
-        ]);
+        prisma.thesis.findMany.mockResolvedValue([thesis]);
         creditChecker.verifyStudentCredits.mockRejectedValue(
           new Error('External service error'),
         );

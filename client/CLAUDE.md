@@ -355,8 +355,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['periods', 'withStats', page, limit]
 ['periods', 'current-with-stats']           // Active period with aggregated stats (30s staleTime)
 ['batch-requirements', filters]
-['thesis-enrollments', filters]             // includes search, sortBy, sortOrder
-['thesis-enrollment-stats', periodId]       // stats by status (30s staleTime)
+['thesis-enrollment-stats', periodId]       // stats by status (30s staleTime) — admin enrollment verification stats for theses
 ['enrollment-batches', periodId, courseType, page, limit]
 ['course-enrollments', periodId, courseType, batchId, page, limit]  // includes sortBy, sortOrder, creditsFilter
 ['verification-discrepancies', filters]
@@ -378,7 +377,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['council-suggestions', periodId]          // Council member suggestions (admin)
 ```
 Mutation pattern: invalidate related keys on `onSuccess`.
-`useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis-enrollments`, `all-applications`, `verification-discrepancies`.
+`useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis`, `thesis-enrollment-stats`, `all-applications`, `verification-discrepancies`.
 StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `useThesisStats`/`useAllPeriods` (5min), `useThesisEnrollmentStats` (30s).
 
 ### Bulk Mutation Hooks
@@ -387,7 +386,9 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 | `useBulkReviewApplications` | `useApplications.ts` | `instructor-applications`, `pending-reviews`, `my-students`, `topics`, `instructor-topics` |
 | `useBulkDeleteEnrollments` | `useCourseEnrollments.ts` | `course-enrollments` |
 | `useBulkUpdateCredits` | `useCourseEnrollments.ts` | `course-enrollments` |
-| `useBulkRevokeThesisEnrollments` | `useThesisEnrollments.ts` | `thesis-enrollments`, `thesis-enrollment-stats` |
+| `useBulkRevokeThesisEnrollments` | `useThesis.ts` | `thesis`, `thesis-enrollment-stats` |
+| `useVerifyThesisEnrollment` | `useThesis.ts` | `thesis`, `thesis-enrollment-stats` |
+| `useRevokeThesisEnrollment` | `useThesis.ts` | `thesis`, `thesis-enrollment-stats` |
 | `useBulkMarkSubmitted` | `useThesis.ts` | `thesis` (all thesis queries) |
 | `useMarkDropped` | `useThesis.ts` | `thesis` (detail + all) |
 | `useBulkResolveDiscrepancies` | `useVerificationDiscrepancies.ts` | `verification-discrepancies`, `discrepancy-statistics` |
@@ -404,7 +405,7 @@ StaleTime: 0 (default) except `useMyThesis`/`useInstructorStudents` (2min), `use
 
 **Instructor** (`"instructor"` role): `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/grading` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
 
-**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-enrollments` · `/admin/thesis-management` · `/admin/thesis-management/:id` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies` · `/admin/defense-councils`
+**Admin** (`"admin"` / `"department"` role): `/admin` · `/admin/thesis-management` · `/admin/thesis-management/:id` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies` · `/admin/defense-councils`
 
 **Shared**: `/thesis/:id/edit` (students & instructors) · `/login` · `/auth/callback`
 
@@ -425,7 +426,6 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 | Instructor | PenLine | Grading | `/instructor/grading` |
 | Instructor | BookTemplate | My Topic Templates | `/instructor/templates` |
 | Admin | ClipboardList | Pre-Thesis Applications | `/admin` |
-| Admin | BookCheck | Thesis Enrollments | `/admin/thesis-enrollments` |
 | Admin | FileStack | Thesis Management | `/admin/thesis-management` |
 | Admin | Calendar | Periods | `/admin/semesters` |
 | Admin | Calculator | Batch Credit Req. | `/admin/batch-requirements` |
@@ -526,9 +526,11 @@ courseEnrollmentService.getEnrollments({ ..., sortBy, sortOrder, creditsFilter }
 courseEnrollmentService.bulkDelete(ids: string[])
 courseEnrollmentService.bulkUpdateCredits(ids: string[], credits: number)
 
-// thesisEnrollmentService (api.ts)
-thesisEnrollmentService.getStats(periodId: string)
-thesisEnrollmentService.bulkRevoke(ids: string[], comment?: string)
+// thesisService admin enrollment methods (api.ts)
+thesisService.getEnrollmentStats(periodId: string)
+thesisService.verifyEnrollment(thesisId, { status, adminComment?, creditsVerified? })
+thesisService.revokeEnrollment(thesisId, comment?: string)
+thesisService.bulkRevokeEnrollments(thesisIds: string[], comment?: string)
 
 // verificationDiscrepancyService (api.ts)
 verificationDiscrepancyService.bulkResolve(ids: string[], resolution: string)
@@ -547,4 +549,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 8, 2026 (added instructor/reviewer filter dropdowns to ThesisManagement; updated table headers to sentence case per design style — no uppercase)
+**Last Updated**: April 11, 2026 (removed ThesisEnrollments page/route/hook; merged enrollment verification into ThesisManagement with stat cards, status filter, inline verify/revoke actions, and bulk revoke)

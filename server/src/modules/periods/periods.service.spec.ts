@@ -1250,10 +1250,10 @@ describe('PeriodsService', () => {
         { status: 'ADMIN_REVOKED', _count: { status: 0 } },
       ]);
 
-      prisma.thesisEnrollment.groupBy.mockResolvedValue([
-        { status: 'PENDING_VERIFICATION', _count: { status: 6 } },
-        { status: 'VERIFIED', _count: { status: 3 } },
-        { status: 'INVALID_CREDITS', _count: { status: 1 } },
+      prisma.thesis.groupBy.mockResolvedValue([
+        { enrollmentStatus: 'PENDING_VERIFICATION', _count: { enrollmentStatus: 6 } },
+        { enrollmentStatus: 'VERIFIED', _count: { enrollmentStatus: 3 } },
+        { enrollmentStatus: 'INVALID_CREDITS', _count: { enrollmentStatus: 1 } },
       ]);
 
       const result = await service.getStats('period-1');
@@ -1294,7 +1294,7 @@ describe('PeriodsService', () => {
       prisma.period.findUnique.mockResolvedValue(period);
       prisma.preThesisTopic.groupBy.mockResolvedValue([]);
       prisma.preThesisApplication.groupBy.mockResolvedValue([]);
-      prisma.thesisEnrollment.groupBy.mockResolvedValue([]);
+      prisma.thesis.groupBy.mockResolvedValue([]);
 
       const result = await service.getStats('period-1');
 
@@ -1334,9 +1334,9 @@ describe('PeriodsService', () => {
         { status: 'VERIFIED', _count: { status: 50 } },
         { status: 'INSTRUCTOR_ACCEPTED', _count: { status: 25 } },
       ]);
-      prisma.thesisEnrollment.groupBy.mockResolvedValue([
-        { status: 'PENDING_VERIFICATION', _count: { status: 20 } },
-        { status: 'VERIFIED', _count: { status: 10 } },
+      prisma.thesis.groupBy.mockResolvedValue([
+        { enrollmentStatus: 'PENDING_VERIFICATION', _count: { enrollmentStatus: 20 } },
+        { enrollmentStatus: 'VERIFIED', _count: { enrollmentStatus: 10 } },
       ]);
 
       const result = await service.getStats('period-1');
@@ -1351,7 +1351,7 @@ describe('PeriodsService', () => {
       prisma.period.findUnique.mockResolvedValue(period);
       prisma.preThesisTopic.groupBy.mockResolvedValue([]);
       prisma.preThesisApplication.groupBy.mockResolvedValue([]);
-      prisma.thesisEnrollment.groupBy.mockResolvedValue([]);
+      prisma.thesis.groupBy.mockResolvedValue([]);
 
       await service.getStats('period-1');
 
@@ -1365,10 +1365,10 @@ describe('PeriodsService', () => {
         where: { periodId: 'period-1' },
         _count: { status: true },
       });
-      expect(prisma.thesisEnrollment.groupBy).toHaveBeenCalledWith({
-        by: ['status'],
+      expect(prisma.thesis.groupBy).toHaveBeenCalledWith({
+        by: ['enrollmentStatus'],
         where: { periodId: 'period-1' },
-        _count: { status: true },
+        _count: { enrollmentStatus: true },
       });
     });
 

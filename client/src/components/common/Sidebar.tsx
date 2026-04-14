@@ -18,7 +18,6 @@ import {
   Calculator,
   Database,
   Search,
-  BookCheck,
   Globe,
   UserCheck,
   FileStack,
@@ -139,7 +138,6 @@ export default function Sidebar() {
             label: "Verification",
             links: [
               { path: "/admin/course-enrollments", label: "Course Enrollments", icon: Database },
-              { path: "/admin/thesis-enrollments", label: "Thesis Enrollments", icon: BookCheck },
               { path: "/admin/verification-discrepancies", label: "Discrepancies", icon: AlertTriangle },
             ],
           },

@@ -10,7 +10,7 @@ A digital thesis management system for the CSE Department at HCMIU with **two co
 |--------|------------------------|---------------------|
 | **Initiated by** | Student applies to a topic | Instructor creates thesis & assigns students |
 | **Topic browsing** | Yes — `PreThesisTopic` catalog | No — instructor defines project directly |
-| **Verification record** | `PreThesisApplication` (status field) | `ThesisEnrollment` (separate model) |
+| **Verification record** | `PreThesisApplication` (status field) | `Thesis.enrollmentStatus` (inline field — no separate model) |
 | **Work tracking** | `PreThesis` (auto-created on VERIFIED) | `Thesis` (created by instructor) |
 | **EDUSoft course** | `PRE_THESIS` | `THESIS` |
 | **Digital signatures** | Not applicable | Student + Instructor |
@@ -335,9 +335,10 @@ The instructor directly creates a thesis project and assigns students. There is 
 **Required fields:** Period, student (ID + name), thesis title, goals
 **Optional fields:** agreed requirements, extra instructors (co-advisors), notes
 
-**System auto-creates:**
-- `ThesisEnrollment` records for each student with status `PENDING_VERIFICATION`
-- These enrollment records must be verified by admin before thesis execution is considered valid
+**System auto-sets:**
+- `Thesis.enrollmentStatus = PENDING_VERIFICATION` for the assigned student
+- This enrollment status must be moved to `VERIFIED` by admin (via EDUSoft upload or manual override) before thesis execution is considered fully validated
+- There is no separate `ThesisEnrollment` model; verification fields live directly on `Thesis`
 
 **API:** `POST /thesis` (Instructor only)
 
@@ -353,7 +354,7 @@ Admin uploads an Excel file from EDUSoft containing students enrolled in the **t
 
 #### Step B2.2: Enrollment Verification
 
-For each `ThesisEnrollment` with status `PENDING_VERIFICATION` (or `NOT_ENROLLED_EDUSOFT` / `INVALID_CREDITS` / `PENDING_CREDIT_UPDATE` from prior runs):
+For each `Thesis` whose `enrollmentStatus` is `PENDING_VERIFICATION` (or `NOT_ENROLLED_EDUSOFT` / `INVALID_CREDITS` / `PENDING_CREDIT_UPDATE` from prior runs):
 
 ```
 IF student NOT found in EDUSoft data:
@@ -372,16 +373,18 @@ IF student found AND credits present:
 
 #### Step B2.2b: Manual Credit Update (when credits were missing)
 
-Admin can set the credit value for any `CourseEnrollment` record. The system immediately re-verifies the linked `ThesisEnrollment` and updates its status to `VERIFIED` or `INVALID_CREDITS`.
+Admin can set the credit value for any `CourseEnrollment` record. The system immediately re-verifies the linked thesis (updating `Thesis.enrollmentStatus`) to `VERIFIED` or `INVALID_CREDITS`.
 
 **API:** `PATCH /course-enrollments/:id/credits` (body: `{ credits: number }`)
 
-Admin can also manually verify or revoke individual enrollments.
+Admin can also manually verify or revoke individual thesis enrollments. These operations update `Thesis.enrollmentStatus` directly — there is no separate enrollment table.
 
 **API:**
-- `GET /thesis-enrollments` — List all enrollments (Admin)
-- `POST /thesis-enrollments/:id/verify` — Manually verify (body: `{ status, creditsVerified?, comment? }`)
-- `POST /thesis-enrollments/:id/revoke` — Revoke enrollment
+- `GET /thesis/admin/all?enrollmentStatus=...` — List theses filtered by enrollment status (Admin)
+- `GET /thesis/admin/enrollment-stats?periodId=...` — Stats breakdown by `enrollmentStatus` for a period
+- `POST /thesis/admin/:id/verify-enrollment` — Manually override enrollment status (body: `{ status, adminComment?, creditsVerified? }`)
+- `POST /thesis/admin/:id/revoke-enrollment` — Revoke enrollment (body: `{ comment? }`)
+- `POST /thesis/admin/bulk-revoke-enrollment` — Bulk revoke (body: `{ thesisIds: string[], comment? }`)
 
 ### Phase B3: Thesis Execution (EXECUTION status)
 
@@ -483,12 +486,14 @@ After EDUSoft Upload
 Any accepted/verified status can be manually → [ADMIN_REVOKED]
 ```
 
-### Thesis Enrollment Status
+### Thesis Enrollment Status (stored as `Thesis.enrollmentStatus`)
+
+> **Schema note**: There is no `ThesisEnrollment` model. The `enrollmentStatus` and related verification fields (`enrollmentAdminComment`, `enrollmentVerifiedBy`, `enrollmentVerifiedAt`, `creditsVerified`) live directly on `Thesis`. Admin verify/revoke endpoints are under `/thesis/admin/*`.
 
 ```
 Thesis Created by Instructor
         ↓
-[PENDING_VERIFICATION]
+[PENDING_VERIFICATION]   (Thesis.enrollmentStatus default)
         ↓
 After EDUSoft Upload
         ↓
@@ -737,4 +742,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 9, 2026
+**Last Updated**: April 11, 2026

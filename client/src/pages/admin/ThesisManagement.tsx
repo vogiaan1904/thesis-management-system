@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ThesisStatus } from '../../types';
+import { ThesisStatus, ThesisEnrollmentStatus } from '../../types';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
+import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
 import TableHeader from '../../components/common/TableHeader';
@@ -11,12 +12,16 @@ import Dropdown from '../../components/common/Dropdown';
 import PageHeader from '../../components/common/PageHeader';
 import BulkAssignReviewerModal from '../../components/admin/BulkAssignReviewerModal';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { Search, X, Send, Download, UserPlus } from 'lucide-react';
+import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
   useAllTheses,
   useThesisStats,
   useBulkMarkSubmitted,
+  useThesisEnrollmentStats,
+  useVerifyThesisEnrollment,
+  useRevokeThesisEnrollment,
+  useBulkRevokeThesisEnrollments,
 } from '../../hooks';
 import { useTableState } from '../../hooks/useTableState';
 import { useInstructors } from '../../hooks/useInstructors';
@@ -51,16 +56,45 @@ const STAT_CARDS: StatCard[] = [
   { key: 'failed', label: 'Failed', badgeClass: 'bg-rose-100 text-rose-700', statusFilter: 'FAILED' },
 ];
 
+interface EnrollmentStatCard {
+  key: 'pendingVerification' | 'verified' | 'notEnrolled' | 'invalidCredits' | 'revoked' | 'pendingCreditUpdate';
+  label: string;
+  badgeClass: string;
+}
+
+const ENROLLMENT_STAT_CARDS: EnrollmentStatCard[] = [
+  { key: 'pendingVerification', label: 'Pending Verification', badgeClass: 'bg-amber-100 text-amber-700' },
+  { key: 'verified', label: 'Verified', badgeClass: 'bg-emerald-100 text-emerald-700' },
+  { key: 'notEnrolled', label: 'Not Enrolled', badgeClass: 'bg-rose-100 text-rose-700' },
+  { key: 'invalidCredits', label: 'Invalid Credits', badgeClass: 'bg-orange-100 text-orange-700' },
+  { key: 'pendingCreditUpdate', label: 'Pending Credit Update', badgeClass: 'bg-sky-100 text-sky-700' },
+  { key: 'revoked', label: 'Revoked', badgeClass: 'bg-gray-100 text-gray-600' },
+];
+
+const ENROLLMENT_STATUS_OPTIONS = [
+  { value: '', label: 'All Enrollment Statuses' },
+  { value: 'PENDING_VERIFICATION', label: 'Pending Verification' },
+  { value: 'VERIFIED', label: 'Verified' },
+  { value: 'NOT_ENROLLED_EDUSOFT', label: 'Not Enrolled (EDUSoft)' },
+  { value: 'INVALID_CREDITS', label: 'Invalid Credits' },
+  { value: 'PENDING_CREDIT_UPDATE', label: 'Pending Credit Update' },
+  { value: 'ADMIN_REVOKED', label: 'Revoked' },
+];
+
 export default function ThesisManagement() {
   const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ThesisStatus | ''>('');
+  const [enrollmentStatusFilter, setEnrollmentStatusFilter] = useState<ThesisEnrollmentStatus | ''>('');
   const [instructorFilter, setInstructorFilter] = useState('');
   const [reviewerFilter, setReviewerFilter] = useState('');
   const [showBulkSubmitModal, setShowBulkSubmitModal] = useState(false);
   const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
+  const [showBulkRevokeModal, setShowBulkRevokeModal] = useState(false);
+  const [confirmVerifyId, setConfirmVerifyId] = useState<string | null>(null);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 
@@ -71,11 +105,16 @@ export default function ThesisManagement() {
 
   useEffect(() => {
     table.onPageChange(1);
-  }, [search, statusFilter, instructorFilter, reviewerFilter]);
+  }, [search, statusFilter, enrollmentStatusFilter, instructorFilter, reviewerFilter]);
 
   const { data: instructorsData } = useInstructors();
 
   const { data: statsData } = useThesisStats(currentPeriod?.id || '');
+  const { data: enrollmentStatsData } = useThesisEnrollmentStats(currentPeriod?.id || '');
+
+  const verifyEnrollmentMutation = useVerifyThesisEnrollment();
+  const revokeEnrollmentMutation = useRevokeThesisEnrollment();
+  const bulkRevokeEnrollmentMutation = useBulkRevokeThesisEnrollments();
 
   const instructorOptions = useMemo(() => {
     const opts = [{ value: '', label: 'All Supervisors' }];
@@ -106,6 +145,7 @@ export default function ThesisManagement() {
   const { data: thesesData, isLoading } = useAllTheses({
     periodId: currentPeriod?.id,
     status: statusFilter || undefined,
+    enrollmentStatus: enrollmentStatusFilter || undefined,
     instructorId: instructorFilter || undefined,
     reviewerId: reviewerFilter || undefined,
     search: search || undefined,
@@ -150,15 +190,52 @@ export default function ThesisManagement() {
     }
   };
 
-  const hasFilters = searchInput || statusFilter || instructorFilter || reviewerFilter;
+  const hasFilters = searchInput || statusFilter || enrollmentStatusFilter || instructorFilter || reviewerFilter;
 
   const clearFilters = () => {
     setSearchInput('');
     setSearch('');
     setStatusFilter('');
+    setEnrollmentStatusFilter('');
     setInstructorFilter('');
     setReviewerFilter('');
     table.resetAll();
+  };
+
+  const selectedRevocableEnrollments = selectedTheses.filter(
+    (t) => t.enrollmentStatus && t.enrollmentStatus !== 'ADMIN_REVOKED',
+  );
+
+  const handleVerifyEnrollment = async (thesisId: string) => {
+    try {
+      await verifyEnrollmentMutation.mutateAsync({
+        thesisId,
+        data: { status: 'VERIFIED' },
+      });
+      setConfirmVerifyId(null);
+    } catch {
+      setConfirmVerifyId(null);
+    }
+  };
+
+  const handleRevokeEnrollment = async (thesisId: string) => {
+    try {
+      await revokeEnrollmentMutation.mutateAsync({ thesisId });
+      setConfirmRevokeId(null);
+    } catch {
+      setConfirmRevokeId(null);
+    }
+  };
+
+  const handleBulkRevokeEnrollment = async () => {
+    const ids = selectedRevocableEnrollments.map((t) => t.id);
+    try {
+      await bulkRevokeEnrollmentMutation.mutateAsync({ thesisIds: ids });
+      table.clearSelection();
+      setShowBulkRevokeModal(false);
+    } catch {
+      setShowBulkRevokeModal(false);
+    }
   };
 
   const pageIds = theses.map((t) => t.id);
@@ -197,10 +274,30 @@ export default function ThesisManagement() {
         }
       />
 
-      {/* Stat Cards */}
+      {/* Thesis Status Stat Cards */}
       <div className="flex flex-wrap gap-3">
         {STAT_CARDS.map((card) => {
           const count = statsData?.[card.key as keyof typeof statsData] ?? 0;
+          return (
+            <div
+              key={card.key}
+              className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent"
+            >
+              <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${card.badgeClass}`}>
+                {card.label}
+              </span>
+              <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
+                {count}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Enrollment Verification Stat Cards */}
+      <div className="flex flex-wrap gap-3">
+        {ENROLLMENT_STAT_CARDS.map((card) => {
+          const count = enrollmentStatsData?.[card.key] ?? 0;
           return (
             <div
               key={card.key}
@@ -240,6 +337,16 @@ export default function ThesisManagement() {
             }}
             placeholder="All Statuses"
             minWidth="160px"
+          />
+          <Dropdown
+            options={ENROLLMENT_STATUS_OPTIONS}
+            value={enrollmentStatusFilter}
+            onChange={(val) => {
+              setEnrollmentStatusFilter(val as ThesisEnrollmentStatus | '');
+              table.clearSelection();
+            }}
+            placeholder="All Enrollment Statuses"
+            minWidth="200px"
           />
           <Dropdown
             options={instructorOptions}
@@ -317,6 +424,20 @@ export default function ThesisManagement() {
           </button>
           <span className="text-gray-200">|</span>
           <button
+            onClick={() => setShowBulkRevokeModal(true)}
+            disabled={selectedRevocableEnrollments.length === 0 || bulkRevokeEnrollmentMutation.isPending}
+            className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+              selectedRevocableEnrollments.length > 0
+                ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                : 'text-gray-300 cursor-not-allowed'
+            }`}
+            title="Revoke enrollment for selected theses"
+          >
+            <ShieldOff className="h-3 w-3" strokeWidth={1.5} />
+            Revoke Enrollment ({selectedRevocableEnrollments.length})
+          </button>
+          <span className="text-gray-200">|</span>
+          <button
             className="flex items-center gap-1.5 text-xs text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-2 py-1.5 rounded-md transition-colors"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -370,7 +491,8 @@ export default function ThesisManagement() {
                     currentSortOrder={table.sortOrder}
                     onSort={table.onSort}
                   />
-                  <TableHeader className="w-20" />
+                  <TableHeader>Enrollment</TableHeader>
+                  <TableHeader className="w-48" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -412,13 +534,44 @@ export default function ThesisManagement() {
                       <td className="px-4 py-2">
                         <ThesisStatusBadge status={thesis.status} size="sm" />
                       </td>
+                      <td className="px-4 py-2">
+                        {thesis.enrollmentStatus ? (
+                          <StatusBadge status={thesis.enrollmentStatus} size="sm" />
+                        ) : (
+                          <span className="text-sm text-gray-400">—</span>
+                        )}
+                      </td>
                       <td className="px-4 py-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
-                          className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
-                        >
-                          View
-                        </button>
+                        <div className="flex items-center gap-2">
+                          {thesis.enrollmentStatus !== 'VERIFIED' && thesis.enrollmentStatus !== 'ADMIN_REVOKED' && (
+                            <button
+                              onClick={() => setConfirmVerifyId(thesis.id)}
+                              disabled={verifyEnrollmentMutation.isPending}
+                              className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] transition-colors disabled:text-gray-300 disabled:cursor-not-allowed"
+                              title="Verify enrollment"
+                            >
+                              <ShieldCheck className="h-3 w-3" strokeWidth={1.5} />
+                              Verify
+                            </button>
+                          )}
+                          {thesis.enrollmentStatus !== 'ADMIN_REVOKED' && (
+                            <button
+                              onClick={() => setConfirmRevokeId(thesis.id)}
+                              disabled={revokeEnrollmentMutation.isPending}
+                              className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] transition-colors disabled:text-gray-300 disabled:cursor-not-allowed"
+                              title="Revoke enrollment"
+                            >
+                              <ShieldOff className="h-3 w-3" strokeWidth={1.5} />
+                              Revoke
+                            </button>
+                          )}
+                          <button
+                            onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
+                            className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
+                          >
+                            View
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -453,6 +606,39 @@ export default function ThesisManagement() {
         onClose={() => setShowBulkAssignModal(false)}
         thesisIds={selectedSubmittedIds}
         onSuccess={() => table.clearSelection()}
+      />
+
+      {/* Verify Enrollment Confirmation */}
+      <ConfirmModal
+        isOpen={!!confirmVerifyId}
+        onClose={() => setConfirmVerifyId(null)}
+        onConfirm={() => confirmVerifyId && handleVerifyEnrollment(confirmVerifyId)}
+        title="Verify Enrollment"
+        message="Mark this thesis enrollment as verified? The student will be notified."
+        variant="confirm"
+        isLoading={verifyEnrollmentMutation.isPending}
+      />
+
+      {/* Revoke Enrollment Confirmation */}
+      <ConfirmModal
+        isOpen={!!confirmRevokeId}
+        onClose={() => setConfirmRevokeId(null)}
+        onConfirm={() => confirmRevokeId && handleRevokeEnrollment(confirmRevokeId)}
+        title="Revoke Enrollment"
+        message="Revoke this thesis enrollment? The student and instructor will be notified."
+        variant="danger"
+        isLoading={revokeEnrollmentMutation.isPending}
+      />
+
+      {/* Bulk Revoke Enrollment Confirmation */}
+      <ConfirmModal
+        isOpen={showBulkRevokeModal}
+        onClose={() => setShowBulkRevokeModal(false)}
+        onConfirm={handleBulkRevokeEnrollment}
+        title="Bulk Revoke Enrollments"
+        message={`Revoke enrollment for ${selectedRevocableEnrollments.length} thesis(es)? Already-revoked entries will be skipped.`}
+        variant="danger"
+        isLoading={bulkRevokeEnrollmentMutation.isPending}
       />
     </div>
   );

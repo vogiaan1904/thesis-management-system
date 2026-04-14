@@ -248,7 +248,6 @@ describe('ThesisService', () => {
 
       const createdThesis = makeThesis();
       prisma.thesis.create.mockResolvedValue(createdThesis);
-      prisma.thesisEnrollment.create.mockResolvedValue({});
 
       const resultThesis = {
         ...createdThesis,
@@ -278,16 +277,7 @@ describe('ThesisService', () => {
           data: expect.objectContaining({
             studentId: STUDENT_UUID,
             status: ThesisStatus.IN_PROGRESS,
-          }),
-        }),
-      );
-      // Should create 1 enrollment
-      expect(prisma.thesisEnrollment.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            studentId: STUDENT_UUID,
-            thesisId: THESIS_ID,
-            status: 'PENDING_VERIFICATION',
+            enrollmentStatus: 'PENDING_VERIFICATION',
           }),
         }),
       );
