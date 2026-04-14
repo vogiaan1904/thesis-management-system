@@ -35,6 +35,7 @@ import {
   PeriodGradeSummaryItem,
   MyPendingGrades,
   BulkAssignReviewerResponse,
+  CouncilCriterion,
 } from "../types";
 import type {
   CourseType,
@@ -1776,11 +1777,18 @@ export const thesisGradeService = {
 
   async submitCouncilGrade(data: {
     thesisId: string;
-    score: number;
+    criteria: { criterionIndex: number; score: number }[];
     comment?: string;
   }): Promise<void> {
     await apiClient.post("/thesis-grades/council", data);
     toast.success("Council grade submitted");
+  },
+
+  async getCouncilCriteria(): Promise<CouncilCriterion[]> {
+    const response = await apiClient.get<CouncilCriterion[]>(
+      "/thesis-grades/council-criteria"
+    );
+    return response.data;
   },
 
   async getMyPendingGrades(periodId?: string): Promise<MyPendingGrades> {

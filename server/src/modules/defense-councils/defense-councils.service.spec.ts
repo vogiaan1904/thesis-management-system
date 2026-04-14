@@ -324,6 +324,9 @@ describe('DefenseCouncilsService', () => {
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([
         {
+          domains: [
+            { domain: { id: 'd1', name: 'AI' } },
+          ],
           instructor: {
             instructorDomains: [
               { domain: { id: 'd1', name: 'AI' } },
@@ -412,6 +415,7 @@ describe('DefenseCouncilsService', () => {
       thesisTitle: `Thesis ${id}`,
       instructorId,
       studentName: `Student ${id}`,
+      domains: domainIds.map((d) => ({ domainId: d })),
       instructor: {
         id: instructorId,
         fullName: `Instructor ${instructorId}`,

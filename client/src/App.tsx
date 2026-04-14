@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { PeriodProvider } from "./contexts/PeriodContext";
+import { NavbarInfoProvider } from "./contexts/NavbarInfoContext";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import Layout from "./components/common/Layout";
 import Login from "./pages/Login";
@@ -415,8 +416,9 @@ function App() {
         <BrowserRouter>
           <AuthProvider>
             <PeriodProvider>
-              <AppRoutes />
-              <Toaster
+              <NavbarInfoProvider>
+                <AppRoutes />
+                <Toaster
                 position="top-right"
                 gutter={8}
                 containerStyle={{
@@ -458,6 +460,7 @@ function App() {
                   },
                 }}
               />
+              </NavbarInfoProvider>
             </PeriodProvider>
           </AuthProvider>
         </BrowserRouter>

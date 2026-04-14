@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import {
   useDefenseCouncils,
   useDefenseCouncil,
@@ -48,6 +49,25 @@ function RoleBadge({ role }: { role: CouncilRole }) {
 
 export default function DefenseCouncils() {
   const { currentPeriod } = usePeriod();
+
+  useSetNavbarInfo('Defense Councils', (
+    <div className="space-y-4">
+      <p className="text-xs text-gray-500">
+        Generate defense councils automatically, then review and finalize. Each council evaluates theses during a defense session.
+      </p>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">How it works</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Configure council size and theses per council, then click Generate</li>
+          <li>Algorithm groups theses by domain and assigns instructors optimally</li>
+          <li>Review the draft: adjust members, roles, positions, move theses</li>
+          <li>Assign Chair and Secretary for each council, then Create All</li>
+          <li>All eligible theses transition to Defense Scheduled</li>
+          <li>Cannot delete councils or remove theses once grading has started</li>
+        </ul>
+      </div>
+    </div>
+  ));
   const [selectedCouncilId, setSelectedCouncilId] = useState<string | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [deleteCouncilId, setDeleteCouncilId] = useState<string | null>(null);
@@ -306,31 +326,6 @@ export default function DefenseCouncils() {
   // ─── List View ─────────────────────────────────────────────
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Defense Councils"
-        infoTitle="Defense Councils"
-        infoContent={
-          <div className="space-y-4">
-            <p className="text-xs text-gray-500">
-              Generate defense councils automatically, then review and finalize. Each council
-              evaluates theses during a defense session.
-            </p>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">How it works</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Configure council size and theses per council, then click Generate</li>
-                <li>Algorithm groups theses by domain and assigns instructors optimally</li>
-                <li>Review the draft: adjust members, roles, positions, move theses</li>
-                <li>Assign Chair and Secretary for each council, then Create All</li>
-                <li>All eligible theses transition to Defense Scheduled</li>
-                <li>Cannot delete councils or remove theses once grading has started</li>
-              </ul>
-            </div>
-          </div>
-        }
-      />
-
-      {/* Generation Overview */}
       <CouncilGenerationOverview onGenerated={setDraftCouncils} />
 
       {/* Council List */}

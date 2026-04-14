@@ -1,5 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import { ThesisStatus, ThesisEnrollmentStatus } from '../../types';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -12,7 +14,7 @@ import Dropdown from '../../components/common/Dropdown';
 import PageHeader from '../../components/common/PageHeader';
 import BulkAssignReviewerModal from '../../components/admin/BulkAssignReviewerModal';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
   useAllTheses,
@@ -28,62 +30,58 @@ import { useInstructors } from '../../hooks/useInstructors';
 
 const PAGE_LIMIT = 20;
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'All Statuses' },
-  { value: 'IN_PROGRESS', label: 'In Progress' },
-  { value: 'SUBMITTED', label: 'Submitted' },
-  { value: 'PHASE1_GRADING', label: 'Phase 1 Grading' },
-  { value: 'ELIGIBLE_FOR_DEFENSE', label: 'Eligible for Defense' },
-  { value: 'NOT_ELIGIBLE', label: 'Not Eligible' },
-  { value: 'DEFENSE_SCHEDULED', label: 'Defense Scheduled' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'FAILED', label: 'Failed' },
-  { value: 'DROPPED', label: 'Dropped' },
+const ENROLLMENT_STATUS_BASE = [
+  { value: '', enrollmentKey: null as null, label: 'All Enrollment Statuses' },
+  { value: 'PENDING_VERIFICATION', enrollmentKey: 'pendingVerification' as const, label: 'Pending Verification' },
+  { value: 'VERIFIED', enrollmentKey: 'verified' as const, label: 'Verified' },
+  { value: 'NOT_ENROLLED_EDUSOFT', enrollmentKey: 'notEnrolled' as const, label: 'Not Enrolled (EDUSoft)' },
+  { value: 'INVALID_CREDITS', enrollmentKey: 'invalidCredits' as const, label: 'Invalid Credits' },
+  { value: 'PENDING_CREDIT_UPDATE', enrollmentKey: 'pendingCreditUpdate' as const, label: 'Pending Credit Update' },
+  { value: 'ADMIN_REVOKED', enrollmentKey: 'revoked' as const, label: 'Revoked' },
 ];
 
-interface StatCard {
-  key: string;
-  label: string;
-  badgeClass: string;
-  statusFilter: ThesisStatus | '';
-}
-
-const STAT_CARDS: StatCard[] = [
-  { key: 'total', label: 'Total', badgeClass: 'bg-gray-100 text-gray-700', statusFilter: '' },
-  { key: 'inProgress', label: 'In Progress', badgeClass: 'bg-yellow-100 text-yellow-700', statusFilter: 'IN_PROGRESS' },
-  { key: 'submitted', label: 'Submitted', badgeClass: 'bg-blue-100 text-blue-700', statusFilter: 'SUBMITTED' },
-  { key: 'completed', label: 'Completed', badgeClass: 'bg-emerald-100 text-emerald-700', statusFilter: 'COMPLETED' },
-  { key: 'failed', label: 'Failed', badgeClass: 'bg-rose-100 text-rose-700', statusFilter: 'FAILED' },
-];
-
-interface EnrollmentStatCard {
-  key: 'pendingVerification' | 'verified' | 'notEnrolled' | 'invalidCredits' | 'revoked' | 'pendingCreditUpdate';
-  label: string;
-  badgeClass: string;
-}
-
-const ENROLLMENT_STAT_CARDS: EnrollmentStatCard[] = [
-  { key: 'pendingVerification', label: 'Pending Verification', badgeClass: 'bg-amber-100 text-amber-700' },
-  { key: 'verified', label: 'Verified', badgeClass: 'bg-emerald-100 text-emerald-700' },
-  { key: 'notEnrolled', label: 'Not Enrolled', badgeClass: 'bg-rose-100 text-rose-700' },
-  { key: 'invalidCredits', label: 'Invalid Credits', badgeClass: 'bg-orange-100 text-orange-700' },
-  { key: 'pendingCreditUpdate', label: 'Pending Credit Update', badgeClass: 'bg-sky-100 text-sky-700' },
-  { key: 'revoked', label: 'Revoked', badgeClass: 'bg-gray-100 text-gray-600' },
-];
-
-const ENROLLMENT_STATUS_OPTIONS = [
-  { value: '', label: 'All Enrollment Statuses' },
-  { value: 'PENDING_VERIFICATION', label: 'Pending Verification' },
-  { value: 'VERIFIED', label: 'Verified' },
-  { value: 'NOT_ENROLLED_EDUSOFT', label: 'Not Enrolled (EDUSoft)' },
-  { value: 'INVALID_CREDITS', label: 'Invalid Credits' },
-  { value: 'PENDING_CREDIT_UPDATE', label: 'Pending Credit Update' },
-  { value: 'ADMIN_REVOKED', label: 'Revoked' },
+const STATUS_BASE = [
+  { value: '', statsKey: null as null, label: 'All Statuses' },
+  { value: 'IN_PROGRESS', statsKey: 'inProgress' as const, label: 'In Progress' },
+  { value: 'SUBMITTED', statsKey: 'submitted' as const, label: 'Submitted' },
+  { value: 'PHASE1_GRADING', statsKey: 'phase1Grading' as const, label: 'Phase 1 Grading' },
+  { value: 'ELIGIBLE_FOR_DEFENSE', statsKey: 'eligibleForDefense' as const, label: 'Eligible for Defense' },
+  { value: 'NOT_ELIGIBLE', statsKey: 'notEligible' as const, label: 'Not Eligible' },
+  { value: 'DEFENSE_SCHEDULED', statsKey: 'defenseScheduled' as const, label: 'Defense Scheduled' },
+  { value: 'COMPLETED', statsKey: 'completed' as const, label: 'Completed' },
+  { value: 'FAILED', statsKey: 'failed' as const, label: 'Failed' },
+  { value: 'DROPPED', statsKey: 'dropped' as const, label: 'Dropped' },
 ];
 
 export default function ThesisManagement() {
   const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
+
+  useSetNavbarInfo('Thesis Management', (
+    <div className="space-y-4">
+      <p className="text-xs text-gray-500">
+        Manage thesis status transitions throughout the grading pipeline. Use this page to mark theses as submitted, assign reviewers, and track progress through grading phases.
+      </p>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Status Flow</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>In Progress → Submitted (admin bulk action)</li>
+          <li>Submitted → Phase 1 Grading (auto on reviewer assign)</li>
+          <li>Phase 1 → Eligible / Not Eligible (auto on grades)</li>
+          <li>Eligible → Defense Scheduled (auto on council assign)</li>
+          <li>Defense → Completed / Failed (auto on final grades)</li>
+        </ul>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Bulk Actions</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Mark Submitted — select IN_PROGRESS theses</li>
+          <li>Assign Reviewer — select SUBMITTED theses only</li>
+          <li>Click any row to view thesis details and grade summary</li>
+        </ul>
+      </div>
+    </div>
+  ));
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ThesisStatus | ''>('');
@@ -95,6 +93,7 @@ export default function ThesisManagement() {
   const [showBulkRevokeModal, setShowBulkRevokeModal] = useState(false);
   const [confirmVerifyId, setConfirmVerifyId] = useState<string | null>(null);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+  const [singleAssignThesisId, setSingleAssignThesisId] = useState<string | null>(null);
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 
@@ -111,6 +110,26 @@ export default function ThesisManagement() {
 
   const { data: statsData } = useThesisStats(currentPeriod?.id || '');
   const { data: enrollmentStatsData } = useThesisEnrollmentStats(currentPeriod?.id || '');
+
+  const statusOptions = useMemo(() =>
+    STATUS_BASE.map((opt) => ({
+      value: opt.value,
+      label: opt.statsKey && statsData
+        ? `${opt.label} (${statsData[opt.statsKey] ?? 0})`
+        : opt.label,
+    })),
+    [statsData]
+  );
+
+  const enrollmentStatusOptions = useMemo(() =>
+    ENROLLMENT_STATUS_BASE.map((opt) => ({
+      value: opt.value,
+      label: opt.enrollmentKey && enrollmentStatsData
+        ? `${opt.label} (${enrollmentStatsData[opt.enrollmentKey] ?? 0})`
+        : opt.label,
+    })),
+    [enrollmentStatsData]
+  );
 
   const verifyEnrollmentMutation = useVerifyThesisEnrollment();
   const revokeEnrollmentMutation = useRevokeThesisEnrollment();
@@ -246,76 +265,23 @@ export default function ThesisManagement() {
     <div className="space-y-4">
       <PageHeader
         title="Thesis Management"
-        infoTitle="Thesis Management"
-        infoContent={
-          <div className="space-y-4">
-            <p className="text-xs text-gray-500">
-              Manage thesis status transitions throughout the grading pipeline. Use this page to mark theses as submitted, assign reviewers, and track progress through grading phases.
-            </p>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Status Flow</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>In Progress → Submitted (admin bulk action)</li>
-                <li>Submitted → Phase 1 Grading (auto on reviewer assign)</li>
-                <li>Phase 1 → Eligible / Not Eligible (auto on grades)</li>
-                <li>Eligible → Defense Scheduled (auto on council assign)</li>
-                <li>Defense → Completed / Failed (auto on final grades)</li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Bulk Actions</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Mark Submitted — select IN_PROGRESS theses</li>
-                <li>Assign Reviewer — select SUBMITTED theses only</li>
-                <li>Click any row to view thesis details and grade summary</li>
-              </ul>
-            </div>
-          </div>
-        }
       />
-
-      {/* Thesis Status Stat Cards */}
-      <div className="flex flex-wrap gap-3">
-        {STAT_CARDS.map((card) => {
-          const count = statsData?.[card.key as keyof typeof statsData] ?? 0;
-          return (
-            <div
-              key={card.key}
-              className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent"
-            >
-              <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${card.badgeClass}`}>
-                {card.label}
-              </span>
-              <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
-                {count}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Enrollment Verification Stat Cards */}
-      <div className="flex flex-wrap gap-3">
-        {ENROLLMENT_STAT_CARDS.map((card) => {
-          const count = enrollmentStatsData?.[card.key] ?? 0;
-          return (
-            <div
-              key={card.key}
-              className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent"
-            >
-              <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${card.badgeClass}`}>
-                {card.label}
-              </span>
-              <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
-                {count}
-              </div>
-            </div>
-          );
-        })}
-      </div>
 
       {/* Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3 space-y-2">
+        {/* Summary strip — action-oriented counts only */}
+        {(statsData || enrollmentStatsData) && (
+          <div className="flex items-center gap-1.5 text-xs text-gray-500 pb-2 border-b border-gray-100">
+            <span className="tabular-nums font-medium text-gray-700">{statsData?.total ?? 0}</span>
+            <span>theses total</span>
+            <span className="text-gray-300">&middot;</span>
+            <span className="tabular-nums font-medium text-gray-700">{enrollmentStatsData?.pendingVerification ?? 0}</span>
+            <span>pending verification</span>
+            <span className="text-gray-300">&middot;</span>
+            <span className="tabular-nums font-medium text-gray-700">{statsData?.submitted ?? 0}</span>
+            <span>submitted without reviewer</span>
+          </div>
+        )}
         {/* Row 1: Search + filter dropdowns */}
         <div className="flex items-center gap-3">
           <div className="relative w-72">
@@ -329,24 +295,24 @@ export default function ThesisManagement() {
             />
           </div>
           <Dropdown
-            options={STATUS_OPTIONS}
+            options={statusOptions}
             value={statusFilter}
             onChange={(val) => {
               setStatusFilter(val as ThesisStatus | '');
               table.clearSelection();
             }}
             placeholder="All Statuses"
-            minWidth="160px"
+            minWidth="200px"
           />
           <Dropdown
-            options={ENROLLMENT_STATUS_OPTIONS}
+            options={enrollmentStatusOptions}
             value={enrollmentStatusFilter}
             onChange={(val) => {
               setEnrollmentStatusFilter(val as ThesisEnrollmentStatus | '');
               table.clearSelection();
             }}
             placeholder="All Enrollment Statuses"
-            minWidth="200px"
+            minWidth="230px"
           />
           <Dropdown
             options={instructorOptions}
@@ -531,10 +497,10 @@ export default function ThesisManagement() {
                       <td className="px-4 py-2">
                         <ReviewerCell thesis={thesis} />
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <ThesisStatusBadge status={thesis.status} size="sm" />
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         {thesis.enrollmentStatus ? (
                           <StatusBadge status={thesis.enrollmentStatus} size="sm" />
                         ) : (
@@ -542,35 +508,34 @@ export default function ThesisManagement() {
                         )}
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
                           {thesis.enrollmentStatus !== 'VERIFIED' && thesis.enrollmentStatus !== 'ADMIN_REVOKED' && (
                             <button
                               onClick={() => setConfirmVerifyId(thesis.id)}
                               disabled={verifyEnrollmentMutation.isPending}
-                              className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] transition-colors disabled:text-gray-300 disabled:cursor-not-allowed"
+                              className="p-1.5 rounded-md text-gray-400 hover:text-green-700 hover:bg-green-50 transition-colors disabled:text-gray-300 disabled:cursor-not-allowed"
                               title="Verify enrollment"
                             >
-                              <ShieldCheck className="h-3 w-3" strokeWidth={1.5} />
-                              Verify
+                              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
                           )}
                           {thesis.enrollmentStatus !== 'ADMIN_REVOKED' && (
                             <button
                               onClick={() => setConfirmRevokeId(thesis.id)}
                               disabled={revokeEnrollmentMutation.isPending}
-                              className="flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-[#7C2946] transition-colors disabled:text-gray-300 disabled:cursor-not-allowed"
+                              className="p-1.5 rounded-md text-gray-400 hover:text-[#7C2946] hover:bg-[#7C2946]/5 transition-colors disabled:text-gray-300 disabled:cursor-not-allowed"
                               title="Revoke enrollment"
                             >
-                              <ShieldOff className="h-3 w-3" strokeWidth={1.5} />
-                              Revoke
+                              <ShieldOff className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
                           )}
-                          <button
-                            onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
-                            className="text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors"
-                          >
-                            View
-                          </button>
+                          <RowMenu
+                            thesisId={thesis.id}
+                            thesisStatus={thesis.status}
+                            hasReviewer={!!thesis.reviewer}
+                            onAssignReviewer={(id) => setSingleAssignThesisId(id)}
+                            onViewDetail={(id) => navigate(`/admin/thesis-management/${id}`)}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -608,6 +573,14 @@ export default function ThesisManagement() {
         onSuccess={() => table.clearSelection()}
       />
 
+      {/* Single Assign Reviewer Modal (from row "..." menu) */}
+      <BulkAssignReviewerModal
+        isOpen={!!singleAssignThesisId}
+        onClose={() => setSingleAssignThesisId(null)}
+        thesisIds={singleAssignThesisId ? [singleAssignThesisId] : []}
+        onSuccess={() => setSingleAssignThesisId(null)}
+      />
+
       {/* Verify Enrollment Confirmation */}
       <ConfirmModal
         isOpen={!!confirmVerifyId}
@@ -641,6 +614,87 @@ export default function ThesisManagement() {
         isLoading={bulkRevokeEnrollmentMutation.isPending}
       />
     </div>
+  );
+}
+
+function RowMenu({
+  thesisId,
+  thesisStatus,
+  hasReviewer,
+  onAssignReviewer,
+  onViewDetail,
+}: {
+  thesisId: string;
+  thesisStatus: string;
+  hasReviewer: boolean;
+  onAssignReviewer: (id: string) => void;
+  onViewDetail: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  const menuItems: { label: string; icon: React.ReactNode; onClick: () => void; disabled: boolean }[] = [
+    {
+      label: 'View Detail',
+      icon: <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />,
+      onClick: () => onViewDetail(thesisId),
+      disabled: false,
+    },
+    {
+      label: 'Assign Reviewer',
+      icon: <UserPlus className="h-3.5 w-3.5" strokeWidth={1.5} />,
+      onClick: () => onAssignReviewer(thesisId),
+      disabled: thesisStatus !== 'SUBMITTED' || hasReviewer,
+    },
+  ];
+
+  const handleOpen = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    }
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        onClick={handleOpen}
+        className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+        title="More actions"
+      >
+        <MoreHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} />
+      </button>
+      {open && createPortal(
+        <>
+          <div className="fixed inset-0 z-[99]" onClick={() => setOpen(false)} />
+          <div
+            className="fixed bg-white rounded-md shadow-lg border border-gray-200 py-1 z-[100] min-w-[160px]"
+            style={{ top: menuPos.top, right: menuPos.right }}
+          >
+            {menuItems.map((item, i) => (
+              <button
+                key={i}
+                disabled={item.disabled}
+                onClick={(e) => { e.stopPropagation(); item.onClick(); setOpen(false); }}
+                className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors ${
+                  item.disabled
+                    ? 'text-gray-300 cursor-not-allowed'
+                    : 'text-gray-700 hover:bg-gray-50 cursor-pointer'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </>,
+        document.body,
+      )}
+    </>
   );
 }
 

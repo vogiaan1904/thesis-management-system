@@ -7,9 +7,10 @@ interface InfoBoxProps {
   children: React.ReactNode;
   defaultOpen?: boolean;
   className?: string;
+  variant?: 'default' | 'navbar';
 }
 
-export default function InfoBox({ title, children, className = '' }: InfoBoxProps) {
+export default function InfoBox({ title, children, className = '', variant = 'default' }: InfoBoxProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Lock body scroll when panel is open
@@ -36,11 +37,15 @@ export default function InfoBox({ title, children, className = '' }: InfoBoxProp
 
   return (
     <>
-      {/* Inline "Info" link — AWS style */}
+      {/* Inline "Info" trigger */}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className={`text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors ${className}`}
+        className={
+          variant === 'navbar'
+            ? `text-xs font-medium text-white/50 hover:text-white/90 transition-colors ${className}`
+            : `text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors ${className}`
+        }
       >
         Info
       </button>

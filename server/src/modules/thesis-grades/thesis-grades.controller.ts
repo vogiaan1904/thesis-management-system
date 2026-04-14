@@ -21,6 +21,8 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { UserRole } from '@prisma/client';
 import { ThesisGradesService } from './thesis-grades.service';
 import { SubmitGradeDto } from './dto/submit-grade.dto';
+import { SubmitCouncilCriteriaGradeDto } from './dto/submit-council-criteria-grade.dto';
+import { COUNCIL_GRADING_CRITERIA } from './council-criteria.constants';
 
 @ApiTags('thesis-grades')
 @Controller('thesis-grades')
@@ -58,14 +60,23 @@ export class ThesisGradesController {
   @Post('council')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit council member grade for a thesis in your council',
+    summary: 'Submit council member grade with criteria scores for a thesis in your council',
   })
   @ApiResponse({ status: 201, description: 'Council grade submitted' })
   submitCouncilGrade(
-    @Body() dto: SubmitGradeDto,
+    @Body() dto: SubmitCouncilCriteriaGradeDto,
     @CurrentUser('id') graderId: string,
   ) {
     return this.thesisGradesService.submitCouncilGrade(dto, graderId);
+  }
+
+  @Get('council-criteria')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary: 'Get the 7 council grading criteria definitions',
+  })
+  getCouncilCriteria() {
+    return COUNCIL_GRADING_CRITERIA;
   }
 
   @Get('my-pending')

@@ -160,6 +160,7 @@ export class ThesisReviewersService {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: {
+        domains: { select: { domainId: true } },
         instructor: {
           include: {
             instructorDomains: { select: { domainId: true } },
@@ -172,9 +173,10 @@ export class ThesisReviewersService {
       throw new NotFoundException('Thesis not found');
     }
 
-    const supervisorDomainIds = thesis.instructor.instructorDomains.map(
-      (d) => d.domainId,
-    );
+    // Use thesis domains if available, fallback to supervisor domains
+    const thesisDomainIds = thesis.domains.length > 0
+      ? thesis.domains.map((d) => d.domainId)
+      : thesis.instructor.instructorDomains.map((d) => d.domainId);
 
     // Get all instructors except the supervisor, with their domains and workload
     const instructors = await this.prisma.user.findMany({
@@ -200,13 +202,13 @@ export class ThesisReviewersService {
       },
     });
 
-    // Score by domain overlap with supervisor's domains (soft match)
+    // Score by domain overlap with thesis domains (soft match)
     const suggestions = instructors.map((instructor) => {
       const instructorDomainIds = instructor.instructorDomains.map(
         (d) => d.domain.id,
       );
       const matchingDomains = instructorDomainIds.filter((id) =>
-        supervisorDomainIds.includes(id),
+        thesisDomainIds.includes(id),
       );
 
       return {
@@ -327,6 +329,7 @@ export class ThesisReviewersService {
     const theses = await this.prisma.thesis.findMany({
       where: { id: { in: thesisIds } },
       include: {
+        domains: { select: { domainId: true } },
         instructor: {
           include: {
             instructorDomains: { select: { domainId: true } },
@@ -340,9 +343,12 @@ export class ThesisReviewersService {
     }
 
     const supervisorIds = new Set(theses.map((t) => t.instructorId));
-    const allSupervisorDomainIds = new Set(
+    // Use thesis domains if available, fallback to supervisor domains per thesis
+    const allThesisDomainIds = new Set(
       theses.flatMap((t) =>
-        t.instructor.instructorDomains.map((d) => d.domainId),
+        t.domains.length > 0
+          ? t.domains.map((d) => d.domainId)
+          : t.instructor.instructorDomains.map((d) => d.domainId),
       ),
     );
 
@@ -374,7 +380,7 @@ export class ThesisReviewersService {
         (d) => d.domain.id,
       );
       const matchingDomains = instructorDomainIds.filter((id) =>
-        allSupervisorDomainIds.has(id),
+        allThesisDomainIds.has(id),
       );
 
       return {

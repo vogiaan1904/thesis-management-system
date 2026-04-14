@@ -332,7 +332,7 @@ export class DefenseCouncilsService {
    * Ranks instructors by domain coverage of eligible theses and workload balance.
    */
   async suggestCouncilMembers(periodId: string) {
-    // 1. Get all eligible theses and their supervisors' domains
+    // 1. Get all eligible theses and their domains (fallback to supervisor domains)
     const eligibleTheses = await this.prisma.thesis.findMany({
       where: {
         periodId,
@@ -346,6 +346,7 @@ export class DefenseCouncilsService {
       select: {
         id: true,
         instructorId: true,
+        domains: { select: { domainId: true } },
         instructor: {
           select: {
             instructorDomains: { select: { domainId: true } },
@@ -354,10 +355,13 @@ export class DefenseCouncilsService {
       },
     });
 
-    // Collect all domain IDs across eligible theses (via supervisors)
+    // Collect all domain IDs across eligible theses (thesis domains first, fallback to supervisor)
     const thesisDomainIds = new Set<string>();
     for (const thesis of eligibleTheses) {
-      for (const d of thesis.instructor.instructorDomains) {
+      const domainSource = thesis.domains.length > 0
+        ? thesis.domains
+        : thesis.instructor.instructorDomains;
+      for (const d of domainSource) {
         thesisDomainIds.add(d.domainId);
       }
     }
@@ -458,10 +462,13 @@ export class DefenseCouncilsService {
       }),
     ]);
 
-    // Domain distribution from eligible theses' supervisors
+    // Domain distribution from eligible theses (thesis domains, fallback to supervisor)
     const eligibleTheses = await this.prisma.thesis.findMany({
       where: { periodId, status: ThesisStatus.ELIGIBLE_FOR_DEFENSE },
       select: {
+        domains: {
+          select: { domain: { select: { id: true, name: true } } },
+        },
         instructor: {
           select: {
             instructorDomains: {
@@ -474,13 +481,16 @@ export class DefenseCouncilsService {
 
     const domainCounts = new Map<string, { domainName: string; count: number }>();
     for (const thesis of eligibleTheses) {
-      for (const d of thesis.instructor.instructorDomains) {
-        const existing = domainCounts.get(d.domain.id);
+      const domainSource = thesis.domains.length > 0
+        ? thesis.domains.map((d) => d.domain)
+        : thesis.instructor.instructorDomains.map((d) => d.domain);
+      for (const domain of domainSource) {
+        const existing = domainCounts.get(domain.id);
         if (existing) {
           existing.count++;
         } else {
-          domainCounts.set(d.domain.id, {
-            domainName: d.domain.name,
+          domainCounts.set(domain.id, {
+            domainName: domain.name,
             count: 1,
           });
         }
@@ -540,7 +550,7 @@ export class DefenseCouncilsService {
       );
     }
 
-    // Step 1: Fetch eligible theses with supervisor domains and reviewer info
+    // Step 1: Fetch eligible theses with thesis domains, supervisor domains, and reviewer info
     const eligibleTheses = await this.prisma.thesis.findMany({
       where: {
         periodId: dto.periodId,
@@ -551,6 +561,7 @@ export class DefenseCouncilsService {
         thesisTitle: true,
         instructorId: true,
         studentName: true,
+        domains: { select: { domainId: true } },
         instructor: {
           select: {
             id: true,
@@ -630,8 +641,11 @@ export class DefenseCouncilsService {
             (reviewerThesisCount.get(thesis.reviewer.reviewerId) ?? 0) + 1,
           );
         }
-        // Collect domains
-        for (const d of thesis.instructor.instructorDomains) {
+        // Collect domains (thesis domains first, fallback to supervisor)
+        const domainSource = thesis.domains.length > 0
+          ? thesis.domains
+          : thesis.instructor.instructorDomains;
+        for (const d of domainSource) {
           clusterDomainIds.add(d.domainId);
         }
       }
@@ -921,6 +935,7 @@ export class DefenseCouncilsService {
     T extends {
       id: string;
       instructorId: string;
+      domains: { domainId: string }[];
       instructor: { instructorDomains: { domainId: string }[] };
       reviewer: { reviewerId: string } | null;
     },
@@ -1089,12 +1104,14 @@ export class DefenseCouncilsService {
         if (score === 0) {
           const tinyDomains = new Set<string>();
           for (const t of tiny) {
-            for (const d of t.instructor.instructorDomains) {
+            const ds = t.domains.length > 0 ? t.domains : t.instructor.instructorDomains;
+            for (const d of ds) {
               tinyDomains.add(d.domainId);
             }
           }
           for (const t of normalClusters[i]) {
-            for (const d of t.instructor.instructorDomains) {
+            const ds = t.domains.length > 0 ? t.domains : t.instructor.instructorDomains;
+            for (const d of ds) {
               if (tinyDomains.has(d.domainId)) score += 0.5;
             }
           }

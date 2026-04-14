@@ -86,6 +86,9 @@ export class ThesisService {
             submissionDeadline: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
         submissions: {
           orderBy: { submittedAt: 'desc' },
         },
@@ -93,7 +96,12 @@ export class ThesisService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return thesis;
+    if (!thesis) return null;
+
+    return {
+      ...thesis,
+      domains: thesis.domains.map((d) => d.domain),
+    };
   }
 
   /**
@@ -121,6 +129,9 @@ export class ThesisService {
             submissionDeadline: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
         submissions: {
           orderBy: { submittedAt: 'desc' },
         },
@@ -131,7 +142,10 @@ export class ThesisService {
       throw new NotFoundException('Thesis not found');
     }
 
-    return thesis;
+    return {
+      ...thesis,
+      domains: thesis.domains.map((d) => d.domain),
+    };
   }
 
   /**
@@ -152,6 +166,25 @@ export class ThesisService {
     this.logger.log(`Looking up student: ${dto.studentId}`);
     const student = await this.lookupStudentByUserId(dto.studentId);
 
+    // Resolve domain IDs: use provided, or auto-populate from instructor's domains
+    let resolvedDomainIds = dto.domainIds ?? [];
+    if (resolvedDomainIds.length === 0) {
+      const instructorDomains = await this.prisma.instructorDomain.findMany({
+        where: { instructorId },
+        select: { domainId: true },
+      });
+      resolvedDomainIds = instructorDomains.map((d) => d.domainId);
+    } else {
+      // Validate provided domain IDs
+      const validDomains = await this.prisma.domain.findMany({
+        where: { id: { in: resolvedDomainIds }, isActive: true },
+        select: { id: true },
+      });
+      if (validDomains.length !== resolvedDomainIds.length) {
+        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+      }
+    }
+
     // Create thesis with UUID reference and denormalized fields
     const thesis = await this.prisma.thesis.create({
       data: {
@@ -167,6 +200,11 @@ export class ThesisService {
           []) as unknown as Prisma.InputJsonValue,
         status: ThesisStatus.IN_PROGRESS,
         enrollmentStatus: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+        ...(resolvedDomainIds.length > 0 && {
+          domains: {
+            create: resolvedDomainIds.map((domainId) => ({ domainId })),
+          },
+        }),
       },
     });
 
@@ -175,6 +213,9 @@ export class ThesisService {
       include: {
         instructor: {
           select: { id: true, fullName: true, email: true },
+        },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
         },
       },
     });
@@ -246,19 +287,42 @@ export class ThesisService {
     if (dto.studentPhone !== undefined)
       updateData.studentPhone = dto.studentPhone;
 
-    // 4. Validate that there's something to update
-    if (Object.keys(updateData).length === 0) {
+    // 4. Handle domain updates
+    if (dto.domainIds !== undefined) {
+      if (dto.domainIds.length > 0) {
+        const validDomains = await this.prisma.domain.findMany({
+          where: { id: { in: dto.domainIds }, isActive: true },
+          select: { id: true },
+        });
+        if (validDomains.length !== dto.domainIds.length) {
+          throw new BadRequestException('One or more domain IDs are invalid or inactive');
+        }
+      }
+    }
+
+    // 5. Validate that there's something to update
+    if (Object.keys(updateData).length === 0 && dto.domainIds === undefined) {
       throw new BadRequestException('No valid fields to update');
     }
 
-    // 5. Update thesis
-    const updated = await this.prisma.thesis.update({
-      where: { id: thesisId },
-      data: updateData,
+    // 6. Update thesis (with domain replacement in transaction)
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (dto.domainIds !== undefined) {
+        await tx.thesisDomain.deleteMany({ where: { thesisId } });
+        if (dto.domainIds.length > 0) {
+          await tx.thesisDomain.createMany({
+            data: dto.domainIds.map((domainId) => ({ thesisId, domainId })),
+          });
+        }
+      }
+      return tx.thesis.update({
+        where: { id: thesisId },
+        data: updateData,
+      });
     });
 
-    // 6. Notify other thesis members
-    const updatedFields = Object.keys(updateData);
+    // 7. Notify other thesis members
+    const updatedFields = [...Object.keys(updateData), ...(dto.domainIds !== undefined ? ['domains'] : [])];
     const updatedByName = isInstructor
       ? thesis.instructor.fullName
       : thesis.student.fullName;
@@ -610,6 +674,9 @@ export class ThesisService {
               },
             },
           },
+          domains: {
+            include: { domain: { select: { id: true, name: true } } },
+          },
           submissions: {
             orderBy: { submittedAt: 'desc' },
           },
@@ -620,7 +687,10 @@ export class ThesisService {
     ]);
 
     return {
-      data: theses,
+      data: theses.map((t) => ({
+        ...t,
+        domains: t.domains.map((d) => d.domain),
+      })),
       meta: createPaginationMeta(total, filterDto),
     };
   }

@@ -55,10 +55,10 @@ export function getThesisStatusColor(status: ThesisStatus): string {
 export default function ThesisStatusBadge({ status, size = 'md' }: ThesisStatusBadgeProps) {
   const config = statusConfig[status] || { label: status, className: 'bg-gray-100 text-gray-800' };
 
-  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-sm';
+  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs';
 
   return (
-    <span className={`inline-flex items-center rounded-full font-medium ${config.className} ${sizeClasses}`}>
+    <span className={`inline-flex items-center rounded-md font-medium ${config.className} ${sizeClasses}`}>
       {config.label}
     </span>
   );

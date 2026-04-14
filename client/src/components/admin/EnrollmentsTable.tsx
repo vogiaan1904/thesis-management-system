@@ -91,8 +91,8 @@ export default function EnrollmentsTable({
 
       <div className="overflow-x-auto">
         <table className="min-w-full">
-          <thead>
-            <tr className="border-b border-gray-100">
+          <thead className="bg-gray-50">
+            <tr>
               {hasSelection && (
                 <TableHeader className="w-8">
                   <SelectionCheckbox

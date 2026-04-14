@@ -1653,18 +1653,49 @@ AWAITING_STUDENT     # Admin contacted student, waiting for action (Type B)
 ### CouncilRole
 
 ```
-CHAIR      # Chủ tịch Hội đồng (exactly 1 per council)
-MEMBER     # Ủy viên (1-2 per council)
-SECRETARY  # Ủy viên Thư ký (exactly 1 per council)
+CHAIR      # Council chairperson (exactly 1 per council)
+MEMBER     # Council member (1-2 per council)
+SECRETARY  # Council secretary (exactly 1 per council)
 ```
 
 ### GradeType
 
 ```
-HD  # Supervisor grade (Hướng dẫn)
-PB  # Reviewer grade (Phản biện)
-UV  # Council member grade (Ủy viên) — 1 per council member position
+SUPERVISOR  # Supervisor grade — Phase 1
+REVIEWER    # Reviewer grade — Phase 1
+COUNCIL     # Council member grade — Phase 2, uses 7-criteria rubric (1 per council member)
 ```
+
+### Council Grading Criteria (7 criteria, total = 100)
+
+| # | Max | Criteria |
+|---|-----|----------|
+| 1 | 15 | Research problem understanding & literature review |
+| 2 | 10 | Problem formulation & realistic constraints |
+| 3 | 20 | Methods, tools & instrumentation |
+| 4 | 20 | Results meet/exceed objectives |
+| 5 | 10 | Evaluation of validity/reliability |
+| 6 | 10 | Significance & applicability |
+| 7 | 15 | Oral presentation & defense |
+
+Council grade submission body:
+```json
+{
+  "thesisId": "uuid",
+  "criteria": [
+    { "criterionIndex": 1, "score": 14 },
+    { "criterionIndex": 2, "score": 9 },
+    { "criterionIndex": 3, "score": 18 },
+    { "criterionIndex": 4, "score": 18 },
+    { "criterionIndex": 5, "score": 8 },
+    { "criterionIndex": 6, "score": 8 },
+    { "criterionIndex": 7, "score": 15 }
+  ],
+  "comment": "optional"
+}
+```
+
+`GET /thesis-grades/council-criteria` returns the criteria definitions array.
 
 ---
 

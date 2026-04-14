@@ -90,7 +90,7 @@ export default function NotificationBell() {
       {/* Bell Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+        className="relative p-2 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
       >
         <Bell className="h-5 w-5" strokeWidth={1.5} />
         {unreadCount > 0 && (

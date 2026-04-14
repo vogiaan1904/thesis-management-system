@@ -18,18 +18,36 @@ export class PreThesisTopicTemplatesService {
   constructor(private prisma: PrismaService) {}
 
   async create(instructorId: string, dto: CreateTemplateDto) {
-    return this.prisma.preThesisTopicTemplate.create({
+    const { domainIds, ...restDto } = dto;
+
+    // Validate domain IDs if provided
+    if (domainIds?.length) {
+      const validDomains = await this.prisma.domain.findMany({
+        where: { id: { in: domainIds }, isActive: true },
+        select: { id: true },
+      });
+      if (validDomains.length !== domainIds.length) {
+        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+      }
+    }
+
+    const template = await this.prisma.preThesisTopicTemplate.create({
       data: {
-        title: dto.title,
-        description: dto.description,
-        topicType: dto.topicType,
-        phase1Requirements: dto.phase1Requirements,
-        phase2Requirements: dto.phase2Requirements,
-        prerequisites: dto.prerequisites,
-        references: dto.references as unknown as Prisma.InputJsonValue,
-        extraInstructors: dto.extraInstructors as unknown as Prisma.InputJsonValue, // Prisma Json field
-        defaultMaxStudents: dto.defaultMaxStudents ?? 1,
+        title: restDto.title,
+        description: restDto.description,
+        topicType: restDto.topicType,
+        phase1Requirements: restDto.phase1Requirements,
+        phase2Requirements: restDto.phase2Requirements,
+        prerequisites: restDto.prerequisites,
+        references: restDto.references as unknown as Prisma.InputJsonValue,
+        extraInstructors: restDto.extraInstructors as unknown as Prisma.InputJsonValue,
+        defaultMaxStudents: restDto.defaultMaxStudents ?? 1,
         instructorId,
+        ...(domainIds?.length && {
+          domains: {
+            create: domainIds.map((domainId) => ({ domainId })),
+          },
+        }),
       },
       include: {
         instructor: {
@@ -40,6 +58,9 @@ export class PreThesisTopicTemplatesService {
             email: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
         _count: {
           select: {
             derivedTopics: true,
@@ -47,10 +68,15 @@ export class PreThesisTopicTemplatesService {
         },
       },
     });
+
+    return {
+      ...template,
+      domains: template.domains.map((d) => d.domain),
+    };
   }
 
   async findAllByInstructor(instructorId: string, includeInactive = false) {
-    return this.prisma.preThesisTopicTemplate.findMany({
+    const templates = await this.prisma.preThesisTopicTemplate.findMany({
       where: {
         instructorId,
         ...(includeInactive ? {} : { isActive: true }),
@@ -65,6 +91,9 @@ export class PreThesisTopicTemplatesService {
             email: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
         _count: {
           select: {
             derivedTopics: true,
@@ -72,6 +101,11 @@ export class PreThesisTopicTemplatesService {
         },
       },
     });
+
+    return templates.map((t) => ({
+      ...t,
+      domains: t.domains.map((d) => d.domain),
+    }));
   }
 
   async findOne(id: string) {
@@ -86,6 +120,9 @@ export class PreThesisTopicTemplatesService {
             email: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
         _count: {
           select: {
             derivedTopics: true,
@@ -98,7 +135,10 @@ export class PreThesisTopicTemplatesService {
       throw new NotFoundException(`Template with ID ${id} not found`);
     }
 
-    return template;
+    return {
+      ...template,
+      domains: template.domains.map((d) => d.domain),
+    };
   }
 
   async update(id: string, instructorId: string, dto: UpdateTemplateDto) {
@@ -109,33 +149,64 @@ export class PreThesisTopicTemplatesService {
     }
 
     // Extract fields that need special handling
-    const { extraInstructors, references, ...restDto } = dto;
+    const { extraInstructors, references, domainIds, ...restDto } = dto;
 
-    return this.prisma.preThesisTopicTemplate.update({
-      where: { id },
-      data: {
-        ...restDto,
-        ...(references !== undefined && { references: references as unknown as Prisma.InputJsonValue }),
-        ...(extraInstructors !== undefined && {
-          extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
-        }),
-      },
-      include: {
-        instructor: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
+    // Validate domain IDs if provided
+    if (domainIds !== undefined && domainIds.length > 0) {
+      const validDomains = await this.prisma.domain.findMany({
+        where: { id: { in: domainIds }, isActive: true },
+        select: { id: true },
+      });
+      if (validDomains.length !== domainIds.length) {
+        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+      }
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Replace domains if provided
+      if (domainIds !== undefined) {
+        await tx.preThesisTopicTemplateDomain.deleteMany({ where: { templateId: id } });
+        if (domainIds.length > 0) {
+          await tx.preThesisTopicTemplateDomain.createMany({
+            data: domainIds.map((domainId) => ({ templateId: id, domainId })),
+          });
+        }
+      }
+
+      return tx.preThesisTopicTemplate.update({
+        where: { id },
+        data: {
+          ...restDto,
+          ...(references !== undefined && { references: references as unknown as Prisma.InputJsonValue }),
+          ...(extraInstructors !== undefined && {
+            extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
+          }),
+        },
+        include: {
+          instructor: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+            },
+          },
+          domains: {
+            include: { domain: { select: { id: true, name: true } } },
+          },
+          _count: {
+            select: {
+              derivedTopics: true,
+            },
           },
         },
-        _count: {
-          select: {
-            derivedTopics: true,
-          },
-        },
-      },
+      });
     });
+
+    return {
+      ...updated,
+      domains: updated.domains.map((d) => d.domain),
+    };
   }
 
   async delete(id: string, instructorId: string) {
@@ -194,8 +265,14 @@ export class PreThesisTopicTemplatesService {
       dto.topicCode ||
       (await this.generateTopicCode(period.code, template.topicType));
 
-    // Create pre-thesis topic from template
-    return this.prisma.preThesisTopic.create({
+    // Get template domain IDs to copy
+    const templateDomains = await this.prisma.preThesisTopicTemplateDomain.findMany({
+      where: { templateId: template.id },
+      select: { domainId: true },
+    });
+
+    // Create pre-thesis topic from template with domains
+    const topic = await this.prisma.preThesisTopic.create({
       data: {
         topicCode,
         periodId: period.id,
@@ -212,6 +289,11 @@ export class PreThesisTopicTemplatesService {
         maxStudents: dto.maxStudents ?? template.defaultMaxStudents,
         currentStudents: 0,
         status: 'ACTIVE',
+        ...(templateDomains.length > 0 && {
+          domains: {
+            create: templateDomains.map((d) => ({ domainId: d.domainId })),
+          },
+        }),
       },
       include: {
         instructor: {
@@ -229,8 +311,16 @@ export class PreThesisTopicTemplatesService {
             title: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
       },
     });
+
+    return {
+      ...topic,
+      domains: topic.domains.map((d) => d.domain),
+    };
   }
 
   async cloneBulkTopics(instructorId: string, dto: CloneBulkDto) {
@@ -249,11 +339,14 @@ export class PreThesisTopicTemplatesService {
       );
     }
 
-    // Get source topics
+    // Get source topics with domains
     const sourceTopics = await this.prisma.preThesisTopic.findMany({
       where: {
         id: { in: dto.sourceTopicIds },
         instructorId, // Can only clone own topics
+      },
+      include: {
+        domains: { select: { domainId: true } },
       },
     });
 
@@ -286,6 +379,11 @@ export class PreThesisTopicTemplatesService {
           maxStudents: source.maxStudents,
           currentStudents: 0,
           status: 'ACTIVE',
+          ...(source.domains.length > 0 && {
+            domains: {
+              create: source.domains.map((d) => ({ domainId: d.domainId })),
+            },
+          }),
         },
         include: {
           instructor: {
@@ -296,10 +394,16 @@ export class PreThesisTopicTemplatesService {
             },
           },
           period: true,
+          domains: {
+            include: { domain: { select: { id: true, name: true } } },
+          },
         },
       });
 
-      clonedTopics.push(cloned);
+      clonedTopics.push({
+        ...cloned,
+        domains: cloned.domains.map((d) => d.domain),
+      });
     }
 
     return {

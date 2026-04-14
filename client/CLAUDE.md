@@ -58,10 +58,10 @@ npm run lint         # ESLint
 | **`PageHeader.tsx`** | **Full-width white header bar at top of every page — USE THIS for all page titles. Fixed height, no subtitle/back button — title must match sidebar label exactly.** | `title`, `infoTitle?`, `infoContent?`, `badge?`, `children` (right-side buttons) |
 
 ### `src/components/admin/`
-`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyStatistics`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `BulkAssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`
+`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `BulkAssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`
 
 ### `src/components/instructor/`
-`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`
+`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`, `GradingRoleTab`, `CouncilGradeForm`
 
 ### `src/components/student/`
 `ApplicationModal`, `TopicDetailModal`, `RegistrationFormSignatures`, `ThesisGradeCard`
@@ -86,7 +86,7 @@ npm run lint         # ESLint
 | `useDomains.ts` | Domain CRUD hooks: `useDomains`, `useCreateDomain`, `useUpdateDomain`, `useRemoveDomain` |
 | `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
 | `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer`, `useBulkReviewerSuggestions`, `useBulkAssignReviewer` |
-| `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade` |
+| `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade`, `useCouncilCriteria` |
 | `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCouncilSuggestions`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
 **Instructor saved signature** (`instructorService` in `api.ts`):
@@ -127,8 +127,12 @@ npm run lint         # ESLint
 Shadow scale: `shadow-sm` (cards) → `shadow-md` (hover) → `shadow-lg` (modals) → `shadow-xl` (elevated).
 Pages use `bg-gray-50`; cards use `shadow-sm`, **not** `border border-gray-200`.
 
-### Stat Cards (Display Only)
-Container: `flex flex-wrap gap-3`. Each card: `min-w-[10rem]` (flexes wider for long labels). Card is `bg-white`; label is a small colored pill badge. Cards are **display-only** (no click handlers, no hover effects, no active state) — filtering is done via filter dropdowns in the filter bar.
+### Stat Cards (Dashboard pages only — DEPRECATED on list/management pages)
+**Do NOT add stat card grids to list or management pages.** Stat cards are reserved exclusively for dedicated dashboard views (e.g., `InstructorDashboard`).
+
+On list/management pages, embed counts using the **Filter Bar Count Annotation Pattern** instead (see §Filter Bar Count Annotations below).
+
+The hero-number card markup below exists only for reference; do not introduce it on new list pages:
 ```tsx
 <div className="flex flex-wrap gap-3">
   <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
@@ -137,7 +141,6 @@ Container: `flex flex-wrap gap-3`. Each card: `min-w-[10rem]` (flexes wider for 
   </div>
 </div>
 ```
-**Badge colors**: Total → `bg-gray-100 text-gray-700`, Pending → `bg-amber-100 text-amber-700`, Accepted → `bg-sky-100 text-sky-700`, Verified → `bg-emerald-100 text-emerald-700`, Not Enrolled/Denied → `bg-rose-100 text-rose-700`, Invalid Credits → `bg-orange-100 text-orange-700`, Revoked → `bg-gray-100 text-gray-600`.
 
 ### Filter Bar (search + dropdowns)
 ```tsx
@@ -157,6 +160,47 @@ Container: `flex flex-wrap gap-3`. Each card: `min-w-[10rem]` (flexes wider for 
 </div>
 ```
 **NEVER use raw `<select>`** — always use `Dropdown` from `components/common/Dropdown.tsx`.
+
+### Filter Bar Count Annotations (replaces stat cards on list pages)
+Three patterns for embedding counts without hero-number stat cards:
+
+**1. Dropdown option labels with counts** — embed live counts directly in the `label` string:
+```tsx
+const statusOptions = useMemo(() => [
+  { value: '', label: `All (${stats?.total ?? 0})` },
+  { value: 'PENDING', label: `Pending (${stats?.pending ?? 0})` },
+  { value: 'VERIFIED', label: `Verified (${stats?.verified ?? 0})` },
+], [stats]);
+<Dropdown options={statusOptions} value={status} onChange={setStatus} placeholder="All" />
+```
+
+**2. Compact summary strip** — a single `text-xs` line inside the filter bar for 2-3 action-oriented numbers. Use only metrics the user can act on (not passive totals like "total verified"):
+```tsx
+{stats && (
+  <div className="flex items-center gap-1.5 text-xs text-gray-500 pb-2 border-b border-gray-100">
+    <span className="tabular-nums font-medium text-gray-700">{stats.total}</span>
+    <span>total</span>
+    <span className="text-gray-300">&middot;</span>
+    <span className="tabular-nums font-medium text-gray-700">{stats.pending}</span>
+    <span>pending</span>
+  </div>
+)}
+```
+
+**3. Contextual alert banner** — for single actionable states, shown only when count > 0:
+```tsx
+{needsSignature > 0 && (
+  <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-center gap-2 text-sm text-gray-700">
+    <AlertCircle className="h-4 w-4 text-amber-500 flex-shrink-0" strokeWidth={1.5} />
+    <span>
+      <span className="tabular-nums font-medium">{needsSignature}</span>
+      {' '}student{needsSignature !== 1 ? 's are' : ' is'} waiting for your signature.
+    </span>
+  </div>
+)}
+```
+
+**Rules**: Max 3 metrics in any strip. Numbers use `tabular-nums font-medium text-gray-700`. Separators use `&middot;` with `text-gray-300`. Never repeat a number that's already visible in the dropdown label.
 
 ### Form Inputs
 ```tsx
@@ -192,8 +236,7 @@ Use `badges.tsx` utilities for course type and discrepancy badges.
   <PageHeader title="Page Title">           {/* Full-width white bar; action buttons as children */}
     <Button>Action</Button>
   </PageHeader>
-  <div className="grid grid-cols-4 gap-4">/* stat cards */</div>
-  <div className="bg-white rounded-lg shadow-sm px-4 py-3">/* filter bar */</div>
+  <div className="bg-white rounded-lg shadow-sm px-4 py-3">/* filter bar (with optional summary strip inside) */</div>
   <div>/* content list/table */</div>
 </div>
 ```
@@ -375,6 +418,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['defense-councils', periodId]             // Councils for a period
 ['defense-council', id]                    // Single council detail
 ['council-suggestions', periodId]          // Council member suggestions (admin)
+['council-criteria']                        // 7 council grading criteria definitions (staleTime: Infinity)
 ```
 Mutation pattern: invalidate related keys on `onSuccess`.
 `useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis`, `thesis-enrollment-stats`, `all-applications`, `verification-discrepancies`.
@@ -470,6 +514,12 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 // Enrollment types: src/types/enrollment.ts (CourseEnrollment[credits: number|null], EnrollmentBatch, VerificationDiscrepancy, DiscrepancyStatistics, DiscrepancyAction)
 // ThesisEnrollmentStatus includes PENDING_CREDIT_UPDATE
 // BulkAssignReviewerResponse: { succeeded: string[], failed: { id: string, reason: string }[] }
+// Council grading criteria types:
+// CouncilCriterion: { index, maxScore, description }
+// CouncilCriteriaScore: { criterionIndex, maxScore, score }
+// PendingGradeThesis.existingGrade now includes optional criteria?: CouncilCriteriaScore[]
+// Domain fields: PreThesisTopic.domains?, Thesis.domains?, TopicTemplate.domains? — all { id, name }[]
+// Domain form fields: TopicFormData.domainIds?, TopicTemplateFormData.domainIds?, CreateManualThesisData.domainIds?, UpdateThesisInfoData.domainIds?
 // All main types: src/types/index.ts
 // Notification types: src/types/notification.ts
 ```
@@ -549,4 +599,4 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 11, 2026 (removed ThesisEnrollments page/route/hook; merged enrollment verification into ThesisManagement with stat cards, status filter, inline verify/revoke actions, and bulk revoke)
+**Last Updated**: April 14, 2026 — Added domain fields to PreThesisTopic, Thesis, TopicTemplate types and forms (TopicFormModal, TemplateFormModal, CreateThesis, EditThesisInfo). DomainSearchSelect added to topic/template/thesis forms. Domain tags displayed on BrowsePreThesisTopics. Stat cards are now reserved for dashboard-only pages (InstructorDashboard). List pages use: (1) status counts embedded in Dropdown option labels e.g. `"In Progress (12)"`, (2) compact summary strips (`text-xs text-gray-500` with middot separators) inside the filter bar for action-oriented counts on admin pages, (3) contextual alert banners for single action-required states. `DiscrepancyStatistics.tsx` component deleted (no longer used).
