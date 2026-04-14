@@ -157,6 +157,7 @@ describe('ThesisReviewersService', () => {
       prisma.thesis.findUnique.mockResolvedValue({
         id: 'thesis-1',
         instructorId: 'sup-1',
+        domains: [],
         instructor: {
           instructorDomains: [{ domainId: 'dom-ai' }, { domainId: 'dom-se' }],
         },

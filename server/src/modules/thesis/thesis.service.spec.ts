@@ -59,6 +59,7 @@ function makeThesisWithRelations(overrides: Record<string, unknown> = {}) {
   const base = makeThesis(overrides);
   return {
     ...base,
+    domains: [],
     student: {
       id: STUDENT_UUID,
       userId: 'ITCSIU22001',
@@ -246,11 +247,15 @@ describe('ThesisService', () => {
         return Promise.resolve(null);
       });
 
+      // Mock instructorDomain lookup for auto-populate
+      prisma.instructorDomain.findMany.mockResolvedValue([]);
+
       const createdThesis = makeThesis();
       prisma.thesis.create.mockResolvedValue(createdThesis);
 
       const resultThesis = {
         ...createdThesis,
+        domains: [],
         enrollments: [],
         instructor: {
           id: INSTRUCTOR_UUID,

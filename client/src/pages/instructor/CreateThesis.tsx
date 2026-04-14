@@ -1,14 +1,17 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import { useCreateManualThesis } from '../../hooks/useThesis';
+import { useInstructorProfile } from '../../hooks/useInstructors';
 import { thesisService } from '../../services/api';
 import type { CreateManualThesisData, ExtraInstructor } from '../../types';
 import Button from '../../components/common/Button';
 
 import ExtraInstructorsForm from '../../components/instructor/ExtraInstructorsForm';
+import DomainSearchSelect from '../../components/instructor/DomainSearchSelect';
 import LongTextArea from '../../components/common/LongTextArea';
 
 // CSE Student ID format validation
@@ -105,7 +108,55 @@ function StudentIdHint({ error, lookup }: { error: string; lookup: StudentLookup
 export default function CreateThesis() {
   const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
+
+  useSetNavbarInfo('Create Thesis', (
+    <div className="space-y-4">
+      <p>
+        Create a thesis project and directly assign students. Unlike pre-thesis (which is student-initiated), thesis projects are created by instructors with full control over student assignment.
+      </p>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Workflow</p>
+        <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
+          <li>Fill in student IDs (from EDUSoft) and thesis details</li>
+          <li>System auto-creates enrollment records for each student</li>
+          <li>Students log in to fill contact info (email, phone)</li>
+          <li>Admin verifies enrollments against EDUSoft data</li>
+          <li>Students and instructor sign the registration form digitally</li>
+          <li>Students submit deliverables (reports, repositories)</li>
+        </ol>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Can create during Registration or Review periods</li>
+          <li>Student IDs must follow the CSE format (e.g. ITITIU21004)</li>
+          <li>One student per thesis project</li>
+          <li>Co-advisors can be added as extra instructors</li>
+        </ul>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Signatures</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Student + Instructor must sign</li>
+          <li>Signing order is enforced (students first, then instructor)</li>
+          <li>Once all signed, the registration form PDF can be downloaded</li>
+        </ul>
+      </div>
+    </div>
+  ));
   const createMutation = useCreateManualThesis();
+  const { data: instructorProfile } = useInstructorProfile();
+
+  // Domains — auto-populated from instructor profile
+  const [domains, setDomains] = useState<{ id: string; name: string }[]>([]);
+  const [domainsInitialized, setDomainsInitialized] = useState(false);
+
+  useEffect(() => {
+    if (instructorProfile?.domains && !domainsInitialized) {
+      setDomains(instructorProfile.domains);
+      setDomainsInitialized(true);
+    }
+  }, [instructorProfile, domainsInitialized]);
 
   // Student
   const student = useStudentIdField();
@@ -184,6 +235,10 @@ export default function CreateThesis() {
       data.extraInstructors = extraInstructors;
     }
 
+    if (domains.length > 0) {
+      data.domainIds = domains.map((d) => d.id);
+    }
+
     try {
       await createMutation.mutateAsync(data);
       navigate('/instructor/student-theses');
@@ -194,44 +249,7 @@ export default function CreateThesis() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Create Thesis"
-        infoContent={
-          <div className="space-y-4">
-            <p>
-              Create a thesis project and directly assign students. Unlike pre-thesis (which is student-initiated), thesis projects are created by instructors with full control over student assignment.
-            </p>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Workflow</p>
-              <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
-                <li>Fill in student IDs (from EDUSoft) and thesis details</li>
-                <li>System auto-creates enrollment records for each student</li>
-                <li>Students log in to fill contact info (email, phone)</li>
-                <li>Admin verifies enrollments against EDUSoft data</li>
-                <li>Students and instructor sign the registration form digitally</li>
-                <li>Students submit deliverables (reports, repositories)</li>
-              </ol>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Can create during Registration or Review periods</li>
-                <li>Student IDs must follow the CSE format (e.g. ITITIU21004)</li>
-                <li>One student per thesis project</li>
-                <li>Co-advisors can be added as extra instructors</li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Signatures</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Student + Instructor must sign</li>
-                <li>Signing order is enforced (students first, then instructor)</li>
-                <li>Once all signed, the registration form PDF can be downloaded</li>
-              </ul>
-            </div>
-          </div>
-        }
-      />
+      <PageHeader title="Create Thesis" />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -345,6 +363,19 @@ export default function CreateThesis() {
               helpText="List deliverables, technical requirements, and milestones"
             />
           </div>
+        </div>
+
+        {/* Research Domains */}
+        <div className="bg-white rounded-lg shadow-sm p-6">
+          <h3 className="text-sm font-medium text-gray-900 mb-4">Research Domains</h3>
+          <DomainSearchSelect
+            selectedDomains={domains}
+            onAdd={(domain) => setDomains((prev) => [...prev, domain])}
+            onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            Auto-populated from your profile. Used for reviewer and council matching.
+          </p>
         </div>
 
         {/* Extra Instructors */}

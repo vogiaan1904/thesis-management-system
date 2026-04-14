@@ -13,6 +13,7 @@ import { usePeriodChangeRedirect } from "../../hooks/usePeriodChangeRedirect";
 import type { UpdateThesisInfoData } from "../../types";
 import Button from "../../components/common/Button";
 import LongTextArea from "../../components/common/LongTextArea";
+import DomainSearchSelect from "../../components/instructor/DomainSearchSelect";
 
 export default function EditThesisInfo() {
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ export default function EditThesisInfo() {
   const [agreedRequirements, setAgreedRequirements] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
   const [studentPhone, setStudentPhone] = useState("");
+  const [domains, setDomains] = useState<{ id: string; name: string }[]>([]);
 
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -44,6 +46,7 @@ export default function EditThesisInfo() {
       setAgreedRequirements(thesis.agreedRequirements || "");
       setStudentEmail(thesis.studentPersonalEmail || "");
       setStudentPhone(thesis.studentPhone || "");
+      setDomains(thesis.domains || []);
     }
   }, [thesis]);
 
@@ -92,6 +95,7 @@ export default function EditThesisInfo() {
       agreedRequirements: agreedRequirements.trim() || undefined,
       studentPersonalEmail: studentEmail.trim() || undefined,
       studentPhone: studentPhone.trim() || undefined,
+      ...(isInstructor && { domainIds: domains.map((d) => d.id) }),
     };
 
     try {
@@ -346,6 +350,23 @@ export default function EditThesisInfo() {
             />
           </div>
         </div>
+
+        {/* Research Domains (instructor only) */}
+        {isInstructor && (
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <h3 className="text-sm font-medium text-gray-900 mb-4">
+              Research Domains
+            </h3>
+            <DomainSearchSelect
+              selectedDomains={domains}
+              onAdd={(domain) => setDomains((prev) => [...prev, domain])}
+              onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Used for reviewer and council member matching.
+            </p>
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex justify-end space-x-3 pt-4">

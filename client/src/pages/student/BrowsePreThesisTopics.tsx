@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import { useTopics } from '../../hooks';
 import { ThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
@@ -17,7 +18,7 @@ import {
   GraduationCap,
   AlertCircle,
   Users,
-
+  Globe,
   CheckCircle,
   XCircle,
   Lock,
@@ -26,6 +27,35 @@ import {
 
 export default function BrowsePreThesisTopics() {
   const { currentPeriod, isRegistrationOpen } = usePeriod();
+
+  useSetNavbarInfo('Pre-Thesis Topics', (
+    <div className="space-y-4">
+      <p>Browse available topics published by instructors for the current semester. Each topic shows slot availability, type, and instructor details.</p>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Application flow</p>
+        <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
+          <li>Find a topic and click to view details</li>
+          <li>Submit your application (with optional motivation letter)</li>
+          <li>Wait for instructor to accept or deny during the Review period</li>
+          <li>After acceptance, admin verifies your EDUSoft enrollment</li>
+          <li>Once verified, your pre-thesis work record is created</li>
+        </ol>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>You can only apply during the Registration period</li>
+          <li>Maximum number of concurrent applications is set per semester</li>
+          <li>Topics marked "Full" have no available slots</li>
+          <li>You cannot apply to the same topic twice</li>
+        </ul>
+      </div>
+      <div className="pt-2 border-t border-gray-100">
+        <p className="text-xs font-semibold text-gray-400 mb-1">Note</p>
+        <p className="text-xs text-gray-500">These topics are for the Pre-thesis course only. For Thesis projects, your instructor will create a project and assign you directly.</p>
+      </div>
+    </div>
+  ));
   const [filteredTopics, setFilteredTopics] = useState<ThesisTopic[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
@@ -85,37 +115,7 @@ export default function BrowsePreThesisTopics() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Pre-Thesis Topics"
-        infoContent={
-          <div className="space-y-4">
-            <p>Browse available topics published by instructors for the current semester. Each topic shows slot availability, type, and instructor details.</p>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Application flow</p>
-              <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
-                <li>Find a topic and click to view details</li>
-                <li>Submit your application (with optional motivation letter)</li>
-                <li>Wait for instructor to accept or deny during the Review period</li>
-                <li>After acceptance, admin verifies your EDUSoft enrollment</li>
-                <li>Once verified, your pre-thesis work record is created</li>
-              </ol>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>You can only apply during the Registration period</li>
-                <li>Maximum number of concurrent applications is set per semester</li>
-                <li>Topics marked "Full" have no available slots</li>
-                <li>You cannot apply to the same topic twice</li>
-              </ul>
-            </div>
-            <div className="pt-2 border-t border-gray-100">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Note</p>
-              <p className="text-xs text-gray-500">These topics are for the Pre-thesis course only. For Thesis projects, your instructor will create a project and assign you directly.</p>
-            </div>
-          </div>
-        }
-      >
+      <PageHeader title="Pre-Thesis Topics">
         <RegistrationPeriodBanner inline />
         <div className="relative w-56">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
@@ -211,6 +211,18 @@ export default function BrowsePreThesisTopics() {
                           </div>
                         )}
                         {!topic.description && <div className="mb-4" />}
+
+                        {/* Research Domains */}
+                        {topic.domains && topic.domains.length > 0 && (
+                          <div className="flex items-center gap-1.5 flex-wrap mb-3">
+                            <Globe className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
+                            {topic.domains.map((d: { id: string; name: string }) => (
+                              <span key={d.id} className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded bg-gray-100 text-gray-600">
+                                {d.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
 
                         {/* Instructor + Eligible Programs */}
                         <div className="flex items-start gap-4 flex-wrap">

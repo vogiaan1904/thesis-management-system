@@ -1,16 +1,24 @@
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import PageHeader from '../../components/common/PageHeader';
 import GradeEntryForm from '../../components/instructor/GradeEntryForm';
+import GradingRoleTab from '../../components/instructor/GradingRoleTab';
+import CouncilGradeForm from '../../components/instructor/CouncilGradeForm';
 import {
   useMyPendingGrades,
   useSubmitSupervisorGrade,
   useSubmitReviewerGrade,
   useSubmitCouncilGrade,
+  useCouncilCriteria,
 } from '../../hooks';
-import { PendingGradeThesis } from '../../types';
-import { ClipboardCheck, BookOpen, Users, Award } from 'lucide-react';
+import { PendingGradeThesis, CouncilRole } from '../../types';
+import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield } from 'lucide-react';
 
+type GradingRole = 'supervisor' | 'reviewer' | 'council';
+
+// ─── Shared Grading Section (supervisor/reviewer) ──────────────────
 function GradingSection({
   title,
   icon: Icon,
@@ -23,7 +31,7 @@ function GradingSection({
   title: string;
   icon: React.ElementType;
   theses: PendingGradeThesis[];
-  gradeType: 'SUPERVISOR' | 'REVIEWER' | 'COUNCIL';
+  gradeType: 'SUPERVISOR' | 'REVIEWER';
   onSubmit: (data: { thesisId: string; score: number; comment?: string }) => void;
   isLoading: boolean;
   emptyMessage: string;
@@ -34,100 +42,328 @@ function GradingSection({
   const gradedCount = theses.filter((t) => t.existingGrade).length;
 
   return (
-    <div className="bg-white rounded-lg shadow-sm">
-      <div className="px-6 py-4 border-b border-gray-100">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Icon className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
-            <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-            <span className="text-xs text-gray-400">
-              {theses.length} {theses.length === 1 ? 'thesis' : 'theses'}
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 text-gray-500" strokeWidth={1.5} />
+          <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+          <span className="text-xs text-gray-400">
+            {theses.length} {theses.length === 1 ? 'thesis' : 'theses'}
+          </span>
+        </div>
+        <div className="flex items-center gap-3 text-xs">
+          {pendingCount > 0 && (
+            <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-medium">
+              {pendingCount} pending
             </span>
-          </div>
-          <div className="flex items-center gap-3 text-xs">
-            {pendingCount > 0 && (
-              <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-medium">
-                {pendingCount} pending
-              </span>
-            )}
-            {gradedCount > 0 && (
-              <span className="px-2 py-0.5 rounded-md bg-green-100 text-green-700 font-medium">
-                {gradedCount} graded
-              </span>
-            )}
-          </div>
+          )}
+          {gradedCount > 0 && (
+            <span className="px-2 py-0.5 rounded-md bg-green-100 text-green-700 font-medium">
+              {gradedCount} graded
+            </span>
+          )}
         </div>
       </div>
-      <div className="px-6 py-4">
-        {theses.length === 0 ? (
-          <p className="text-sm text-gray-400 italic text-center py-4">
-            {emptyMessage}
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {theses.map((thesis) => (
-              <div
-                key={thesis.id}
-                className={`rounded-lg border p-4 ${
-                  thesis.existingGrade
-                    ? 'border-gray-100 bg-gray-50/50'
-                    : 'border-gray-200'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4 mb-2">
-                  <div className="min-w-0 flex-1">
-                    <button
-                      onClick={() => navigate(`/instructor/thesis/${thesis.id}`)}
-                      className="text-sm font-medium text-gray-900 hover:text-[#7C2946] transition-colors text-left truncate block max-w-md"
-                    >
-                      {thesis.thesisTitle || 'Untitled Thesis'}
-                    </button>
-                    <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
-                      <span>{thesis.studentName}</span>
-                      <span className="text-gray-300">·</span>
-                      <span>{thesis.studentUserId}</span>
-                      {thesis.supervisorName && (
-                        <>
-                          <span className="text-gray-300">|</span>
-                          <span className="text-gray-400">
-                            Supervisor: {thesis.supervisorName}
-                          </span>
-                        </>
-                      )}
-                      {thesis.councilName && (
-                        <>
-                          <span className="text-gray-300">|</span>
-                          <span className="text-gray-400">
-                            {thesis.councilName} ({thesis.councilRole})
-                          </span>
-                        </>
-                      )}
-                    </div>
+      {theses.length === 0 ? (
+        <p className="text-sm text-gray-400 italic text-center py-6">
+          {emptyMessage}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {theses.map((thesis) => (
+            <div
+              key={thesis.id}
+              className={`rounded-lg border p-4 ${
+                thesis.existingGrade
+                  ? 'border-gray-100 bg-gray-50/50'
+                  : 'border-gray-200'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-4 mb-2">
+                <div className="min-w-0 flex-1">
+                  <button
+                    onClick={() => navigate(`/instructor/thesis/${thesis.id}`)}
+                    className="text-sm font-medium text-gray-900 hover:text-[#7C2946] transition-colors text-left truncate block max-w-md"
+                  >
+                    {thesis.thesisTitle || 'Untitled Thesis'}
+                  </button>
+                  <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+                    <span>{thesis.studentName}</span>
+                    <span className="text-gray-300">·</span>
+                    <span>{thesis.studentUserId}</span>
+                    {thesis.supervisorName && (
+                      <>
+                        <span className="text-gray-300">|</span>
+                        <span className="text-gray-400">
+                          Supervisor: {thesis.supervisorName}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
-                <GradeEntryForm
-                  thesisId={thesis.id}
-                  gradeType={gradeType}
-                  existingGrade={thesis.existingGrade}
-                  onSubmit={onSubmit}
-                  isLoading={isLoading}
-                />
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+              <GradeEntryForm
+                thesisId={thesis.id}
+                gradeType={gradeType}
+                existingGrade={thesis.existingGrade}
+                onSubmit={onSubmit}
+                isLoading={isLoading}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
+// ─── Council Card ──────────────────────────────────────────────────
+const ROLE_COLORS: Record<CouncilRole, string> = {
+  CHAIR: 'bg-indigo-50 text-indigo-700 ring-indigo-600/10',
+  SECRETARY: 'bg-blue-50 text-blue-700 ring-blue-600/10',
+  MEMBER: 'bg-gray-100 text-gray-600 ring-gray-500/10',
+};
+const ROLE_LABELS: Record<CouncilRole, string> = {
+  CHAIR: 'Chair',
+  SECRETARY: 'Secretary',
+  MEMBER: 'Member',
+};
+
+interface GroupedCouncil {
+  councilId: string;
+  councilName: string;
+  councilRole: CouncilRole;
+  councilPosition: number;
+  theses: PendingGradeThesis[];
+  pendingCount: number;
+  gradedCount: number;
+}
+
+function CouncilCard({
+  council,
+  onClick,
+}: {
+  council: GroupedCouncil;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="bg-white rounded-lg border border-gray-200 p-4 text-left hover:shadow-md hover:border-gray-300 transition-all duration-150"
+    >
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-[15px] font-bold text-gray-900">{council.councilName}</h3>
+        <span className="text-[11px] text-gray-400 font-medium">
+          {council.theses.length} thesis{council.theses.length !== 1 ? 'es' : ''}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2 mb-3">
+        <span className="text-xs text-gray-500">Your role:</span>
+        <span
+          className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[council.councilRole]}`}
+        >
+          {ROLE_LABELS[council.councilRole]}
+        </span>
+        <span className="text-xs text-gray-400 tabular-nums">
+          (#{council.councilPosition})
+        </span>
+      </div>
+
+      <div className="pt-2.5 border-t border-gray-100">
+        <div className="flex items-center gap-3 text-xs">
+          {council.pendingCount > 0 && (
+            <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-medium">
+              {council.pendingCount} pending
+            </span>
+          )}
+          {council.gradedCount > 0 && (
+            <span className="px-2 py-0.5 rounded-md bg-green-100 text-green-700 font-medium">
+              {council.gradedCount} graded
+            </span>
+          )}
+          {council.pendingCount === 0 && council.gradedCount === 0 && (
+            <span className="text-gray-400">No theses assigned</span>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+// ─── Council Tab Content ───────────────────────────────────────────
+function CouncilSection({
+  theses,
+  onSubmit,
+  isSubmitting,
+}: {
+  theses: PendingGradeThesis[];
+  onSubmit: (data: {
+    thesisId: string;
+    criteria: { criterionIndex: number; score: number }[];
+    comment?: string;
+  }) => void;
+  isSubmitting: boolean;
+}) {
+  const navigate = useNavigate();
+  const [selectedCouncilId, setSelectedCouncilId] = useState<string | null>(null);
+  const { data: criteria } = useCouncilCriteria();
+
+  // Group theses by council
+  const councils = useMemo(() => {
+    const map = new Map<string, GroupedCouncil>();
+    for (const t of theses) {
+      if (!t.councilId) continue;
+      if (!map.has(t.councilId)) {
+        map.set(t.councilId, {
+          councilId: t.councilId,
+          councilName: t.councilName || 'Unnamed Council',
+          councilRole: t.councilRole || 'MEMBER',
+          councilPosition: t.councilPosition || 0,
+          theses: [],
+          pendingCount: 0,
+          gradedCount: 0,
+        });
+      }
+      const group = map.get(t.councilId)!;
+      group.theses.push(t);
+      if (t.existingGrade) {
+        group.gradedCount++;
+      } else {
+        group.pendingCount++;
+      }
+    }
+    return Array.from(map.values());
+  }, [theses]);
+
+  const selectedCouncil = councils.find((c) => c.councilId === selectedCouncilId);
+
+  // Drill-in view
+  if (selectedCouncil && criteria) {
+    return (
+      <div className="space-y-4">
+        <button
+          onClick={() => setSelectedCouncilId(null)}
+          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+          Back to councils
+        </button>
+
+        <div className="flex items-center gap-3">
+          <h3 className="text-sm font-semibold text-gray-900">
+            {selectedCouncil.councilName}
+          </h3>
+          <span
+            className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[selectedCouncil.councilRole]}`}
+          >
+            {ROLE_LABELS[selectedCouncil.councilRole]}
+          </span>
+          <span className="text-xs text-gray-400">
+            {selectedCouncil.theses.length} thesis{selectedCouncil.theses.length !== 1 ? 'es' : ''}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {selectedCouncil.theses.map((thesis) => (
+            <div
+              key={thesis.id}
+              className={`rounded-lg border p-4 ${
+                thesis.existingGrade
+                  ? 'border-gray-100 bg-gray-50/50'
+                  : 'border-gray-200'
+              }`}
+            >
+              <div className="mb-3">
+                <button
+                  onClick={() => navigate(`/instructor/thesis/${thesis.id}`)}
+                  className="text-sm font-medium text-gray-900 hover:text-[#7C2946] transition-colors text-left truncate block max-w-md"
+                >
+                  {thesis.thesisTitle || 'Untitled Thesis'}
+                </button>
+                <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+                  <span>{thesis.studentName}</span>
+                  <span className="text-gray-300">·</span>
+                  <span>{thesis.studentUserId}</span>
+                </div>
+              </div>
+              <CouncilGradeForm
+                thesisId={thesis.id}
+                criteria={criteria}
+                existingGrade={thesis.existingGrade}
+                onSubmit={onSubmit}
+                isLoading={isSubmitting}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Grid view
+  if (councils.length === 0) {
+    return (
+      <div className="py-8 text-center">
+        <Shield className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+        <p className="text-sm text-gray-600">
+          You are not assigned to any defense councils this semester.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+      {councils.map((council) => (
+        <CouncilCard
+          key={council.councilId}
+          council={council}
+          onClick={() => setSelectedCouncilId(council.councilId)}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ─── Main Page ─────────────────────────────────────────────────────
 export default function InstructorGrading() {
   const { currentPeriod } = usePeriod();
   const { data, isLoading } = useMyPendingGrades(currentPeriod?.id);
+  const [tab, setTab] = useState<GradingRole>('supervisor');
+
+  useSetNavbarInfo('Grading Dashboard', (
+    <div className="space-y-4">
+      <p className="text-xs text-gray-500">
+        Submit grades for theses you are involved in. Grades are organized by your role.
+      </p>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Grade Types</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li><strong>Supervisor</strong> — Grade for theses you supervise (Phase 1)</li>
+          <li><strong>Reviewer</strong> — Grade for theses you review (Phase 1)</li>
+          <li><strong>Council Member</strong> — Grade for theses in your defense council (Phase 2, 7 criteria)</li>
+        </ul>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Auto-Calculation</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Phase 1: When both supervisor + reviewer grades are submitted, eligibility is auto-calculated (avg &ge; 50 = eligible)</li>
+          <li>Phase 2: When all council grades are in, final grade is auto-calculated</li>
+        </ul>
+      </div>
+    </div>
+  ));
 
   const supervisorGrade = useSubmitSupervisorGrade();
   const reviewerGrade = useSubmitReviewerGrade();
   const councilGrade = useSubmitCouncilGrade();
+
+  const counts = {
+    supervisor: data?.asSupervisor.length || 0,
+    reviewer: data?.asReviewer.length || 0,
+    council: data?.asCouncilMember.length || 0,
+  };
 
   const totalPending =
     (data?.asSupervisor.filter((t) => !t.existingGrade).length || 0) +
@@ -145,6 +381,26 @@ export default function InstructorGrading() {
     );
   }
 
+  const isEmpty =
+    data &&
+    data.asSupervisor.length === 0 &&
+    data.asReviewer.length === 0 &&
+    data.asCouncilMember.length === 0;
+
+  if (isEmpty) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Grading" />
+        <div className="bg-white rounded-lg shadow-sm p-8 text-center">
+          <Award className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+          <p className="text-sm text-gray-600">
+            No theses pending grading this semester.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -156,102 +412,44 @@ export default function InstructorGrading() {
             </span>
           ) : undefined
         }
-        infoTitle="Grading Dashboard"
-        infoContent={
-          <div className="space-y-4">
-            <p className="text-xs text-gray-500">
-              Submit grades for theses you are involved in. Grades are organized by your role.
-            </p>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Grade Types</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li><strong>Supervisor</strong> — Grade for theses you supervise (Phase 1)</li>
-                <li><strong>Reviewer</strong> — Grade for theses you review (Phase 1)</li>
-                <li><strong>Council Member</strong> — Grade for theses in your defense council (Phase 2)</li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Auto-Calculation</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Phase 1: When both supervisor + reviewer grades are submitted, eligibility is auto-calculated (avg &ge; 50 = eligible)</li>
-                <li>Phase 2: When all council grades are in, final grade is auto-calculated</li>
-              </ul>
-            </div>
-          </div>
-        }
       />
 
-      {/* Summary Stats */}
-      <div className="flex flex-wrap gap-3">
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-100 text-purple-700">
-            As Supervisor
-          </span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
-            {data?.asSupervisor.length || 0}
-          </div>
+      <div className="bg-white rounded-lg shadow-sm">
+        <div className="px-4 pt-3">
+          <GradingRoleTab value={tab} onChange={setTab} counts={counts} />
         </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-100 text-blue-700">
-            As Reviewer
-          </span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
-            {data?.asReviewer.length || 0}
-          </div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 bg-white">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-700">
-            As Council Member
-          </span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">
-            {data?.asCouncilMember.length || 0}
-          </div>
+        <div className="p-4">
+          {tab === 'supervisor' && (
+            <GradingSection
+              title="Theses You Supervise"
+              icon={BookOpen}
+              theses={data?.asSupervisor || []}
+              gradeType="SUPERVISOR"
+              onSubmit={(d) => supervisorGrade.mutate(d)}
+              isLoading={supervisorGrade.isPending}
+              emptyMessage="No theses pending your supervisor grade."
+            />
+          )}
+          {tab === 'reviewer' && (
+            <GradingSection
+              title="Theses You Review"
+              icon={ClipboardCheck}
+              theses={data?.asReviewer || []}
+              gradeType="REVIEWER"
+              onSubmit={(d) => reviewerGrade.mutate(d)}
+              isLoading={reviewerGrade.isPending}
+              emptyMessage="No theses pending your reviewer grade."
+            />
+          )}
+          {tab === 'council' && (
+            <CouncilSection
+              theses={data?.asCouncilMember || []}
+              onSubmit={(d) => councilGrade.mutate(d)}
+              isSubmitting={councilGrade.isPending}
+            />
+          )}
         </div>
       </div>
-
-      {/* Grading Sections */}
-      <GradingSection
-        title="As Supervisor"
-        icon={BookOpen}
-        theses={data?.asSupervisor || []}
-        gradeType="SUPERVISOR"
-        onSubmit={(d) => supervisorGrade.mutate(d)}
-        isLoading={supervisorGrade.isPending}
-        emptyMessage="No theses pending your supervisor grade."
-      />
-
-      <GradingSection
-        title="As Reviewer"
-        icon={ClipboardCheck}
-        theses={data?.asReviewer || []}
-        gradeType="REVIEWER"
-        onSubmit={(d) => reviewerGrade.mutate(d)}
-        isLoading={reviewerGrade.isPending}
-        emptyMessage="No theses pending your reviewer grade."
-      />
-
-      <GradingSection
-        title="As Council Member"
-        icon={Users}
-        theses={data?.asCouncilMember || []}
-        gradeType="COUNCIL"
-        onSubmit={(d) => councilGrade.mutate(d)}
-        isLoading={councilGrade.isPending}
-        emptyMessage="No theses pending your council grade."
-      />
-
-      {/* All done state */}
-      {data &&
-        data.asSupervisor.length === 0 &&
-        data.asReviewer.length === 0 &&
-        data.asCouncilMember.length === 0 && (
-          <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-            <Award className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
-            <p className="text-sm text-gray-600">
-              No theses pending grading this semester.
-            </p>
-          </div>
-        )}
     </div>
   );
 }

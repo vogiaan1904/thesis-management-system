@@ -62,12 +62,20 @@ export function useSubmitReviewerGrade() {
   });
 }
 
+export function useCouncilCriteria() {
+  return useQuery({
+    queryKey: ["council-criteria"],
+    queryFn: () => thesisGradeService.getCouncilCriteria(),
+    staleTime: Infinity,
+  });
+}
+
 export function useSubmitCouncilGrade() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: {
       thesisId: string;
-      score: number;
+      criteria: { criterionIndex: number; score: number }[];
       comment?: string;
     }) => thesisGradeService.submitCouncilGrade(data),
     onSuccess: (_, variables) => {

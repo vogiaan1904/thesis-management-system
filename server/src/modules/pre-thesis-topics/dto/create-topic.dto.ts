@@ -8,6 +8,7 @@ import {
   IsArray,
   IsUUID,
   ValidateNested,
+  ArrayUnique,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -116,4 +117,15 @@ export class CreatePreThesisTopicDto {
   @ValidateNested({ each: true })
   @Type(() => ExtraInstructorDto)
   extraInstructors?: ExtraInstructorDto[];
+
+  @ApiPropertyOptional({
+    description: 'Research domain IDs to associate with this topic',
+    type: [String],
+    example: ['uuid-1', 'uuid-2'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @ArrayUnique()
+  domainIds?: string[];
 }

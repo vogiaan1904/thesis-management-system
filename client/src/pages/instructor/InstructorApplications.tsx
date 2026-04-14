@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -18,6 +18,7 @@ import {
   CheckCircle,
   XCircle,
 } from 'lucide-react';
+import Dropdown from '../../components/common/Dropdown';
 import PageHeader from '../../components/common/PageHeader';
 
 const PAGE_LIMIT = 20;
@@ -107,6 +108,14 @@ export default function InstructorApplications() {
     denied: deniedResult?.meta?.total ?? 0,
   };
 
+  const statusOptions = useMemo(() => [
+    { value: '', label: `All Statuses (${stats.total})` },
+    { value: 'PENDING_INSTRUCTOR_REVIEW', label: `Pending (${stats.pending})` },
+    { value: 'INSTRUCTOR_ACCEPTED', label: `Accepted (${stats.accepted})` },
+    { value: 'VERIFIED', label: `Verified (${stats.verified})` },
+    { value: 'INSTRUCTOR_DENIED', label: `Denied (${stats.denied})` },
+  ], [stats.total, stats.pending, stats.accepted, stats.verified, stats.denied]);
+
   // Selection helpers
   const pageIds = applications.map((a: ThesisApplication) => a.id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id: string) => table.selectedIds.has(id));
@@ -143,29 +152,6 @@ export default function InstructorApplications() {
   return (
     <div className="space-y-4">
       <PageHeader title="Pre-Thesis Applications" />
-      {/* Statistics Cards */}
-      <div className="flex flex-wrap gap-3">
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.total}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Pending</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.pending}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Accepted</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.accepted}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Verified</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.verified}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Denied</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.denied}</div>
-        </div>
-      </div>
 
       {/* Search & Action Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
@@ -180,6 +166,17 @@ export default function InstructorApplications() {
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
+          <Dropdown
+            options={statusOptions}
+            value={statusFilter}
+            onChange={(val) => {
+              setStatusFilter(val as StatusFilter);
+              table.onPageChange(1);
+              table.clearSelection();
+            }}
+            placeholder="All Statuses"
+            minWidth="180px"
+          />
           {hasFilters && (
             <button
               onClick={() => { setSearchInput(''); setSearch(''); setStatusFilter(''); }}
@@ -251,8 +248,8 @@ export default function InstructorApplications() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-100">
+                <thead className="bg-gray-50">
+                  <tr>
                     <TableHeader className="w-8">
                       <SelectionCheckbox
                         checked={allPageSelected}

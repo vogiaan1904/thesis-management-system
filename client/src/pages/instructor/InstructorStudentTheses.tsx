@@ -221,25 +221,16 @@ export default function InstructorStudentTheses() {
         </Button>
       </PageHeader>
 
-      {/* Stat Cards */}
-      <div className="flex flex-wrap gap-3">
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total Students</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.total}</div>
+      {/* Signature action banner — shown only when action is needed */}
+      {stats.needsSignature > 0 && (
+        <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-center gap-2 text-sm text-gray-700">
+          <AlertCircle className="h-4 w-4 text-amber-500 flex-shrink-0" strokeWidth={1.5} />
+          <span>
+            <span className="tabular-nums font-medium">{stats.needsSignature}</span>
+            {' '}student{stats.needsSignature !== 1 ? 's are' : ' is'} waiting for your signature.
+          </span>
         </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Needs Signature</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.needsSignature}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">In Progress</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.inProgress}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Completed</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats.completed}</div>
-        </div>
-      </div>
+      )}
 
       {/* Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">

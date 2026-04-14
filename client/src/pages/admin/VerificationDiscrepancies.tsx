@@ -19,7 +19,6 @@ import type {
 
 import { Download, Search, X } from 'lucide-react';
 import DiscrepanciesTable from '../../components/admin/DiscrepanciesTable';
-import DiscrepancyStatistics from '../../components/admin/DiscrepancyStatistics';
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
 import PageHeader from '../../components/common/PageHeader';
 import Modal from '../../components/common/Modal';
@@ -178,19 +177,28 @@ export default function VerificationDiscrepancies() {
     <div className="space-y-4">
       <PageHeader title="Discrepancies" />
 
-      {/* Statistics Cards */}
-      {statistics && (
-        <DiscrepancyStatistics
-          statistics={statistics}
-        />
-      )}
-
       {/* Tabs + Search & Action Bar */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="px-4 pt-3">
           <CourseTypeSelector value={courseType} onChange={handleCourseTypeChange} />
         </div>
         <div className="px-4 py-3">
+          {/* Summary strip */}
+          {statistics && (
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 pb-2 border-b border-gray-100 mb-3">
+              <span className="tabular-nums font-medium text-gray-700">{statistics.total}</span>
+              <span>total</span>
+              <span className="text-gray-300">&middot;</span>
+              <span className="tabular-nums font-medium text-gray-700">{statistics.typeA}</span>
+              <span>EDUSoft not in TMS</span>
+              <span className="text-gray-300">&middot;</span>
+              <span className="tabular-nums font-medium text-gray-700">{statistics.typeB}</span>
+              <span>TMS not in EDUSoft</span>
+              <span className="text-gray-300">&middot;</span>
+              <span className="tabular-nums font-medium text-gray-700">{statistics.pending}</span>
+              <span>pending</span>
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <div className="relative w-72">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />

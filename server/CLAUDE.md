@@ -74,7 +74,7 @@ server/
 │   │   ├── domains/                       # Research domain catalog (admin-managed)
 │   │   ├── instructors/                   # Instructor profile & pre-registration
 │   │   ├── thesis-reviewers/              # Reviewer assignment (single + bulk) & suggestions
-│   │   ├── thesis-grades/                 # Grading (HD/PB/UV) & grade calculation
+│   │   ├── thesis-grades/                 # Grading (HD/PB/UV) & grade calculation; council criteria-based grading (7 criteria)
 │   │   ├── defense-councils/              # Defense council management
 │   │   └── documents/                     # DOCX generation
 │   ├── infra/
@@ -299,6 +299,21 @@ model ThesisTopicRegistrationForm {
   allSigned              Boolean  @default(false)
 }
 ```
+
+#### Domain Junction Tables
+
+Topics, templates, and theses have explicit many-to-many domain relationships via junction tables:
+
+```prisma
+model PreThesisTopicTemplateDomain { templateId + domainId (composite PK) }
+model PreThesisTopicDomain         { topicId + domainId (composite PK) }
+model ThesisDomain                 { thesisId + domainId (composite PK) }
+```
+
+- **Templates & Topics**: `domainIds?: string[]` in create/update DTOs. Validated against active domains.
+- **Thesis**: If `domainIds` omitted on creation, auto-populated from instructor's domains (`InstructorDomain`).
+- **Clone operations**: Template→Topic and Topic→Topic cloning copies domains automatically.
+- **Algorithm usage**: Reviewer suggestions and council generation use thesis domains (with fallback to supervisor domains if thesis has none).
 
 #### Notification
 ```prisma
@@ -564,14 +579,32 @@ GET    /defense-councils/suggestions    // Suggest council members ranked by dom
 ```typescript
 POST   /thesis-grades/supervisor        // Submit supervisor (HD) grade (Instructor only)
 POST   /thesis-grades/reviewer          // Submit reviewer (PB) grade (Instructor only)
-POST   /thesis-grades/council           // Submit council (UV) grade (Instructor only)
-       // Body for all: { thesisId, score: 0-100, comment? }
+       // Body for supervisor/reviewer: { thesisId, score: 0-100, comment? }
+POST   /thesis-grades/council           // Submit council grade with 7 criteria (Instructor only)
+       // Body: { thesisId, criteria: { criterionIndex: 1-7, score: number }[], comment? }
+       // Total score auto-computed from criteria. Each score validated against maxScore.
+GET    /thesis-grades/council-criteria   // Get 7 council grading criteria definitions (Instructor only)
+       // Returns: { index, maxScore, description }[]
 GET    /thesis-grades/my-pending        // Theses pending grading for current instructor
        // Query: periodId? → { asSupervisor[], asReviewer[], asCouncilMember[] }
-GET    /thesis-grades/thesis/:thesisId  // Get all grades for a thesis
+       // Council grades include criteria breakdown in existingGrade.criteria[]
+GET    /thesis-grades/thesis/:thesisId  // Get all grades for a thesis (includes criteria for council grades)
 GET    /thesis-grades/period-summary    // Grade summary for all theses in period (Admin only)
        // Query: periodId
 ```
+
+**Council Grading Criteria** (7 criteria, total = 100, hardcoded in `council-criteria.constants.ts`):
+| # | Max | Criteria |
+|---|-----|----------|
+| 1 | 15 | Research problem understanding & literature review |
+| 2 | 10 | Problem formulation & realistic constraints |
+| 3 | 20 | Methods, tools & instrumentation |
+| 4 | 20 | Results meet/exceed objectives |
+| 5 | 10 | Evaluation of validity/reliability |
+| 6 | 10 | Significance & applicability |
+| 7 | 15 | Oral presentation & defense |
+
+**DB model**: `CouncilGradeCriteria` stores per-criterion scores linked to `ThesisGrade` via `thesisGradeId`. Only populated for `COUNCIL` grade type.
 
 ---
 
@@ -869,6 +902,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 11, 2026 (removed ThesisEnrollment model and module; verification fields moved onto Thesis; admin verify/revoke endpoints relocated to /thesis/admin/*)
+**Last Updated**: April 14, 2026 (added domain junction tables for topics/templates/theses; reviewer suggestion and council generation algorithms now use thesis-level domains with fallback to supervisor domains)
 
 _For complete API documentation, see API_DOC.md_

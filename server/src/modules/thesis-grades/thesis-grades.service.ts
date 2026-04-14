@@ -7,6 +7,8 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { SubmitGradeDto } from './dto/submit-grade.dto';
+import { SubmitCouncilCriteriaGradeDto } from './dto/submit-council-criteria-grade.dto';
+import { COUNCIL_GRADING_CRITERIA } from './council-criteria.constants';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type {
   Phase1GradeSubmittedEvent,
@@ -144,9 +146,12 @@ export class ThesisGradesService {
   }
 
   /**
-   * Council member submits UV grade.
+   * Council member submits criteria-based grade (7 criteria, total = 100).
    */
-  async submitCouncilGrade(dto: SubmitGradeDto, graderId: string) {
+  async submitCouncilGrade(
+    dto: SubmitCouncilCriteriaGradeDto,
+    graderId: string,
+  ) {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: dto.thesisId },
       include: { defenseCouncilThesis: true },
@@ -176,37 +181,86 @@ export class ThesisGradesService {
 
     if (!councilMember) {
       throw new ForbiddenException(
-        'Only council members can submit UV grades for theses in their council',
+        'Only council members can submit grades for theses in their council',
       );
     }
 
-    const grade = await this.prisma.thesisGrade.upsert({
-      where: {
-        thesisId_gradeType_graderId: {
-          thesisId: dto.thesisId,
-          gradeType: GradeType.COUNCIL,
-          graderId,
+    // Validate each criterion score against its max
+    for (const c of dto.criteria) {
+      const def = COUNCIL_GRADING_CRITERIA.find(
+        (d) => d.index === c.criterionIndex,
+      );
+      if (!def) {
+        throw new BadRequestException(
+          `Invalid criterion index: ${c.criterionIndex}`,
+        );
+      }
+      if (c.score > def.maxScore) {
+        throw new BadRequestException(
+          `Criterion ${c.criterionIndex} score (${c.score}) exceeds maximum (${def.maxScore})`,
+        );
+      }
+    }
+
+    // Compute total score from criteria
+    const totalScore = dto.criteria.reduce((sum, c) => sum + c.score, 0);
+
+    // Upsert grade + criteria in a transaction
+    const grade = await this.prisma.$transaction(async (tx) => {
+      const thesisGrade = await tx.thesisGrade.upsert({
+        where: {
+          thesisId_gradeType_graderId: {
+            thesisId: dto.thesisId,
+            gradeType: GradeType.COUNCIL,
+            graderId,
+          },
         },
-      },
-      create: {
-        thesisId: dto.thesisId,
-        graderId,
-        gradeType: GradeType.COUNCIL,
-        score: dto.score,
-        comment: dto.comment,
-      },
-      update: {
-        score: dto.score,
-        comment: dto.comment,
-        gradedAt: new Date(),
-      },
+        create: {
+          thesisId: dto.thesisId,
+          graderId,
+          gradeType: GradeType.COUNCIL,
+          score: totalScore,
+          comment: dto.comment,
+        },
+        update: {
+          score: totalScore,
+          comment: dto.comment,
+          gradedAt: new Date(),
+        },
+      });
+
+      // Upsert each criterion score
+      for (const c of dto.criteria) {
+        const def = COUNCIL_GRADING_CRITERIA.find(
+          (d) => d.index === c.criterionIndex,
+        )!;
+        await tx.councilGradeCriteria.upsert({
+          where: {
+            thesisGradeId_criterionIndex: {
+              thesisGradeId: thesisGrade.id,
+              criterionIndex: c.criterionIndex,
+            },
+          },
+          create: {
+            thesisGradeId: thesisGrade.id,
+            criterionIndex: c.criterionIndex,
+            maxScore: def.maxScore,
+            score: c.score,
+          },
+          update: {
+            score: c.score,
+          },
+        });
+      }
+
+      return thesisGrade;
     });
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.PHASE2_GRADE_SUBMITTED, {
       thesisId: thesis.id,
       thesisTitle: thesis.thesisTitle,
       graderId,
-      score: dto.score,
+      score: totalScore,
     } as Phase2GradeSubmittedEvent);
 
     await this.checkPhase2Completion(dto.thesisId);
@@ -403,6 +457,10 @@ export class ThesisGradesService {
                         score: true,
                         comment: true,
                         gradedAt: true,
+                        criteria: {
+                          select: { criterionIndex: true, maxScore: true, score: true },
+                          orderBy: { criterionIndex: 'asc' },
+                        },
                       },
                     },
                   },
@@ -480,6 +538,10 @@ export class ThesisGradesService {
             fullName: true,
             academicTitle: true,
           },
+        },
+        criteria: {
+          select: { criterionIndex: true, maxScore: true, score: true },
+          orderBy: { criterionIndex: 'asc' },
         },
       },
       orderBy: [{ gradeType: 'asc' }, { gradedAt: 'asc' }],

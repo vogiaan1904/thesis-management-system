@@ -1,4 +1,3 @@
-import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { DiscrepancyStatus, DiscrepancyType } from '../../types/enrollment';
 import Dropdown from '../common/Dropdown';

@@ -318,6 +318,7 @@ model PreThesisTopicTemplate {
   instructorId  String
   instructor    User             @relation("InstructorPreThesisTemplates", fields: [instructorId], references: [id])
   derivedTopics PreThesisTopic[] @relation("TemplateToPreThesisTopic")
+  domains       PreThesisTopicTemplateDomain[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -353,6 +354,7 @@ model PreThesisTopic {
   // Applications & Pre-Theses
   applications PreThesisApplication[]
   preTheses    PreThesis[]
+  domains      PreThesisTopicDomain[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -529,6 +531,7 @@ model Thesis {
   reviewer             ThesisReviewer?
   grades               ThesisGrade[]
   defenseCouncilThesis DefenseCouncilThesis?
+  domains              ThesisDomain[]
 
   // Completion timestamp
   completedAt DateTime?
@@ -581,7 +584,10 @@ model Domain {
   name     String  @unique // e.g., "Artificial Intelligence"
   isActive Boolean @default(true)
 
-  instructors InstructorDomain[]
+  instructors                  InstructorDomain[]
+  preThesisTopicTemplateDomains PreThesisTopicTemplateDomain[]
+  preThesisTopicDomains        PreThesisTopicDomain[]
+  thesisDomains                ThesisDomain[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -599,6 +605,36 @@ model InstructorDomain {
 
   @@id([instructorId, domainId])
   @@map("instructor_domains")
+}
+
+model PreThesisTopicTemplateDomain {
+  templateId String
+  template   PreThesisTopicTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  domainId   String
+  domain     Domain                 @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@id([templateId, domainId])
+  @@map("pre_thesis_topic_template_domains")
+}
+
+model PreThesisTopicDomain {
+  topicId  String
+  topic    PreThesisTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  domainId String
+  domain   Domain         @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@id([topicId, domainId])
+  @@map("pre_thesis_topic_domains")
+}
+
+model ThesisDomain {
+  thesisId String
+  thesis   Thesis @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  domainId String
+  domain   Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@id([thesisId, domainId])
+  @@map("thesis_domains")
 }
 
 // ============ GRADING & DEFENSE MODELS ============
@@ -672,10 +708,27 @@ model ThesisGrade {
   gradedAt  DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  criteria CouncilGradeCriteria[] // Only populated for COUNCIL grades
+
   @@unique([thesisId, gradeType, graderId]) // One grade per type per grader per thesis
   @@index([thesisId])
   @@index([graderId])
   @@map("thesis_grades")
+}
+
+// Individual criterion scores for council (Phase 2) grading
+// 7 criteria from the official university rubric, total = 100
+model CouncilGradeCriteria {
+  id             String      @id @default(uuid())
+  thesisGradeId  String
+  thesisGrade    ThesisGrade @relation(fields: [thesisGradeId], references: [id], onDelete: Cascade)
+  criterionIndex Int // 1-7 (maps to hardcoded criteria constants)
+  maxScore       Int // 15, 10, 20, 20, 10, 10, 15
+  score          Float // actual score given by council member
+
+  @@unique([thesisGradeId, criterionIndex])
+  @@index([thesisGradeId])
+  @@map("council_grade_criteria")
 }
 
 // ============ COURSE ENROLLMENT MODELS ============

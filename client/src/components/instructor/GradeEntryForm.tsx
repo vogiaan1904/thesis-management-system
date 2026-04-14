@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Button from '../common/Button';
-import { Check, Pencil, X } from 'lucide-react';
+import { Check, Minus, Pencil, Plus, X } from 'lucide-react';
 
 interface GradeEntryFormProps {
   thesisId: string;
@@ -12,6 +12,65 @@ interface GradeEntryFormProps {
   } | null;
   onSubmit: (data: { thesisId: string; score: number; comment?: string }) => void;
   isLoading: boolean;
+}
+
+function ScoreStepper({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const num = parseFloat(value);
+  const atMin = !isNaN(num) && num <= 0;
+  const atMax = !isNaN(num) && num >= 100;
+
+  const adjust = (delta: number) => {
+    const current = isNaN(num) ? 0 : num;
+    const next = Math.round(Math.min(100, Math.max(0, current + delta)) * 10) / 10;
+    onChange(String(next));
+  };
+
+  const stepBtnBase =
+    'flex items-center justify-center w-7 h-full text-gray-500 transition-colors select-none';
+  const stepBtnEnabled = 'hover:bg-gray-100 hover:text-gray-800 active:bg-gray-200';
+  const stepBtnDisabled = 'text-gray-300 cursor-not-allowed';
+
+  return (
+    <div className="inline-flex items-stretch h-[30px] border border-gray-300 rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-[#7C2946] focus-within:border-[#7C2946]">
+      <button
+        type="button"
+        onClick={() => adjust(-1)}
+        disabled={atMin}
+        aria-label="Decrease score"
+        className={`${stepBtnBase} ${atMin ? stepBtnDisabled : stepBtnEnabled} border-r border-gray-200`}
+      >
+        <Minus className="h-3 w-3" strokeWidth={2} />
+      </button>
+
+      <input
+        type="number"
+        min={0}
+        max={100}
+        step="0.1"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="—"
+        aria-label="Score (0–100)"
+        className="w-12 text-center text-sm tabular-nums focus:outline-none bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:hidden [&::-webkit-outer-spin-button]:hidden"
+      />
+
+      <button
+        type="button"
+        onClick={() => adjust(1)}
+        disabled={atMax}
+        aria-label="Increase score"
+        className={`${stepBtnBase} ${atMax ? stepBtnDisabled : stepBtnEnabled} border-l border-gray-200`}
+      >
+        <Plus className="h-3 w-3" strokeWidth={2} />
+      </button>
+    </div>
+  );
 }
 
 export default function GradeEntryForm({
@@ -27,7 +86,12 @@ export default function GradeEntryForm({
   );
   const [comment, setComment] = useState(existingGrade?.comment || '');
 
-  const gradeLabel = gradeType === 'SUPERVISOR' ? 'Supervisor' : gradeType === 'REVIEWER' ? 'Reviewer' : 'Council Member';
+  const gradeLabel =
+    gradeType === 'SUPERVISOR'
+      ? 'Supervisor'
+      : gradeType === 'REVIEWER'
+        ? 'Reviewer'
+        : 'Council Member';
 
   const handleSubmit = () => {
     const numScore = parseFloat(score);
@@ -83,16 +147,7 @@ export default function GradeEntryForm({
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs text-gray-500 whitespace-nowrap">{gradeLabel}:</span>
-      <input
-        type="number"
-        min={0}
-        max={100}
-        step="0.1"
-        value={score}
-        onChange={(e) => setScore(e.target.value)}
-        placeholder="0-100"
-        className="w-20 px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] tabular-nums"
-      />
+      <ScoreStepper value={score} onChange={setScore} />
       <input
         type="text"
         value={comment}

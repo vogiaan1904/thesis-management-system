@@ -339,6 +339,35 @@ async function main() {
   });
   console.log('[SEED] Created 5 pre-thesis topic templates');
 
+  // ============ TEMPLATE DOMAIN ASSIGNMENTS ============
+  console.log('[SEED] Assigning domains to templates...');
+  const templateDomainPairs = [
+    // template1: ML Research → AI/ML, Data Science
+    { templateId: template1.id, domainId: domains['Artificial Intelligence & Machine Learning'] },
+    { templateId: template1.id, domainId: domains['Data Science & Analytics'] },
+    // template2: Web System → Software Engineering, Web Technologies
+    { templateId: template2.id, domainId: domains['Software Engineering'] },
+    { templateId: template2.id, domainId: domains['Web Technologies'] },
+    // template3: IoT System → IoT, Embedded Systems
+    { templateId: template3.id, domainId: domains['Internet of Things'] },
+    { templateId: template3.id, domainId: domains['Embedded Systems'] },
+    // template4: Mobile App → Mobile Computing, Web Technologies
+    { templateId: template4.id, domainId: domains['Mobile Computing'] },
+    { templateId: template4.id, domainId: domains['Web Technologies'] },
+    // template5: AI Healthcare → AI/ML, Deep Learning, Computer Vision
+    { templateId: template5.id, domainId: domains['Artificial Intelligence & Machine Learning'] },
+    { templateId: template5.id, domainId: domains['Deep Learning'] },
+    { templateId: template5.id, domainId: domains['Computer Vision & Image Processing'] },
+  ];
+  for (const pair of templateDomainPairs) {
+    await prisma.preThesisTopicTemplateDomain.upsert({
+      where: { templateId_domainId: { templateId: pair.templateId, domainId: pair.domainId } },
+      update: {},
+      create: pair,
+    });
+  }
+  console.log(`[SEED] Assigned domains to ${5} templates`);
+
   // ============ HK12526 (LAST) DATA ============
   console.log('[SEED] Seeding HK12526 (last semester) data...');
 
@@ -431,7 +460,30 @@ async function main() {
     },
   });
 
-  console.log('[SEED]   HK12526: 4 topics (no student data)');
+  // Assign domains to HK12526 topics (matching their template domains)
+  const hk12526TopicDomains = [
+    // S12526C001 (Web System) → Software Engineering, Web Technologies
+    { topicCode: 'S12526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
+    // S12526T001 (ML Research) → AI/ML, Data Science
+    { topicCode: 'S12526T001', domainIds: [domains['Artificial Intelligence & Machine Learning'], domains['Data Science & Analytics']] },
+    // S12526T002 (AI Healthcare) → AI/ML, Deep Learning, Computer Vision
+    { topicCode: 'S12526T002', domainIds: [domains['Artificial Intelligence & Machine Learning'], domains['Deep Learning'], domains['Computer Vision & Image Processing']] },
+    // S12526C002 (IoT) → IoT, Embedded Systems
+    { topicCode: 'S12526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems']] },
+  ];
+  for (const entry of hk12526TopicDomains) {
+    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    if (topic) {
+      for (const domainId of entry.domainIds) {
+        await prisma.preThesisTopicDomain.upsert({
+          where: { topicId_domainId: { topicId: topic.id, domainId } },
+          update: {},
+          create: { topicId: topic.id, domainId },
+        });
+      }
+    }
+  }
+  console.log('[SEED]   HK12526: 4 topics with domains (no student data)');
 
   // ============ HK22526 (CURRENT) DATA ============
   console.log('[SEED] Seeding HK22526 (current semester) data...');
@@ -542,7 +594,32 @@ async function main() {
     },
   });
 
-  console.log('[SEED]   HK22526: 5 topics (no student data)');
+  // Assign domains to HK22526 topics
+  const hk22526TopicDomains = [
+    // S22526C001 (Web System) → Software Engineering, Web Technologies
+    { topicCode: 'S22526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
+    // S22526T001 (ML Research) → AI/ML, Data Science
+    { topicCode: 'S22526T001', domainIds: [domains['Artificial Intelligence & Machine Learning'], domains['Data Science & Analytics']] },
+    // S22526T002 (Mobile App) → Mobile Computing, Web Technologies
+    { topicCode: 'S22526T002', domainIds: [domains['Mobile Computing'], domains['Web Technologies']] },
+    // S22526C002 (IoT) → IoT, Embedded Systems
+    { topicCode: 'S22526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems']] },
+    // S22526T003 (AI Healthcare) → AI/ML, Deep Learning, Computer Vision
+    { topicCode: 'S22526T003', domainIds: [domains['Artificial Intelligence & Machine Learning'], domains['Deep Learning'], domains['Computer Vision & Image Processing']] },
+  ];
+  for (const entry of hk22526TopicDomains) {
+    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    if (topic) {
+      for (const domainId of entry.domainIds) {
+        await prisma.preThesisTopicDomain.upsert({
+          where: { topicId_domainId: { topicId: topic.id, domainId } },
+          update: {},
+          create: { topicId: topic.id, domainId },
+        });
+      }
+    }
+  }
+  console.log('[SEED]   HK22526: 5 topics with domains (no student data)');
 
   // ============ HK12627 (NEXT) — PLANNING, no data ============
   console.log('[SEED]   HK12627: period shell only (PLANNING)');

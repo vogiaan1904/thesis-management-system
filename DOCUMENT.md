@@ -534,14 +534,23 @@ Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
 - PB grade: submitted by assigned reviewer only (score 0-100)
 - When both HD and PB are submitted, system auto-calculates phase 1 average and transitions status
 
-**Grading (Phase 2 — Defense Council):**
-- UV grades: submitted by each council member for their position's column
-- When all council members have graded, system auto-calculates final grade (average of all HD+PB+UV grades) and transitions to COMPLETED or FAILED
+**Grading (Phase 2 — Defense Council, 7 Criteria):**
+- Each council member grades using the official university rubric with 7 criteria (total max = 100):
+  1. Research problem understanding & literature review (max 15)
+  2. Problem formulation & realistic constraints (max 10)
+  3. Methods, tools & instrumentation (max 20)
+  4. Results meet/exceed objectives (max 20)
+  5. Evaluation of validity/reliability (max 10)
+  6. Significance & applicability (max 10)
+  7. Oral presentation & defense (max 15)
+- Individual criterion scores are stored per council member per thesis (model: `CouncilGradeCriteria`)
+- The total score (sum of 7 criteria) is stored as the council member's grade in `ThesisGrade.score`
+- When all council members have graded, system auto-calculates final grade (average of all supervisor + reviewer + council grades) and transitions to COMPLETED or FAILED
 
 **Student Grade Visibility:**
 - Students can view their thesis grades ONLY after each phase completes — no real-time per-grade visibility
-- Phase 1 grades (HD, PB, phase 1 average, eligibility result) are shown when thesis status reaches `ELIGIBLE_FOR_DEFENSE`, `NOT_ELIGIBLE`, or later
-- Phase 2 grades (UV1-UV4, final grade, pass/fail result) are shown when thesis status reaches `COMPLETED` or `FAILED`
+- Phase 1 grades (supervisor, reviewer, phase 1 average, eligibility result) are shown when thesis status reaches `ELIGIBLE_FOR_DEFENSE`, `NOT_ELIGIBLE`, or later
+- Phase 2 grades (council member scores, final grade, pass/fail result) are shown when thesis status reaches `COMPLETED` or `FAILED`
 - Before phase completion (`SUBMITTED`, `PHASE1_GRADING`): student sees a "Grading in progress" message only
 - When thesis is `DEFENSE_SCHEDULED`: student sees Phase 1 grades + "Defense scheduled" message (no UV grades yet)
 - Council information (council name) is shown when defense is scheduled

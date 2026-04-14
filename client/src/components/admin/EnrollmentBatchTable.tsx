@@ -1,7 +1,6 @@
-import React from 'react';
-import { FileText, ChevronLeft, ChevronRight } from 'lucide-react';
-import TableHeader from '../common/TableHeader';
+import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import type { EnrollmentBatch, EnrollmentPaginatedResponse } from '../../types/enrollment';
+import TableHeader from '../common/TableHeader';
 
 interface EnrollmentBatchTableProps {
   data: EnrollmentPaginatedResponse<EnrollmentBatch>;

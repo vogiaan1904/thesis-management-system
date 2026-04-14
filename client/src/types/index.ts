@@ -160,6 +160,7 @@ export interface TopicTemplate {
     email: string;
     department?: string | null;
   };
+  domains?: { id: string; name: string }[];
   _count?: {
     derivedTopics: number;
   };
@@ -177,6 +178,7 @@ export interface TopicTemplateFormData {
   references?: TopicReference[];
   extraInstructors?: ExtraInstructor[];
   defaultMaxStudents: number;
+  domainIds?: string[];
 }
 
 // Instructor info from Topic response
@@ -240,6 +242,7 @@ export interface PreThesisTopic {
     id: string;
     title: string;
   } | null;
+  domains?: { id: string; name: string }[];
   _count?: {
     registrations: number;
   };
@@ -435,6 +438,7 @@ export interface TopicFormData {
   extraInstructors?: ExtraInstructor[];
   prerequisites?: string;
   maxStudents: number;
+  domainIds?: string[];
 }
 
 // ============ THESIS EXECUTION TYPES ============
@@ -496,6 +500,7 @@ export interface Thesis {
   registration?: ThesisRegistration;
   submissions?: ThesisSubmission[];
   reviewer?: ThesisReviewer | null;
+  domains?: { id: string; name: string }[];
 
   // Period relation
   period?: Period;
@@ -579,6 +584,7 @@ export interface CreateManualThesisData {
   goals?: string; // Optional
   agreedRequirements?: string;
   extraInstructors?: ExtraInstructor[];
+  domainIds?: string[];
 }
 
 // Student contact information update
@@ -592,6 +598,7 @@ export interface UpdateThesisInfoData {
   thesisTitle?: string;
   goals?: string;
   agreedRequirements?: string;
+  domainIds?: string[];
   // Student contact info
   studentPersonalEmail?: string;
   studentPhone?: string;
@@ -853,6 +860,18 @@ export interface PeriodGradeSummaryItem {
   finalGrade: number | null;
 }
 
+export interface CouncilCriterion {
+  index: number;
+  maxScore: number;
+  description: string;
+}
+
+export interface CouncilCriteriaScore {
+  criterionIndex: number;
+  maxScore: number;
+  score: number;
+}
+
 export interface PendingGradeThesis {
   id: string;
   thesisTitle: string;
@@ -865,6 +884,7 @@ export interface PendingGradeThesis {
     score: number;
     comment?: string | null;
     gradedAt: string;
+    criteria?: CouncilCriteriaScore[];
   } | null;
   supervisorName?: string;
   councilId?: string;

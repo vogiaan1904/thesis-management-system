@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -6,7 +6,7 @@ import SortableTableHeader from '../../components/common/SortableTableHeader';
 import TableHeader from '../../components/common/TableHeader';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import TablePagination from '../../components/common/TablePagination';
-
+import Dropdown from '../../components/common/Dropdown';
 import AdminApplicationDetailModal from '../../components/admin/AdminApplicationDetailModal';
 import RevokeModal from '../../components/admin/RevokeModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -40,6 +40,18 @@ export default function PreThesisApplications() {
   const [statusFilter, setStatusFilter] = useState('');
 
   const { data: stats } = usePreThesisApplicationStats(currentPeriod?.id);
+
+  const statusOptions = useMemo(() => [
+    { value: '', label: stats ? `All Statuses (${stats.total})` : 'All Statuses' },
+    { value: 'PENDING_INSTRUCTOR_REVIEW', label: stats ? `Pending Review (${stats.pendingReview})` : 'Pending Review' },
+    { value: 'INSTRUCTOR_ACCEPTED', label: stats ? `Accepted (${stats.accepted})` : 'Accepted' },
+    { value: 'INSTRUCTOR_DENIED', label: stats ? `Denied (${stats.denied})` : 'Denied' },
+    { value: 'VERIFIED', label: stats ? `Verified (${stats.verified})` : 'Verified' },
+    { value: 'INVALID_CREDITS', label: stats ? `Invalid Credits (${stats.invalidCredits})` : 'Invalid Credits' },
+    { value: 'NOT_ENROLLED_EDUSOFT', label: stats ? `Not Enrolled (${stats.notEnrolled})` : 'Not Enrolled' },
+    { value: 'PENDING_CREDIT_UPDATE', label: stats ? `Pending Credit Update (${stats.pendingCreditUpdate})` : 'Pending Credit Update' },
+    { value: 'ADMIN_REVOKED', label: stats ? `Revoked (${stats.revoked})` : 'Revoked' },
+  ], [stats]);
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 
@@ -133,36 +145,21 @@ export default function PreThesisApplications() {
     <div className="space-y-4">
       <PageHeader title="Pre-Thesis Applications" />
 
-      {/* Statistics Cards */}
-      <div className="flex flex-wrap gap-3">
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.total ?? 0}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Accepted</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.accepted ?? 0}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Verified</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.verified ?? 0}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Not Enrolled</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.notEnrolled ?? 0}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-orange-100 text-orange-700">Invalid Credits</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.invalidCredits ?? 0}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-600">Revoked</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{stats?.revoked ?? 0}</div>
-        </div>
-      </div>
-
       {/* Search & Action Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+        {/* Summary strip — action-oriented counts */}
+        {stats && (
+          <div className="flex items-center gap-1.5 text-xs text-gray-500 pb-2 border-b border-gray-100 mb-3">
+            <span className="tabular-nums font-medium text-gray-700">{stats.total}</span>
+            <span>total</span>
+            <span className="text-gray-300">&middot;</span>
+            <span className="tabular-nums font-medium text-gray-700">{stats.notEnrolled}</span>
+            <span>not enrolled</span>
+            <span className="text-gray-300">&middot;</span>
+            <span className="tabular-nums font-medium text-gray-700">{stats.invalidCredits}</span>
+            <span>invalid credits</span>
+          </div>
+        )}
         <div className="flex items-center gap-3">
           <div className="relative w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
@@ -174,6 +171,17 @@ export default function PreThesisApplications() {
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
+          <Dropdown
+            options={statusOptions}
+            value={statusFilter}
+            onChange={(val) => {
+              setStatusFilter(val);
+              table.onPageChange(1);
+              table.clearSelection();
+            }}
+            placeholder="All Statuses"
+            minWidth="210px"
+          />
           {hasFilters && (
             <button
               onClick={() => { setSearchInput(''); setSearch(''); setStatusFilter(''); }}
@@ -233,8 +241,8 @@ export default function PreThesisApplications() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-100">
+                <thead className="bg-gray-50">
+                  <tr>
                     <TableHeader className="w-8">
                       <SelectionCheckbox
                         checked={allPageSelected}

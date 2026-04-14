@@ -10,13 +10,13 @@ import type { RegistrationType } from '../types';
 export const getCourseTypeBadge = (type: CourseType) => {
   if (type === 'PRE_THESIS') {
     return (
-      <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded">
+      <span className="px-2 py-0.5 text-[11px] font-medium bg-blue-100 text-blue-800 rounded-md">
         Pre-Thesis
       </span>
     );
   }
   return (
-    <span className="px-2 py-1 text-xs font-medium bg-purple-100 text-purple-800 rounded">
+    <span className="px-2 py-0.5 text-[11px] font-medium bg-purple-100 text-purple-800 rounded-md">
       Thesis
     </span>
   );
@@ -30,13 +30,13 @@ export const getCourseTypeBadge = (type: CourseType) => {
 export const getRegistrationTypeBadge = (type: RegistrationType) => {
   if (type === 'PRE_THESIS_APPLICATION') {
     return (
-      <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded">
+      <span className="px-2 py-0.5 text-[11px] font-medium bg-blue-100 text-blue-800 rounded-md">
         Pre-Thesis Application
       </span>
     );
   }
   return (
-    <span className="px-2 py-1 text-xs font-medium bg-purple-100 text-purple-800 rounded">
+    <span className="px-2 py-0.5 text-[11px] font-medium bg-purple-100 text-purple-800 rounded-md">
       Thesis Registration
     </span>
   );
@@ -50,13 +50,13 @@ export const getRegistrationTypeBadge = (type: RegistrationType) => {
 export const getDiscrepancyTypeBadge = (type: DiscrepancyType) => {
   if (type === 'STUDENT_IN_EDUSOFT_NOT_TMS') {
     return (
-      <span className="px-2 py-1 text-xs font-medium bg-amber-100 text-amber-800 rounded">
+      <span className="px-2 py-0.5 text-[11px] font-medium bg-amber-100 text-amber-800 rounded-md">
         In EDUSoft, Not in TMS
       </span>
     );
   }
   return (
-    <span className="px-2 py-1 text-xs font-medium bg-red-100 text-red-800 rounded">
+    <span className="px-2 py-0.5 text-[11px] font-medium bg-red-100 text-red-800 rounded-md">
       In TMS, Not in EDUSoft
     </span>
   );
@@ -71,19 +71,19 @@ export const getDiscrepancyStatusBadge = (status: DiscrepancyStatus) => {
   switch (status) {
     case 'PENDING':
       return (
-        <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-800 rounded">
+        <span className="px-2 py-0.5 text-[11px] font-medium bg-gray-100 text-gray-800 rounded-md">
           Pending
         </span>
       );
     case 'RESOLVED':
       return (
-        <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded">
+        <span className="px-2 py-0.5 text-[11px] font-medium bg-green-100 text-green-800 rounded-md">
           Resolved
         </span>
       );
     case 'IGNORED':
       return (
-        <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-600 rounded">
+        <span className="px-2 py-0.5 text-[11px] font-medium bg-gray-100 text-gray-600 rounded-md">
           Ignored
         </span>
       );

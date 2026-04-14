@@ -5,10 +5,12 @@ import {
   IsEnum,
   IsInt,
   IsArray,
+  IsUUID,
   Min,
   Max,
   ValidateNested,
   IsBoolean,
+  ArrayUnique,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -113,4 +115,14 @@ export class CreateTemplateDto {
   @ValidateNested({ each: true })
   @Type(() => ExtraInstructorDto)
   extraInstructors?: ExtraInstructorDto[];
+
+  @ApiPropertyOptional({
+    description: 'Research domain IDs to associate with this template',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @ArrayUnique()
+  domainIds?: string[];
 }

@@ -198,44 +198,65 @@ describe('ThesisGradesService', () => {
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // submitCouncilGrade()
+  // submitCouncilGrade() — criteria-based
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('submitCouncilGrade', () => {
-    const dto = { thesisId: 'thesis-1', score: 80 };
+    const validCriteria = [
+      { criterionIndex: 1, score: 14 },
+      { criterionIndex: 2, score: 9 },
+      { criterionIndex: 3, score: 18 },
+      { criterionIndex: 4, score: 18 },
+      { criterionIndex: 5, score: 8 },
+      { criterionIndex: 6, score: 8 },
+      { criterionIndex: 7, score: 15 },
+    ];
+    const totalScore = 90; // sum of above
+    const dto = { thesisId: 'thesis-1', criteria: validCriteria };
 
-    it('should upsert UV grade when grader is a council member', async () => {
-      prisma.thesis.findUnique.mockResolvedValue(
-        makeThesis({
-          status: 'DEFENSE_SCHEDULED',
-          defenseCouncilThesis: { councilId: 'c1' },
-        }),
-      );
+    // Helper: make $transaction pass through to the callback with prisma-like mock
+    const setupTransaction = () => {
+      (prisma as any).$transaction = jest.fn((cb: (tx: any) => Promise<any>) => cb(prisma));
+    };
+
+    beforeEach(() => {
+      setupTransaction();
+    });
+
+    it('should upsert council grade with criteria and compute total', async () => {
+      prisma.thesis.findUnique
+        .mockResolvedValueOnce(
+          makeThesis({
+            status: 'DEFENSE_SCHEDULED',
+            defenseCouncilThesis: { councilId: 'c1' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          makeThesis({
+            status: 'DEFENSE_SCHEDULED',
+            defenseCouncilThesis: {
+              councilId: 'c1',
+              council: { members: [{ userId: 'mem-1' }, { userId: 'mem-2' }, { userId: 'mem-3' }] },
+            },
+          }),
+        );
       prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'mem-1', position: 1 });
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: 80, graderId: 'mem-1' }));
-      // checkPhase2Completion — not enough UV grades yet
-      prisma.thesis.findUnique.mockResolvedValueOnce(
-        makeThesis({
-          status: 'DEFENSE_SCHEDULED',
-          defenseCouncilThesis: { councilId: 'c1' },
-        }),
-      ).mockResolvedValueOnce(
-        makeThesis({
-          status: 'DEFENSE_SCHEDULED',
-          defenseCouncilThesis: {
-            councilId: 'c1',
-            council: { members: [{ userId: 'mem-1' }, { userId: 'mem-2' }, { userId: 'mem-3' }] },
-          },
-        }),
-      );
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: totalScore, graderId: 'mem-1' }));
+      (prisma as any).councilGradeCriteria = { upsert: jest.fn().mockResolvedValue({}) };
       prisma.thesisGrade.findMany.mockResolvedValueOnce([makeGrade({ gradeType: 'COUNCIL' })]); // Only 1 of 3
 
       const result = await service.submitCouncilGrade(dto, 'mem-1');
 
-      expect(result.gradeType).toBe('COUNCIL');
+      expect(result.score).toBe(totalScore);
+      expect(prisma.thesisGrade.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ score: totalScore }),
+        }),
+      );
+      expect((prisma as any).councilGradeCriteria.upsert).toHaveBeenCalledTimes(7);
       expect(eventEmitter.emit).toHaveBeenCalledWith(
         NOTIFICATION_EVENTS.PHASE2_GRADE_SUBMITTED,
-        expect.objectContaining({ score: 80 }),
+        expect.objectContaining({ score: totalScore }),
       );
     });
 
@@ -257,7 +278,26 @@ describe('ThesisGradesService', () => {
       await expect(service.submitCouncilGrade(dto, 'outsider')).rejects.toThrow(ForbiddenException);
     });
 
-    it('should auto-complete thesis when all UV grades submitted and final >= 50', async () => {
+    it('should throw BadRequestException when a criterion score exceeds max', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({
+          status: 'DEFENSE_SCHEDULED',
+          defenseCouncilThesis: { councilId: 'c1' },
+        }),
+      );
+      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'mem-1' });
+
+      const badDto = {
+        thesisId: 'thesis-1',
+        criteria: validCriteria.map((c) =>
+          c.criterionIndex === 1 ? { ...c, score: 20 } : c, // max for criterion 1 is 15
+        ),
+      };
+
+      await expect(service.submitCouncilGrade(badDto, 'mem-1')).rejects.toThrow(BadRequestException);
+    });
+
+    it('should auto-complete thesis when all council grades submitted and final >= 50', async () => {
       prisma.thesis.findUnique
         .mockResolvedValueOnce(
           makeThesis({
@@ -275,9 +315,9 @@ describe('ThesisGradesService', () => {
           }),
         );
       prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'm3' });
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: 80 }));
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: totalScore }));
+      (prisma as any).councilGradeCriteria = { upsert: jest.fn().mockResolvedValue({}) };
 
-      // checkPhase2Completion — 3 UV grades = all council members graded
       prisma.thesisGrade.findMany
         .mockResolvedValueOnce([
           makeGrade({ gradeType: 'COUNCIL', graderId: 'm1' }),
@@ -285,7 +325,6 @@ describe('ThesisGradesService', () => {
           makeGrade({ gradeType: 'COUNCIL', graderId: 'm3' }),
         ])
         .mockResolvedValueOnce([
-          // All grades for final calculation: HD=80, PB=70, UV=75,75,80 → avg = 76
           makeGrade({ gradeType: 'SUPERVISOR', score: 80 }),
           makeGrade({ gradeType: 'REVIEWER', score: 70 }),
           makeGrade({ gradeType: 'COUNCIL', score: 75 }),
@@ -314,6 +353,10 @@ describe('ThesisGradesService', () => {
     });
 
     it('should mark thesis FAILED when final avg < 50', async () => {
+      const lowCriteria = validCriteria.map((c) => ({ ...c, score: Math.floor(c.score * 0.3) }));
+      const lowTotal = lowCriteria.reduce((s, c) => s + c.score, 0);
+      const lowDto = { thesisId: 'thesis-1', criteria: lowCriteria };
+
       prisma.thesis.findUnique
         .mockResolvedValueOnce(
           makeThesis({
@@ -331,7 +374,8 @@ describe('ThesisGradesService', () => {
           }),
         );
       prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'm3' });
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: 30 }));
+      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: lowTotal }));
+      (prisma as any).councilGradeCriteria = { upsert: jest.fn().mockResolvedValue({}) };
 
       prisma.thesisGrade.findMany
         .mockResolvedValueOnce([
@@ -340,25 +384,23 @@ describe('ThesisGradesService', () => {
           makeGrade({ gradeType: 'COUNCIL', graderId: 'm3' }),
         ])
         .mockResolvedValueOnce([
-          // All grades: HD=40, PB=35, UV=30,30,30 → avg = 33
           makeGrade({ gradeType: 'SUPERVISOR', score: 40 }),
           makeGrade({ gradeType: 'REVIEWER', score: 35 }),
-          makeGrade({ gradeType: 'COUNCIL', score: 30 }),
-          makeGrade({ gradeType: 'COUNCIL', score: 30 }),
-          makeGrade({ gradeType: 'COUNCIL', score: 30 }),
+          makeGrade({ gradeType: 'COUNCIL', score: lowTotal }),
+          makeGrade({ gradeType: 'COUNCIL', score: lowTotal }),
+          makeGrade({ gradeType: 'COUNCIL', score: lowTotal }),
         ]);
 
+      const expectedFinal = (40 + 35 + lowTotal * 3) / 5;
       prisma.thesis.update.mockResolvedValue(
-        makeThesis({ status: 'FAILED', finalGrade: 33 }),
+        makeThesis({ status: 'FAILED', finalGrade: expectedFinal }),
       );
 
-      await service.submitCouncilGrade({ thesisId: 'thesis-1', score: 30 }, 'm3');
+      await service.submitCouncilGrade(lowDto, 'm3');
 
       expect(prisma.thesis.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            status: 'FAILED',
-          }),
+          data: expect.objectContaining({ status: 'FAILED' }),
         }),
       );
       expect(eventEmitter.emit).toHaveBeenCalledWith(

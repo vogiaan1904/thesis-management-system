@@ -146,8 +146,8 @@ const BatchRequirements: React.FC = () => {
         <div className="bg-white rounded-lg shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
                   <th className="w-28 px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                     Batch
                   </th>

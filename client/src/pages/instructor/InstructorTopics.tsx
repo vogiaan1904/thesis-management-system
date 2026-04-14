@@ -105,22 +105,6 @@ export default function InstructorTopics() {
         </Button>
       </PageHeader>
 
-      {/* Statistics Cards */}
-      <div className="flex flex-wrap gap-3">
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Total Topics</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{topics.length}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">Active Topics</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{activeTopics.length}</div>
-        </div>
-        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
-          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Full Topics</span>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{fullTopics.length}</div>
-        </div>
-      </div>
-
       {/* Topics List */}
       {loading ? (
         <div className="text-center py-12">

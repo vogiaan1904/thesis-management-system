@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
-import { PrePreThesisTopic, TopicFormData, TopicType } from '../../types';
+import { PreThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
 import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
 import ExtraInstructorsForm from './ExtraInstructorsForm';
+import DomainSearchSelect from './DomainSearchSelect';
 
 interface TopicFormModalProps {
   isOpen: boolean;
@@ -49,6 +50,7 @@ export default function TopicFormModal({
     maxStudents: 1,
   });
 
+  const [domains, setDomains] = useState<{ id: string; name: string }[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
 
@@ -70,6 +72,7 @@ export default function TopicFormModal({
         prerequisites: '',
         maxStudents: 1,
       });
+      setDomains([]);
       return;
     }
 
@@ -87,6 +90,7 @@ export default function TopicFormModal({
         prerequisites: template.prerequisites || '',
         maxStudents: template.defaultMaxStudents,
       });
+      setDomains(template.domains || []);
     }
   };
 
@@ -106,6 +110,7 @@ export default function TopicFormModal({
         prerequisites: topic.prerequisites || '',
         maxStudents: topic.maxStudents,
       });
+      setDomains(topic.domains || []);
     } else {
       // Reset form for new topic - use currentPeriod
       setFormData({
@@ -120,6 +125,7 @@ export default function TopicFormModal({
         prerequisites: '',
         maxStudents: 1,
       });
+      setDomains([]);
     }
     setErrors({});
     setSelectedTemplateId('');
@@ -151,10 +157,14 @@ export default function TopicFormModal({
     if (!validate()) return;
 
     try {
+      const payload = {
+        ...formData,
+        domainIds: domains.map((d) => d.id),
+      };
       if (isEditing && topic) {
-        await updateTopic.mutateAsync({ id: topic.id, data: formData });
+        await updateTopic.mutateAsync({ id: topic.id, data: payload });
       } else {
-        await createTopic.mutateAsync(formData);
+        await createTopic.mutateAsync(payload);
       }
       onSuccess();
       onClose();
@@ -378,6 +388,21 @@ export default function TopicFormModal({
               {errors.maxStudents && (
                 <p className="mt-1 text-sm text-red-500">{errors.maxStudents}</p>
               )}
+            </div>
+
+            {/* Research Domains */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Research Domains
+              </label>
+              <DomainSearchSelect
+                selectedDomains={domains}
+                onAdd={(domain) => setDomains((prev) => [...prev, domain])}
+                onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Optional. Helps match reviewers and council members by expertise.
+              </p>
             </div>
 
             {/* Prerequisites */}
