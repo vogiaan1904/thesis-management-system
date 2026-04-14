@@ -3,7 +3,7 @@ import Button from '../common/Button';
 import { PreThesisTopic } from '../../types';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { getTopicAvailability } from '../../utils/topicAvailability';
-import { Mail } from 'lucide-react';
+import { Mail, Globe } from 'lucide-react';
 
 interface TopicDetailModalProps {
   isOpen: boolean;
@@ -185,6 +185,23 @@ export default function TopicDetailModal({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Research Domains */}
+        {topic.domains && topic.domains.length > 0 && (
+          <div>
+            <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">
+              Research Domains
+            </h3>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Globe className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+              {topic.domains.map((d) => (
+                <span key={d.id} className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-gray-100 text-gray-700">
+                  {d.name}
+                </span>
+              ))}
             </div>
           </div>
         )}

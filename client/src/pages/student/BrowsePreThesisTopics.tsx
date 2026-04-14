@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import { useTopics } from '../../hooks';
-import { ThesisTopic } from '../../types';
+import { useDomains } from '../../hooks/useDomains';
+import { PreThesisTopic } from '../../types';
 import { Card, CardBody } from '../../components/common/Card';
 import Button from '../../components/common/Button';
+import Dropdown from '../../components/common/Dropdown';
 
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
@@ -23,6 +25,7 @@ import {
   XCircle,
   Lock,
   FileText,
+  X,
 } from 'lucide-react';
 
 export default function BrowsePreThesisTopics() {
@@ -56,20 +59,30 @@ export default function BrowsePreThesisTopics() {
       </div>
     </div>
   ));
-  const [filteredTopics, setFilteredTopics] = useState<ThesisTopic[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
+  const [domainFilter, setDomainFilter] = useState('');
+  const [selectedTopic, setSelectedTopic] = useState<PreThesisTopic | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [detailTopic, setDetailTopic] = useState<ThesisTopic | null>(null);
+  const [detailTopic, setDetailTopic] = useState<PreThesisTopic | null>(null);
 
   // Use React Query hook for topics - automatically caches and deduplicates
   const { data: topics = [], isLoading: loading, error, refetch: fetchTopics } = useTopics({
     periodId: currentPeriod?.id,
   });
 
-  // Filter topics locally based on search
-  useEffect(() => {
+  // Fetch domains for filter dropdown
+  const { data: domains = [] } = useDomains();
+
+  const domainOptions = useMemo(() => [
+    { value: '', label: 'All Domains' },
+    ...domains
+      .filter((d) => d.isActive)
+      .map((d) => ({ value: d.id, label: d.name })),
+  ], [domains]);
+
+  // Filter topics locally based on search and domain
+  const filteredTopics = useMemo(() => {
     let filtered = topics;
 
     if (searchTerm) {
@@ -79,19 +92,28 @@ export default function BrowsePreThesisTopics() {
           t.title?.toLowerCase().includes(search) ||
           t.description?.toLowerCase().includes(search) ||
           t.instructor?.fullName?.toLowerCase().includes(search) ||
-          t.topicCode?.toLowerCase().includes(search)
+          t.topicCode?.toLowerCase().includes(search) ||
+          t.domains?.some((d: { id: string; name: string }) => d.name.toLowerCase().includes(search))
       );
     }
 
-    setFilteredTopics(filtered);
-  }, [searchTerm, topics]);
+    if (domainFilter) {
+      filtered = filtered.filter(
+        (t) => t.domains?.some((d: { id: string; name: string }) => d.id === domainFilter)
+      );
+    }
 
-  const handleApply = (topic: ThesisTopic) => {
+    return filtered;
+  }, [searchTerm, domainFilter, topics]);
+
+  const hasFilters = searchTerm || domainFilter;
+
+  const handleApply = (topic: PreThesisTopic) => {
     setSelectedTopic(topic);
     setIsModalOpen(true);
   };
 
-  const handleViewDetails = (topic: ThesisTopic) => {
+  const handleViewDetails = (topic: PreThesisTopic) => {
     setDetailTopic(topic);
     setIsDetailModalOpen(true);
   };
@@ -117,17 +139,39 @@ export default function BrowsePreThesisTopics() {
     <div className="space-y-4">
       <PageHeader title="Pre-Thesis Topics">
         <RegistrationPeriodBanner inline />
-        <div className="relative w-56">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-          <input
-            type="text"
-            placeholder="Search topics..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-          />
-        </div>
       </PageHeader>
+
+      {/* Filter Bar */}
+      <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+            <input
+              type="text"
+              placeholder="Search by title, code, instructor, or domain..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+            />
+          </div>
+          <Dropdown
+            options={domainOptions}
+            value={domainFilter}
+            onChange={setDomainFilter}
+            placeholder="All Domains"
+            minWidth="180px"
+          />
+          {hasFilters && (
+            <button
+              onClick={() => { setSearchTerm(''); setDomainFilter(''); }}
+              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-2 rounded-md hover:bg-gray-50 transition-colors"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Loading State */}
       {loading ? (
@@ -154,7 +198,7 @@ export default function BrowsePreThesisTopics() {
               const availableSlots = Math.max(0, topic.maxStudents - topic.currentStudents);
 
               return (
-                <Card key={topic.id} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-[#7C2946]">
+                <Card key={topic.id} className="hover:shadow-md transition-all duration-200">
                   <CardBody className="p-6">
                     <div className="flex flex-col lg:flex-row lg:items-start gap-6">
                       {/* Left Section: Main Info */}
@@ -162,10 +206,10 @@ export default function BrowsePreThesisTopics() {
                         {/* Header with Code and Status */}
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center gap-3 flex-wrap">
-                            <span className="px-3 py-1.5 bg-[#7C2946] text-white text-sm font-mono rounded-lg shadow-sm">
+                            <span className="px-2 py-0.5 bg-[#7C2946] text-white text-xs font-medium rounded-md">
                               {topic.topicCode}
                             </span>
-                            <span className="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs rounded-md border border-gray-200">
+                            <span className="px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-md">
                               {topic.topicType}
                             </span>
                             {/* Status badge based on effective availability */}

@@ -240,10 +240,10 @@ async function main() {
   // ============ PRE-THESIS TOPIC TEMPLATES ============
   console.log('[SEED] Creating pre-thesis topic templates...');
   const template1 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-ml-research' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567801' },
     update: {},
     create: {
-      id: 'template-ml-research',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567801',
       title: 'Machine Learning Research and Application in Data Analysis',
       description: 'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems.',
       topicType: TopicType.THESIS,
@@ -260,10 +260,10 @@ async function main() {
   });
 
   const template2 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-web-system' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567802' },
     update: {},
     create: {
-      id: 'template-web-system',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567802',
       title: 'Enterprise Web Management System Development',
       description: 'Design and develop an enterprise web management system with HR, project, and reporting features.',
       topicType: TopicType.CAPSTONE,
@@ -280,10 +280,10 @@ async function main() {
   });
 
   const template3 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-iot-system' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567803' },
     update: {},
     create: {
-      id: 'template-iot-system',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567803',
       title: 'Smart Environmental Monitoring IoT System',
       description: 'Design and deploy an IoT system to monitor environmental parameters using ESP32 and MQTT.',
       topicType: TopicType.CAPSTONE,
@@ -300,10 +300,10 @@ async function main() {
   });
 
   const template4 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-mobile-app' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567804' },
     update: {},
     create: {
-      id: 'template-mobile-app',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567804',
       title: 'Cross-Platform Mobile Application Development',
       description: 'Build a mobile application running on both iOS and Android using React Native or Flutter.',
       topicType: TopicType.THESIS,
@@ -320,10 +320,10 @@ async function main() {
   });
 
   const template5 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-ai-healthcare' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567805' },
     update: {},
     create: {
-      id: 'template-ai-healthcare',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567805',
       title: 'AI Application in Medical Diagnosis',
       description: 'Research and develop an AI system to assist medical diagnosis from medical images using deep learning.',
       topicType: TopicType.THESIS,

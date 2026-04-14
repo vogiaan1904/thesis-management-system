@@ -26,15 +26,31 @@ const VERIFY_DATE_HK12526 = '2025-09-30';
 const VERIFY_DATE_HK22526 = '2026-03-09';
 const REVIEW_DATE_HK22526 = '2026-02-20';
 
-// Pre-thesis topic definitions
+// Pre-thesis topic definitions (with domain names matching seed.ts domains)
 const PRE_THESIS_TOPICS = [
-  { code: 'S22526T004', type: 'THESIS', title: 'Advanced Machine Learning for Time Series Forecasting', instructor: 'INST003', maxStudents: 8 },
-  { code: 'S22526T005', type: 'THESIS', title: 'Software Architecture Patterns for Microservices', instructor: 'INST004', maxStudents: 8 },
-  { code: 'S22526T006', type: 'THESIS', title: 'Big Data Processing Pipeline Design', instructor: 'INST005', maxStudents: 8 },
-  { code: 'S22526C003', type: 'CAPSTONE', title: 'Full-Stack E-Commerce Platform Development', instructor: 'INST001', maxStudents: 10 },
-  { code: 'S22526C004', type: 'CAPSTONE', title: 'Computer Vision for Industrial Quality Control', instructor: 'INST002', maxStudents: 10 },
-  { code: 'S22526C005', type: 'CAPSTONE', title: 'IoT-based Smart Campus Monitoring System', instructor: 'INST006', maxStudents: 10 },
+  { code: 'S22526T004', type: 'THESIS', title: 'Advanced Machine Learning for Time Series Forecasting', instructor: 'INST003', maxStudents: 8, domains: ['Data Science & Analytics', 'Artificial Intelligence & Machine Learning'] },
+  { code: 'S22526T005', type: 'THESIS', title: 'Software Architecture Patterns for Microservices', instructor: 'INST004', maxStudents: 8, domains: ['Software Engineering', 'Software Architecture'] },
+  { code: 'S22526T006', type: 'THESIS', title: 'Big Data Processing Pipeline Design', instructor: 'INST005', maxStudents: 8, domains: ['Data Science & Analytics', 'Big Data Engineering'] },
+  { code: 'S22526C003', type: 'CAPSTONE', title: 'Full-Stack E-Commerce Platform Development', instructor: 'INST001', maxStudents: 10, domains: ['Software Engineering', 'Web Technologies'] },
+  { code: 'S22526C004', type: 'CAPSTONE', title: 'Computer Vision for Industrial Quality Control', instructor: 'INST002', maxStudents: 10, domains: ['Computer Vision & Image Processing', 'Artificial Intelligence & Machine Learning'] },
+  { code: 'S22526C005', type: 'CAPSTONE', title: 'IoT-based Smart Campus Monitoring System', instructor: 'INST006', maxStudents: 10, domains: ['Internet of Things', 'Embedded Systems'] },
 ];
+
+// Instructor → domain names (must match seed.ts exactly)
+const INSTRUCTOR_DOMAINS = {
+  'INST001': ['Software Engineering', 'Web Technologies', 'Artificial Intelligence & Machine Learning'],
+  'INST002': ['Artificial Intelligence & Machine Learning', 'Computer Vision & Image Processing', 'Deep Learning'],
+  'INST003': ['Data Science & Analytics', 'Natural Language Processing'],
+  'INST004': ['Software Engineering', 'Software Architecture', 'Computer Networks & Security'],
+  'INST005': ['Data Science & Analytics', 'Big Data Engineering'],
+  'INST006': ['Computer Networks & Security', 'Internet of Things', 'Embedded Systems'],
+  'INST007': ['Cloud Computing', 'Distributed Systems', 'DevOps & Site Reliability'],
+  'INST008': ['Blockchain & Distributed Ledger', 'Cybersecurity', 'Computer Networks & Security'],
+  'INST009': ['Mobile Computing', 'Web Technologies', 'UI/UX Design & Research'],
+  'INST010': ['Database Systems', 'Big Data Engineering'],
+  'INST011': ['Artificial Intelligence & Machine Learning', 'Natural Language Processing', 'Deep Learning'],
+  'INST012': ['Software Architecture', 'Software Engineering'],
+};
 
 // Application status distribution per topic
 // Order within each topic: VERIFIED first, then ACCEPTED, then PENDING, then DENIED
@@ -69,6 +85,11 @@ function majorFromStudentId(studentId) {
     'NE': 'Network Engineering',
   };
   return map[code] || code;
+}
+
+/** Subquery: get domain UUID by name */
+function domainRef(name) {
+  return `(SELECT id FROM domains WHERE name = '${escapeSQL(name)}')`;
 }
 
 /** Subquery: get period UUID by code */
@@ -233,6 +254,43 @@ VALUES
   return sql;
 }
 
+function generatePreThesisTopicDomains() {
+  let sql = `-- Pre-Thesis Topic Domain assignments (${PRE_THESIS_TOPICS.reduce((sum, t) => sum + t.domains.length, 0)} rows)
+INSERT INTO pre_thesis_topic_domains ("topicId", "domainId")
+VALUES
+`;
+
+  const rows = [];
+  for (const topic of PRE_THESIS_TOPICS) {
+    for (const domainName of topic.domains) {
+      rows.push(`  (${topicRef(topic.code)}, ${domainRef(domainName)})`);
+    }
+  }
+
+  sql += rows.join(',\n') + ';\n\n';
+  return sql;
+}
+
+function generateThesisDomains(theses, periodCode) {
+  // Assign each thesis the domains of its supervisor (matches real app behavior)
+  const rows = [];
+  for (const t of theses) {
+    const instructorDomains = INSTRUCTOR_DOMAINS[t.instructor] || [];
+    for (const domainName of instructorDomains) {
+      rows.push(`  (${thesisRef(t.student.studentId, periodCode)}, ${domainRef(domainName)})`);
+    }
+  }
+
+  if (rows.length === 0) return '';
+
+  let sql = `-- Thesis Domain assignments for ${periodCode} (${rows.length} rows)
+INSERT INTO thesis_domains ("thesisId", "domainId")
+VALUES
+`;
+  sql += rows.join(',\n') + ';\n\n';
+  return sql;
+}
+
 function generatePreThesisApplications(groupC) {
   let sql = `-- =============================================================================
 -- SECTION: PRE-THESIS APPLICATIONS FOR HK22526 (${groupC.length} rows)
@@ -389,16 +447,30 @@ BEGIN;
   sql += generateRegistrationForms(thesesA, PERIOD_HK12526);
   sql += generateRegistrationForms(thesesB, PERIOD_HK22526);
 
+  // Section 5: Thesis Domains (assign supervisor's domains to each thesis)
+  console.log('[GENERATOR] Generating thesis domain assignments...');
+  sql += `-- =============================================================================
+-- SECTION: THESIS DOMAIN ASSIGNMENTS
+-- =============================================================================
+
+`;
+  sql += generateThesisDomains(thesesA, PERIOD_HK12526);
+  sql += generateThesisDomains(thesesB, PERIOD_HK22526);
+
   // Section 6: Pre-Thesis Topics
   console.log('[GENERATOR] Generating pre-thesis topics...');
   sql += generatePreThesisTopics();
 
-  // Section 7: Pre-Thesis Applications
+  // Section 7: Pre-Thesis Topic Domains
+  console.log('[GENERATOR] Generating pre-thesis topic domain assignments...');
+  sql += generatePreThesisTopicDomains();
+
+  // Section 8: Pre-Thesis Applications
   console.log('[GENERATOR] Generating pre-thesis applications...');
   const { sql: appsSql, apps } = generatePreThesisApplications(groupC);
   sql += appsSql;
 
-  // Section 8: Pre-Theses
+  // Section 9: Pre-Theses
   console.log('[GENERATOR] Generating pre-theses...');
   sql += generatePreTheses(apps);
 
@@ -415,16 +487,21 @@ BEGIN;
   const thesisCountA = thesesA.length;
   const thesisCountB = thesesB.length;
   const verifiedApps = apps.filter(a => a.status === 'VERIFIED').length;
+  const thesisDomainCountA = thesesA.reduce((sum, t) => sum + (INSTRUCTOR_DOMAINS[t.instructor] || []).length, 0);
+  const thesisDomainCountB = thesesB.reduce((sum, t) => sum + (INSTRUCTOR_DOMAINS[t.instructor] || []).length, 0);
+  const topicDomainCount = PRE_THESIS_TOPICS.reduce((sum, t) => sum + t.domains.length, 0);
 
   console.log('\n[GENERATOR] ========== SUMMARY ==========');
   console.log(`[GENERATOR] Users:                    ${students.length}`);
   console.log(`[GENERATOR] Theses (HK12526):         ${thesisCountA} (1 per student, enrollment fields inline)`);
   console.log(`[GENERATOR] Theses (HK22526):         ${thesisCountB} (1 per student, enrollment fields inline)`);
   console.log(`[GENERATOR] Registration Forms:        ${thesisCountA + thesisCountB}`);
+  console.log(`[GENERATOR] Thesis Domains:            ${thesisDomainCountA + thesisDomainCountB} (from supervisor domains)`);
   console.log(`[GENERATOR] Pre-Thesis Topics:         ${PRE_THESIS_TOPICS.length}`);
+  console.log(`[GENERATOR] Pre-Thesis Topic Domains:  ${topicDomainCount}`);
   console.log(`[GENERATOR] Pre-Thesis Applications:   ${apps.length}`);
   console.log(`[GENERATOR] Pre-Theses:                ${verifiedApps}`);
-  console.log(`[GENERATOR] Total rows:                ${students.length + thesisCountA + thesisCountB + thesisCountA + thesisCountB + PRE_THESIS_TOPICS.length + apps.length + verifiedApps}`);
+  console.log(`[GENERATOR] Total rows:                ${students.length + thesisCountA + thesisCountB + thesisCountA + thesisCountB + thesisDomainCountA + thesisDomainCountB + PRE_THESIS_TOPICS.length + topicDomainCount + apps.length + verifiedApps}`);
   console.log(`\n[GENERATOR] SQL written to: ${outputPath}`);
 }
 
