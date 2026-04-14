@@ -38,7 +38,7 @@ Authorization: Bearer <access_token>
 | `/registrations/*` | `/pre-thesis-applications/*` | ✅ Complete | For pre-thesis applications |
 | `/registration-forms/*` | `/thesis-registration-forms/:thesisId/*` | ✅ Complete | Thesis signature forms (keyed by thesisId) |
 | `/verification/upload` | `/course-enrollments/upload` | ✅ Complete | Supports both PRE_THESIS and THESIS |
-| - | `/thesis-enrollments/*` | ✅ Complete | NEW: Thesis enrollment verification |
+| - | `/thesis/admin/*-enrollment*` | ✅ Complete | Thesis enrollment verification (on ThesisController) |
 | `/thesis/*` | `/thesis/*` | ✅ Updated | Now creates ThesisEnrollment records |
 | `/periods/*` | `/periods/*` | ✅ Updated | Statistics support new models |
 
@@ -931,110 +931,13 @@ periodId: string (required)
 
 ---
 
-## 8. Thesis Enrollments Endpoints (NEW)
+## 8. Thesis Enrollment Verification (Admin, on ThesisController)
 
-> **Purpose**: Manage verification of students enrolled in thesis course
+> **Purpose**: Admin-side verification of students enrolled in thesis course. These endpoints live under `/thesis/admin/*` because `ThesisEnrollment` was removed — verification fields (`enrollmentStatus`, `enrollmentAdminComment`, `enrollmentVerifiedBy`, `enrollmentVerifiedAt`, `creditsVerified`) now live directly on the `Thesis` model.
 
-### 8.1 Get All Thesis Enrollments
+### 8.1 Get Enrollment Statistics
 
-**GET** `/thesis-enrollments`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Query Parameters:**
-
-```
-periodId: string (optional)
-status: "PENDING_VERIFICATION" | "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS" | "ADMIN_REVOKED" (optional)
-```
-
-**Response (200):**
-
-```json
-{
-  "data": [
-    {
-      "id": "string",
-      "student": {
-        "id": "string",
-        "userId": "string",
-        "fullName": "string",
-        "email": "string",
-        "major": "string",
-        "program": "string"
-      },
-      "thesis": {
-        "id": "string",
-        "thesisTitle": "string",
-        "instructor": {
-          "userId": "string",
-          "fullName": "string"
-        }
-      },
-      "period": {
-        "id": "string",
-        "code": "string",
-        "name": "string"
-      },
-      "status": "PENDING_VERIFICATION",
-      "creditsVerified": "number | null",
-      "verifiedAt": "string (ISO 8601) | null"
-    }
-  ],
-  "meta": {
-    "total": "number",
-    "page": "number",
-    "limit": "number",
-    "totalPages": "number"
-  }
-}
-```
-
-### 8.2 Get Enrollments by Period
-
-**GET** `/thesis-enrollments/period/:periodId`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-### 8.3 Get Enrollments by Thesis
-
-**GET** `/thesis-enrollments/thesis/:thesisId`
-
-**Headers:** `Authorization: Bearer <token>` (Instructor - own thesis, Admin)
-
-### 8.4 Verify Single Enrollment
-
-**POST** `/thesis-enrollments/:id/verify`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Request Body:**
-
-```json
-{
-  "status": "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS",
-  "creditsVerified": "number (optional)",
-  "comment": "string (optional)"
-}
-```
-
-### 8.5 Revoke Enrollment
-
-**POST** `/thesis-enrollments/:id/revoke`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Request Body:**
-
-```json
-{
-  "comment": "string (optional)"
-}
-```
-
-### 8.6 Get Enrollment Statistics
-
-**GET** `/thesis-enrollments/stats`
+**GET** `/thesis/admin/enrollment-stats`
 
 **Headers:** `Authorization: Bearer <token>` (Admin only)
 
@@ -1053,9 +956,66 @@ periodId: string (required)
   "verified": "number",
   "notEnrolled": "number",
   "invalidCredits": "number",
+  "pendingCreditUpdate": "number",
   "revoked": "number"
 }
 ```
+
+### 8.2 Verify/Override Single Thesis Enrollment
+
+**POST** `/thesis/admin/:id/verify-enrollment`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "status": "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS" | "PENDING_CREDIT_UPDATE",
+  "adminComment": "string (optional)",
+  "creditsVerified": "number (optional)"
+}
+```
+
+### 8.3 Revoke Thesis Enrollment
+
+**POST** `/thesis/admin/:id/revoke-enrollment`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "comment": "string (optional)"
+}
+```
+
+### 8.4 Bulk Revoke Thesis Enrollments
+
+**POST** `/thesis/admin/bulk-revoke-enrollment`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "thesisIds": ["string"],
+  "comment": "string (optional)"
+}
+```
+
+**Response (200):**
+
+```json
+{
+  "succeeded": ["string"],
+  "failed": [{ "id": "string", "reason": "string" }]
+}
+```
+
+> **Note**: To list theses with their `enrollmentStatus`, use `GET /thesis/admin/all` with the `enrollmentStatus` query parameter. Previously separate `/thesis-enrollments` endpoints have been removed.
 
 ---
 
@@ -1850,12 +1810,12 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 '/thesis/:id/info' → '/thesis/:id' (PATCH)
 '/thesis/instructor/students' → '/thesis/instructor/my-students'
 
-// NEW Endpoints
-'/thesis-enrollments' (NEW)
-'/thesis-enrollments/period/:periodId' (NEW)
-'/thesis-enrollments/thesis/:thesisId' (NEW)
-'/thesis-enrollments/:id/verify' (NEW)
-'/thesis-enrollments/stats' (NEW)
+// Thesis Enrollment Verification (moved to ThesisController)
+'/thesis/admin/enrollment-stats'           (admin enrollment stats for a period)
+'/thesis/admin/:id/verify-enrollment'      (verify/override a single thesis enrollment)
+'/thesis/admin/:id/revoke-enrollment'      (revoke a single thesis enrollment)
+'/thesis/admin/bulk-revoke-enrollment'     (bulk revoke thesis enrollments)
+// Removed: /thesis-enrollments/* endpoints (ThesisEnrollment model removed — fields now on Thesis)
 ```
 
 ### Request Body Changes

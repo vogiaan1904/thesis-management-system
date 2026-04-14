@@ -231,9 +231,8 @@ model User {
   preTheses               PreThesis[]              @relation("StudentPreTheses")
 
   // THESIS RELATIONS
-  thesesAsInstructor Thesis[]           @relation("InstructorTheses")
-  thesesAsStudent   Thesis[]           @relation("ThesisStudent")
-  thesisEnrollments  ThesisEnrollment[] @relation("StudentThesisEnrollments")
+  thesesAsInstructor Thesis[] @relation("InstructorTheses")
+  thesesAsStudent    Thesis[] @relation("ThesisStudent")
 
   // GRADING & DEFENSE RELATIONS
   reviewerAssignments ThesisReviewer[] @relation("ReviewerAssignments")
@@ -283,9 +282,8 @@ model Period {
   preTheses             PreThesis[]
 
   // THESIS RELATIONS
-  theses            Thesis[]
-  thesisEnrollments ThesisEnrollment[]
-  defenseCouncils   DefenseCouncil[]
+  theses          Thesis[]
+  defenseCouncils DefenseCouncil[]
 
   // COURSE ENROLLMENT RELATIONS
   courseEnrollments         CourseEnrollment[]
@@ -516,11 +514,17 @@ model Thesis {
 
   status ThesisStatus @default(IN_PROGRESS)
 
+  // Enrollment verification (admin-owned, previously on ThesisEnrollment)
+  enrollmentStatus       ThesisEnrollmentStatus @default(PENDING_VERIFICATION)
+  enrollmentAdminComment String?                @db.Text
+  enrollmentVerifiedBy   String?
+  enrollmentVerifiedAt   DateTime?
+  creditsVerified        Int?
+
   // Grading
   finalGrade Float? // Final average of all grade columns (0-100)
 
   // Relations
-  enrollments          ThesisEnrollment[] // Enrollment records for verification
   submissions          ThesisSubmission[]
   reviewer             ThesisReviewer?
   grades               ThesisGrade[]
@@ -539,36 +543,8 @@ model Thesis {
   @@index([instructorId])
   @@index([status])
   @@index([periodId, status])
+  @@index([periodId, enrollmentStatus])
   @@map("theses")
-}
-
-model ThesisEnrollment {
-  id        String @id @default(uuid())
-  studentId String
-  student   User   @relation("StudentThesisEnrollments", fields: [studentId], references: [id])
-  periodId  String
-  period    Period @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  thesisId  String
-  thesis    Thesis @relation(fields: [thesisId], references: [id], onDelete: Cascade)
-
-  status ThesisEnrollmentStatus @default(PENDING_VERIFICATION)
-
-  // Verification details
-  adminComment    String?   @db.Text
-  verifiedBy      String?
-  verifiedAt      DateTime?
-  creditsVerified Int?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([studentId, thesisId])
-  @@index([studentId])
-  @@index([periodId])
-  @@index([thesisId])
-  @@index([status])
-  @@index([periodId, status])
-  @@map("thesis_enrollments")
 }
 
 model ThesisSubmission {

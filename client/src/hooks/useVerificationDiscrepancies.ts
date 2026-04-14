@@ -70,7 +70,8 @@ export const useResolveDiscrepancyWithAction = () => {
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
       queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
       queryClient.invalidateQueries({ queryKey: ['all-applications'] });
-      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollment-stats'] });
     },
   });
 };
@@ -142,7 +143,8 @@ export const useBulkDiscrepancyAction = () => {
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
       queryClient.invalidateQueries({ queryKey: ['discrepancy-statistics'] });
       queryClient.invalidateQueries({ queryKey: ['all-applications'] });
-      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollment-stats'] });
     },
   });
 };

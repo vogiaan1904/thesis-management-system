@@ -478,6 +478,13 @@ export interface Thesis {
   // Status
   status: ThesisStatus;
 
+  // Enrollment verification (admin-owned, previously on ThesisEnrollment)
+  enrollmentStatus: ThesisEnrollmentStatus;
+  enrollmentAdminComment?: string | null;
+  enrollmentVerifiedBy?: string | null;
+  enrollmentVerifiedAt?: string | Date | null;
+  creditsVerified?: number | null;
+
   // Instructors
   instructorName?: string | null;
   instructorEmail?: string | null;
@@ -653,9 +660,9 @@ export interface RegistrationFormSignatureStatus {
   allSigned: boolean;
 }
 
-// ============ THESIS ENROLLMENT TYPES ============
+// ============ THESIS ENROLLMENT VERIFICATION TYPES ============
 
-// Thesis Enrollment Status (for thesis course verification)
+// Thesis Enrollment Verification Status (fields live on Thesis model)
 export type ThesisEnrollmentStatus =
   | "PENDING_VERIFICATION"
   | "VERIFIED"
@@ -664,48 +671,7 @@ export type ThesisEnrollmentStatus =
   | "ADMIN_REVOKED"
   | "PENDING_CREDIT_UPDATE";
 
-// Thesis Enrollment (created when instructor creates thesis)
-export interface ThesisEnrollment {
-  id: string;
-  thesisId: string;
-  studentId: string;
-  periodId: string;
-
-  // Relations
-  student?: {
-    id: string;
-    userId: string;
-    fullName: string;
-    email: string;
-    major?: string | null;
-    program?: string | null;
-  };
-  thesis?: Thesis;
-  period?: Period;
-
-  // Verification fields
-  status: ThesisEnrollmentStatus;
-  creditsVerified?: number | null;
-  verifiedBy?: string | null;
-  verifiedAt?: string | Date | null;
-  adminComment?: string | null;
-
-  createdAt: string | Date;
-  updatedAt: string | Date;
-}
-
-// Thesis Enrollment Filters
-export interface ThesisEnrollmentFilters {
-  periodId?: string;
-  status?: ThesisEnrollmentStatus;
-  search?: string;
-  page?: number;
-  limit?: number;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-}
-
-// Thesis Enrollment Statistics
+// Thesis Enrollment Statistics (aggregated over Thesis.enrollmentStatus)
 export interface ThesisEnrollmentStats {
   total: number;
   pendingVerification: number;
@@ -713,6 +679,7 @@ export interface ThesisEnrollmentStats {
   notEnrolled: number;
   invalidCredits: number;
   revoked: number;
+  pendingCreditUpdate: number;
 }
 
 export interface PreThesisApplicationStats {

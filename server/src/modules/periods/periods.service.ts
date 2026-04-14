@@ -298,7 +298,7 @@ export class PeriodsService {
           where: { periodId: { in: periodIds } },
           _count: true,
         }),
-        this.prisma.thesisEnrollment.groupBy({
+        this.prisma.thesis.groupBy({
           by: ['periodId'],
           where: { periodId: { in: periodIds } },
           _count: true,
@@ -362,10 +362,10 @@ export class PeriodsService {
           where: { periodId: period.id },
           _count: { status: true },
         }),
-        this.prisma.thesisEnrollment.groupBy({
-          by: ['status'],
+        this.prisma.thesis.groupBy({
+          by: ['enrollmentStatus'],
           where: { periodId: period.id },
-          _count: { status: true },
+          _count: { enrollmentStatus: true },
         }),
         this.prisma.thesis.groupBy({
           by: ['status'],
@@ -374,37 +374,55 @@ export class PeriodsService {
         }),
       ]);
 
-    const sumCounts = (
+    const sumStatusCounts = (
       rows: { _count: { status: number } }[],
     ): number => rows.reduce((sum, r) => sum + r._count.status, 0);
 
-    const findCount = (
+    const findStatusCount = (
       rows: { status: string; _count: { status: number } }[],
       status: string,
     ): number => rows.find((r) => r.status === status)?._count.status || 0;
+
+    const sumEnrollmentCounts = (
+      rows: { _count: { enrollmentStatus: number } }[],
+    ): number =>
+      rows.reduce((sum, r) => sum + r._count.enrollmentStatus, 0);
+
+    const findEnrollmentCount = (
+      rows: {
+        enrollmentStatus: string;
+        _count: { enrollmentStatus: number };
+      }[],
+      status: string,
+    ): number =>
+      rows.find((r) => r.enrollmentStatus === status)?._count
+        .enrollmentStatus || 0;
 
     return {
       ...period,
       stats: {
         topics: {
-          total: sumCounts(topicStats),
-          active: findCount(topicStats, 'ACTIVE'),
-          full: findCount(topicStats, 'FULL'),
+          total: sumStatusCounts(topicStats),
+          active: findStatusCount(topicStats, 'ACTIVE'),
+          full: findStatusCount(topicStats, 'FULL'),
         },
         applications: {
-          total: sumCounts(applicationStats),
-          pending: findCount(applicationStats, 'PENDING_INSTRUCTOR_REVIEW'),
-          verified: findCount(applicationStats, 'VERIFIED'),
+          total: sumStatusCounts(applicationStats),
+          pending: findStatusCount(
+            applicationStats,
+            'PENDING_INSTRUCTOR_REVIEW',
+          ),
+          verified: findStatusCount(applicationStats, 'VERIFIED'),
         },
         thesisEnrollments: {
-          total: sumCounts(enrollmentStats),
-          verified: findCount(enrollmentStats, 'VERIFIED'),
-          pending: findCount(enrollmentStats, 'PENDING_VERIFICATION'),
+          total: sumEnrollmentCounts(enrollmentStats),
+          verified: findEnrollmentCount(enrollmentStats, 'VERIFIED'),
+          pending: findEnrollmentCount(enrollmentStats, 'PENDING_VERIFICATION'),
         },
         theses: {
-          total: sumCounts(thesisStats),
-          inProgress: findCount(thesisStats, 'IN_PROGRESS'),
-          completed: findCount(thesisStats, 'COMPLETED'),
+          total: sumStatusCounts(thesisStats),
+          inProgress: findStatusCount(thesisStats, 'IN_PROGRESS'),
+          completed: findStatusCount(thesisStats, 'COMPLETED'),
         },
       },
     };
@@ -840,10 +858,10 @@ export class PeriodsService {
         where: { periodId: id },
         _count: { status: true },
       }),
-      this.prisma.thesisEnrollment.groupBy({
-        by: ['status'],
+      this.prisma.thesis.groupBy({
+        by: ['enrollmentStatus'],
         where: { periodId: id },
-        _count: { status: true },
+        _count: { enrollmentStatus: true },
       }),
     ]);
 
@@ -853,7 +871,7 @@ export class PeriodsService {
       0,
     );
     const totalEnrollments = enrollmentStats.reduce(
-      (sum, s) => sum + s._count.status,
+      (sum, s) => sum + s._count.enrollmentStatus,
       0,
     );
 
@@ -861,7 +879,8 @@ export class PeriodsService {
       applicationStats.find((s) => s.status === status)?._count.status || 0;
 
     const getEnrollmentCount = (status: string) =>
-      enrollmentStats.find((s) => s.status === status)?._count.status || 0;
+      enrollmentStats.find((s) => s.enrollmentStatus === status)?._count
+        .enrollmentStatus || 0;
 
     return {
       period,

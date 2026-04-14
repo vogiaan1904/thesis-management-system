@@ -67,8 +67,7 @@ server/
 │   │   ├── pre-thesis-topic-templates/    # Topic templates
 │   │   ├── pre-thesis-applications/       # Student applications & reviews
 │   │   ├── pre-thesis/                    # Pre-thesis work & submissions
-│   │   ├── thesis/                        # Thesis creation & execution
-│   │   ├── thesis-enrollments/            # Thesis enrollment verification
+│   │   ├── thesis/                        # Thesis creation, execution & enrollment verification
 │   │   ├── thesis-registration-forms/     # Digital signatures & DOCX forms
 │   │   ├── course-enrollments/            # EDUSoft verification
 │   │   ├── batch-requirements/            # Credit requirements
@@ -100,8 +99,7 @@ PreThesisApplicationsModule → Applications, reviews
 PreThesisModule → Pre-thesis work tracking, deliverable submissions
 
 # Thesis Workflow
-ThesisModule → Thesis creation, execution
-ThesisEnrollmentsModule → Enrollment verification
+ThesisModule → Thesis creation, execution, admin enrollment verification
 ThesisRegistrationFormsModule → Signatures, form generation
 
 # Grading & Defense Workflow
@@ -273,26 +271,21 @@ model Thesis {
 
   extraInstructors Json?    // Co-advisors
   notes            String?
+
+  // Enrollment verification (admin-owned)
+  enrollmentStatus        ThesisEnrollmentStatus @default(PENDING_VERIFICATION)
+  // PENDING_VERIFICATION | VERIFIED | NOT_ENROLLED_EDUSOFT | INVALID_CREDITS | ADMIN_REVOKED | PENDING_CREDIT_UPDATE
+  enrollmentAdminComment  String?
+  enrollmentVerifiedBy    String?
+  enrollmentVerifiedAt    DateTime?
+  creditsVerified         Int?
+
   submissions      ThesisSubmission[]
-  enrollments      ThesisEnrollment[]
   registrationForm ThesisTopicRegistrationForm?
 }
 ```
 
-#### ThesisEnrollment
-```prisma
-model ThesisEnrollment {
-  id              String   @id @default(uuid())
-  studentId       String
-  thesisId        String
-  periodId        String
-  status          ThesisEnrollmentStatus  // PENDING_VERIFICATION | VERIFIED | NOT_ENROLLED_EDUSOFT | INVALID_CREDITS | ADMIN_REVOKED | PENDING_CREDIT_UPDATE
-  creditsVerified Int?
-  adminComment    String?
-  verifiedBy      String?
-  verifiedAt      DateTime?
-}
-```
+> **Note**: The `ThesisEnrollment` model was removed. Since each thesis has exactly one student, the 5 verification fields now live directly on `Thesis` (`enrollmentStatus`, `enrollmentAdminComment`, `enrollmentVerifiedBy`, `enrollmentVerifiedAt`, `creditsVerified`). Admin verify/revoke actions are exposed on `/thesis/admin/*` routes.
 
 #### ThesisTopicRegistrationForm
 ```prisma
@@ -441,6 +434,16 @@ POST   /thesis/admin/:id/submitted      // Mark single thesis as submitted (Admi
 POST   /thesis/instructor/:id/drop      // Mark thesis as dropped (Supervisor only)
 GET    /thesis/admin/stats              // Thesis stats for a period (all statuses)
        // Query: semesterId → { total, inProgress, submitted, phase1Grading, eligibleForDefense, notEligible, defenseScheduled, completed, failed, dropped }
+
+// Admin enrollment verification (replaces legacy /thesis-enrollments endpoints)
+GET    /thesis/admin/enrollment-stats                // Enrollment verification stats for a period
+       // Query: periodId → { pendingVerification, verified, notEnrolled, invalidCredits, revoked, pendingCreditUpdate }
+POST   /thesis/admin/:id/verify-enrollment           // Verify/override a single thesis enrollment
+       // Body: { status: ThesisEnrollmentStatus, adminComment?, creditsVerified? }
+POST   /thesis/admin/:id/revoke-enrollment           // Revoke a single thesis enrollment
+       // Body: { comment?: string }
+POST   /thesis/admin/bulk-revoke-enrollment          // Bulk revoke thesis enrollments
+       // Body: { thesisIds: string[], comment?: string }
 ```
 
 ### Registration Forms (Signatures)
@@ -464,23 +467,6 @@ DELETE /instructors/saved-signature   // Delete saved signature (Instructor only
 ```
 
 Stored in MinIO: `instructors/{userId}/saved-signature.png`. Allows instructors to reuse a signature across multiple theses without redrawing.
-
-### Thesis Enrollments
-
-```typescript
-GET    /thesis-enrollments                      // All enrollments (paginated, sortable, searchable, Admin only)
-       // Query: periodId, status, search, page, limit, sortBy, sortOrder
-GET    /thesis-enrollments/stats                // Stats by status for a period (Admin only)
-       // Query: periodId → { pending, verified, notEnrolled, invalidCredits, revoked, pendingCredit }
-GET    /thesis-enrollments/export               // Export CSV (Admin only)
-       // Query: periodId, status?
-GET    /thesis-enrollments/period/:periodId     // Enrollments by period (Admin only)
-GET    /thesis-enrollments/thesis/:thesisId     // Enrollments for thesis (Instructor/Admin)
-POST   /thesis-enrollments/:id/verify           // Verify single enrollment (Admin only)
-POST   /thesis-enrollments/verify-batch         // Batch verify from EDUSoft (Admin only)
-POST   /thesis-enrollments/bulk-revoke          // Bulk revoke enrollments (Admin only)
-       // Body: { ids: string[], comment?: string }
-```
 
 ### Course Enrollments (EDUSoft Verification)
 
@@ -632,7 +618,7 @@ minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minim
 
 When a student is found in EDUSoft but their `credits` is `null`:
 - `PreThesisApplication` → status `PENDING_CREDIT_UPDATE`
-- `ThesisEnrollment` → status `PENDING_CREDIT_UPDATE`
+- `Thesis.enrollmentStatus` → `PENDING_CREDIT_UPDATE`
 
 Admin then uses `PATCH /course-enrollments/:id/credits` to set the value. This automatically re-runs `CreditCheckerService.verifyStudentCredits()` and updates the linked record to `VERIFIED` or `INVALID_CREDITS`.
 
@@ -671,9 +657,9 @@ Services emit events via `EventEmitter2` after business logic succeeds. `Notific
 | `thesis-registration-forms` | `uploadInstructorSignature()` | `SIGNATURE_UPLOADED` | Students |
 | `thesis-registration-forms` | any upload when allSigned | `ALL_SIGNATURES_COMPLETE` | All parties |
 | `thesis-registration-forms` | `delete*Signature()` | `SIGNATURE_DELETED` | Other parties |
-| `thesis-enrollments` | `verify()` | `VERIFICATION_COMPLETE` | Student |
-| `thesis-enrollments` | `verifyBatch()` | `VERIFICATION_COMPLETE` | Students (per enrollment) |
-| `thesis-enrollments` | `revoke()` | `ENROLLMENT_REVOKED` | Student + Instructor |
+| `thesis` | `verifyEnrollment()` (admin) | `VERIFICATION_COMPLETE` | Student |
+| `thesis` | `revokeEnrollment()` (admin) | `ENROLLMENT_REVOKED` | Student + Instructor |
+| `thesis` | `bulkRevokeEnrollments()` (admin) | `ENROLLMENT_REVOKED` | Students + Instructors |
 | `course-enrollments` | `updateCreditsAndReverify()` | `MANUAL_CREDIT_UPDATE` | Student |
 
 **Emitting pattern** (inject `EventEmitter2`, no module import needed since it's global):
@@ -731,11 +717,11 @@ Every mutating operation validates period status before proceeding. Helper: `ass
 | Mark thesis completed | All except `ARCHIVED` | thesis | `markCompleted()` |
 | EDUSoft Excel upload | `REVIEW`, `VERIFICATION` | course-enrollments | `uploadExcel()` |
 | Manual credit update & re-verify | `REVIEW`, `VERIFICATION` | course-enrollments | `updateCreditsAndReverify()` |
-| Verify enrollment (single) | `REVIEW`, `VERIFICATION` | thesis-enrollments | `verify()` |
-| Batch verify enrollments | `REVIEW`, `VERIFICATION` | thesis-enrollments | `verifyBatch()` |
-| Revoke enrollment | All except `ARCHIVED` | thesis-enrollments | `revoke()` |
+| Verify thesis enrollment (single) | `REVIEW`, `VERIFICATION` | thesis | `verifyEnrollment()` |
+| Revoke thesis enrollment | All except `ARCHIVED` | thesis | `revokeEnrollment()` |
+| Bulk revoke thesis enrollments | All except `ARCHIVED` | thesis | `bulkRevokeEnrollments()` |
 
-**Rationale**: Instructors prepare theses during `REGISTRATION`/`REVIEW`, which auto-creates `ThesisEnrollment` records. Admin then uploads EDUSoft Excel during `REVIEW`/`VERIFICATION` to verify enrollments. Deliverables are submitted during `EXECUTION` but are gated by the submission deadline rather than strict status checks (only `ARCHIVED` is blocked).
+**Rationale**: Instructors prepare theses during `REGISTRATION`/`REVIEW` with `enrollmentStatus = PENDING_VERIFICATION`. Admin then uploads EDUSoft Excel during `REVIEW`/`VERIFICATION` to verify enrollments. Deliverables are submitted during `EXECUTION` but are gated by the submission deadline rather than strict status checks (only `ARCHIVED` is blocked).
 
 ### Discrepancy Action Workflows
 
@@ -757,7 +743,7 @@ The `VerificationDiscrepancy` model has an optional `action: DiscrepancyAction?`
 |--------|------|--------|
 | `RESOLVE` | A | Simple resolve with note, no entity changes |
 | `IGNORE` | A | Mark as not important, no entity changes |
-| `REMOVE_APPLICATION` | B | Sets linked PreThesisApplication to `ADMIN_REVOKED` (frees topic slot) or ThesisEnrollment to `ADMIN_REVOKED`. Emits `APPLICATION_REVOKED`/`ENROLLMENT_REVOKED` notification |
+| `REMOVE_APPLICATION` | B | Sets linked PreThesisApplication to `ADMIN_REVOKED` (frees topic slot) or Thesis `enrollmentStatus` to `ADMIN_REVOKED`. Emits `APPLICATION_REVOKED`/`ENROLLMENT_REVOKED` notification |
 | `GRANT_EXEMPTION` | B | Reverts linked entity to `INSTRUCTOR_ACCEPTED` (pre-thesis) or `PENDING_VERIFICATION` (thesis). Will be re-verified on next Excel upload |
 | `AWAITING_STUDENT` | B | Keeps discrepancy `PENDING`, saves note. Application stays `NOT_ENROLLED_EDUSOFT` |
 
@@ -883,6 +869,6 @@ npm run prisma:generate   # Generate Prisma Client
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 7, 2026 (added bulk reviewer assignment POST /thesis-reviewers/bulk-assign and bulk suggestions GET /thesis-reviewers/bulk-suggestions)
+**Last Updated**: April 11, 2026 (removed ThesisEnrollment model and module; verification fields moved onto Thesis; admin verify/revoke endpoints relocated to /thesis/admin/*)
 
 _For complete API documentation, see API_DOC.md_

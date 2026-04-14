@@ -906,6 +906,7 @@ export const thesisService = {
   async getAllTheses(filters?: {
     periodId?: string;
     status?: ThesisStatus;
+    enrollmentStatus?: import("../types").ThesisEnrollmentStatus;
     instructorId?: string;
     reviewerId?: string;
     search?: string;
@@ -962,6 +963,54 @@ export const thesisService = {
     const response = await apiClient.get<ThesisStats>(
       `/thesis/admin/stats?semesterId=${periodId}`,
     );
+    return response.data;
+  },
+
+  // Admin enrollment verification endpoints
+  async getEnrollmentStats(
+    periodId: string,
+  ): Promise<import("../types").ThesisEnrollmentStats> {
+    const response = await apiClient.get<import("../types").ThesisEnrollmentStats>(
+      "/thesis/admin/enrollment-stats",
+      { params: { periodId } },
+    );
+    return response.data;
+  },
+
+  async verifyEnrollment(
+    thesisId: string,
+    data: {
+      status: import("../types").ThesisEnrollmentStatus;
+      adminComment?: string;
+      creditsVerified?: number;
+    },
+  ): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>(
+      `/thesis/admin/${thesisId}/verify-enrollment`,
+      data,
+    );
+    toast.success("Thesis enrollment verified successfully!");
+    return response.data;
+  },
+
+  async revokeEnrollment(thesisId: string, comment?: string): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>(
+      `/thesis/admin/${thesisId}/revoke-enrollment`,
+      { comment },
+    );
+    toast.success("Thesis enrollment revoked!");
+    return response.data;
+  },
+
+  async bulkRevokeEnrollments(
+    thesisIds: string[],
+    comment?: string,
+  ): Promise<{ revoked: number }> {
+    const response = await apiClient.post<{ revoked: number }>(
+      "/thesis/admin/bulk-revoke-enrollment",
+      { thesisIds, comment },
+    );
+    toast.success(`${response.data.revoked} enrollment(s) revoked.`);
     return response.data;
   },
 
@@ -1480,89 +1529,6 @@ export const verificationDiscrepancyService = {
       AWAITING_STUDENT: `Note added to ${response.data.count} discrepancy(ies).`,
     };
     toast.success(messages[action]);
-    return response.data;
-  },
-};
-
-// Thesis Enrollment APIs (for thesis course verification)
-export const thesisEnrollmentService = {
-  async getAll(
-    filters?: import("../types").ThesisEnrollmentFilters,
-  ): Promise<PaginatedResponse<import("../types").ThesisEnrollment>> {
-    const params = new URLSearchParams();
-    if (filters) {
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== "") {
-          params.append(key, String(value));
-        }
-      });
-    }
-    // Set default pagination
-    if (!params.has("page")) params.append("page", "1");
-    if (!params.has("limit")) params.append("limit", "100");
-
-    const response = await apiClient.get<
-      PaginatedResponse<import("../types").ThesisEnrollment>
-    >(`/thesis-enrollments?${params.toString()}`);
-    return response.data;
-  },
-
-  async getByThesis(
-    thesisId: string,
-  ): Promise<import("../types").ThesisEnrollment[]> {
-    const response = await apiClient.get<import("../types").ThesisEnrollment[]>(
-      `/thesis-enrollments/thesis/${thesisId}`,
-    );
-    return response.data;
-  },
-
-  async verify(
-    id: string,
-    data: {
-      status: import("../types").ThesisEnrollmentStatus;
-      creditsVerified?: number;
-      adminComment?: string;
-    },
-  ): Promise<import("../types").ThesisEnrollment> {
-    const response = await apiClient.post<import("../types").ThesisEnrollment>(
-      `/thesis-enrollments/${id}/verify`,
-      data,
-    );
-    toast.success("Thesis enrollment verified successfully!");
-    return response.data;
-  },
-
-  async revoke(
-    id: string,
-    comment?: string,
-  ): Promise<import("../types").ThesisEnrollment> {
-    const response = await apiClient.post<import("../types").ThesisEnrollment>(
-      `/thesis-enrollments/${id}/revoke`,
-      { comment },
-    );
-    toast.success("Thesis enrollment revoked!");
-    return response.data;
-  },
-
-  async getStats(
-    periodId: string,
-  ): Promise<import("../types").ThesisEnrollmentStats> {
-    const response = await apiClient.get<import("../types").ThesisEnrollmentStats>(
-      "/thesis-enrollments/stats",
-      { params: { periodId } },
-    );
-    return response.data;
-  },
-
-  async bulkRevoke(
-    ids: string[],
-    comment?: string,
-  ): Promise<{ revoked: number }> {
-    const response = await apiClient.post("/thesis-enrollments/bulk-revoke", {
-      ids,
-      comment,
-    });
-    toast.success(`${response.data.revoked} enrollment(s) revoked.`);
     return response.data;
   },
 };

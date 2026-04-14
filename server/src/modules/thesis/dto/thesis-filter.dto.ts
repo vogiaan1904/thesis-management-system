@@ -1,7 +1,7 @@
 import { IsEnum, IsOptional, IsString, IsInt, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ThesisStatus } from '@prisma/client';
+import { ThesisStatus, ThesisEnrollmentStatus } from '@prisma/client';
 
 export class ThesisFilterDto {
   @ApiPropertyOptional({
@@ -18,6 +18,14 @@ export class ThesisFilterDto {
   @IsOptional()
   @IsEnum(ThesisStatus)
   status?: ThesisStatus;
+
+  @ApiPropertyOptional({
+    description: 'Filter by enrollment verification status',
+    enum: ThesisEnrollmentStatus,
+  })
+  @IsOptional()
+  @IsEnum(ThesisEnrollmentStatus)
+  enrollmentStatus?: ThesisEnrollmentStatus;
 
   @ApiPropertyOptional({
     description: 'Filter by instructor (supervisor) ID',

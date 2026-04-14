@@ -30,6 +30,7 @@ import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
 import { CreateThesisDto } from './dto/create-thesis.dto';
 import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
+import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
@@ -288,5 +289,50 @@ export class ThesisController {
   @ApiResponse({ status: 200, description: 'Returns thesis statistics' })
   async getStats(@Query('semesterId') semesterId: string) {
     return this.thesisService.getStats(semesterId);
+  }
+
+  // ============ ADMIN ENROLLMENT VERIFICATION ============
+
+  @Get('admin/enrollment-stats')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get enrollment verification stats for a period (Admin only)' })
+  async getEnrollmentStats(@Query('periodId') periodId: string) {
+    return this.thesisService.getEnrollmentStats(periodId);
+  }
+
+  @Post('admin/bulk-revoke-enrollment')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bulk revoke thesis enrollments (Admin only)' })
+  async bulkRevokeEnrollments(
+    @Body() dto: { thesisIds: string[]; comment?: string },
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisService.bulkRevokeEnrollments(
+      dto.thesisIds,
+      adminId,
+      dto.comment,
+    );
+  }
+
+  @Post('admin/:id/verify-enrollment')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Verify a thesis enrollment (Admin only)' })
+  async verifyEnrollment(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @Body() dto: VerifyEnrollmentDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisService.verifyEnrollment(thesisId, dto, adminId);
+  }
+
+  @Post('admin/:id/revoke-enrollment')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Revoke a thesis enrollment (Admin only)' })
+  async revokeEnrollment(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @Body() dto: { comment?: string },
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisService.revokeEnrollment(thesisId, adminId, dto.comment);
   }
 }

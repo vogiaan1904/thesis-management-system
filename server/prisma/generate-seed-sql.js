@@ -152,6 +152,8 @@ VALUES
 
 function generateTheses(students, periodCode, groupLabel, statusAssigner) {
   // One thesis per student — no team theses
+  const verifyDate = periodCode === PERIOD_HK12526 ? VERIFY_DATE_HK12526 : VERIFY_DATE_HK22526;
+
   const theses = students.map((s, idx) => ({
     student: s,
     instructor: instructorForThesis(idx),
@@ -165,7 +167,9 @@ function generateTheses(students, periodCode, groupLabel, statusAssigner) {
 
 INSERT INTO theses (id, "periodId", "instructorId",
   "studentId", "studentUserId", "studentName",
-  "thesisTitle", goals, status, "createdAt", "updatedAt")
+  "thesisTitle", goals, status,
+  "enrollmentStatus", "creditsVerified", "enrollmentVerifiedBy", "enrollmentVerifiedAt",
+  "createdAt", "updatedAt")
 VALUES
 `;
 
@@ -176,32 +180,15 @@ VALUES
 
     return `  (gen_random_uuid(), ${periodRef(periodCode)}, ${userRef(t.instructor)},
     ${userRef(t.student.studentId)}, '${t.student.studentId}', '${escapeSQL(t.student.fullName)}',
-    '${escapeSQL(title)}', '${goals}', '${t.status}', NOW(), NOW())${comma}`;
+    '${escapeSQL(title)}', '${goals}', '${t.status}',
+    'VERIFIED', ${t.student.credits}, ${userRef(ADMIN_ID)}, '${verifyDate}',
+    NOW(), NOW())${comma}`;
   });
 
   sql += rows.join('\n') + '\n\n';
   return { sql, theses };
 }
 
-function generateEnrollments(theses, periodCode) {
-  // One enrollment per thesis (1 student per thesis)
-  const verifyDate = periodCode === PERIOD_HK12526 ? VERIFY_DATE_HK12526 : VERIFY_DATE_HK22526;
-
-  let sql = `-- Thesis Enrollments for ${periodCode} (${theses.length} rows)
-INSERT INTO thesis_enrollments (id, "studentId", "thesisId", "periodId", status,
-  "creditsVerified", "verifiedBy", "verifiedAt", "createdAt", "updatedAt")
-VALUES
-`;
-
-  const rows = theses.map((t, i) => {
-    const comma = i < theses.length - 1 ? ',' : ';';
-    return `  (gen_random_uuid(), ${userRef(t.student.studentId)}, ${thesisRef(t.student.studentId, periodCode)}, ${periodRef(periodCode)},
-    'VERIFIED', ${t.student.credits}, ${userRef(ADMIN_ID)}, '${verifyDate}', NOW(), NOW())${comma}`;
-  });
-
-  sql += rows.join('\n') + '\n\n';
-  return sql;
-}
 
 function generateRegistrationForms(theses, periodCode) {
   let sql = `-- Thesis Registration Forms for ${periodCode} (${theses.length} rows)
@@ -392,17 +379,7 @@ BEGIN;
   });
   sql += thesesBSql;
 
-  // Section 4: Thesis Enrollments
-  console.log('[GENERATOR] Generating thesis enrollments...');
-  sql += `-- =============================================================================
--- SECTION: THESIS ENROLLMENTS
--- =============================================================================
-
-`;
-  sql += generateEnrollments(thesesA, PERIOD_HK12526);
-  sql += generateEnrollments(thesesB, PERIOD_HK22526);
-
-  // Section 5: Thesis Registration Forms
+  // Section 4: Thesis Registration Forms
   console.log('[GENERATOR] Generating registration forms...');
   sql += `-- =============================================================================
 -- SECTION: THESIS TOPIC REGISTRATION FORMS
@@ -441,14 +418,13 @@ BEGIN;
 
   console.log('\n[GENERATOR] ========== SUMMARY ==========');
   console.log(`[GENERATOR] Users:                    ${students.length}`);
-  console.log(`[GENERATOR] Theses (HK12526):         ${thesisCountA} (1 per student)`);
-  console.log(`[GENERATOR] Theses (HK22526):         ${thesisCountB} (1 per student)`);
-  console.log(`[GENERATOR] Thesis Enrollments:        ${thesisCountA + thesisCountB} (${thesisCountA} + ${thesisCountB})`);
+  console.log(`[GENERATOR] Theses (HK12526):         ${thesisCountA} (1 per student, enrollment fields inline)`);
+  console.log(`[GENERATOR] Theses (HK22526):         ${thesisCountB} (1 per student, enrollment fields inline)`);
   console.log(`[GENERATOR] Registration Forms:        ${thesisCountA + thesisCountB}`);
   console.log(`[GENERATOR] Pre-Thesis Topics:         ${PRE_THESIS_TOPICS.length}`);
   console.log(`[GENERATOR] Pre-Thesis Applications:   ${apps.length}`);
   console.log(`[GENERATOR] Pre-Theses:                ${verifiedApps}`);
-  console.log(`[GENERATOR] Total rows:                ${students.length + thesisCountA + thesisCountB + thesisCountA + thesisCountB + thesisCountA + thesisCountB + PRE_THESIS_TOPICS.length + apps.length + verifiedApps}`);
+  console.log(`[GENERATOR] Total rows:                ${students.length + thesisCountA + thesisCountB + thesisCountA + thesisCountB + PRE_THESIS_TOPICS.length + apps.length + verifiedApps}`);
   console.log(`\n[GENERATOR] SQL written to: ${outputPath}`);
 }
 

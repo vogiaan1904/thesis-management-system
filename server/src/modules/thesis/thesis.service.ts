@@ -86,11 +86,6 @@ export class ThesisService {
             submissionDeadline: true,
           },
         },
-        enrollments: {
-          include: {
-            student: true,
-          },
-        },
         submissions: {
           orderBy: { submittedAt: 'desc' },
         },
@@ -126,11 +121,6 @@ export class ThesisService {
             submissionDeadline: true,
           },
         },
-        enrollments: {
-          include: {
-            student: true,
-          },
-        },
         submissions: {
           orderBy: { submittedAt: 'desc' },
         },
@@ -146,7 +136,7 @@ export class ThesisService {
 
   /**
    * Create thesis (instructor-created)
-   * Auto-creates Registration records for verification
+   * enrollmentStatus defaults to PENDING_VERIFICATION for admin verification.
    */
   async createThesis(dto: CreateThesisDto, instructorId: string) {
     // Validate period status
@@ -176,23 +166,13 @@ export class ThesisService {
         extraInstructors: (dto.extraInstructors ||
           []) as unknown as Prisma.InputJsonValue,
         status: ThesisStatus.IN_PROGRESS,
-      },
-    });
-
-    // Auto-create ThesisEnrollment for admin verification
-    await this.prisma.thesisEnrollment.create({
-      data: {
-        periodId: dto.periodId,
-        studentId: student.id,
-        thesisId: thesis.id,
-        status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+        enrollmentStatus: ThesisEnrollmentStatus.PENDING_VERIFICATION,
       },
     });
 
     const result = await this.prisma.thesis.findUnique({
       where: { id: thesis.id },
       include: {
-        enrollments: true,
         instructor: {
           select: { id: true, fullName: true, email: true },
         },
@@ -541,11 +521,6 @@ export class ThesisService {
             name: true,
           },
         },
-        enrollments: {
-          include: {
-            student: true,
-          },
-        },
         submissions: {
           orderBy: { submittedAt: 'desc' },
         },
@@ -574,6 +549,10 @@ export class ThesisService {
 
     if (filterDto?.reviewerId) {
       whereClause.reviewer = { reviewerId: filterDto.reviewerId };
+    }
+
+    if (filterDto?.enrollmentStatus) {
+      whereClause.enrollmentStatus = filterDto.enrollmentStatus;
     }
 
     if (filterDto?.search) {
@@ -629,11 +608,6 @@ export class ThesisService {
                   academicTitle: true,
                 },
               },
-            },
-          },
-          enrollments: {
-            include: {
-              student: true,
             },
           },
           submissions: {
@@ -902,5 +876,212 @@ export class ThesisService {
       failed,
       dropped,
     };
+  }
+
+  // ============ ADMIN ENROLLMENT VERIFICATION ============
+
+  /**
+   * Get enrollment verification stats for a period (admin)
+   */
+  async getEnrollmentStats(periodId: string) {
+    const [
+      total,
+      pendingVerification,
+      verified,
+      notEnrolled,
+      invalidCredits,
+      revoked,
+      pendingCreditUpdate,
+    ] = await Promise.all([
+      this.prisma.thesis.count({ where: { periodId } }),
+      this.prisma.thesis.count({
+        where: {
+          periodId,
+          enrollmentStatus: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+        },
+      }),
+      this.prisma.thesis.count({
+        where: {
+          periodId,
+          enrollmentStatus: ThesisEnrollmentStatus.VERIFIED,
+        },
+      }),
+      this.prisma.thesis.count({
+        where: {
+          periodId,
+          enrollmentStatus: ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
+        },
+      }),
+      this.prisma.thesis.count({
+        where: {
+          periodId,
+          enrollmentStatus: ThesisEnrollmentStatus.INVALID_CREDITS,
+        },
+      }),
+      this.prisma.thesis.count({
+        where: {
+          periodId,
+          enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
+        },
+      }),
+      this.prisma.thesis.count({
+        where: {
+          periodId,
+          enrollmentStatus: ThesisEnrollmentStatus.PENDING_CREDIT_UPDATE,
+        },
+      }),
+    ]);
+
+    return {
+      total,
+      pendingVerification,
+      verified,
+      notEnrolled,
+      invalidCredits,
+      revoked,
+      pendingCreditUpdate,
+    };
+  }
+
+  /**
+   * Verify a single thesis enrollment (admin)
+   */
+  async verifyEnrollment(
+    thesisId: string,
+    dto: {
+      status: ThesisEnrollmentStatus;
+      adminComment?: string;
+      creditsVerified?: number;
+    },
+    adminId: string,
+  ) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+      include: {
+        period: true,
+        student: { select: { id: true } },
+        instructor: { select: { id: true } },
+      },
+    });
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['REVIEW', 'VERIFICATION'],
+        'verify enrollment',
+      );
+    }
+
+    const updated = await this.prisma.thesis.update({
+      where: { id: thesisId },
+      data: {
+        enrollmentStatus: dto.status,
+        enrollmentAdminComment: dto.adminComment,
+        creditsVerified: dto.creditsVerified,
+        enrollmentVerifiedBy: adminId,
+        enrollmentVerifiedAt: new Date(),
+      },
+    });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
+      enrollmentId: thesis.id,
+      studentId: thesis.studentId,
+      instructorId: thesis.instructorId,
+      status: dto.status,
+      thesisTitle: thesis.thesisTitle,
+      courseType: 'THESIS',
+    });
+
+    return updated;
+  }
+
+  /**
+   * Revoke a single thesis enrollment (admin)
+   */
+  async revokeEnrollment(thesisId: string, adminId: string, comment?: string) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+      include: { period: true },
+    });
+    if (!thesis) {
+      throw new NotFoundException(`Thesis ${thesisId} not found`);
+    }
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'revoke enrollment',
+      );
+    }
+
+    const updated = await this.prisma.thesis.update({
+      where: { id: thesisId },
+      data: {
+        enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
+        enrollmentAdminComment: comment,
+        enrollmentVerifiedBy: adminId,
+        enrollmentVerifiedAt: new Date(),
+      },
+    });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.ENROLLMENT_REVOKED, {
+      enrollmentId: thesis.id,
+      studentId: thesis.studentId,
+      instructorId: thesis.instructorId,
+      thesisTitle: thesis.thesisTitle,
+      comment,
+    });
+
+    return updated;
+  }
+
+  /**
+   * Bulk revoke thesis enrollments (admin)
+   */
+  async bulkRevokeEnrollments(
+    thesisIds: string[],
+    adminId: string,
+    comment?: string,
+  ) {
+    const theses = await this.prisma.thesis.findMany({
+      where: { id: { in: thesisIds } },
+      include: { period: true },
+    });
+
+    const periodIds = [...new Set(theses.map((t) => t.periodId))];
+    const periods = await this.prisma.period.findMany({
+      where: { id: { in: periodIds } },
+    });
+    for (const period of periods) {
+      assertPeriodStatus(
+        period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'revoke enrollment',
+      );
+    }
+
+    await this.prisma.thesis.updateMany({
+      where: { id: { in: thesisIds } },
+      data: {
+        enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
+        enrollmentAdminComment: comment,
+        enrollmentVerifiedBy: adminId,
+        enrollmentVerifiedAt: new Date(),
+      },
+    });
+
+    for (const thesis of theses) {
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.ENROLLMENT_REVOKED, {
+        enrollmentId: thesis.id,
+        studentId: thesis.studentId,
+        instructorId: thesis.instructorId,
+        thesisTitle: thesis.thesisTitle,
+        comment,
+      });
+    }
+
+    return { revoked: theses.length };
   }
 }

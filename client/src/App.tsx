@@ -26,7 +26,6 @@ import InstructorThesisDetail from "./pages/instructor/InstructorThesisDetail";
 import InstructorProfilePage from "./pages/instructor/InstructorProfile";
 import InstructorGrading from "./pages/instructor/InstructorGrading";
 import PreThesisApplications from "./pages/admin/PreThesisApplications";
-import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
 import ThesisManagement from "./pages/admin/ThesisManagement";
 import SemesterManagement from "./pages/admin/SemesterManagement";
 import BatchRequirements from "./pages/admin/BatchRequirements";
@@ -275,16 +274,6 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <PreThesisApplications />
-            </Layout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/thesis-enrollments"
-        element={
-          <ProtectedRoute allowedRoles={["admin", "department"]}>
-            <Layout>
-              <ThesisEnrollments />
             </Layout>
           </ProtectedRoute>
         }

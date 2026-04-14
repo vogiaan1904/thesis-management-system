@@ -43,7 +43,6 @@ export function createMockPrismaService() {
 
     // Thesis workflow
     thesis: createModelMock(),
-    thesisEnrollment: createModelMock(),
     thesisSubmission: createModelMock(),
     thesisTopicRegistrationForm: createModelMock(),
 
