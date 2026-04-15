@@ -92,7 +92,7 @@ export default function ApplicationReviewModal({
           <div className="space-y-4">
             {/* Student Info */}
             <div>
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+              <h4 className="text-xs font-medium text-gray-500 mb-2.5">
                 Student Information
               </h4>
               <div className="bg-gray-50 rounded-lg p-4">
@@ -123,7 +123,7 @@ export default function ApplicationReviewModal({
 
             {/* Topic */}
             <div>
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">Topic</h4>
+              <h4 className="text-xs font-medium text-gray-500 mb-2.5">Topic</h4>
               <div className="bg-gray-50 rounded-lg p-4">
                 <p className="text-sm font-medium text-gray-900 leading-snug">{application.topic?.title}</p>
                 {application.topic?.topicCode && (
@@ -135,7 +135,7 @@ export default function ApplicationReviewModal({
             {/* Credits */}
             {(application.creditsClaimed != null || application.creditsVerified != null) && (
               <div>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+                <h4 className="text-xs font-medium text-gray-500 mb-2.5">
                   Credit Information
                 </h4>
                 <div className="bg-gray-50 rounded-lg p-4">
@@ -163,14 +163,14 @@ export default function ApplicationReviewModal({
             {/* Status (non-pending) */}
             {!isPending && (
               <div>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Status</h4>
+                <h4 className="text-xs font-medium text-gray-500 mb-2">Status</h4>
                 <StatusBadge status={application.status} />
               </div>
             )}
 
             {/* Motivation Letter */}
             <div>
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+              <h4 className="text-xs font-medium text-gray-500 mb-2.5">
                 Motivation Letter
               </h4>
               {application.motivationLetter ? (
@@ -187,7 +187,7 @@ export default function ApplicationReviewModal({
             {/* Instructor Feedback (non-pending) */}
             {!isPending && application.instructorComment && (
               <div>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+                <h4 className="text-xs font-medium text-gray-500 mb-2.5">
                   Instructor Feedback
                 </h4>
                 <div className="bg-gray-50 rounded-lg p-4">
@@ -201,7 +201,7 @@ export default function ApplicationReviewModal({
             {/* Admin Comment (non-pending) */}
             {!isPending && application.adminComment && (
               <div>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+                <h4 className="text-xs font-medium text-gray-500 mb-2.5">
                   Admin Comment
                 </h4>
                 <div className="bg-gray-50 rounded-lg p-4">
@@ -217,7 +217,7 @@ export default function ApplicationReviewModal({
               <div>
                 <label
                   htmlFor="notes"
-                  className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5"
+                  className="block text-xs font-medium text-gray-500 mb-2.5"
                 >
                   Feedback for Student
                 </label>

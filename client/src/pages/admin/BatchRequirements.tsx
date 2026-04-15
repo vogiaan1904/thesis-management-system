@@ -119,7 +119,7 @@ const BatchRequirements: React.FC = () => {
 
       {/* Content */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
+        <div className="flex items-center justify-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
         </div>
       ) : requirements.length === 0 ? (
@@ -148,13 +148,13 @@ const BatchRequirements: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="w-28 px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <th className="w-28 px-5 py-3 text-left text-xs font-medium text-gray-500">
                     Batch
                   </th>
                   {MAJORS.map((major) => (
                     <th
                       key={major}
-                      className={`px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider ${MAJOR_HEADER_COLORS[major]}`}
+                      className={`px-4 py-3 text-center text-xs font-medium ${MAJOR_HEADER_COLORS[major]}`}
                     >
                       {major}
                     </th>

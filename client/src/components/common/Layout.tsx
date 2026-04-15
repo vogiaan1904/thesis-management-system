@@ -30,7 +30,7 @@ export default function Layout({ children }: LayoutProps) {
             {user ? (
               children
             ) : (
-              <div className="text-center py-20">
+              <div className="text-center py-8">
                 <h2 className="text-2xl font-semibold text-gray-700">
                   Please log in to access the system
                 </h2>

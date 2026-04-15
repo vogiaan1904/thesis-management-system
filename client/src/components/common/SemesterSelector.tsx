@@ -177,7 +177,7 @@ export default function SemesterSelector({
         </span>
         {currentPeriod && (
           <span
-            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
+            className={`px-2 py-0.5 text-xs rounded-md font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
           >
             {getPeriodStatusLabel(currentPeriod.status)}
           </span>

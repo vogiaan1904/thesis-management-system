@@ -72,7 +72,8 @@ export default function BrowsePreThesisTopics() {
   });
 
   // Fetch domains for filter dropdown
-  const { data: domains = [] } = useDomains();
+  const { data: domainsResponse } = useDomains({ limit: 100 });
+  const domains = domainsResponse?.data ?? [];
 
   const domainOptions = useMemo(() => [
     { value: '', label: 'All Domains' },
@@ -122,7 +123,7 @@ export default function BrowsePreThesisTopics() {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center max-w-md">
-          <div className="inline-flex items-center justify-center w-16 h-16 mb-4 bg-red-100 rounded-full">
+          <div className="inline-flex items-center justify-center w-12 h-12 mb-4 bg-red-100 rounded-full">
             <AlertCircle className="w-8 h-8 text-red-600" strokeWidth={1.5} />
           </div>
           <h2 className="text-2xl font-semibold text-gray-900 mb-2">

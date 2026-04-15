@@ -40,7 +40,7 @@ export default function EnrollmentBatchTable({
   if (batches.length === 0 && page === 1) {
     return (
       <div className="py-6 text-center flex-1 flex flex-col items-center justify-center">
-        <FileText className="h-10 w-10 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
+        <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
         <p className="text-gray-600 text-sm">No batches uploaded yet.</p>
         <p className="text-gray-500 text-xs mt-1">
           Upload an Excel file to start tracking course enrollments.

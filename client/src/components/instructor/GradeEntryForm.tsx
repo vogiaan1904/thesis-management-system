@@ -122,7 +122,7 @@ export default function GradeEntryForm({
           <span className="text-xs text-gray-500">{gradeLabel}:</span>
           <span
             className={`text-sm font-semibold tabular-nums ${
-              existingGrade.score >= 50 ? 'text-green-700' : 'text-red-600'
+              existingGrade.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
             }`}
           >
             {existingGrade.score}

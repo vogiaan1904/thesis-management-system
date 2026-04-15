@@ -255,7 +255,7 @@ export default function TopicFormModal({
                       <span className="text-gray-500">-</span>
                       <span className="text-gray-700">{currentPeriod.name}</span>
                       <span
-                        className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(
+                        className={`px-2 py-0.5 text-xs rounded-md font-medium ${getPeriodStatusColor(
                           currentPeriod.status
                         )}`}
                       >

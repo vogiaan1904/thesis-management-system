@@ -1572,18 +1572,34 @@ export const notificationService = {
 // ============ DOMAIN SERVICE ============
 
 export const domainService = {
-  async getAll(includeInactive = false): Promise<Domain[]> {
-    const response = await apiClient.get<Domain[]>(
-      `/domains?includeInactive=${includeInactive}`
+  async getAll(params: {
+    includeInactive?: boolean;
+    search?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  } = {}): Promise<PaginatedResponse<Domain>> {
+    const query = new URLSearchParams();
+    if (params.includeInactive) query.set('includeInactive', 'true');
+    if (params.search) query.set('search', params.search);
+    if (params.status) query.set('status', params.status);
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
+    if (params.sortBy) query.set('sortBy', params.sortBy);
+    if (params.sortOrder) query.set('sortOrder', params.sortOrder);
+    const response = await apiClient.get<PaginatedResponse<Domain>>(
+      `/domains?${query.toString()}`
     );
     return response.data;
   },
 
   async search(query: string): Promise<Domain[]> {
-    const response = await apiClient.get<Domain[]>(
-      `/domains?search=${encodeURIComponent(query)}`
+    const response = await apiClient.get<PaginatedResponse<Domain>>(
+      `/domains?search=${encodeURIComponent(query)}&limit=20`
     );
-    return response.data;
+    return response.data.data;
   },
 
   async getOne(id: string): Promise<Domain> {

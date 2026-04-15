@@ -35,7 +35,7 @@ function ScoreCell({ score }: { score: number }) {
   return (
     <span
       className={`text-sm font-semibold tabular-nums ${
-        score >= 50 ? 'text-green-700' : 'text-red-600'
+        score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
       }`}
     >
       {score % 1 === 0 ? score : score.toFixed(1)}
@@ -112,13 +112,13 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
         {/* Phase 1: Reviewer Grading */}
         {showPhase1 && (
           <div>
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+            <p className="text-xs font-medium text-gray-500 mb-2">
               Phase 1 — Reviewer Grading
             </p>
             <div className="grid grid-cols-3 gap-px bg-gray-100 rounded-lg overflow-hidden">
               {/* Supervisor */}
               <div className="bg-white px-3 py-2">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
+                <p className="text-xs font-medium text-gray-500 mb-0.5">
                   Supervisor
                 </p>
                 {summary.supervisorScore !== null ? (
@@ -129,7 +129,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
               </div>
               {/* Reviewer */}
               <div className="bg-white px-3 py-2">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
+                <p className="text-xs font-medium text-gray-500 mb-0.5">
                   Reviewer
                 </p>
                 {summary.reviewerScore !== null ? (
@@ -140,7 +140,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
               </div>
               {/* Phase 1 Average */}
               <div className="bg-white px-3 py-2">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
+                <p className="text-xs font-medium text-gray-500 mb-0.5">
                   Average
                 </p>
                 {summary.phase1Average !== null ? (
@@ -184,7 +184,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
         {/* Phase 2: Defense Council */}
         {showPhase2 && summary.councilGrades.length > 0 && (
           <div>
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+            <p className="text-xs font-medium text-gray-500 mb-2">
               Phase 2 — Defense Council
             </p>
             <div
@@ -195,7 +195,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
             >
               {summary.councilGrades.map((cg, idx) => (
                 <div key={cg.graderId} className="bg-white px-3 py-2">
-                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
+                  <p className="text-xs font-medium text-gray-500 mb-0.5">
                     Member {idx + 1}
                   </p>
                   <ScoreCell score={cg.score} />
@@ -203,7 +203,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
               ))}
               {/* Final Grade */}
               <div className="bg-white px-3 py-2">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
+                <p className="text-xs font-medium text-gray-500 mb-0.5">
                   Final Grade
                 </p>
                 {summary.finalGrade !== null ? (

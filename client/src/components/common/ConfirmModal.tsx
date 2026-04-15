@@ -73,7 +73,7 @@ export default function ConfirmModal({
         {details && (
           <div className="rounded-lg border border-gray-200 overflow-hidden">
             <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Details</p>
+              <p className="text-xs font-medium text-gray-500">Details</p>
             </div>
             <div className="px-4 py-3 text-sm text-gray-600">{details}</div>
           </div>

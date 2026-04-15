@@ -219,7 +219,7 @@ export default function InstructorDashboard() {
               <ClipboardList className="h-4 w-4" />
               <span>Applications</span>
               {pendingApplications.length > 0 && (
-                <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800">
+                <span className="ml-1 px-2 py-0.5 text-xs rounded-md bg-yellow-100 text-yellow-800">
                   {pendingApplications.length}
                 </span>
               )}
@@ -234,7 +234,7 @@ export default function InstructorDashboard() {
             >
               <BookOpen className="h-4 w-4" />
               <span>My Topics</span>
-              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+              <span className="ml-1 px-2 py-0.5 text-xs rounded-md bg-gray-100 text-gray-600">
                 {topics.length}
               </span>
             </button>
@@ -258,7 +258,7 @@ export default function InstructorDashboard() {
                 >
                   Pending
                   {pendingApplications.length > 0 && (
-                    <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-full ${
+                    <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-md ${
                       applicationSubTab === 'pending'
                         ? 'bg-yellow-100 text-yellow-800'
                         : 'bg-gray-200 text-gray-600'
@@ -276,7 +276,7 @@ export default function InstructorDashboard() {
                   }`}
                 >
                   All Applications
-                  <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-full ${
+                  <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-md ${
                     applicationSubTab === 'all'
                       ? 'bg-gray-200 text-gray-700'
                       : 'bg-gray-200 text-gray-600'
@@ -294,7 +294,7 @@ export default function InstructorDashboard() {
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
                     </div>
                   ) : pendingApplications.length === 0 ? (
-                    <div className="text-center py-12">
+                    <div className="text-center py-8">
                       <ClipboardList className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                       <p className="text-gray-600">No pending applications to review.</p>
                     </div>
@@ -340,7 +340,7 @@ export default function InstructorDashboard() {
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
                     </div>
                   ) : applications.length === 0 ? (
-                    <div className="text-center py-12">
+                    <div className="text-center py-8">
                       <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                       <p className="text-gray-600">No applications received yet.</p>
                     </div>
@@ -409,7 +409,7 @@ export default function InstructorDashboard() {
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
                 </div>
               ) : topics.length === 0 ? (
-                <div className="text-center py-12">
+                <div className="text-center py-8">
                   <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                   <p className="text-gray-600 mb-4">
                     You haven't created any topics for this semester yet.
@@ -435,7 +435,7 @@ export default function InstructorDashboard() {
                             {topic.topicType}
                           </span>
                           <span
-                            className={`px-2 py-1 text-xs rounded-full ${
+                            className={`px-2 py-1 text-xs rounded-md ${
                               topic.status === 'ACTIVE'
                                 ? 'bg-green-100 text-green-800'
                                 : topic.status === 'FULL'

@@ -45,7 +45,7 @@ export default function EnrollmentsTable({
   if (enrollments.length === 0 && page === 1 && !search) {
     return (
       <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-        <Users className="h-12 w-12 text-gray-400 mx-auto mb-3" strokeWidth={1.5} />
+        <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
         <p className="text-gray-600 text-sm">No enrollment records found.</p>
         <p className="text-gray-500 text-xs mt-1">
           Upload an Excel file to view enrollment data.

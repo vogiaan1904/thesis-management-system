@@ -1,10 +1,20 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { domainService } from "../services/api";
 
-export function useDomains(includeInactive = false) {
+interface DomainFilters {
+  includeInactive?: boolean;
+  search?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export function useDomains(filters: DomainFilters = {}) {
   return useQuery({
-    queryKey: ["domains", includeInactive],
-    queryFn: () => domainService.getAll(includeInactive),
+    queryKey: ["domains", filters],
+    queryFn: () => domainService.getAll(filters),
   });
 }
 

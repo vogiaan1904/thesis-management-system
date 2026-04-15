@@ -50,7 +50,7 @@ export default function PreThesisDetailModal({
           <div className="bg-gray-50 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <BookOpen className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Topic</h4>
+              <h4 className="text-xs font-medium text-gray-500">Topic</h4>
             </div>
             <h3 className="text-base font-medium text-gray-900 leading-snug">
               {preThesis.topic?.title || 'Untitled Topic'}
@@ -62,7 +62,7 @@ export default function PreThesisDetailModal({
 
           {/* Student Info */}
           <div className="bg-gray-50 rounded-lg p-4">
-            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Student</h4>
+            <h4 className="text-xs font-medium text-gray-500 mb-3">Student</h4>
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <User className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
@@ -88,8 +88,8 @@ export default function PreThesisDetailModal({
 
           {/* Status */}
           <div className="bg-gray-50 rounded-lg p-4">
-            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Status</h4>
-            <span className="inline-flex px-2.5 py-1 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">
+            <h4 className="text-xs font-medium text-gray-500 mb-3">Status</h4>
+            <span className="inline-flex px-2.5 py-1 text-xs rounded-md font-medium bg-yellow-100 text-yellow-800">
               IN PROGRESS
             </span>
             <p className="text-xs text-gray-500 mt-2">
@@ -100,7 +100,7 @@ export default function PreThesisDetailModal({
           {/* Deadline */}
           {submissionDeadline && (
             <div className="bg-gray-50 rounded-lg p-4">
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Deadline</h4>
+              <h4 className="text-xs font-medium text-gray-500 mb-3">Deadline</h4>
               <div className="flex items-start gap-2">
                 <Calendar className="h-3.5 w-3.5 text-gray-400 mt-0.5" strokeWidth={1.5} />
                 <div>
@@ -119,7 +119,7 @@ export default function PreThesisDetailModal({
             <div className="px-5 py-3 border-b border-gray-200 bg-gray-100/50">
               <div className="flex items-center gap-1.5">
                 {submissions.length > 0 ? (
-                  <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
+                  <CheckCircle className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
                 ) : (
                   <XCircle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
                 )}

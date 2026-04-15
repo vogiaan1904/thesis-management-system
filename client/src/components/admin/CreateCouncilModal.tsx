@@ -191,7 +191,7 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
         {members.length > 0 && (
           <div className="rounded-lg border border-gray-200 overflow-hidden">
             <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+              <p className="text-xs font-medium text-gray-500">
                 Members ({members.length}/4)
               </p>
             </div>

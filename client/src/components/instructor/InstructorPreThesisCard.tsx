@@ -58,7 +58,7 @@ export default function InstructorPreThesisCard({
         <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-500">
           <div className="flex items-center gap-1">
             {deadlineStatus === 'submitted' ? (
-              <CheckCircle className="h-3 w-3 text-green-600" strokeWidth={1.5} />
+              <CheckCircle className="h-3 w-3 text-[#7C2946]" strokeWidth={1.5} />
             ) : deadlineStatus === 'overdue' ? (
               <AlertCircle className="h-3 w-3 text-red-600" strokeWidth={1.5} />
             ) : deadlineStatus === 'urgent' ? (
@@ -81,7 +81,7 @@ export default function InstructorPreThesisCard({
       </div>
 
       <div className="flex items-center gap-2 flex-shrink-0">
-        <span className="px-2 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">
+        <span className="px-2 py-0.5 text-xs rounded-md font-medium bg-yellow-100 text-yellow-800">
           In Progress
         </span>
         <ChevronRight className="h-4 w-4 text-gray-300" strokeWidth={1.5} />
