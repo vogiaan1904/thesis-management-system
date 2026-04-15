@@ -57,9 +57,9 @@ export default function ApplicationModal({
     return (
       <Modal isOpen={isOpen} onClose={onClose} title="Application Submitted">
         <div className="text-center py-6">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="w-12 h-12 bg-[#7C2946]/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg
-              className="w-8 h-8 text-green-600"
+              className="w-8 h-8 text-[#7C2946]"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"

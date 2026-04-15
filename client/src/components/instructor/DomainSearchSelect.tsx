@@ -91,7 +91,7 @@ export default function DomainSearchSelect({
           {selectedDomains.map((domain) => (
             <span
               key={domain.id}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#7C2946]/10 text-sm text-[#7C2946]"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#7C2946]/10 text-sm text-[#7C2946]"
             >
               {domain.name}
               <button

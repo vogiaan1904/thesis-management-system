@@ -66,22 +66,49 @@ describe('DomainsService', () => {
 
     it('should return only active domains by default', async () => {
       prisma.domain.findMany.mockResolvedValue(domains);
+      prisma.domain.count.mockResolvedValue(2);
 
       const result = await service.findAll();
 
       expect(prisma.domain.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { isActive: true } }),
       );
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
+      expect(result.meta).toBeDefined();
     });
 
     it('should return all domains when includeInactive is true', async () => {
       prisma.domain.findMany.mockResolvedValue(domains);
+      prisma.domain.count.mockResolvedValue(2);
 
-      await service.findAll(true);
+      await service.findAll({ includeInactive: true } as any);
 
       expect(prisma.domain.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: {} }),
+      );
+    });
+
+    it('should filter by search term', async () => {
+      prisma.domain.findMany.mockResolvedValue([domains[0]]);
+      prisma.domain.count.mockResolvedValue(1);
+
+      await service.findAll({ search: 'AI', includeInactive: true } as any);
+
+      expect(prisma.domain.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { name: { contains: 'AI', mode: 'insensitive' } },
+        }),
+      );
+    });
+
+    it('should filter by status', async () => {
+      prisma.domain.findMany.mockResolvedValue(domains);
+      prisma.domain.count.mockResolvedValue(2);
+
+      await service.findAll({ status: 'active' } as any);
+
+      expect(prisma.domain.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { isActive: true } }),
       );
     });
   });

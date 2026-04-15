@@ -177,14 +177,14 @@ export default function InstructorSignatureModal({
         {/* Signature Status — bordered section */}
         <div className="rounded-lg border border-gray-200 overflow-hidden">
           <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Signature Status</p>
+            <p className="text-xs font-medium text-gray-500">Signature Status</p>
           </div>
           <div className="divide-y divide-gray-100">
             {signatureRows.map((row) => (
               <div key={row.label} className="flex items-center justify-between px-4 py-2.5">
                 <div className="flex items-center gap-2">
                   {row.signed ? (
-                    <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
+                    <CheckCircle className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
                   ) : (
                     <AlertCircle className={`h-3.5 w-3.5 ${row.isYou ? 'text-[#7C2946]' : 'text-gray-300'}`} strokeWidth={1.5} />
                   )}
@@ -193,7 +193,7 @@ export default function InstructorSignatureModal({
                     {row.isYou && <span className="text-xs text-gray-400 ml-1">(you)</span>}
                   </span>
                 </div>
-                <span className={`text-xs font-medium ${row.signed ? 'text-green-600' : row.isYou ? 'text-[#7C2946]' : 'text-gray-400'}`}>
+                <span className={`text-xs font-medium ${row.signed ? 'text-[#7C2946]' : row.isYou ? 'text-[#7C2946]' : 'text-gray-400'}`}>
                   {row.signed ? formatDate(row.signedAt) || 'Signed' : row.isYou ? 'Required' : 'Pending'}
                 </span>
               </div>
@@ -229,7 +229,7 @@ export default function InstructorSignatureModal({
           /* Signature canvas — draw new */
           <div className="space-y-3">
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Draw Your Signature</p>
+              <p className="text-xs font-medium text-gray-500 mb-2">Draw Your Signature</p>
               <SignatureCanvas ref={signatureRef} />
               <p className="text-xs text-gray-400 mt-1.5">
                 Use your mouse or touchpad to draw your signature above.
@@ -277,7 +277,7 @@ export default function InstructorSignatureModal({
               </div>
             ) : savedSignatureUrl ? (
               <div className="rounded-lg border border-gray-200 p-4 space-y-3">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Saved Signature</p>
+                <p className="text-xs font-medium text-gray-500">Saved Signature</p>
                 <div className="bg-white border border-gray-100 rounded-md p-2 flex items-center justify-center">
                   <img
                     src={savedSignatureUrl}

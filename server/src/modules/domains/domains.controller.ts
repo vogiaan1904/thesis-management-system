@@ -14,7 +14,6 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -23,6 +22,7 @@ import { UserRole } from '@prisma/client';
 import { DomainsService } from './domains.service';
 import { CreateDomainDto } from './dto/create-domain.dto';
 import { UpdateDomainDto } from './dto/update-domain.dto';
+import { DomainFilterDto } from './dto/domain-filter.dto';
 
 @ApiTags('domains')
 @Controller('domains')
@@ -41,29 +41,14 @@ export class DomainsController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'List all research domains' })
-  @ApiQuery({
-    name: 'includeInactive',
-    required: false,
-    type: Boolean,
-    description: 'Include inactive domains (admin only)',
-  })
-  @ApiQuery({
-    name: 'search',
-    required: false,
-    type: String,
-    description: 'Search domains by name (case-insensitive)',
-  })
-  findAll(
-    @Query('includeInactive') includeInactive?: string,
-    @Query('search') search?: string,
-  ) {
-    return this.domainsService.findAll(includeInactive === 'true', search);
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
+  @ApiOperation({ summary: 'List research domains (paginated)' })
+  findAll(@Query() filterDto: DomainFilterDto) {
+    return this.domainsService.findAll(filterDto);
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get domain with assigned instructors' })
   findOne(@Param('id') id: string) {
     return this.domainsService.findOne(id);

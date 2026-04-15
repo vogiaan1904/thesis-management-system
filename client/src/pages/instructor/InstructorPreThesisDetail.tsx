@@ -33,7 +33,7 @@ export default function InstructorPreThesisDetail() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="flex items-center justify-center py-8">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
       </div>
     );
@@ -52,19 +52,19 @@ export default function InstructorPreThesisDetail() {
     <>
       <PageHeader
         title="Student Pre-Theses"
-        badge={<span className="px-2.5 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
+        badge={<span className="px-2.5 py-0.5 text-xs rounded-md font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
       />
     <div className="max-w-4xl mx-auto space-y-4">
       {/* Student info + metadata — compact stat grid */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden">
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Student</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Student</p>
             <p className="text-[13px] font-medium text-gray-900">{preThesis.student?.fullName}</p>
             <p className="text-xs text-gray-400">{preThesis.student?.userId}</p>
           </div>
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Contact</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Contact</p>
             {preThesis.student?.email ? (
               <a href={`mailto:${preThesis.student.email}`} className="text-xs text-[#7C2946] hover:text-[#631d38] hover:underline flex items-center gap-1">
                 <Mail className="h-3 w-3" strokeWidth={1.5} />
@@ -75,13 +75,13 @@ export default function InstructorPreThesisDetail() {
             )}
           </div>
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Program</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Program</p>
             <p className="text-[13px] font-medium text-gray-900">
               {[preThesis.student?.major, preThesis.student?.program].filter(Boolean).join(' · ') || '—'}
             </p>
           </div>
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
+            <p className="text-xs font-medium text-gray-500 mb-0.5">
               {submissionDeadline ? 'Deadline' : 'Created'}
             </p>
             <p className="text-[13px] font-medium text-gray-900">
@@ -97,7 +97,7 @@ export default function InstructorPreThesisDetail() {
       <div className="bg-white rounded-lg shadow-sm">
         <div className="px-5 py-3 flex items-center gap-1.5">
           {submissions.length > 0 ? (
-            <CheckCircle className="h-3.5 w-3.5 text-green-600" strokeWidth={1.5} />
+            <CheckCircle className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
           ) : (
             <XCircle className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
           )}

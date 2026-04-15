@@ -29,10 +29,10 @@ export default function ThesisDeadlineBanner({
   if (currentStatus === 'COMPLETED') {
     return (
       <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3 flex items-center space-x-3">
-        <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+        <CheckCircle className="h-5 w-5 text-[#7C2946] flex-shrink-0" />
         <div>
           <p className="text-green-800 font-medium">Thesis Completed</p>
-          <p className="text-green-600 text-sm">
+          <p className="text-[#7C2946] text-sm">
             Congratulations! Your thesis has been marked as completed.
           </p>
         </div>

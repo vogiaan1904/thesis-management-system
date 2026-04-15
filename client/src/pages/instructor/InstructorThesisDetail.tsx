@@ -85,7 +85,7 @@ export default function InstructorThesisDetail() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="flex items-center justify-center py-8">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
       </div>
     );
@@ -186,13 +186,13 @@ export default function InstructorThesisDetail() {
           <div className="px-6 py-4 space-y-4">
             {thesis.goals && (
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Goals & Objectives</p>
+                <p className="text-xs font-medium text-gray-500 mb-1">Goals & Objectives</p>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.goals}</p>
               </div>
             )}
             {thesis.agreedRequirements && (
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Agreed Requirements</p>
+                <p className="text-xs font-medium text-gray-500 mb-1">Agreed Requirements</p>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.agreedRequirements}</p>
               </div>
             )}
@@ -209,13 +209,13 @@ export default function InstructorThesisDetail() {
           <div className="px-6 py-4 space-y-4">
             {thesis.registration.topic.phase1Requirements && (
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Phase 1</p>
+                <p className="text-xs font-medium text-gray-500 mb-1">Phase 1</p>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase1Requirements}</p>
               </div>
             )}
             {thesis.registration.topic.phase2Requirements && (
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Phase 2</p>
+                <p className="text-xs font-medium text-gray-500 mb-1">Phase 2</p>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.registration.topic.phase2Requirements}</p>
               </div>
             )}
@@ -234,7 +234,7 @@ export default function InstructorThesisDetail() {
               <p className="text-sm font-medium text-gray-900">{thesis.studentName}</p>
               <span className="text-xs text-gray-400">{thesis.studentUserId}</span>
               {signatureStatus?.studentSigned && (
-                <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+                <span className="text-[11px] text-[#7C2946] font-medium">(signed)</span>
               )}
             </div>
             <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
@@ -260,14 +260,14 @@ export default function InstructorThesisDetail() {
             {/* All signed notice */}
             {signatureStatus.allSigned && (
               <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50">
-                <Check className="h-3.5 w-3.5 text-green-600 flex-shrink-0" strokeWidth={2} />
+                <Check className="h-3.5 w-3.5 text-[#7C2946] flex-shrink-0" strokeWidth={2} />
                 <p className="text-xs text-gray-600">All signatures collected — form is ready for download.</p>
               </div>
             )}
 
             {/* Download options */}
             <div>
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">Download</p>
+              <p className="text-xs font-medium text-gray-500 mb-3">Download</p>
               <div className="flex items-center gap-3">
                 <button
                   onClick={async () => {
@@ -328,7 +328,7 @@ export default function InstructorThesisDetail() {
           <div className="px-6 py-4 space-y-4">
             {/* Phase 1: Supervisor & Reviewer */}
             <div>
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+              <p className="text-xs font-medium text-gray-500 mb-2">
                 Phase 1 — Supervisor & Reviewer
               </p>
               <div className="space-y-3">
@@ -350,7 +350,7 @@ export default function InstructorThesisDetail() {
                     <span className="text-xs text-gray-500">Supervisor:</span>
                     <span
                       className={`font-semibold tabular-nums ${
-                        supervisorGradeData.score >= 50 ? 'text-green-700' : 'text-red-600'
+                        supervisorGradeData.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
                       }`}
                     >
                       {supervisorGradeData.score}
@@ -381,7 +381,7 @@ export default function InstructorThesisDetail() {
                     <span className="text-xs text-gray-500">Reviewer:</span>
                     <span
                       className={`font-semibold tabular-nums ${
-                        reviewerGradeData.score >= 50 ? 'text-green-700' : 'text-red-600'
+                        reviewerGradeData.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
                       }`}
                     >
                       {reviewerGradeData.score}
@@ -399,7 +399,7 @@ export default function InstructorThesisDetail() {
             {/* Phase 2: Council Grades (show when defense scheduled or later) */}
             {['DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'].includes(thesis.status) && (
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                <p className="text-xs font-medium text-gray-500 mb-2">
                   Phase 2 — Defense Council
                 </p>
                 {councilGrades.length > 0 ? (
@@ -409,7 +409,7 @@ export default function InstructorThesisDetail() {
                         <span className="text-xs text-gray-500">Council:</span>
                         <span
                           className={`font-semibold tabular-nums ${
-                            cg.score >= 50 ? 'text-green-700' : 'text-red-600'
+                            cg.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
                           }`}
                         >
                           {cg.score}

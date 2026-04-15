@@ -133,7 +133,7 @@ export default function SubmissionForm({
           >
             {file ? (
               <div className="flex items-center justify-center space-x-3">
-                <FileText className="w-8 h-8 text-green-600" />
+                <FileText className="w-8 h-8 text-[#7C2946]" />
                 <div className="text-left">
                   <p className="font-medium text-gray-900">{file.name}</p>
                   <p className="text-sm text-gray-500">{formatFileSize(file.size)}</p>

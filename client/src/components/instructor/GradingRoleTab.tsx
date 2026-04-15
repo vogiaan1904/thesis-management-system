@@ -32,7 +32,7 @@ export default function GradingRoleTab({ value, onChange, counts }: GradingRoleT
             {tab.label}
             {count > 0 && (
               <span
-                className={`text-xs tabular-nums px-1.5 py-0.5 rounded-full font-medium ${
+                className={`text-xs tabular-nums px-1.5 py-0.5 rounded-md font-medium ${
                   isActive
                     ? 'bg-[#7C2946]/10 text-[#7C2946]'
                     : 'bg-gray-100 text-gray-500'

@@ -146,7 +146,7 @@ export default function DefenseCouncils() {
         </button>
 
         {loadingDetail ? (
-          <div className="flex items-center justify-center py-20">
+          <div className="flex items-center justify-center py-8">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
           </div>
         ) : !councilDetail ? (
@@ -330,7 +330,7 @@ export default function DefenseCouncils() {
 
       {/* Council List */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
+        <div className="flex items-center justify-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
         </div>
       ) : !councils || councils.length === 0 ? (

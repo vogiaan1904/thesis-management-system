@@ -112,22 +112,26 @@ export class PreThesisApplicationsController {
   }
 
   @UseGuards(RolesGuard)
-  @Roles(UserRole.STUDENT)
+  @Roles(UserRole.STUDENT, UserRole.ADMIN)
   @Delete(':id')
-  @ApiOperation({ summary: 'Withdraw application (Student only)' })
+  @ApiOperation({ summary: 'Withdraw application (Student) or hard-delete (Admin)' })
   @ApiResponse({
     status: 200,
-    description: 'Application withdrawn successfully',
+    description: 'Application withdrawn/deleted successfully',
   })
   @ApiResponse({
     status: 403,
-    description: 'Not authorized to withdraw this application',
+    description: 'Not authorized',
   })
-  withdrawApplication(
-    @CurrentUser('id') studentId: string,
+  deleteOrWithdrawApplication(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: UserRole,
     @Param('id') id: string,
   ) {
-    return this.applicationsService.withdrawApplication(studentId, id);
+    if (role === UserRole.ADMIN) {
+      return this.applicationsService.adminDeleteApplication(id);
+    }
+    return this.applicationsService.withdrawApplication(userId, id);
   }
 
   @UseGuards(RolesGuard)

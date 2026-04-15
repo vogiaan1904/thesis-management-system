@@ -40,7 +40,7 @@ export default function InstructorThesisCard({
   const deadlineStatus = getDeadlineStatus(submissionDeadline, hasSubmissions);
 
   const deadlineIcon = deadlineStatus === 'submitted' ? (
-    <CheckCircle className="h-3 w-3 text-green-600" strokeWidth={1.5} />
+    <CheckCircle className="h-3 w-3 text-[#7C2946]" strokeWidth={1.5} />
   ) : deadlineStatus === 'overdue' ? (
     <AlertCircle className="h-3 w-3 text-red-600" strokeWidth={1.5} />
   ) : deadlineStatus === 'urgent' ? (
@@ -62,7 +62,7 @@ export default function InstructorThesisCard({
       : 'No deadline';
 
   const signatureIcon = signatureStatus?.allSigned ? (
-    <CheckCircle className="h-3 w-3 text-green-600" strokeWidth={1.5} />
+    <CheckCircle className="h-3 w-3 text-[#7C2946]" strokeWidth={1.5} />
   ) : !signatureStatus?.instructorSigned ? (
     <AlertCircle className="h-3 w-3 text-amber-600" strokeWidth={1.5} />
   ) : (

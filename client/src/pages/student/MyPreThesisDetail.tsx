@@ -87,7 +87,7 @@ export default function MyPreThesisDetail() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="flex items-center justify-center py-8">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946] mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading pre-thesis...</p>
@@ -122,7 +122,7 @@ export default function MyPreThesisDetail() {
     <>
       <PageHeader
         title="My Pre-Thesis"
-        badge={<span className="px-2.5 py-0.5 text-xs rounded-full font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
+        badge={<span className="px-2.5 py-0.5 text-xs rounded-md font-medium bg-yellow-100 text-yellow-800">In Progress</span>}
       />
     <div className="max-w-4xl mx-auto space-y-5">
       {/* Header Card */}
@@ -132,7 +132,7 @@ export default function MyPreThesisDetail() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
                 <GraduationCap className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
-                <p className="text-[10px] font-semibold text-[#7C2946] uppercase tracking-wider">Pre-Thesis</p>
+                <p className="text-xs font-medium text-[#7C2946]">Pre-Thesis</p>
               </div>
               <h1 className="text-xl font-bold text-gray-900 leading-tight">
                 {preThesis.topic?.title || 'Untitled Topic'}
@@ -159,7 +159,7 @@ export default function MyPreThesisDetail() {
         {/* Stat Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-px bg-gray-100 border-t border-gray-100">
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Instructor</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Instructor</p>
             <p className="text-[13px] text-gray-900 font-medium truncate">
               {preThesis.topic?.instructor?.fullName || '—'}
             </p>
@@ -168,7 +168,7 @@ export default function MyPreThesisDetail() {
             </p>
           </div>
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Deadline</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Deadline</p>
             <p className="text-[13px] text-gray-900 font-medium">
               {submissionDeadline
                 ? new Date(submissionDeadline).toLocaleDateString()
@@ -177,7 +177,7 @@ export default function MyPreThesisDetail() {
             {deadlinePassed && <p className="text-[11px] text-gray-400">Passed</p>}
           </div>
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Submissions</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Submissions</p>
             <p className="text-[13px] text-gray-900 font-medium tabular-nums">{submissions.length}</p>
           </div>
         </div>
@@ -217,7 +217,7 @@ export default function MyPreThesisDetail() {
           {/* Upload Form */}
           {showUploadForm && (
             <div className="mb-5 p-4 rounded-lg border border-gray-200 space-y-4">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Upload Submission</p>
+              <p className="text-xs font-medium text-gray-500">Upload Submission</p>
 
               {/* Submission Type */}
               <div>

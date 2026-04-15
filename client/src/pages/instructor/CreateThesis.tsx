@@ -89,7 +89,7 @@ function StudentIdHint({ error, lookup }: { error: string; lookup: StudentLookup
   }
   if (lookup.state === 'found') {
     return (
-      <p className="mt-1 text-xs text-green-600 flex items-center gap-1">
+      <p className="mt-1 text-xs text-[#7C2946] flex items-center gap-1">
         <CheckCircle className="h-3 w-3" strokeWidth={1.5} />
         Found: {lookup.fullName}
       </p>

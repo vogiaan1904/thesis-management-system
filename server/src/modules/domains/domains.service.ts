@@ -6,6 +6,12 @@ import {
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CreateDomainDto } from './dto/create-domain.dto';
 import { UpdateDomainDto } from './dto/update-domain.dto';
+import { DomainFilterDto } from './dto/domain-filter.dto';
+import {
+  getPaginationParams,
+  createPaginationMeta,
+  getSortParams,
+} from '../../common/utils/pagination.util';
 
 @Injectable()
 export class DomainsService {
@@ -25,23 +31,48 @@ export class DomainsService {
     });
   }
 
-  async findAll(includeInactive = false, search?: string) {
-    const where: any = includeInactive ? {} : { isActive: true };
+  async findAll(filterDto?: DomainFilterDto) {
+    const where: any = {};
 
-    if (search) {
-      where.name = { contains: search, mode: 'insensitive' };
+    if (filterDto?.status === 'active') {
+      where.isActive = true;
+    } else if (filterDto?.status === 'inactive') {
+      where.isActive = false;
+    } else if (!filterDto?.includeInactive) {
+      where.isActive = true;
     }
 
-    return this.prisma.domain.findMany({
-      where,
-      orderBy: { name: 'asc' },
-      include: {
-        _count: {
-          select: { instructors: true },
+    if (filterDto?.search) {
+      where.name = { contains: filterDto.search, mode: 'insensitive' };
+    }
+
+    const { skip, take } = getPaginationParams(filterDto);
+    const orderBy = getSortParams(
+      filterDto,
+      ['name', 'createdAt', 'isActive'],
+      'name',
+      'asc',
+    );
+
+    const [data, total] = await Promise.all([
+      this.prisma.domain.findMany({
+        where,
+        skip,
+        take,
+        orderBy,
+        include: {
+          _count: {
+            select: { instructors: true },
+          },
         },
-      },
-      ...(search ? { take: 20 } : {}),
-    });
+      }),
+      this.prisma.domain.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: createPaginationMeta(total, filterDto),
+    };
   }
 
   async findOne(id: string) {

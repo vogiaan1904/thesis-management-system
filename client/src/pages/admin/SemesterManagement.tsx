@@ -407,7 +407,7 @@ export default function SemesterManagement() {
           <div className="space-y-4">
         {semesters.length === 0 ? (
           <div className="bg-white rounded-xl shadow-sm p-12 text-center">
-            <Calendar className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+            <Calendar className="h-12 w-12 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">No Periods Yet</h3>
             <p className="text-gray-500 mb-6">
               Create your first period to start managing thesis registrations.
@@ -788,7 +788,7 @@ export default function SemesterManagement() {
         <div className="space-y-6">
           <div className="flex items-center justify-center space-x-4 py-4">
             <span
-              className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium ${getPeriodStatusColor(
+              className={`inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium ${getPeriodStatusColor(
                 selectedSemester?.status || 'PLANNING'
               )}`}
             >
@@ -796,7 +796,7 @@ export default function SemesterManagement() {
             </span>
             <ChevronRight className="h-5 w-5 text-gray-400" />
             <span
-              className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium ${getPeriodStatusColor(
+              className={`inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium ${getPeriodStatusColor(
                 targetStatus || 'PLANNING'
               )}`}
             >
@@ -806,7 +806,7 @@ export default function SemesterManagement() {
 
           <div className="rounded-lg border border-gray-200 overflow-hidden">
             <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Important</p>
+              <p className="text-xs font-medium text-gray-500">Important</p>
             </div>
             <div className="px-4 py-3">
               <p className="text-sm text-gray-700">

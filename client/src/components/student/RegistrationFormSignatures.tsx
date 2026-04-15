@@ -109,7 +109,7 @@ export default function RegistrationFormSignatures({
   if (isLoading) {
     return (
       <div className="bg-white rounded-lg shadow-sm">
-        <div className="flex items-center justify-center py-12">
+        <div className="flex items-center justify-center py-8">
           <Loader2 className="w-5 h-5 animate-spin text-[#7C2946]" />
           <span className="ml-2 text-sm text-gray-500">Loading signatures...</span>
         </div>
@@ -128,7 +128,7 @@ export default function RegistrationFormSignatures({
         {/* All signed notice */}
         {signatureStatus?.allSigned && (
           <div className="flex items-center gap-2 px-3 py-2 mb-4 rounded-lg border border-gray-200 bg-gray-50">
-            <Check className="h-3.5 w-3.5 text-green-600 flex-shrink-0" strokeWidth={2} />
+            <Check className="h-3.5 w-3.5 text-[#7C2946] flex-shrink-0" strokeWidth={2} />
             <p className="text-xs text-gray-600">All signatures collected — form is ready for download.</p>
           </div>
         )}
@@ -137,7 +137,7 @@ export default function RegistrationFormSignatures({
         <div className="grid grid-cols-2 gap-5">
           {/* Your Signature */}
           <div>
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            <p className="text-xs font-medium text-gray-500 mb-3">
               Your Signature
             </p>
 
@@ -161,8 +161,8 @@ export default function RegistrationFormSignatures({
               <div className="rounded-lg border border-gray-200 p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="flex items-center justify-center w-5 h-5 rounded-full bg-green-100">
-                      <Check className="w-3 h-3 text-green-600" strokeWidth={2.5} />
+                    <span className="flex items-center justify-center w-5 h-5 rounded-full bg-[#7C2946]/10">
+                      <Check className="w-3 h-3 text-[#7C2946]" strokeWidth={2.5} />
                     </span>
                     <span className="text-sm text-gray-700">
                       Signed
@@ -230,7 +230,7 @@ export default function RegistrationFormSignatures({
 
           {/* Download Options */}
           <div>
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            <p className="text-xs font-medium text-gray-500 mb-3">
               Download
             </p>
             <div className="flex flex-col items-start gap-2">

@@ -26,7 +26,7 @@ export default function MyThesis() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="flex items-center justify-center py-8">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946] mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading thesis...</p>
@@ -116,13 +116,13 @@ export default function MyThesis() {
           <div className="px-6 py-4 space-y-4">
             {thesis.goals && (
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Goals & Objectives</p>
+                <p className="text-xs font-medium text-gray-500 mb-1">Goals & Objectives</p>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.goals}</p>
               </div>
             )}
             {thesis.agreedRequirements && (
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Agreed Requirements</p>
+                <p className="text-xs font-medium text-gray-500 mb-1">Agreed Requirements</p>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.agreedRequirements}</p>
               </div>
             )}
@@ -157,7 +157,7 @@ export default function MyThesis() {
                   {thesis.instructor?.fullName || thesis.instructorName || '—'}
                 </p>
                 {signatureStatus?.instructorSigned && (
-                  <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+                  <span className="text-[11px] text-[#7C2946] font-medium">(signed)</span>
                 )}
               </div>
               <p className="text-xs text-gray-400">
@@ -209,7 +209,7 @@ export default function MyThesis() {
                 <p className="text-sm font-medium text-gray-900">{thesis.studentName}</p>
                 <span className="text-xs text-gray-400">{thesis.studentUserId}</span>
                 {signatureStatus?.studentSigned && (
-                  <span className="text-[11px] text-green-600 font-medium">(signed)</span>
+                  <span className="text-[11px] text-[#7C2946] font-medium">(signed)</span>
                 )}
               </div>
               <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
@@ -259,7 +259,7 @@ export default function MyThesis() {
           {/* Submission Form */}
           {isInProgress && (
             <div className="pt-4 border-t border-gray-100">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">Add New Submission</p>
+              <p className="text-xs font-medium text-gray-500 mb-3">Add New Submission</p>
               <SubmissionForm
                 thesisId={thesis.id}
                 onSuccess={() => refetch()}

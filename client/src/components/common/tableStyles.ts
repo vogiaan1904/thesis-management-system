@@ -1,5 +1,5 @@
 export const TABLE_STYLES = {
-  header: 'px-4 py-2 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider',
+  header: 'px-4 py-2 text-left text-xs font-medium text-gray-500',
   cell: 'px-4 py-2',
   row: 'hover:bg-gray-50/50 transition-colors',
   rowSelected: 'bg-[#7C2946]/5',

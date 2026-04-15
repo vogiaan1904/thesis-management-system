@@ -33,37 +33,37 @@ export default function TopicDetailModal({
         {/* Header Section */}
         <div className="border-b pb-4">
           <div className="flex items-center flex-wrap gap-2 mb-3">
-            <span className="px-2.5 py-0.5 bg-[#7C2946] text-white text-xs font-medium rounded-full">
+            <span className="px-2.5 py-0.5 bg-[#7C2946] text-white text-xs font-medium rounded-md">
               {topic.topicCode}
             </span>
-            <span className="px-2.5 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs font-medium rounded-full">
+            <span className="px-2.5 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs font-medium rounded-md">
               {topic.topicType}
             </span>
             {topic.semester && (
-              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-md">
                 {topic.semester}
               </span>
             )}
-            <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
+            <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-md">
               {availableSlots}/{topic.maxStudents} slots
             </span>
             {availability.effectiveStatus === 'AVAILABLE' && (
-              <span className="px-2.5 py-0.5 bg-green-100 text-green-800 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-green-100 text-green-800 text-xs font-medium rounded-md">
                 Available
               </span>
             )}
             {availability.effectiveStatus === 'FULL' && (
-              <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded-md">
                 Full
               </span>
             )}
             {availability.effectiveStatus === 'SEMESTER_CLOSED' && (
-              <span className="px-2.5 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-md">
                 Closed
               </span>
             )}
             {availability.effectiveStatus === 'INACTIVE' && (
-              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-md">
                 Inactive
               </span>
             )}

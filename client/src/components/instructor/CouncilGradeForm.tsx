@@ -152,7 +152,7 @@ export default function CouncilGradeForm({
           <span className="text-xs text-gray-500">Council Grade:</span>
           <span
             className={`text-sm font-semibold tabular-nums ${
-              existingGrade.score >= 50 ? 'text-green-700' : 'text-red-600'
+              existingGrade.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
             }`}
           >
             {existingGrade.score}/100
@@ -235,7 +235,7 @@ export default function CouncilGradeForm({
             <td className="py-2 text-center">
               <span
                 className={`text-sm font-semibold tabular-nums ${
-                  isValid && total >= 50 ? 'text-green-700' : isValid ? 'text-red-600' : 'text-gray-400'
+                  isValid && total >= 50 ? 'text-gray-900' : isValid ? 'text-[#7C2946]' : 'text-gray-400'
                 }`}
               >
                 {isValid ? total : '—'}

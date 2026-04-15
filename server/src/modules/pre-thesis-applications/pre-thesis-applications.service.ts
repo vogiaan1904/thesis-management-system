@@ -946,6 +946,57 @@ export class PreThesisApplicationsService {
   }
 
   /**
+   * Hard-delete an application (admin only).
+   * Handles slot decrement and associated PreThesis cleanup.
+   */
+  async adminDeleteApplication(applicationId: string) {
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        topic: {
+          select: {
+            id: true,
+            currentStudents: true,
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    const slotConsumed =
+      application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED ||
+      application.status === PreThesisApplicationStatus.VERIFIED ||
+      application.status === PreThesisApplicationStatus.INVALID_CREDITS ||
+      application.status === PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT ||
+      application.status === PreThesisApplicationStatus.PENDING_CREDIT_UPDATE;
+
+    await this.prisma.$transaction(async (prisma) => {
+      // Remove associated PreThesis first (FK constraint)
+      await prisma.preThesis.deleteMany({ where: { applicationId } });
+
+      // Hard-delete the application (cascades submissions)
+      await prisma.preThesisApplication.delete({ where: { id: applicationId } });
+
+      // Restore topic slot if application had consumed one
+      if (slotConsumed && application.topic) {
+        const newCount = Math.max(0, application.topic.currentStudents - 1);
+        await prisma.preThesisTopic.update({
+          where: { id: application.topic.id },
+          data: {
+            currentStudents: newCount,
+            status: TopicStatus.ACTIVE,
+          },
+        });
+      }
+    });
+
+    return { message: 'Application deleted successfully' };
+  }
+
+  /**
    * Export applications for a given period (optionally filtered by status)
    */
   async exportApplications(periodId: string, status?: PreThesisApplicationStatus) {

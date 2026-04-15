@@ -107,7 +107,7 @@ export default function InstructorTopics() {
 
       {/* Topics List */}
       {loading ? (
-        <div className="text-center py-12">
+        <div className="text-center py-8">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
         </div>
       ) : topics.length === 0 ? (

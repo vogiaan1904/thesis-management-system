@@ -24,7 +24,7 @@ export default function AdminThesisDetail() {
 
   if (thesisLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="flex items-center justify-center py-8">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
       </div>
     );
@@ -91,20 +91,20 @@ export default function AdminThesisDetail() {
           {/* Stat grid */}
           <div className="grid grid-cols-3 gap-px bg-gray-100 border-t border-gray-100">
             <div className="bg-white px-4 py-3">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Student</p>
+              <p className="text-xs font-medium text-gray-500 mb-0.5">Student</p>
               <p className="text-[13px] text-gray-900 font-medium truncate">{thesis.studentName}</p>
               <p className="text-[11px] text-gray-400 truncate">{thesis.studentUserId}</p>
             </div>
             <div className="bg-white px-4 py-3">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Supervisor</p>
+              <p className="text-xs font-medium text-gray-500 mb-0.5">Supervisor</p>
               <p className="text-[13px] text-gray-900 font-medium truncate">
                 {thesis.instructor?.fullName || thesis.instructorName || '—'}
               </p>
             </div>
             <div className="bg-white px-4 py-3">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Final Grade</p>
+              <p className="text-xs font-medium text-gray-500 mb-0.5">Final Grade</p>
               {gradeData?.thesis?.finalGrade !== null && gradeData?.thesis?.finalGrade !== undefined ? (
-                <p className={`text-[13px] font-medium ${gradeData.thesis.finalGrade >= 50 ? 'text-green-700' : 'text-red-700'}`}>
+                <p className={`text-[13px] font-medium ${gradeData.thesis.finalGrade >= 50 ? 'text-gray-900' : 'text-[#7C2946]'}`}>
                   {gradeData.thesis.finalGrade.toFixed(1)}
                 </p>
               ) : (
@@ -167,18 +167,18 @@ export default function AdminThesisDetail() {
               <div className="space-y-4">
                 {/* Phase 1 Grades */}
                 <div>
-                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Phase 1 — Supervisor & Reviewer</p>
+                  <p className="text-xs font-medium text-gray-500 mb-2">Phase 1 — Supervisor & Reviewer</p>
                   <div className="grid grid-cols-3 gap-px bg-gray-100 rounded-lg overflow-hidden">
                     <div className="bg-white px-3 py-2">
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Supervisor</p>
+                      <p className="text-xs font-medium text-gray-500 mb-0.5">Supervisor</p>
                       <GradeValue score={summary.supervisorScore} />
                     </div>
                     <div className="bg-white px-3 py-2">
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Reviewer</p>
+                      <p className="text-xs font-medium text-gray-500 mb-0.5">Reviewer</p>
                       <GradeValue score={summary.reviewerScore} />
                     </div>
                     <div className="bg-white px-3 py-2">
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Phase 1 Avg</p>
+                      <p className="text-xs font-medium text-gray-500 mb-0.5">Phase 1 Avg</p>
                       <GradeValue score={summary.phase1Average} />
                     </div>
                   </div>
@@ -187,11 +187,11 @@ export default function AdminThesisDetail() {
                 {/* Council Grades */}
                 {summary.councilGrades.length > 0 && (
                   <div>
-                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Phase 2 — Defense Council</p>
+                    <p className="text-xs font-medium text-gray-500 mb-2">Phase 2 — Defense Council</p>
                     <div className={`grid ${summary.councilGrades.length === 1 ? 'grid-cols-1' : summary.councilGrades.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-px bg-gray-100 rounded-lg overflow-hidden`}>
                       {summary.councilGrades.map((cg, idx) => (
                         <div key={idx} className="bg-white px-3 py-2">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5 truncate">{cg.graderName}</p>
+                          <p className="text-xs font-medium text-gray-500 mb-0.5 truncate">{cg.graderName}</p>
                           <GradeValue score={cg.score} />
                         </div>
                       ))}
@@ -204,7 +204,7 @@ export default function AdminThesisDetail() {
                   <div className="pt-2 border-t border-gray-100">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-semibold text-gray-900">Final Grade</p>
-                      <p className={`text-xl font-bold tabular-nums ${summary.finalGrade >= 50 ? 'text-green-700' : 'text-red-700'}`}>
+                      <p className={`text-xl font-bold tabular-nums ${summary.finalGrade >= 50 ? 'text-gray-900' : 'text-[#7C2946]'}`}>
                         {summary.finalGrade.toFixed(1)}
                       </p>
                     </div>
@@ -231,13 +231,13 @@ export default function AdminThesisDetail() {
             <div className="px-6 py-4 space-y-4">
               {thesis.goals && (
                 <div>
-                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Goals</p>
+                  <p className="text-xs font-medium text-gray-500 mb-1">Goals</p>
                   <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.goals}</p>
                 </div>
               )}
               {thesis.agreedRequirements && (
                 <div>
-                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Agreed Requirements</p>
+                  <p className="text-xs font-medium text-gray-500 mb-1">Agreed Requirements</p>
                   <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{thesis.agreedRequirements}</p>
                 </div>
               )}
@@ -274,7 +274,7 @@ function GradeValue({ score }: { score: number | null }) {
     return <p className="text-[13px] text-gray-400">—</p>;
   }
   return (
-    <p className={`text-[13px] font-medium tabular-nums ${score >= 50 ? 'text-gray-900' : 'text-red-600'}`}>
+    <p className={`text-[13px] font-medium tabular-nums ${score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'}`}>
       {score}
     </p>
   );

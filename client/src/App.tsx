@@ -397,7 +397,7 @@ function AppRoutes() {
         path="*"
         element={
           <Layout>
-            <div className="text-center py-20">
+            <div className="text-center py-8">
               <h2 className="text-2xl font-semibold text-gray-700">
                 Page Not Found
               </h2>

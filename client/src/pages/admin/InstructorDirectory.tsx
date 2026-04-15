@@ -26,7 +26,7 @@ export default function InstructorDirectory() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="flex items-center justify-center py-8">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
       </div>
     );
@@ -71,7 +71,7 @@ export default function InstructorDirectory() {
                 <td className="px-4 py-2">
                   <div className="flex flex-wrap gap-1">
                     {instructor.domains.length > 0 ? instructor.domains.map((d) => (
-                      <span key={d.id} className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      <span key={d.id} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-100 text-blue-800">
                         {d.name}
                       </span>
                     )) : <span className="text-xs text-gray-400">No domains</span>}
