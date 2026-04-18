@@ -1523,7 +1523,35 @@ periodId: string (required)
 - **400** Cannot remove — council grades already submitted
 - **404** Thesis is not assigned to this council
 
-### 12.6 Delete Council
+### 12.6 Replace Council Member
+
+**PATCH** `/defense-councils/:id/members/:memberId/replace`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "newUserId": "string (UUID)"
+}
+```
+
+**Notes:**
+- Replaces an existing council member with a new instructor
+- Deletes all of the old member's council grades (and criteria) for theses in this council
+- Reverts any COMPLETED/FAILED theses back to `DEFENSE_SCHEDULED` and clears `finalGrade`
+- New member must be an `INSTRUCTOR` and not already in the council
+- Preserves the member's position and role (CHAIR/MEMBER/SECRETARY)
+
+**Response (200):** Full council object with updated members and theses
+
+**Error Responses:**
+- **400** New user is same as current / not an instructor
+- **404** Council or member not found
+- **409** New instructor is already a member of this council
+
+### 12.7 Delete Council
 
 **DELETE** `/defense-councils/:id`
 
@@ -1545,6 +1573,151 @@ periodId: string (required)
 **Error Responses:**
 - **400** Cannot delete — grades already submitted
 - **404** Defense council not found
+
+### 12.8 Replace Reviewer
+
+**PATCH** `/thesis-reviewers/:thesisId/replace`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "newReviewerId": "string (UUID)"
+}
+```
+
+**Notes:**
+- Replaces the assigned reviewer for a thesis
+- Deletes the old reviewer's grade (if exists)
+- Reverts thesis from `ELIGIBLE_FOR_DEFENSE` or `NOT_ELIGIBLE` back to `PHASE1_GRADING`
+- New reviewer must be an `INSTRUCTOR` and cannot be the thesis supervisor
+- Blocked if thesis has progressed beyond Phase 1 (DEFENSE_SCHEDULED or later)
+
+**Response (200):**
+
+```json
+{
+  "message": "Reviewer replaced successfully"
+}
+```
+
+**Error Responses:**
+- **400** Thesis beyond Phase 1 / new reviewer is supervisor / same reviewer
+- **404** No reviewer assigned / thesis not found
+
+### 12.9 Generate Reviewer Plan (Reviewer-Centric)
+
+**POST** `/thesis-reviewers/generate-plan`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "maxReviewLoad": 5,
+  "balanceWeight": 1
+}
+```
+
+**Notes:**
+- Uses a scoring matrix (domain match + workload balance) with greedy best-match assignment
+- Considers **all active instructors** as potential reviewers (not just supervisors)
+- `maxReviewLoad` is optional — default: adaptive `ceil(theses/instructors) + 2`
+- `balanceWeight` is optional (default 1, range 0-10) — penalty per existing review assignment. Higher values favor less-loaded instructors
+- Scoring: `+3 per matching domain`, `-balanceWeight per existing assignment`, `-Infinity if supervisor`
+- Theses with fewest eligible reviewers are assigned first (prevents deadlocks)
+- Output is **grouped by reviewer** — admin sees "who reviews what" at a glance
+- Returns a preview plan — does NOT create any assignments. Use `apply-plan` to confirm.
+
+**Response (201):**
+
+```json
+{
+  "summary": {
+    "totalTheses": 12,
+    "totalReviewers": 5,
+    "totalInstructors": 10,
+    "averageLoad": 2.4,
+    "maxReviewLoad": 5,
+    "warnings": []
+  },
+  "reviewerGroups": [
+    {
+      "reviewer": {
+        "id": "uuid",
+        "fullName": "Dr. Nguyen Van A",
+        "academicTitle": "TS.",
+        "domains": [{ "id": "uuid", "name": "AI" }]
+      },
+      "currentWorkload": 1,
+      "newAssignments": 3,
+      "theses": [
+        {
+          "id": "uuid",
+          "thesisTitle": "CNN-based Detection...",
+          "studentName": "Student A",
+          "supervisor": { "id": "uuid", "fullName": "Dr. B" },
+          "domainMatchCount": 2,
+          "domains": [{ "id": "uuid", "name": "AI" }]
+        }
+      ]
+    }
+  ],
+  "unassigned": [
+    {
+      "thesisId": "uuid",
+      "thesisTitle": "...",
+      "supervisorId": "uuid",
+      "reason": "All eligible instructors have reached maxReviewLoad"
+    }
+  ]
+}
+```
+
+**Error Responses:**
+- **400** No SUBMITTED theses without reviewers in the period
+
+### 12.10 Apply Reviewer Plan
+
+**POST** `/thesis-reviewers/apply-plan`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "assignments": [
+    { "thesisId": "string (UUID)", "reviewerId": "string (UUID)" }
+  ]
+}
+```
+
+**Notes:**
+- Applies a reviewed reviewer plan (from `generate-plan` or manually constructed)
+- Each assignment is validated: thesis must be SUBMITTED, no existing reviewer, reviewer != supervisor, reviewer is active instructor
+- Partial success is allowed — returns succeeded/failed arrays
+- Successfully assigned theses transition to `PHASE1_GRADING`
+- Emits `REVIEWER_ASSIGNED` notification for each successful assignment
+
+**Response (201):**
+
+```json
+{
+  "succeeded": ["thesis-uuid-1", "thesis-uuid-2"],
+  "failed": [
+    { "id": "thesis-uuid-3", "reason": "Thesis already has a reviewer assigned" }
+  ]
+}
+```
+
+**Error Responses:**
+- **400** Invalid request body (empty assignments array, invalid UUIDs)
 
 ---
 

@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Body,
   Param,
@@ -24,6 +25,7 @@ import { CreateCouncilDto } from './dto/create-council.dto';
 import { AssignThesesDto } from './dto/assign-theses.dto';
 import { GenerateCouncilsDto } from './dto/generate-councils.dto';
 import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
+import { ReplaceMemberDto } from './dto/replace-member.dto';
 
 @ApiTags('defense-councils')
 @Controller('defense-councils')
@@ -94,6 +96,18 @@ export class DefenseCouncilsController {
     @Body() dto: AssignThesesDto,
   ) {
     return this.defenseCouncilsService.assignTheses(councilId, dto);
+  }
+
+  @Patch(':id/members/:memberId/replace')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Replace a council member (deletes their grades, reverts affected theses)' })
+  @ApiResponse({ status: 200, description: 'Member replaced' })
+  replaceMember(
+    @Param('id', ParseUUIDPipe) councilId: string,
+    @Param('memberId', ParseUUIDPipe) memberId: string,
+    @Body() dto: ReplaceMemberDto,
+  ) {
+    return this.defenseCouncilsService.replaceMember(councilId, memberId, dto.newUserId);
   }
 
   @Delete(':id/theses/:thesisId')

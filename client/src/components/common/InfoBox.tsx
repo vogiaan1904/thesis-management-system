@@ -43,7 +43,7 @@ export default function InfoBox({ title, children, className = '', variant = 'de
         onClick={() => setIsOpen(true)}
         className={
           variant === 'navbar'
-            ? `text-xs font-medium text-white/50 hover:text-white/90 transition-colors ${className}`
+            ? `text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors ${className}`
             : `text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors ${className}`
         }
       >

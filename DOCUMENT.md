@@ -629,6 +629,52 @@ Admin assigns a reviewer to one or more SUBMITTED theses. This transitions each 
 - Matches candidate instructor domains against the thesis supervisor's domains
 - Ranks by domain overlap (descending), then current workload (ascending)
 
+**Reviewer Plan Generation (Reviewer-Centric):**
+
+The batch plan algorithm generates an optimal reviewer assignment plan for all unassigned SUBMITTED theses in a period, outputting results **grouped by reviewer** so the admin can immediately see each reviewer's workload.
+
+**API:** `POST /thesis-reviewers/generate-plan` (Admin only)
+- Body: `{ periodId, maxReviewLoad?, balanceWeight? }`
+- `maxReviewLoad`: Maximum reviews per instructor. Default: adaptive `ceil(theses / eligible instructors) + 2`
+- `balanceWeight`: Workload penalty per existing assignment (0-10, default 1). Higher values favor less-loaded instructors.
+
+*Algorithm (scoring matrix + greedy best-match):*
+1. Fetch all SUBMITTED theses without reviewers in the period (use thesis domains; fallback to supervisor domains)
+2. Fetch **all active instructors** with their domains and current review workload (not just supervisors — the entire instructor pool)
+3. Build scoring matrix: `score(instructor, thesis) = (+3 × matching domains) - (balanceWeight × total workload)`. Instructor === supervisor → score = -∞ (hard constraint)
+4. Greedy assignment: sort theses by fewest eligible reviewers first (hardest to assign first). For each thesis, pick the instructor with the highest score who hasn't exceeded `maxReviewLoad`. Tie-break: lower current workload wins
+5. Group output by reviewer (sorted by newAssignments descending)
+6. Theses with no eligible reviewer (all at capacity) go to `unassigned[]` with reason
+
+*Response shape:*
+```json
+{
+  "summary": {
+    "totalTheses": 30,
+    "totalReviewers": 8,
+    "totalInstructors": 15,
+    "averageLoad": 3.75,
+    "maxReviewLoad": 6,
+    "warnings": []
+  },
+  "reviewerGroups": [
+    {
+      "reviewer": { "id": "...", "fullName": "Dr. A", "academicTitle": "TS.", "domains": [...] },
+      "currentWorkload": 1,
+      "newAssignments": 5,
+      "theses": [
+        { "id": "...", "thesisTitle": "CNN-based...", "studentName": "Student A",
+          "supervisor": { "id": "...", "fullName": "Dr. B" },
+          "domainMatchCount": 2, "domains": [...] }
+      ]
+    }
+  ],
+  "unassigned": []
+}
+```
+
+**Apply Plan:** `POST /thesis-reviewers/apply-plan` — Admin applies the reviewed plan (unchanged contract: `{ periodId, assignments: [{thesisId, reviewerId}] }`). Each assignment is validated independently; partial success allowed.
+
 **Admin Thesis Management Page:**
 
 Route: `/admin/thesis-management`
@@ -751,4 +797,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 11, 2026
+**Last Updated**: April 18, 2026

@@ -28,6 +28,7 @@ import {
   ThesisStatus,
   SubmissionType,
   ThesisEnrollmentStatus,
+  GradeType,
   UserRole,
   Prisma,
 } from '@prisma/client';
@@ -742,6 +743,8 @@ export class ThesisService {
   /**
    * Supervisor marks thesis as DROPPED during progress check.
    * Only the thesis supervisor can do this. Terminal status.
+   * Allowed from IN_PROGRESS, SUBMITTED, or PHASE1_GRADING.
+   * When dropping from PHASE1_GRADING, cleans up grades and reviewer assignment.
    */
   async markDropped(thesisId: string, instructorId: string) {
     const thesis = await this.prisma.thesis.findUnique({
@@ -759,9 +762,14 @@ export class ThesisService {
       );
     }
 
-    if (thesis.status !== ThesisStatus.IN_PROGRESS) {
+    const droppableStatuses: ThesisStatus[] = [
+      ThesisStatus.IN_PROGRESS,
+      ThesisStatus.SUBMITTED,
+      ThesisStatus.PHASE1_GRADING,
+    ];
+    if (!droppableStatuses.includes(thesis.status)) {
       throw new BadRequestException(
-        `Cannot drop thesis with status "${thesis.status}". Only IN_PROGRESS theses can be dropped.`,
+        `Cannot drop thesis with status "${thesis.status}". Thesis must be IN_PROGRESS, SUBMITTED, or PHASE1_GRADING.`,
       );
     }
 
@@ -774,16 +782,28 @@ export class ThesisService {
       );
     }
 
-    const updated = await this.prisma.thesis.update({
+    await this.prisma.$transaction(async (tx) => {
+      // Clean up grading data if dropping from PHASE1_GRADING
+      if (thesis.status === ThesisStatus.PHASE1_GRADING) {
+        await tx.thesisGrade.deleteMany({ where: { thesisId } });
+        await tx.thesisReviewer.deleteMany({ where: { thesisId } });
+      }
+
+      await tx.thesis.update({
+        where: { id: thesisId },
+        data: { status: ThesisStatus.DROPPED },
+      });
+    });
+
+    const updated = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
-      data: { status: ThesisStatus.DROPPED },
     });
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_DROPPED, {
-      thesisId: updated.id,
-      thesisTitle: updated.thesisTitle,
-      instructorId: updated.instructorId,
-      studentId: updated.studentId,
+      thesisId: updated!.id,
+      thesisTitle: updated!.thesisTitle,
+      instructorId: updated!.instructorId,
+      studentId: updated!.studentId,
     } as ThesisDroppedEvent);
 
     return updated;
@@ -1068,9 +1088,16 @@ export class ThesisService {
   }
 
   /**
-   * Revoke a single thesis enrollment (admin)
+   * Revoke a single thesis enrollment (admin).
+   * If thesis is in an active grading/defense state, requires force=true
+   * and cleans up grades, reviewer, and council assignments.
    */
-  async revokeEnrollment(thesisId: string, adminId: string, comment?: string) {
+  async revokeEnrollment(
+    thesisId: string,
+    adminId: string,
+    comment?: string,
+    force?: boolean,
+  ) {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: { period: true },
@@ -1086,14 +1113,61 @@ export class ThesisService {
       );
     }
 
-    const updated = await this.prisma.thesis.update({
+    // Guard: block revoke if thesis is beyond IN_PROGRESS unless force=true
+    const activeGradingStatuses: ThesisStatus[] = [
+      ThesisStatus.SUBMITTED,
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+      ThesisStatus.DEFENSE_SCHEDULED,
+      ThesisStatus.COMPLETED,
+      ThesisStatus.FAILED,
+    ];
+    if (activeGradingStatuses.includes(thesis.status) && !force) {
+      throw new BadRequestException(
+        `Cannot revoke enrollment — thesis is in "${thesis.status}". Use force=true to revoke and clean up associated grades, reviewer, and council assignments.`,
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // If forcing, clean up grading data
+      if (force && thesis.status !== ThesisStatus.IN_PROGRESS) {
+        // Delete grade criteria first (FK constraint)
+        const grades = await tx.thesisGrade.findMany({
+          where: { thesisId },
+          select: { id: true },
+        });
+        if (grades.length > 0) {
+          await tx.councilGradeCriteria.deleteMany({
+            where: { thesisGradeId: { in: grades.map((g) => g.id) } },
+          });
+          await tx.thesisGrade.deleteMany({ where: { thesisId } });
+        }
+
+        // Remove from defense council
+        await tx.defenseCouncilThesis.deleteMany({ where: { thesisId } });
+
+        // Remove reviewer assignment
+        await tx.thesisReviewer.deleteMany({ where: { thesisId } });
+      }
+
+      // Revoke enrollment and set thesis to DROPPED
+      await tx.thesis.update({
+        where: { id: thesisId },
+        data: {
+          enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
+          enrollmentAdminComment: comment,
+          enrollmentVerifiedBy: adminId,
+          enrollmentVerifiedAt: new Date(),
+          ...(force && thesis.status !== ThesisStatus.IN_PROGRESS
+            ? { status: ThesisStatus.DROPPED, finalGrade: null, completedAt: null }
+            : {}),
+        },
+      });
+    });
+
+    const updated = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
-      data: {
-        enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
-        enrollmentAdminComment: comment,
-        enrollmentVerifiedBy: adminId,
-        enrollmentVerifiedAt: new Date(),
-      },
     });
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.ENROLLMENT_REVOKED, {
@@ -1108,12 +1182,14 @@ export class ThesisService {
   }
 
   /**
-   * Bulk revoke thesis enrollments (admin)
+   * Bulk revoke thesis enrollments (admin).
+   * Blocks if any thesis is beyond IN_PROGRESS unless force=true.
    */
   async bulkRevokeEnrollments(
     thesisIds: string[],
     adminId: string,
     comment?: string,
+    force?: boolean,
   ) {
     const theses = await this.prisma.thesis.findMany({
       where: { id: { in: thesisIds } },
@@ -1132,14 +1208,62 @@ export class ThesisService {
       );
     }
 
-    await this.prisma.thesis.updateMany({
-      where: { id: { in: thesisIds } },
-      data: {
-        enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
-        enrollmentAdminComment: comment,
-        enrollmentVerifiedBy: adminId,
-        enrollmentVerifiedAt: new Date(),
-      },
+    // Guard: check for theses beyond IN_PROGRESS
+    const activeTheses = theses.filter(
+      (t) => t.status !== ThesisStatus.IN_PROGRESS,
+    );
+    if (activeTheses.length > 0 && !force) {
+      throw new BadRequestException(
+        `Cannot revoke — ${activeTheses.length} thesis/theses are beyond IN_PROGRESS. Use force=true to revoke and clean up associated data.`,
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (force && activeTheses.length > 0) {
+        const activeIds = activeTheses.map((t) => t.id);
+
+        // Delete grade criteria first
+        const grades = await tx.thesisGrade.findMany({
+          where: { thesisId: { in: activeIds } },
+          select: { id: true },
+        });
+        if (grades.length > 0) {
+          await tx.councilGradeCriteria.deleteMany({
+            where: { thesisGradeId: { in: grades.map((g) => g.id) } },
+          });
+          await tx.thesisGrade.deleteMany({
+            where: { thesisId: { in: activeIds } },
+          });
+        }
+
+        await tx.defenseCouncilThesis.deleteMany({
+          where: { thesisId: { in: activeIds } },
+        });
+        await tx.thesisReviewer.deleteMany({
+          where: { thesisId: { in: activeIds } },
+        });
+
+        // Set active theses to DROPPED
+        await tx.thesis.updateMany({
+          where: { id: { in: activeIds } },
+          data: {
+            status: ThesisStatus.DROPPED,
+            finalGrade: null,
+            completedAt: null,
+          },
+        });
+      }
+
+      // Revoke all enrollments
+      await tx.thesis.updateMany({
+        where: { id: { in: thesisIds } },
+        data: {
+          enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
+          enrollmentAdminComment: comment,
+          enrollmentVerifiedBy: adminId,
+          enrollmentVerifiedAt: new Date(),
+        },
+      });
     });
 
     for (const thesis of theses) {

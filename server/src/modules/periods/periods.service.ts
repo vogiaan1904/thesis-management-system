@@ -788,17 +788,19 @@ export class PeriodsService {
       );
     }
 
-    // Check if all theses are completed (NEW SCHEMA: Use periodId directly)
-    const incompleteTheses = await this.prisma.thesis.count({
+    // Check all theses are in a terminal state (COMPLETED, FAILED, DROPPED, NOT_ELIGIBLE)
+    const nonTerminalTheses = await this.prisma.thesis.count({
       where: {
         periodId: id,
-        status: { not: 'COMPLETED' },
+        status: {
+          notIn: ['COMPLETED', 'FAILED', 'DROPPED', 'NOT_ELIGIBLE'],
+        },
       },
     });
 
-    if (incompleteTheses > 0) {
+    if (nonTerminalTheses > 0) {
       throw new BadRequestException(
-        `Cannot archive period: ${incompleteTheses} thesis/theses are not yet completed`,
+        `Cannot archive period: ${nonTerminalTheses} thesis/theses are not in a terminal state (must be COMPLETED, FAILED, DROPPED, or NOT_ELIGIBLE)`,
       );
     }
 

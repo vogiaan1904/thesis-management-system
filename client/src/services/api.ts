@@ -36,6 +36,7 @@ import {
   MyPendingGrades,
   BulkAssignReviewerResponse,
   CouncilCriterion,
+  ReviewerPlan,
 } from "../types";
 import type {
   CourseType,
@@ -1766,6 +1767,38 @@ export const thesisReviewerService = {
     const response = await apiClient.get<ReviewerSuggestion[]>(
       `/thesis-reviewers/bulk-suggestions?thesisIds=${thesisIds.join(",")}`
     );
+    return response.data;
+  },
+
+  async generatePlan(data: {
+    periodId: string;
+    maxReviewLoad?: number;
+    balanceWeight?: number;
+  }): Promise<ReviewerPlan> {
+    const response = await apiClient.post<ReviewerPlan>(
+      "/thesis-reviewers/generate-plan",
+      data
+    );
+    return response.data;
+  },
+
+  async applyPlan(data: {
+    periodId: string;
+    assignments: { thesisId: string; reviewerId: string }[];
+  }): Promise<BulkAssignReviewerResponse> {
+    const response = await apiClient.post<BulkAssignReviewerResponse>(
+      "/thesis-reviewers/apply-plan",
+      data
+    );
+    const { succeeded, failed } = response.data;
+    if (succeeded.length > 0) {
+      toast.success(
+        `Reviewer plan applied: ${succeeded.length} assignment(s) created`
+      );
+    }
+    if (failed.length > 0) {
+      toast.error(`${failed.length} assignment(s) failed`);
+    }
     return response.data;
   },
 };

@@ -8,9 +8,11 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AssignReviewerDto } from './dto/assign-reviewer.dto';
 import { BulkAssignReviewerDto } from './dto/bulk-assign-reviewer.dto';
+import { GenerateReviewerPlanDto } from './dto/generate-reviewer-plan.dto';
+import { ApplyReviewerPlanDto } from './dto/apply-reviewer-plan.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ReviewerAssignedEvent } from '../notifications/notification-events';
-import { ThesisStatus, UserRole } from '@prisma/client';
+import { GradeType, ThesisStatus, UserRole } from '@prisma/client';
 
 @Injectable()
 export class ThesisReviewersService {
@@ -125,6 +127,89 @@ export class ThesisReviewersService {
     ]);
 
     return { message: 'Reviewer removed successfully' };
+  }
+
+  /**
+   * Replace the reviewer for a thesis. Deletes the old reviewer's grade,
+   * assigns the new reviewer, and reverts thesis to PHASE1_GRADING if it
+   * had already progressed to ELIGIBLE_FOR_DEFENSE or NOT_ELIGIBLE.
+   */
+  async replaceReviewer(thesisId: string, newReviewerId: string) {
+    const assignment = await this.prisma.thesisReviewer.findUnique({
+      where: { thesisId },
+    });
+
+    if (!assignment) {
+      throw new NotFoundException('No reviewer assigned to this thesis');
+    }
+
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+    });
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    // Block replacement if thesis has progressed beyond Phase 1
+    const allowedStatuses: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+    ];
+    if (!allowedStatuses.includes(thesis.status)) {
+      throw new BadRequestException(
+        `Cannot replace reviewer — thesis is in "${thesis.status}". Reviewer can only be replaced during Phase 1.`,
+      );
+    }
+
+    // Validate new reviewer is an instructor and not the supervisor
+    const newReviewer = await this.prisma.user.findUnique({
+      where: { id: newReviewerId },
+    });
+    if (!newReviewer || newReviewer.role !== UserRole.INSTRUCTOR) {
+      throw new BadRequestException('New reviewer must be an active instructor');
+    }
+    if (thesis.instructorId === newReviewerId) {
+      throw new BadRequestException('Reviewer cannot be the thesis supervisor');
+    }
+    if (assignment.reviewerId === newReviewerId) {
+      throw new BadRequestException('New reviewer is the same as the current reviewer');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // Delete old reviewer's grade (if exists)
+      await tx.thesisGrade.deleteMany({
+        where: { thesisId, gradeType: GradeType.REVIEWER },
+      });
+
+      // Update reviewer assignment
+      await tx.thesisReviewer.update({
+        where: { thesisId },
+        data: { reviewerId: newReviewerId },
+      });
+
+      // Revert thesis to PHASE1_GRADING if it had progressed
+      if (
+        thesis.status === ThesisStatus.ELIGIBLE_FOR_DEFENSE ||
+        thesis.status === ThesisStatus.NOT_ELIGIBLE
+      ) {
+        await tx.thesis.update({
+          where: { id: thesisId },
+          data: { status: ThesisStatus.PHASE1_GRADING },
+        });
+      }
+    });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.REVIEWER_ASSIGNED, {
+      thesisId: thesis.id,
+      thesisTitle: thesis.thesisTitle,
+      reviewerId: newReviewerId,
+      reviewerName: newReviewer.fullName,
+      studentId: thesis.studentId,
+      instructorId: thesis.instructorId,
+    } as ReviewerAssignedEvent);
+
+    return { message: 'Reviewer replaced successfully' };
   }
 
   /**
@@ -433,5 +518,366 @@ export class ThesisReviewersService {
       reviewer: reviewerMap.get(a.reviewerId),
       thesisCount: a._count.reviewerId,
     }));
+  }
+
+  // ============ BATCH REVIEWER PLAN ============
+
+  /**
+   * Generate a reviewer-centric assignment plan.
+   * Uses a scoring matrix (domain match + workload balance) with greedy
+   * best-match assignment. Output is grouped by reviewer for easy admin review.
+   */
+  async generateReviewerPlan(dto: GenerateReviewerPlanDto) {
+    const balanceWeight = dto.balanceWeight ?? 1;
+    const DOMAIN_MATCH_SCORE = 3;
+
+    // 1. Fetch all SUBMITTED theses without reviewers in this period
+    const theses = await this.prisma.thesis.findMany({
+      where: {
+        periodId: dto.periodId,
+        status: ThesisStatus.SUBMITTED,
+        reviewer: null,
+      },
+      include: {
+        instructor: {
+          select: {
+            id: true,
+            fullName: true,
+          },
+        },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
+      },
+    });
+
+    if (theses.length === 0) {
+      throw new BadRequestException(
+        'No SUBMITTED theses without reviewers found in this period',
+      );
+    }
+
+    // 2. Fetch all active instructors with domains + current review workload
+    const instructors = await this.prisma.user.findMany({
+      where: { role: UserRole.INSTRUCTOR, isActive: true },
+      select: {
+        id: true,
+        fullName: true,
+        academicTitle: true,
+        instructorDomains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
+        _count: { select: { reviewerAssignments: true } },
+      },
+    });
+
+    // Compute adaptive maxReviewLoad if not provided
+    const maxReviewLoad =
+      dto.maxReviewLoad ?? Math.ceil(theses.length / instructors.length) + 2;
+
+    // Build instructor lookup
+    const instructorMap = new Map(
+      instructors.map((inst) => [
+        inst.id,
+        {
+          id: inst.id,
+          fullName: inst.fullName,
+          academicTitle: inst.academicTitle,
+          domains: inst.instructorDomains.map((d) => d.domain),
+          domainIds: new Set(inst.instructorDomains.map((d) => d.domain.id)),
+          existingWorkload: inst._count.reviewerAssignments,
+          newAssignments: 0,
+        },
+      ]),
+    );
+
+    // Resolve thesis domain IDs (fallback to supervisor domains)
+    const thesisProfiles = theses.map((t) => {
+      const thesisDomains =
+        t.domains.length > 0
+          ? t.domains.map((d) => d.domain)
+          : [];
+      const thesisDomainIds =
+        t.domains.length > 0
+          ? new Set(t.domains.map((d) => d.domain.id))
+          : instructorMap.get(t.instructorId)?.domainIds ?? new Set<string>();
+
+      // If thesis has no explicit domains, use supervisor's domains for display too
+      const displayDomains =
+        t.domains.length > 0
+          ? thesisDomains
+          : [...(instructorMap.get(t.instructorId)?.domains ?? [])];
+
+      return {
+        id: t.id,
+        thesisTitle: t.thesisTitle,
+        studentName: t.studentName,
+        supervisorId: t.instructorId,
+        supervisor: { id: t.instructor.id, fullName: t.instructor.fullName },
+        domainIds: thesisDomainIds,
+        domains: displayDomains,
+      };
+    });
+
+    // 3. Score each (instructor, thesis) pair and count eligible reviewers per thesis
+    const eligibilityCounts = new Map<string, number>();
+    for (const thesis of thesisProfiles) {
+      let count = 0;
+      for (const inst of instructorMap.values()) {
+        if (inst.id !== thesis.supervisorId) count++;
+      }
+      eligibilityCounts.set(thesis.id, count);
+    }
+
+    // Sort theses by fewest eligible reviewers first (hardest to assign first)
+    const sortedTheses = [...thesisProfiles].sort(
+      (a, b) =>
+        (eligibilityCounts.get(a.id) ?? 0) -
+        (eligibilityCounts.get(b.id) ?? 0),
+    );
+
+    // 4. Greedy assignment
+    const assignments = new Map<string, string>(); // thesisId → reviewerId
+    const domainMatchCounts = new Map<string, number>(); // thesisId → match count
+    const warnings: string[] = [];
+    const unassigned: {
+      thesisId: string;
+      thesisTitle: string | null;
+      supervisorId: string;
+      reason: string;
+    }[] = [];
+
+    for (const thesis of sortedTheses) {
+      let bestInstructor: (typeof instructorMap extends Map<string, infer V> ? V : never) | null = null;
+      let bestScore = -Infinity;
+
+      for (const inst of instructorMap.values()) {
+        // Hard constraint: reviewer !== supervisor
+        if (inst.id === thesis.supervisorId) continue;
+
+        // Hard constraint: maxReviewLoad
+        const totalLoad =
+          inst.existingWorkload + inst.newAssignments;
+        if (totalLoad >= maxReviewLoad) continue;
+
+        // Score: domain match bonus - workload penalty
+        let matchCount = 0;
+        for (const domainId of thesis.domainIds) {
+          if (inst.domainIds.has(domainId)) matchCount++;
+        }
+        const score =
+          matchCount * DOMAIN_MATCH_SCORE -
+          totalLoad * balanceWeight;
+
+        // Pick highest score; tie-break by lower total workload
+        if (
+          score > bestScore ||
+          (score === bestScore &&
+            bestInstructor &&
+            totalLoad <
+              bestInstructor.existingWorkload +
+                bestInstructor.newAssignments)
+        ) {
+          bestScore = score;
+          bestInstructor = inst;
+        }
+      }
+
+      if (bestInstructor) {
+        assignments.set(thesis.id, bestInstructor.id);
+        bestInstructor.newAssignments++;
+
+        // Compute domain match count for this assignment
+        let matchCount = 0;
+        for (const domainId of thesis.domainIds) {
+          if (bestInstructor.domainIds.has(domainId)) matchCount++;
+        }
+        domainMatchCounts.set(thesis.id, matchCount);
+      } else {
+        unassigned.push({
+          thesisId: thesis.id,
+          thesisTitle: thesis.thesisTitle,
+          supervisorId: thesis.supervisorId,
+          reason: 'All eligible instructors have reached maxReviewLoad',
+        });
+      }
+    }
+
+    // 5. Group output by reviewer
+    const reviewerThesesMap = new Map<
+      string,
+      typeof thesisProfiles
+    >();
+    for (const [thesisId, reviewerId] of assignments) {
+      if (!reviewerThesesMap.has(reviewerId)) {
+        reviewerThesesMap.set(reviewerId, []);
+      }
+      reviewerThesesMap
+        .get(reviewerId)!
+        .push(thesisProfiles.find((t) => t.id === thesisId)!);
+    }
+
+    const reviewerGroups = [...reviewerThesesMap.entries()]
+      .map(([reviewerId, assignedTheses]) => {
+        const inst = instructorMap.get(reviewerId)!;
+        return {
+          reviewer: {
+            id: inst.id,
+            fullName: inst.fullName,
+            academicTitle: inst.academicTitle,
+            domains: inst.domains,
+          },
+          currentWorkload: inst.existingWorkload,
+          newAssignments: inst.newAssignments,
+          theses: assignedTheses.map((t) => ({
+            id: t.id,
+            thesisTitle: t.thesisTitle,
+            studentName: t.studentName,
+            supervisor: t.supervisor,
+            domainMatchCount: domainMatchCounts.get(t.id) ?? 0,
+            domains: t.domains,
+          })),
+        };
+      })
+      .sort((a, b) => b.newAssignments - a.newAssignments);
+
+    // Workload imbalance warnings
+    const avgLoad =
+      reviewerGroups.length > 0
+        ? assignments.size / reviewerGroups.length
+        : 0;
+    for (const group of reviewerGroups) {
+      if (group.newAssignments > avgLoad * 2 && group.newAssignments > 2) {
+        warnings.push(
+          `Reviewer "${group.reviewer.fullName}" has ${group.newAssignments} new assignments, exceeding 2x average (${Math.round(avgLoad * 100) / 100})`,
+        );
+      }
+    }
+
+    if (unassigned.length > 0) {
+      warnings.push(
+        `${unassigned.length} thesis(es) could not be assigned — all eligible instructors at capacity`,
+      );
+    }
+
+    return {
+      summary: {
+        totalTheses: theses.length,
+        totalReviewers: reviewerGroups.length,
+        totalInstructors: instructors.length,
+        averageLoad:
+          reviewerGroups.length > 0
+            ? Math.round((assignments.size / reviewerGroups.length) * 100) / 100
+            : 0,
+        maxReviewLoad,
+        warnings,
+      },
+      reviewerGroups,
+      unassigned,
+    };
+  }
+
+  /**
+   * Apply a reviewed reviewer plan. Validates and creates assignments in a transaction.
+   */
+  async applyReviewerPlan(
+    dto: ApplyReviewerPlanDto,
+    adminId: string,
+  ): Promise<{
+    succeeded: string[];
+    failed: { id: string; reason: string }[];
+  }> {
+    const succeeded: string[] = [];
+    const failed: { id: string; reason: string }[] = [];
+
+    for (const item of dto.assignments) {
+      try {
+        const thesis = await this.prisma.thesis.findUnique({
+          where: { id: item.thesisId },
+          include: { reviewer: true },
+        });
+
+        if (!thesis) {
+          failed.push({ id: item.thesisId, reason: 'Thesis not found' });
+          continue;
+        }
+
+        if (thesis.periodId !== dto.periodId) {
+          failed.push({
+            id: item.thesisId,
+            reason: 'Thesis does not belong to the specified period',
+          });
+          continue;
+        }
+
+        if (thesis.status !== ThesisStatus.SUBMITTED) {
+          failed.push({
+            id: item.thesisId,
+            reason: `Thesis status is "${thesis.status}", must be SUBMITTED`,
+          });
+          continue;
+        }
+
+        if (thesis.reviewer) {
+          failed.push({
+            id: item.thesisId,
+            reason: 'Thesis already has a reviewer assigned',
+          });
+          continue;
+        }
+
+        if (item.reviewerId === thesis.instructorId) {
+          failed.push({
+            id: item.thesisId,
+            reason: 'Reviewer cannot be the thesis supervisor',
+          });
+          continue;
+        }
+
+        const reviewer = await this.prisma.user.findUnique({
+          where: { id: item.reviewerId },
+        });
+
+        if (!reviewer || reviewer.role !== UserRole.INSTRUCTOR) {
+          failed.push({
+            id: item.thesisId,
+            reason: 'Reviewer must be an active instructor',
+          });
+          continue;
+        }
+
+        await this.prisma.$transaction([
+          this.prisma.thesisReviewer.create({
+            data: {
+              thesisId: item.thesisId,
+              reviewerId: item.reviewerId,
+              assignedBy: adminId,
+            },
+          }),
+          this.prisma.thesis.update({
+            where: { id: item.thesisId },
+            data: { status: ThesisStatus.PHASE1_GRADING },
+          }),
+        ]);
+
+        this.eventEmitter.emit(NOTIFICATION_EVENTS.REVIEWER_ASSIGNED, {
+          thesisId: thesis.id,
+          thesisTitle: thesis.thesisTitle,
+          reviewerId: item.reviewerId,
+          reviewerName: reviewer.fullName,
+          studentId: thesis.studentId,
+          instructorId: thesis.instructorId,
+        } as ReviewerAssignedEvent);
+
+        succeeded.push(item.thesisId);
+      } catch {
+        failed.push({
+          id: item.thesisId,
+          reason: 'Unexpected error during assignment',
+        });
+      }
+    }
+
+    return { succeeded, failed };
   }
 }

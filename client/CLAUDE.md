@@ -58,7 +58,7 @@ npm run lint         # ESLint
 | **`PageHeader.tsx`** | **Full-width white header bar at top of every page — USE THIS for all page titles. Fixed height, no subtitle/back button — title must match sidebar label exactly.** | `title`, `infoTitle?`, `infoContent?`, `badge?`, `children` (right-side buttons) |
 
 ### `src/components/admin/`
-`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `BulkAssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`
+`AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `BulkAssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`, `ReviewerPlanOverview`, `ReviewerPlanDraftPanel`
 
 ### `src/components/instructor/`
 `TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`, `GradingRoleTab`, `CouncilGradeForm`
@@ -85,7 +85,7 @@ npm run lint         # ESLint
 | `usePreThesis.ts` | Pre-thesis work hooks: `useMyPreThesis`, `usePreThesisById`, `usePreThesisSubmissions`, `useSubmitPreThesisDeliverable`, `useDeletePreThesisSubmission`, `useInstructorPreTheses` |
 | `useDomains.ts` | Domain CRUD hooks: `useDomains`, `useCreateDomain`, `useUpdateDomain`, `useRemoveDomain` |
 | `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
-| `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer`, `useBulkReviewerSuggestions`, `useBulkAssignReviewer` |
+| `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer`, `useBulkReviewerSuggestions`, `useBulkAssignReviewer`, `useGenerateReviewerPlan`, `useApplyReviewerPlan` |
 | `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade`, `useCouncilCriteria` |
 | `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCouncilSuggestions`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
@@ -412,6 +412,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['reviewer-suggestions', thesisId]         // Reviewer suggestions (single thesis)
 ['reviewer-suggestions', 'bulk', ...ids]  // Reviewer suggestions (multiple theses)
 ['reviewer-workload', periodId]            // Reviewer workload summary
+// Note: generate-plan and apply-plan are mutations (no cache key)
 ['thesis-grades', thesisId]                // Grades for a thesis
 ['my-pending-grades', periodId]            // Instructor's pending grades (by role)
 ['period-grade-summary', periodId]         // All thesis grades for a period
@@ -599,4 +600,6 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 14, 2026 — Added domain fields to PreThesisTopic, Thesis, TopicTemplate types and forms (TopicFormModal, TemplateFormModal, CreateThesis, EditThesisInfo). DomainSearchSelect added to topic/template/thesis forms. Domain tags displayed on BrowsePreThesisTopics. Stat cards are now reserved for dashboard-only pages (InstructorDashboard). List pages use: (1) status counts embedded in Dropdown option labels e.g. `"In Progress (12)"`, (2) compact summary strips (`text-xs text-gray-500` with middot separators) inside the filter bar for action-oriented counts on admin pages, (3) contextual alert banners for single action-required states. `DiscrepancyStatistics.tsx` component deleted (no longer used).
+**Last Updated**: April 18, 2026 — Added Reviewer Plan UI: `ReviewerPlanOverview` and `ReviewerPlanDraftPanel` components (modeled on defense council generation pattern). `ThesisManagement.tsx` has a "Generate Reviewer Plan" button in the PageHeader that opens a plan-generation view → draft review view. New hooks: `useGenerateReviewerPlan`, `useApplyReviewerPlan`. New types: `ReviewerPlan`, `ReviewerPlanGroup`, `ReviewerPlanThesis`. Service methods added to `thesisReviewerService`: `generatePlan`, `applyPlan`.
+
+**Last Updated (previous)**: April 14, 2026 — Added domain fields to PreThesisTopic, Thesis, TopicTemplate types and forms (TopicFormModal, TemplateFormModal, CreateThesis, EditThesisInfo). DomainSearchSelect added to topic/template/thesis forms. Domain tags displayed on BrowsePreThesisTopics. Stat cards are now reserved for dashboard-only pages (InstructorDashboard). List pages use: (1) status counts embedded in Dropdown option labels e.g. `"In Progress (12)"`, (2) compact summary strips (`text-xs text-gray-500` with middot separators) inside the filter bar for action-oriented counts on admin pages, (3) contextual alert banners for single action-required states. `DiscrepancyStatistics.tsx` component deleted (no longer used).

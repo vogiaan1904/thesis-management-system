@@ -956,3 +956,44 @@ export interface DraftCouncil {
     supervisorsIncluded: number;
   };
 }
+
+// ============ Reviewer Plan Types ============
+
+export interface ReviewerPlanThesis {
+  id: string;
+  thesisTitle: string | null;
+  studentName: string;
+  supervisor: { id: string; fullName: string };
+  domainMatchCount: number;
+  domains: { id: string; name: string }[];
+}
+
+export interface ReviewerPlanGroup {
+  reviewer: {
+    id: string;
+    fullName: string;
+    academicTitle: string | null;
+    domains: { id: string; name: string }[];
+  };
+  currentWorkload: number;
+  newAssignments: number;
+  theses: ReviewerPlanThesis[];
+}
+
+export interface ReviewerPlan {
+  summary: {
+    totalTheses: number;
+    totalReviewers: number;
+    totalInstructors: number;
+    averageLoad: number;
+    maxReviewLoad: number;
+    warnings: string[];
+  };
+  reviewerGroups: ReviewerPlanGroup[];
+  unassigned: {
+    thesisId: string;
+    thesisTitle: string | null;
+    supervisorId: string;
+    reason: string;
+  }[];
+}
