@@ -61,6 +61,7 @@ export function createMockPrismaService() {
     defenseCouncil: createModelMock(),
     councilMember: createModelMock(),
     defenseCouncilThesis: createModelMock(),
+    councilGradeCriteria: createModelMock(),
 
     // Prisma client methods
     $transaction: jest.fn((callbackOrArray) => {

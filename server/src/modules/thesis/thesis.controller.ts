@@ -302,15 +302,16 @@ export class ThesisController {
 
   @Post('admin/bulk-revoke-enrollment')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Bulk revoke thesis enrollments (Admin only)' })
+  @ApiOperation({ summary: 'Bulk revoke thesis enrollments (Admin only). Use force=true if any thesis is in grading/defense.' })
   async bulkRevokeEnrollments(
-    @Body() dto: { thesisIds: string[]; comment?: string },
+    @Body() dto: { thesisIds: string[]; comment?: string; force?: boolean },
     @CurrentUser('id') adminId: string,
   ) {
     return this.thesisService.bulkRevokeEnrollments(
       dto.thesisIds,
       adminId,
       dto.comment,
+      dto.force,
     );
   }
 
@@ -327,12 +328,12 @@ export class ThesisController {
 
   @Post('admin/:id/revoke-enrollment')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Revoke a thesis enrollment (Admin only)' })
+  @ApiOperation({ summary: 'Revoke a thesis enrollment (Admin only). Use force=true if thesis is in grading/defense.' })
   async revokeEnrollment(
     @Param('id', ParseUUIDPipe) thesisId: string,
-    @Body() dto: { comment?: string },
+    @Body() dto: { comment?: string; force?: boolean },
     @CurrentUser('id') adminId: string,
   ) {
-    return this.thesisService.revokeEnrollment(thesisId, adminId, dto.comment);
+    return this.thesisService.revokeEnrollment(thesisId, adminId, dto.comment, dto.force);
   }
 }

@@ -552,9 +552,10 @@ describe('DefenseCouncilsService', () => {
         councilSize: 3,
       });
 
-      for (const member of result[0].members) {
-        expect(member.role).toBe('MEMBER');
-      }
+      // New algorithm assigns CHAIR/SECRETARY/MEMBER roles based on reviewer network
+      const roles = result[0].members.map((m) => m.role);
+      expect(roles.filter((r) => r === 'CHAIR')).toHaveLength(1);
+      expect(roles.filter((r) => r === 'SECRETARY')).toHaveLength(1);
     });
 
     it('should throw when not enough instructors', async () => {

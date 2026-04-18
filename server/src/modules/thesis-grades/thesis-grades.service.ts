@@ -43,9 +43,15 @@ export class ThesisGradesService {
       );
     }
 
-    if (thesis.status !== ThesisStatus.PHASE1_GRADING) {
+    // Allow grading in PHASE1_GRADING, or correction in ELIGIBLE_FOR_DEFENSE / NOT_ELIGIBLE
+    const allowedForPhase1: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+    ];
+    if (!allowedForPhase1.includes(thesis.status)) {
       throw new BadRequestException(
-        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING.`,
+        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE.`,
       );
     }
 
@@ -79,7 +85,7 @@ export class ThesisGradesService {
       score: dto.score,
     } as Phase1GradeSubmittedEvent);
 
-    // Check if both Phase 1 grades are in
+    // Check if both Phase 1 grades are in (also handles recalculation for corrections)
     await this.checkPhase1Completion(dto.thesisId);
 
     return grade;
@@ -104,9 +110,15 @@ export class ThesisGradesService {
       );
     }
 
-    if (thesis.status !== ThesisStatus.PHASE1_GRADING) {
+    // Allow grading in PHASE1_GRADING, or correction in ELIGIBLE_FOR_DEFENSE / NOT_ELIGIBLE
+    const allowedForPhase1: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+    ];
+    if (!allowedForPhase1.includes(thesis.status)) {
       throw new BadRequestException(
-        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING.`,
+        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE.`,
       );
     }
 
@@ -161,9 +173,15 @@ export class ThesisGradesService {
       throw new NotFoundException('Thesis not found');
     }
 
-    if (thesis.status !== ThesisStatus.DEFENSE_SCHEDULED) {
+    // Allow grading in DEFENSE_SCHEDULED, or correction in COMPLETED / FAILED
+    const allowedForPhase2: ThesisStatus[] = [
+      ThesisStatus.DEFENSE_SCHEDULED,
+      ThesisStatus.COMPLETED,
+      ThesisStatus.FAILED,
+    ];
+    if (!allowedForPhase2.includes(thesis.status)) {
       throw new BadRequestException(
-        `Cannot submit council grade for thesis with status "${thesis.status}". Thesis must be DEFENSE_SCHEDULED.`,
+        `Cannot submit council grade for thesis with status "${thesis.status}". Thesis must be DEFENSE_SCHEDULED, COMPLETED, or FAILED.`,
       );
     }
 
@@ -271,6 +289,7 @@ export class ThesisGradesService {
   /**
    * Check if both Phase 1 grades (HD + PB) are submitted.
    * If so, auto-calculate and transition status.
+   * Also handles recalculation when grades are corrected after initial calculation.
    */
   private async checkPhase1Completion(thesisId: string) {
     const grades = await this.prisma.thesisGrade.findMany({
@@ -284,14 +303,26 @@ export class ThesisGradesService {
 
     const phase1Average = (supervisorGrade.score + reviewerGrade.score) / 2;
     const eligible = phase1Average >= 50;
+    const newStatus = eligible
+      ? ThesisStatus.ELIGIBLE_FOR_DEFENSE
+      : ThesisStatus.NOT_ELIGIBLE;
+
+    // Only update if status is in a Phase 1 result state
+    const currentThesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+    });
+    if (!currentThesis) return;
+
+    const phase1States: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+    ];
+    if (!phase1States.includes(currentThesis.status)) return;
 
     const thesis = await this.prisma.thesis.update({
       where: { id: thesisId },
-      data: {
-        status: eligible
-          ? ThesisStatus.ELIGIBLE_FOR_DEFENSE
-          : ThesisStatus.NOT_ELIGIBLE,
-      },
+      data: { status: newStatus },
     });
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.DEFENSE_ELIGIBILITY, {
@@ -307,6 +338,7 @@ export class ThesisGradesService {
   /**
    * Check if all Phase 2 council grades are submitted.
    * If so, calculate final grade and transition status.
+   * Also handles recalculation when grades are corrected after initial calculation.
    */
   private async checkPhase2Completion(thesisId: string) {
     const thesis = await this.prisma.thesis.findUnique({
@@ -323,6 +355,14 @@ export class ThesisGradesService {
     });
 
     if (!thesis?.defenseCouncilThesis) return;
+
+    // Only proceed if thesis is in a Phase 2 result state
+    const phase2States: ThesisStatus[] = [
+      ThesisStatus.DEFENSE_SCHEDULED,
+      ThesisStatus.COMPLETED,
+      ThesisStatus.FAILED,
+    ];
+    if (!phase2States.includes(thesis.status)) return;
 
     const councilMemberCount =
       thesis.defenseCouncilThesis.council.members.length;
@@ -348,7 +388,7 @@ export class ThesisGradesService {
       data: {
         status: passed ? ThesisStatus.COMPLETED : ThesisStatus.FAILED,
         finalGrade,
-        completedAt: passed ? new Date() : undefined,
+        completedAt: passed ? new Date() : null,
       },
     });
 

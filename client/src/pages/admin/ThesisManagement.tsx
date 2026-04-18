@@ -13,8 +13,11 @@ import TablePagination from '../../components/common/TablePagination';
 import Dropdown from '../../components/common/Dropdown';
 import PageHeader from '../../components/common/PageHeader';
 import BulkAssignReviewerModal from '../../components/admin/BulkAssignReviewerModal';
+import ReviewerPlanOverview from '../../components/admin/ReviewerPlanOverview';
+import ReviewerPlanDraftPanel from '../../components/admin/ReviewerPlanDraftPanel';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink } from 'lucide-react';
+import { ReviewerPlan } from '../../types';
+import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink, ClipboardList, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
   useAllTheses,
@@ -94,6 +97,8 @@ export default function ThesisManagement() {
   const [confirmVerifyId, setConfirmVerifyId] = useState<string | null>(null);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [singleAssignThesisId, setSingleAssignThesisId] = useState<string | null>(null);
+  const [showPlanView, setShowPlanView] = useState(false);
+  const [reviewerPlan, setReviewerPlan] = useState<ReviewerPlan | null>(null);
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 
@@ -261,11 +266,54 @@ export default function ThesisManagement() {
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => table.selectedIds.has(id));
   const somePageSelected = pageIds.some((id) => table.selectedIds.has(id));
 
+  // ─── Reviewer Plan Draft View ────────────────────────────
+  if (reviewerPlan) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Thesis Management" />
+        <ReviewerPlanDraftPanel
+          plan={reviewerPlan}
+          onDiscard={() => setReviewerPlan(null)}
+          onApplied={() => {
+            setReviewerPlan(null);
+            setShowPlanView(false);
+          }}
+        />
+      </div>
+    );
+  }
+
+  // ─── Reviewer Plan Overview View ─────────────────────────
+  if (showPlanView) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Thesis Management" />
+        <button
+          onClick={() => setShowPlanView(false)}
+          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+          Back to thesis list
+        </button>
+        <ReviewerPlanOverview
+          submittedCount={statsData?.submitted ?? 0}
+          onGenerated={(plan) => setReviewerPlan(plan)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Thesis Management"
-      />
+      <PageHeader title="Thesis Management">
+        <button
+          onClick={() => setShowPlanView(true)}
+          className="flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-3 py-1.5 rounded-md transition-colors"
+        >
+          <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.5} />
+          Generate Reviewer Plan
+        </button>
+      </PageHeader>
 
       {/* Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3 space-y-2">

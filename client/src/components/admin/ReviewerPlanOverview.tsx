@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { usePeriod } from '../../contexts/PeriodContext';
+import { useGenerateReviewerPlan } from '../../hooks/useThesisReviewers';
+import Button from '../common/Button';
+import { ReviewerPlan } from '../../types';
+import { Zap, AlertTriangle } from 'lucide-react';
+
+interface Props {
+  submittedCount: number;
+  onGenerated: (plan: ReviewerPlan) => void;
+}
+
+export default function ReviewerPlanOverview({ submittedCount, onGenerated }: Props) {
+  const { currentPeriod } = usePeriod();
+  const generateMutation = useGenerateReviewerPlan();
+  const [maxReviewLoad, setMaxReviewLoad] = useState<string>('');
+
+  const canGenerate = submittedCount > 0;
+
+  const blockingReasons: string[] = [];
+  if (submittedCount === 0) {
+    blockingReasons.push('No SUBMITTED theses without reviewers in this period');
+  }
+
+  const handleGenerate = async () => {
+    if (!currentPeriod) return;
+    try {
+      const plan = await generateMutation.mutateAsync({
+        periodId: currentPeriod.id,
+        maxReviewLoad: maxReviewLoad ? Number(maxReviewLoad) : undefined,
+      });
+      onGenerated(plan);
+    } catch {
+      // Error handled by interceptor
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+      {/* Stats row */}
+      <div className="grid grid-cols-2 gap-px bg-gray-100">
+        <div className="bg-white px-4 py-3">
+          <p className="text-xs font-medium text-gray-500 mb-0.5">
+            Submitted theses without reviewer
+          </p>
+          <p className={`text-xl font-bold tabular-nums ${submittedCount > 0 ? 'text-gray-900' : 'text-gray-400'}`}>
+            {submittedCount}
+          </p>
+        </div>
+        <div className="bg-white px-4 py-3">
+          <p className="text-xs font-medium text-gray-500 mb-0.5">
+            Ready to generate
+          </p>
+          <p className={`text-xl font-bold tabular-nums ${canGenerate ? 'text-gray-900' : 'text-[#7C2946]'}`}>
+            {canGenerate ? 'Yes' : 'No'}
+          </p>
+        </div>
+      </div>
+
+      {/* Config + Generate */}
+      <div className="px-4 py-3 border-t border-gray-100 space-y-3">
+        <div className="flex items-end gap-3 justify-end">
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">
+              Max reviews per instructor (optional)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={maxReviewLoad}
+              onChange={(e) => setMaxReviewLoad(e.target.value)}
+              placeholder="Auto"
+              className="w-32 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+            />
+          </div>
+          <Button
+            onClick={handleGenerate}
+            disabled={!canGenerate}
+            isLoading={generateMutation.isPending}
+          >
+            <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Generate Reviewer Plan
+          </Button>
+        </div>
+
+        {blockingReasons.length > 0 && (
+          <div className="flex items-start gap-2 text-xs text-gray-500 bg-gray-50 rounded-md px-3 py-2">
+            <AlertTriangle
+              className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-gray-400"
+              strokeWidth={1.5}
+            />
+            <div className="space-y-0.5">
+              {blockingReasons.map((reason, i) => (
+                <p key={i}>{reason}</p>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

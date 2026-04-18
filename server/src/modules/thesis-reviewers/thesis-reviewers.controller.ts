@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Body,
   Param,
@@ -23,6 +24,9 @@ import { UserRole } from '@prisma/client';
 import { ThesisReviewersService } from './thesis-reviewers.service';
 import { AssignReviewerDto } from './dto/assign-reviewer.dto';
 import { BulkAssignReviewerDto } from './dto/bulk-assign-reviewer.dto';
+import { ReplaceReviewerDto } from './dto/replace-reviewer.dto';
+import { GenerateReviewerPlanDto } from './dto/generate-reviewer-plan.dto';
+import { ApplyReviewerPlanDto } from './dto/apply-reviewer-plan.dto';
 
 @ApiTags('thesis-reviewers')
 @Controller('thesis-reviewers')
@@ -52,6 +56,29 @@ export class ThesisReviewersController {
     return this.thesisReviewersService.suggestReviewersForMultiple(ids);
   }
 
+  @Post('generate-plan')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Generate a reviewer assignment plan using supervisor domain grouping (Admin only)',
+  })
+  @ApiResponse({ status: 201, description: 'Reviewer plan generated' })
+  generatePlan(@Body() dto: GenerateReviewerPlanDto) {
+    return this.thesisReviewersService.generateReviewerPlan(dto);
+  }
+
+  @Post('apply-plan')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Apply a reviewed reviewer assignment plan (Admin only)',
+  })
+  @ApiResponse({ status: 201, description: 'Plan applied with succeeded/failed arrays' })
+  applyPlan(
+    @Body() dto: ApplyReviewerPlanDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisReviewersService.applyReviewerPlan(dto, adminId);
+  }
+
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Assign a reviewer to a thesis (Admin only)' })
@@ -62,6 +89,17 @@ export class ThesisReviewersController {
     @CurrentUser('id') adminId: string,
   ) {
     return this.thesisReviewersService.assignReviewer(dto, adminId);
+  }
+
+  @Patch(':thesisId/replace')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Replace reviewer for a thesis (deletes old grade, reverts thesis status)' })
+  @ApiResponse({ status: 200, description: 'Reviewer replaced' })
+  replaceReviewer(
+    @Param('thesisId', ParseUUIDPipe) thesisId: string,
+    @Body() dto: ReplaceReviewerDto,
+  ) {
+    return this.thesisReviewersService.replaceReviewer(thesisId, dto.newReviewerId);
   }
 
   @Delete(':thesisId')

@@ -76,3 +76,28 @@ export function useBulkAssignReviewer() {
     },
   });
 }
+
+export function useGenerateReviewerPlan() {
+  return useMutation({
+    mutationFn: (data: {
+      periodId: string;
+      maxReviewLoad?: number;
+      balanceWeight?: number;
+    }) => thesisReviewerService.generatePlan(data),
+  });
+}
+
+export function useApplyReviewerPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: {
+      periodId: string;
+      assignments: { thesisId: string; reviewerId: string }[];
+    }) => thesisReviewerService.applyPlan(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["thesis-reviewer"] });
+      queryClient.invalidateQueries({ queryKey: ["reviewer-workload"] });
+      queryClient.invalidateQueries({ queryKey: ["thesis"] });
+    },
+  });
+}

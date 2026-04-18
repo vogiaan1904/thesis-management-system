@@ -112,24 +112,24 @@ export default function CreateThesis() {
   useSetNavbarInfo('Create Thesis', (
     <div className="space-y-4">
       <p>
-        Create a thesis project and directly assign students. Unlike pre-thesis (which is student-initiated), thesis projects are created by instructors with full control over student assignment.
+        Create a thesis project and directly assign a student. Unlike pre-thesis (which is student-initiated), thesis projects are created by instructors with full control over student assignment.
       </p>
       <div>
         <p className="text-xs font-semibold text-gray-900 mb-1.5">Workflow</p>
         <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
-          <li>Fill in student IDs (from EDUSoft) and thesis details</li>
-          <li>System auto-creates enrollment records for each student</li>
-          <li>Students log in to fill contact info (email, phone)</li>
-          <li>Admin verifies enrollments against EDUSoft data</li>
-          <li>Students and instructor sign the registration form digitally</li>
-          <li>Students submit deliverables (reports, repositories)</li>
+          <li>Fill in the student ID and thesis details</li>
+          <li>System auto-creates an enrollment record for the student</li>
+          <li>Student logs in to fill contact info (email, phone)</li>
+          <li>Admin verifies enrollment against EDUSoft data</li>
+          <li>Student and instructor sign the registration form digitally</li>
+          <li>Student submits deliverables (reports, repositories)</li>
         </ol>
       </div>
       <div>
         <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
         <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
           <li>Can create during Registration or Review periods</li>
-          <li>Student IDs must follow the CSE format (e.g. ITITIU21004)</li>
+          <li>Student ID must follow the CSE format (e.g. ITDSIU21001)</li>
           <li>One student per thesis project</li>
           <li>Co-advisors can be added as extra instructors</li>
         </ul>
@@ -138,7 +138,7 @@ export default function CreateThesis() {
         <p className="text-xs font-semibold text-gray-900 mb-1.5">Signatures</p>
         <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
           <li>Student + Instructor must sign</li>
-          <li>Signing order is enforced (students first, then instructor)</li>
+          <li>Signing order is enforced (student first, then instructor)</li>
           <li>Once all signed, the registration form PDF can be downloaded</li>
         </ul>
       </div>
