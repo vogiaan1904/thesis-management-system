@@ -621,15 +621,13 @@ export class ThesisService {
     }
 
     if (filterDto?.search) {
+      const searchTerm = filterDto.search.trim();
+      const unaccentedIds = await this.getStudentIdsByUnaccentedName(searchTerm);
       whereClause.OR = [
-        {
-          student: {
-            fullName: { contains: filterDto.search, mode: 'insensitive' },
-          },
-        },
-        {
-          thesisTitle: { contains: filterDto.search, mode: 'insensitive' },
-        },
+        { studentUserId: { contains: searchTerm, mode: 'insensitive' } },
+        { student: { fullName: { contains: searchTerm, mode: 'insensitive' } } },
+        { thesisTitle: { contains: searchTerm, mode: 'insensitive' } },
+        ...(unaccentedIds.length > 0 ? [{ studentId: { in: unaccentedIds } }] : []),
       ];
     }
 
@@ -1179,6 +1177,18 @@ export class ThesisService {
     });
 
     return updated;
+  }
+
+  /**
+   * Find User UUIDs whose fullName matches the search term after removing diacritics.
+   * Enables searching "vo gia an" to match "Võ Gia Ân".
+   */
+  private async getStudentIdsByUnaccentedName(search: string): Promise<string[]> {
+    const results = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "users"
+      WHERE unaccent(LOWER("fullName")) LIKE '%' || unaccent(LOWER(${search})) || '%'
+    `;
+    return results.map((r) => r.id);
   }
 
   /**

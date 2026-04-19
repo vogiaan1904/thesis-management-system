@@ -76,6 +76,7 @@ npm run lint         # ESLint
 | `topicAvailability.ts` | `getTopicAvailability(topic, period)` → `{canApply, effectiveStatus, unavailabilityReason}` |
 | `studentIdParser.ts` | `parseStudentId(id)` → `{major, program, year}`, `extractStudentIdFromEmail(email)` |
 | **`export.ts`** | **`exportFromServer(endpoint, params, filename)` — server CSV download; `exportToCsv(data, columns, filename)` — client-side CSV** |
+| **`formatNotification.tsx`** | **`formatNotificationMessage(message)` — replaces raw UPPER_CASE enum values (e.g. `IN_PROGRESS`) with bold, human-readable labels (e.g. **In Progress**). Used by `NotificationBell`.** |
 
 ### `src/hooks/` — Reusable Hooks
 | Hook | Use for |
@@ -83,7 +84,8 @@ npm run lint         # ESLint
 | **`useTableState.ts`** | **Manages sort, page, selection for server-side tables. Returns: `sortBy`, `sortOrder`, `page`, `selectedIds`, `onSort`, `onPageChange`, `toggleRow`, `togglePage`, `selectAll`, `clearSelection`, `resetAll`** |
 | `useAdminApplications.ts` | React Query hook for admin pre-thesis applications (server-side pagination/search/sort) |
 | `usePreThesis.ts` | Pre-thesis work hooks: `useMyPreThesis`, `usePreThesisById`, `usePreThesisSubmissions`, `useSubmitPreThesisDeliverable`, `useDeletePreThesisSubmission`, `useInstructorPreTheses` |
-| `useDomains.ts` | Domain CRUD hooks: `useDomains`, `useCreateDomain`, `useUpdateDomain`, `useRemoveDomain` |
+| `useDomains.ts` | Domain CRUD hooks: `useDomains`, `useSearchDomains`, `useCreateDomain`, `useUpdateDomain`, `useRemoveDomain`, `useRequestDomain` |
+| `useDomainGroups.ts` | Domain group hooks: `useDomainGroups`, `useDomainGroup`, `useCreateDomainGroup`, `useUpdateDomainGroup`, `useDeleteDomainGroup`, `useAddDomainsToGroup`, `useRemoveDomainsFromGroup` |
 | `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
 | `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer`, `useBulkReviewerSuggestions`, `useBulkAssignReviewer`, `useGenerateReviewerPlan`, `useApplyReviewerPlan` |
 | `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade`, `useCouncilCriteria` |
@@ -405,7 +407,10 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['discrepancy-statistics', periodId]
 ['notifications', 'unread-count']           // Notification badge count
 ['notifications', 'list', page]            // Paginated notification list
-['domains', includeInactive]               // Domain catalog
+['domains', filters]                       // Domain catalog (paginated)
+['domains', 'search', query]               // Domain search results
+['domain-groups', filters]                 // Domain groups (paginated)
+['domain-group', id]                       // Single domain group detail
 ['instructors']                            // Instructor directory
 ['instructor-profile']                     // Own instructor profile
 ['thesis-reviewer', thesisId]              // Reviewer for a thesis
@@ -496,6 +501,7 @@ Active: `bg-[#7C2946]/10 text-[#7C2946]` · Inactive: `text-gray-600 hover:bg-gr
 - **Pagination**: API limit 100, client displays 10/page
 - **Modals**: all forms in modals, not separate pages
 - **Adding a feature**: types → `api.ts` service → hook → component → page → route → sidebar → update CLAUDE.md
+- **No raw enum values in user-facing text** — never display `UPPER_CASE_SNAKE` status values (e.g. `IN_PROGRESS`, `PENDING_INSTRUCTOR_REVIEW`) directly to users. Convert to human-readable form (e.g. "In Progress", "Pending Instructor Review") and make them **bold**. For notifications, use `formatNotificationMessage()` from `utils/formatNotification.tsx`. For other UI, use `humanize()` or a similar formatter.
 
 ---
 
@@ -521,6 +527,10 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 // PendingGradeThesis.existingGrade now includes optional criteria?: CouncilCriteriaScore[]
 // Domain fields: PreThesisTopic.domains?, Thesis.domains?, TopicTemplate.domains? — all { id, name }[]
 // Domain form fields: TopicFormData.domainIds?, TopicTemplateFormData.domainIds?, CreateManualThesisData.domainIds?, UpdateThesisInfoData.domainIds?
+// DomainGroup: { id, name, description?, _count?: { members }, members?: { domain: Domain }[] }
+// ReviewerSuggestion: includes domainMatchCount, domainGroupMatchCount, domainScore
+// ReviewerPlanThesis: includes domainMatchCount, domainGroupMatchCount, domainScore
+// CouncilSuggestion: includes domainCoverageCount, domainGroupCoverageCount, domainScore
 // All main types: src/types/index.ts
 // Notification types: src/types/notification.ts
 ```
@@ -600,6 +610,6 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 18, 2026 — Added Reviewer Plan UI: `ReviewerPlanOverview` and `ReviewerPlanDraftPanel` components (modeled on defense council generation pattern). `ThesisManagement.tsx` has a "Generate Reviewer Plan" button in the PageHeader that opens a plan-generation view → draft review view. New hooks: `useGenerateReviewerPlan`, `useApplyReviewerPlan`. New types: `ReviewerPlan`, `ReviewerPlanGroup`, `ReviewerPlanThesis`. Service methods added to `thesisReviewerService`: `generatePlan`, `applyPlan`.
+**Last Updated**: April 18, 2026 — Domain optimization: added `DomainGroup` type, `domainGroupService` in api.ts, `useDomainGroups.ts` hook, `useRequestDomain` hook. `DomainSearchSelect` now uses "Request" instead of inline create. `DomainManagement` page has Domains/Groups tabs. Reviewer suggestion & plan display shows "exact + related" domain match counts. `ReviewerSuggestion`, `ReviewerPlanThesis`, `CouncilSuggestion` types updated with `domainGroupMatchCount` and `domainScore` fields.
 
 **Last Updated (previous)**: April 14, 2026 — Added domain fields to PreThesisTopic, Thesis, TopicTemplate types and forms (TopicFormModal, TemplateFormModal, CreateThesis, EditThesisInfo). DomainSearchSelect added to topic/template/thesis forms. Domain tags displayed on BrowsePreThesisTopics. Stat cards are now reserved for dashboard-only pages (InstructorDashboard). List pages use: (1) status counts embedded in Dropdown option labels e.g. `"In Progress (12)"`, (2) compact summary strips (`text-xs text-gray-500` with middot separators) inside the filter bar for action-oriented counts on admin pages, (3) contextual alert banners for single action-required states. `DiscrepancyStatistics.tsx` component deleted (no longer used).

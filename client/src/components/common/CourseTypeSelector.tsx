@@ -1,4 +1,3 @@
-import React from 'react';
 import type { CourseType } from '../../types/enrollment';
 
 interface CourseTypeSelectorProps {

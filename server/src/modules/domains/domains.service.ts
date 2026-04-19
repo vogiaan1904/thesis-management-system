@@ -3,10 +3,13 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { CreateDomainDto } from './dto/create-domain.dto';
 import { UpdateDomainDto } from './dto/update-domain.dto';
 import { DomainFilterDto } from './dto/domain-filter.dto';
+import { RequestDomainDto } from './dto/request-domain.dto';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import {
   getPaginationParams,
   createPaginationMeta,
@@ -15,7 +18,10 @@ import {
 
 @Injectable()
 export class DomainsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   async create(dto: CreateDomainDto) {
     const existing = await this.prisma.domain.findUnique({
@@ -128,5 +134,32 @@ export class DomainsService {
       where: { id },
       data: { isActive: false },
     });
+  }
+
+  async requestDomain(dto: RequestDomainDto, requesterId: string) {
+    // Check if domain already exists (case-insensitive)
+    const existing = await this.prisma.domain.findFirst({
+      where: { name: { equals: dto.name, mode: 'insensitive' } },
+    });
+
+    if (existing) {
+      throw new ConflictException(
+        `A domain with the name "${existing.name}" already exists`,
+      );
+    }
+
+    const requester = await this.prisma.user.findUnique({
+      where: { id: requesterId },
+      select: { fullName: true },
+    });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.DOMAIN_REQUESTED, {
+      domainName: dto.name,
+      reason: dto.reason,
+      requesterId,
+      requesterName: requester?.fullName ?? 'Unknown',
+    });
+
+    return { message: `Domain request for "${dto.name}" submitted to admin` };
   }
 }

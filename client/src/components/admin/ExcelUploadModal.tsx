@@ -44,7 +44,7 @@ export default function ExcelUploadModal({
     setLoading(true);
 
     try {
-      await courseEnrollmentService.uploadExcel(file, periodId, courseType);
+      await courseEnrollmentService.uploadExcel(periodId, courseType, file);
       setSuccess(true);
       setTimeout(() => {
         onClose();

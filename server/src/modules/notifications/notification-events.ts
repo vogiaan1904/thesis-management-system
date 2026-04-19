@@ -45,6 +45,9 @@ export const NOTIFICATION_EVENTS = {
   THESIS_ASSIGNED_TO_COUNCIL: 'notification.defense.council-assigned',
   PHASE2_GRADE_SUBMITTED: 'notification.grade.phase2-submitted',
   FINAL_GRADE_CALCULATED: 'notification.grade.final-calculated',
+
+  // Domain
+  DOMAIN_REQUESTED: 'notification.domain.requested',
 } as const;
 
 // ============ Event Payload Interfaces ============

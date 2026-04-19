@@ -63,3 +63,10 @@ export function useRemoveDomain() {
     },
   });
 }
+
+export function useRequestDomain() {
+  return useMutation({
+    mutationFn: (data: { name: string; reason?: string }) =>
+      domainService.requestDomain(data),
+  });
+}

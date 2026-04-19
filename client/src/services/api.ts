@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
 import toast from "react-hot-toast";
+import { sanitizeErrorMessage } from "../utils/formatNotification";
 import {
   PreThesisTopic,
   PreThesisApplication,
@@ -27,6 +28,7 @@ import {
   CreateManualThesisData,
   StudentContactData,
   Domain,
+  DomainGroup,
   InstructorProfile,
   ThesisReviewer,
   ReviewerSuggestion,
@@ -118,19 +120,18 @@ apiClient.interceptors.response.use(
     } else if (error.response?.status === 404) {
       toast.error("Resource not found.");
     } else if (error.response?.status === 409) {
-      const message =
-        error.response?.data?.message || "Conflict error occurred.";
-      toast.error(message);
+      const raw = error.response?.data?.message || "Conflict error occurred.";
+      toast.error(sanitizeErrorMessage(raw));
     } else if (error.response?.status === 500) {
       toast.error("Server error. Please try again later.");
     } else if (error.code === "ERR_NETWORK") {
       toast.error("Network error. Please check your connection.");
     } else if (error.response?.data?.message) {
       // Show server error message if available
-      const message = Array.isArray(error.response.data.message)
+      const raw = Array.isArray(error.response.data.message)
         ? error.response.data.message.join(", ")
         : error.response.data.message;
-      toast.error(message);
+      toast.error(sanitizeErrorMessage(raw));
     }
     return Promise.reject(error);
   },
@@ -1626,6 +1627,67 @@ export const domainService = {
   async remove(id: string): Promise<void> {
     await apiClient.delete(`/domains/${id}`);
     toast.success("Domain deactivated");
+  },
+
+  async requestDomain(data: { name: string; reason?: string }): Promise<{ message: string }> {
+    const response = await apiClient.post<{ message: string }>("/domains/request", data);
+    toast.success("Domain request submitted to admin");
+    return response.data;
+  },
+};
+
+// ============ DOMAIN GROUP SERVICE ============
+
+export const domainGroupService = {
+  async getAll(params: {
+    search?: string;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<PaginatedResponse<DomainGroup>> {
+    const query = new URLSearchParams();
+    if (params.search) query.set('search', params.search);
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
+    const response = await apiClient.get<PaginatedResponse<DomainGroup>>(
+      `/domain-groups?${query.toString()}`
+    );
+    return response.data;
+  },
+
+  async getOne(id: string): Promise<DomainGroup> {
+    const response = await apiClient.get<DomainGroup>(`/domain-groups/${id}`);
+    return response.data;
+  },
+
+  async create(data: { name: string; description?: string; domainIds?: string[] }): Promise<DomainGroup> {
+    const response = await apiClient.post<DomainGroup>("/domain-groups", data);
+    toast.success("Domain group created");
+    return response.data;
+  },
+
+  async update(id: string, data: { name?: string; description?: string; domainIds?: string[] }): Promise<DomainGroup> {
+    const response = await apiClient.patch<DomainGroup>(`/domain-groups/${id}`, data);
+    toast.success("Domain group updated");
+    return response.data;
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/domain-groups/${id}`);
+    toast.success("Domain group deleted");
+  },
+
+  async addDomains(groupId: string, domainIds: string[]): Promise<DomainGroup> {
+    const response = await apiClient.post<DomainGroup>(`/domain-groups/${groupId}/domains`, { domainIds });
+    toast.success("Domains added to group");
+    return response.data;
+  },
+
+  async removeDomains(groupId: string, domainIds: string[]): Promise<DomainGroup> {
+    const response = await apiClient.delete<DomainGroup>(`/domain-groups/${groupId}/domains`, {
+      data: { domainIds },
+    });
+    toast.success("Domains removed from group");
+    return response.data;
   },
 };
 

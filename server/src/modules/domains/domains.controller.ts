@@ -8,6 +8,7 @@ import {
   Param,
   Query,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -23,6 +24,7 @@ import { DomainsService } from './domains.service';
 import { CreateDomainDto } from './dto/create-domain.dto';
 import { UpdateDomainDto } from './dto/update-domain.dto';
 import { DomainFilterDto } from './dto/domain-filter.dto';
+import { RequestDomainDto } from './dto/request-domain.dto';
 
 @ApiTags('domains')
 @Controller('domains')
@@ -32,12 +34,21 @@ export class DomainsController {
   constructor(private readonly domainsService: DomainsService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Create a research domain' })
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Create a research domain (Admin only)' })
   @ApiResponse({ status: 201, description: 'Domain created' })
   @ApiResponse({ status: 409, description: 'Domain name already exists' })
   create(@Body() dto: CreateDomainDto) {
     return this.domainsService.create(dto);
+  }
+
+  @Post('request')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Request a new domain (Instructor only)' })
+  @ApiResponse({ status: 201, description: 'Domain request submitted' })
+  @ApiResponse({ status: 409, description: 'Domain already exists' })
+  requestDomain(@Body() dto: RequestDomainDto, @Req() req: any) {
+    return this.domainsService.requestDomain(dto, req.user.id);
   }
 
   @Get()

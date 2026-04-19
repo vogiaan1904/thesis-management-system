@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { X, Search, Plus, Loader2 } from "lucide-react";
-import { useSearchDomains, useCreateDomain } from "../../hooks/useDomains";
+import { X, Search, Plus, Loader2, Send } from "lucide-react";
+import { useSearchDomains, useRequestDomain } from "../../hooks/useDomains";
 import { Domain } from "../../types";
 
 interface DomainSearchSelectProps {
@@ -17,11 +17,13 @@ export default function DomainSearchSelect({
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [requestReason, setRequestReason] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { data: results = [], isLoading } = useSearchDomains(debouncedQuery);
-  const createDomain = useCreateDomain();
+  const requestDomain = useRequestDomain();
 
   // Debounce search query
   useEffect(() => {
@@ -37,6 +39,7 @@ export default function DomainSearchSelect({
         !containerRef.current.contains(e.target as Node)
       ) {
         setIsOpen(false);
+        setShowRequestForm(false);
       }
     };
     document.addEventListener("mousedown", handleClick);
@@ -49,7 +52,7 @@ export default function DomainSearchSelect({
   const exactMatch = results.some(
     (d: Domain) => d.name.toLowerCase() === query.trim().toLowerCase()
   );
-  const showCreateOption =
+  const showRequestOption =
     query.trim().length >= 2 &&
     !exactMatch &&
     !selectedDomains.some(
@@ -66,12 +69,15 @@ export default function DomainSearchSelect({
     [onAdd]
   );
 
-  const handleCreate = useCallback(async () => {
+  const handleRequestDomain = useCallback(async () => {
     const name = query.trim();
     if (!name) return;
-    const created = await createDomain.mutateAsync({ name });
-    handleSelect({ id: created.id, name: created.name });
-  }, [query, createDomain, handleSelect]);
+    await requestDomain.mutateAsync({ name, reason: requestReason || undefined });
+    setShowRequestForm(false);
+    setRequestReason("");
+    setQuery("");
+    setDebouncedQuery("");
+  }, [query, requestReason, requestDomain]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (
@@ -119,6 +125,7 @@ export default function DomainSearchSelect({
           onChange={(e) => {
             setQuery(e.target.value);
             setIsOpen(true);
+            setShowRequestForm(false);
           }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
@@ -154,32 +161,65 @@ export default function DomainSearchSelect({
                 </button>
               ))}
 
-              {filteredResults.length === 0 && !showCreateOption && (
+              {filteredResults.length === 0 && !showRequestOption && (
                 <div className="px-3 py-3 text-sm text-gray-500 text-center">
                   No domains found
                 </div>
               )}
 
-              {showCreateOption && (
+              {showRequestOption && !showRequestForm && (
                 <button
                   type="button"
-                  onClick={handleCreate}
-                  disabled={createDomain.isPending}
+                  onClick={() => setShowRequestForm(true)}
                   className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left text-[#7C2946] font-medium hover:bg-[#7C2946]/5 transition-colors border-t border-gray-100"
                 >
-                  {createDomain.isPending ? (
-                    <Loader2
-                      className="h-3.5 w-3.5 animate-spin flex-shrink-0"
-                      strokeWidth={1.5}
-                    />
-                  ) : (
-                    <Plus
-                      className="h-3.5 w-3.5 flex-shrink-0"
-                      strokeWidth={1.5}
-                    />
-                  )}
-                  Create "{query.trim()}"
+                  <Send
+                    className="h-3.5 w-3.5 flex-shrink-0"
+                    strokeWidth={1.5}
+                  />
+                  Request "{query.trim()}"
                 </button>
+              )}
+
+              {showRequestForm && (
+                <div className="border-t border-gray-100 px-3 py-2 space-y-2">
+                  <p className="text-xs text-gray-500">
+                    Request "<span className="font-medium text-gray-700">{query.trim()}</span>" as a new domain
+                  </p>
+                  <textarea
+                    value={requestReason}
+                    onChange={(e) => setRequestReason(e.target.value)}
+                    placeholder="Reason (optional)"
+                    rows={2}
+                    maxLength={500}
+                    className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] resize-none"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowRequestForm(false);
+                        setRequestReason("");
+                      }}
+                      className="px-2 py-1 text-xs text-gray-500 hover:text-gray-700 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRequestDomain}
+                      disabled={requestDomain.isPending}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-[#7C2946] hover:bg-[#631d38] rounded-md transition-colors disabled:opacity-50"
+                    >
+                      {requestDomain.isPending ? (
+                        <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />
+                      ) : (
+                        <Send className="h-3 w-3" strokeWidth={1.5} />
+                      )}
+                      Submit
+                    </button>
+                  </div>
+                </div>
               )}
             </>
           )}

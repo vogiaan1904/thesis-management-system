@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructorTopics, useDeleteTopic } from '../../hooks';
-import { ThesisTopic } from '../../types';
+import { PreThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
 import PageHeader from '../../components/common/PageHeader';
 
@@ -30,20 +30,20 @@ export default function InstructorTopics() {
   const deleteTopic = useDeleteTopic();
 
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
-  const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
-  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
+  const [selectedTopic, setSelectedTopic] = useState<PreThesisTopic | null>(null);
+  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<PreThesisTopic | null>(null);
   const [statusFilter] = useState<StatusFilter>('all');
 
   const handleCreateTopic = () => {
     navigate('/instructor/topics/create');
   };
 
-  const handleEditTopic = (topic: ThesisTopic) => {
+  const handleEditTopic = (topic: PreThesisTopic) => {
     setSelectedTopic(topic);
     setIsTopicModalOpen(true);
   };
 
-  const handleDeleteClick = (topic: ThesisTopic) => {
+  const handleDeleteClick = (topic: PreThesisTopic) => {
     setDeleteConfirmTopic(topic);
   };
 

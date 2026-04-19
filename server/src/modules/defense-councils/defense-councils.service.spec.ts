@@ -445,6 +445,8 @@ describe('DefenseCouncilsService', () => {
       prisma.user.count.mockResolvedValue(10);
       // For overview's thesis.findMany (domain distribution)
       prisma.thesis.findMany.mockResolvedValueOnce([]);
+      // Domain group map (required by buildDomainGroupMap)
+      prisma.domainGroupMember.findMany.mockResolvedValue([]);
     };
 
     it('should generate a single council for a small number of theses', async () => {
@@ -582,6 +584,7 @@ describe('DefenseCouncilsService', () => {
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValueOnce([]);
+      prisma.domainGroupMember.findMany.mockResolvedValue([]);
 
       await expect(
         service.generateDraftCouncils({ periodId: 'p1' }),

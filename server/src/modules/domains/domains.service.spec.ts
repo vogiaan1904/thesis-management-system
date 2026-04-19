@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DomainsService } from './domains.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import {
@@ -18,6 +19,7 @@ describe('DomainsService', () => {
       providers: [
         DomainsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
       ],
     }).compile();
 
