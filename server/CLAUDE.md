@@ -43,7 +43,8 @@ server/src/modules/
 ├── thesis-registration-forms/     # Digital signatures & DOCX forms
 ├── course-enrollments/            # EDUSoft verification (both workflows) + WebSocket gateway
 ├── batch-requirements/            # Credit requirements per batch/major
-├── domains/                       # Research domain catalog (admin-managed)
+├── domains/                       # Research domain catalog (admin-managed, instructor request)
+├── domain-groups/                 # Domain grouping for tiered matching (admin CRUD)
 ├── instructors/                   # Instructor profile, pre-registration, saved signature
 ├── thesis-reviewers/              # Reviewer assignment (single + bulk), suggestions, reviewer-centric batch plan
 ├── thesis-grades/                 # HD/PB/UV grading, criteria-based council grading (7 criteria), auto-calculation
@@ -86,16 +87,23 @@ Service → eventEmitter.emit(EVENT, payload)
 | `Thesis` | status (9 states), enrollmentStatus (6 states), finalGrade | 1 student per thesis, enrollment fields inline |
 | `ThesisReviewer` | thesisId (unique), reviewerId, assignedBy | 1 reviewer per thesis |
 | `ThesisGrade` | gradeType (SUPERVISOR/REVIEWER/COUNCIL), score 0-100 | Council grades have `CouncilGradeCriteria` children |
-| `DefenseCouncil` | periodId, council members (CHAIR/SECRETARY/MEMBER) | 3-5 members, ~8 theses per council |
+| `DefenseCouncil` | periodId, council members (CHAIR/SECRETARY/MEMBER) | 3-5 members, ~8 theses per council. Supervisor-centric: all supervisors in a council are mandatory members |
 | `Notification` | type, priority (HIGH/MEDIUM/LOW), entityId/entityType | HIGH = email + socket; MEDIUM/LOW = socket only |
 
-### Domain Junction Tables
+### Domain & Domain Groups
 
 ```
-PreThesisTopicTemplateDomain, PreThesisTopicDomain, ThesisDomain
+PreThesisTopicTemplateDomain, PreThesisTopicDomain, ThesisDomain — junction tables
+DomainGroup — groups of related domains (e.g., "AI" group contains ML, NLP, etc.)
+DomainGroupMember — many-to-many: domain ↔ group (one domain can be in multiple groups)
 ```
 - Thesis: if `domainIds` omitted on creation, auto-populated from instructor's domains
-- Algorithms (reviewer suggestions, council generation) use thesis domains with fallback to supervisor domains
+- Domain creation restricted to ADMIN; instructors can request new domains via `POST /domains/request`
+- Algorithms (reviewer suggestions, council generation) use **tiered domain scoring**:
+  - Exact match (same domain ID): **1.0 points**
+  - Same-group match (different domain, shared group): **0.5 points**
+  - Shared utility: `common/utils/domain-scoring.util.ts` — `buildDomainGroupMap()` + `computeDomainMatchScore()`
+- Seed: ~226 ACM CCS-grounded CSE domains in ~27 groups with cross-group memberships
 
 ---
 
@@ -268,6 +276,6 @@ npm run prisma:generate                       # Generate client
 
 ---
 
-**Last Updated**: April 18, 2026
+**Last Updated**: April 18, 2026 — Domain optimization: added `DomainGroup`/`DomainGroupMember` models, `domain-groups` module, tiered domain scoring utility (`domain-scoring.util.ts`), domain request endpoint. Seed expanded to ~226 domains in 27 groups. Reviewer suggestion, batch plan, and council generation algorithms use tiered scoring (exact=1.0, group=0.5).
 
 _Full API documentation: `API_DOC.md` | Full schema: `prisma/schema.prisma` | Business rules: `DOCUMENT.md`_

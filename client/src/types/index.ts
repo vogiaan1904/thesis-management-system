@@ -712,6 +712,16 @@ export interface Domain {
   updatedAt: string;
 }
 
+export interface DomainGroup {
+  id: string;
+  name: string;
+  description?: string;
+  _count?: { members: number };
+  members?: { domain: Domain }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface InstructorProfile {
   id: string;
   userId: string;
@@ -758,6 +768,8 @@ export interface ReviewerSuggestion {
   academicTitle?: string | null;
   domains: { id: string; name: string }[];
   domainMatchCount: number;
+  domainGroupMatchCount: number;
+  domainScore: number;
   currentWorkload: number;
   _count: { reviewerAssignments: number };
 }
@@ -907,6 +919,8 @@ export interface CouncilMemberSuggestion {
   academicTitle: string | null;
   domains: { id: string; name: string }[];
   domainCoverageCount: number;
+  domainGroupCoverageCount: number;
+  domainScore: number;
   currentCouncilCount: number;
   score: number;
 }
@@ -965,6 +979,8 @@ export interface ReviewerPlanThesis {
   studentName: string;
   supervisor: { id: string; fullName: string };
   domainMatchCount: number;
+  domainGroupMatchCount: number;
+  domainScore: number;
   domains: { id: string; name: string }[];
 }
 

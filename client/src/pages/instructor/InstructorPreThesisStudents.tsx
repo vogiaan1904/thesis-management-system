@@ -26,11 +26,6 @@ export default function InstructorPreThesisStudents() {
     return true;
   });
 
-  const stats = {
-    total: preTheses.length,
-    hasSubmissions: preTheses.filter(pt => hasSubmissions(pt)).length,
-  };
-
   return (
     <div className="space-y-4">
       <PageHeader title="Student Pre-Theses" />

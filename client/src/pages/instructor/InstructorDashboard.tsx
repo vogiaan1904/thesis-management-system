@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService, topicService } from '../../services/api';
-import { ThesisApplication, ThesisTopic } from '../../types';
+import { ThesisApplication, PreThesisTopic } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
@@ -38,7 +38,7 @@ export default function InstructorDashboard() {
   const [applicationSubTab, setApplicationSubTab] = useState<ApplicationSubTab>('pending');
 
   const [applications, setApplications] = useState<ThesisApplication[]>([]);
-  const [topics, setTopics] = useState<ThesisTopic[]>([]);
+  const [topics, setTopics] = useState<PreThesisTopic[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedApplication, setSelectedApplication] =
     useState<ThesisApplication | null>(null);
@@ -46,8 +46,8 @@ export default function InstructorDashboard() {
 
   // Topic management state
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
-  const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
-  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
+  const [selectedTopic, setSelectedTopic] = useState<PreThesisTopic | null>(null);
+  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<PreThesisTopic | null>(null);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
 
   const fetchData = async () => {
@@ -105,13 +105,13 @@ export default function InstructorDashboard() {
     setIsTopicModalOpen(true);
   };
 
-  const handleEditTopic = (topic: ThesisTopic) => {
+  const handleEditTopic = (topic: PreThesisTopic) => {
     setSelectedTopic(topic);
     setIsTopicModalOpen(true);
     setOpenDropdownId(null);
   };
 
-  const handleDeleteClick = (topic: ThesisTopic) => {
+  const handleDeleteClick = (topic: PreThesisTopic) => {
     setDeleteConfirmTopic(topic);
     setOpenDropdownId(null);
   };

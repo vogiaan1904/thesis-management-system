@@ -229,10 +229,10 @@ function ReviewerGroupCard({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="text-sm text-gray-900 truncate">{thesis.thesisTitle || 'Untitled'}</p>
-                  {thesis.domainMatchCount > 0 && (
+                  {(thesis.domainMatchCount > 0 || thesis.domainGroupMatchCount > 0) && (
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[11px] rounded-md bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/10 flex-shrink-0">
                       <BookOpen className="h-2.5 w-2.5" strokeWidth={2} />
-                      {thesis.domainMatchCount} match
+                      {thesis.domainMatchCount} exact{thesis.domainGroupMatchCount > 0 ? ` + ${thesis.domainGroupMatchCount} related` : ''}
                     </span>
                   )}
                 </div>

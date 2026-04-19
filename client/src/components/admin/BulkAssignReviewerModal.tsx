@@ -51,6 +51,8 @@ export default function BulkAssignReviewerModal({
         academicTitle: inst.academicTitle,
         domains: inst.domains,
         domainMatchCount: 0,
+        domainGroupMatchCount: 0,
+        domainScore: 0,
         currentWorkload: inst._count?.reviewerAssignments ?? 0,
         _count: { reviewerAssignments: inst._count?.reviewerAssignments ?? 0 },
       }))
@@ -203,7 +205,7 @@ function SuggestionCard({
             <div className="flex items-center gap-1 justify-end">
               <Globe className="h-3 w-3 text-emerald-500" strokeWidth={1.5} />
               <span className="text-xs font-medium text-gray-700">
-                {suggestion.domainMatchCount} match{suggestion.domainMatchCount !== 1 ? 'es' : ''}
+                {suggestion.domainMatchCount} exact{suggestion.domainGroupMatchCount > 0 ? ` + ${suggestion.domainGroupMatchCount} related` : ''}
               </span>
             </div>
           )}

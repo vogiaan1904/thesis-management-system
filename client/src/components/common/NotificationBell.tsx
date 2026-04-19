@@ -3,6 +3,7 @@ import { Bell, CheckCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
+import { formatNotificationMessage } from '../../utils/formatNotification';
 import type { AppNotification } from '../../types/notification';
 
 function getNotificationLink(
@@ -156,7 +157,7 @@ export default function NotificationBell() {
                         {notification.title}
                       </p>
                       <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">
-                        {notification.message}
+                        {formatNotificationMessage(notification.message)}
                       </p>
                       <p className="text-xs text-gray-400 mt-1">
                         {timeAgo(notification.createdAt)}

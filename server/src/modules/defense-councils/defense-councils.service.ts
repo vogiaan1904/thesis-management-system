@@ -13,6 +13,10 @@ import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ThesisAssignedToCouncilEvent } from '../notifications/notification-events';
 import { CouncilRole, GradeType, ThesisStatus, UserRole } from '@prisma/client';
+import {
+  buildDomainGroupMap,
+  computeDomainMatchScore,
+} from '../../common/utils/domain-scoring.util';
 
 @Injectable()
 export class DefenseCouncilsService {
@@ -481,12 +485,16 @@ export class DefenseCouncilsService {
       },
     });
 
-    // 3. Score each instructor
+    // 3. Load domain group map for tiered scoring
+    const domainToGroups = await buildDomainGroupMap(this.prisma);
+
+    // 4. Score each instructor
     const suggestions = instructors.map((instructor) => {
       const scores = this.scoreInstructor(
         instructor.instructorDomains.map((d) => d.domain.id),
         thesisDomainIds,
         instructor.councilMemberships.length,
+        domainToGroups,
       );
 
       return {
@@ -497,12 +505,14 @@ export class DefenseCouncilsService {
         academicTitle: instructor.academicTitle,
         domains: instructor.instructorDomains.map((d) => d.domain),
         domainCoverageCount: scores.domainCoverageCount,
+        domainGroupCoverageCount: scores.domainGroupCoverageCount,
+        domainScore: scores.domainScore,
         currentCouncilCount: scores.currentCouncilCount,
         score: scores.compositeScore,
       };
     });
 
-    // 4. Sort: higher composite score first
+    // 5. Sort: higher composite score first
     suggestions.sort((a, b) => b.score - a.score);
 
     return suggestions;
@@ -622,20 +632,24 @@ export class DefenseCouncilsService {
   }
 
   /**
-   * Generate draft councils using the reviewer network algorithm.
+   * Generate draft councils using supervisor-centric clustering.
    *
-   * The algorithm builds a graph of instructors connected through reviewer
-   * assignments (supervisor ↔ reviewer edges), finds connected components,
-   * and uses those components to determine both thesis groupings AND council
-   * members. This mirrors real practice where councils are formed from the
-   * Phase 1 grading network — supervisors who cross-review each other's
-   * students naturally form a council together.
+   * The algorithm groups theses by supervisor and merges supervisor groups
+   * into clusters (constrained to ≤ councilSize unique supervisors per cluster).
+   * Merging prefers groups linked through shared reviewers or domain overlap.
+   *
+   * All supervisors in a cluster become mandatory council members. Remaining
+   * seats are filled by reviewers from the cluster, then domain-matched outsiders.
+   * This guarantees each thesis's supervisor sits on the council.
    *
    * Returns draft data without persisting anything.
    */
   async generateDraftCouncils(dto: GenerateCouncilsDto) {
     const maxPerCouncil = dto.maxThesesPerCouncil ?? 8;
     const councilSize = dto.councilSize ?? 3;
+
+    // Load domain group map for tiered scoring
+    const domainToGroups = await buildDomainGroupMap(this.prisma);
 
     // Pre-validation: check blocking conditions
     const overview = await this.getGenerationOverview(dto.periodId);
@@ -704,10 +718,12 @@ export class DefenseCouncilsService {
       );
     }
 
-    // Step 2: Build reviewer network and cluster theses by connected components
-    const clusters = this.clusterThesesByReviewerNetwork(
+    // Step 2: Cluster theses by supervisor, merging groups with shared reviewers/domains
+    const clusters = this.clusterThesesBySupervisor(
       eligibleTheses,
       maxPerCouncil,
+      councilSize,
+      domainToGroups,
     );
 
     // Step 3: Select members from each cluster's reviewer network
@@ -729,22 +745,16 @@ export class DefenseCouncilsService {
     };
 
     const draftCouncils = clusters.map((cluster, index) => {
-      // Identify all instructors involved in this cluster (supervisors + reviewers)
-      const supervisorThesisCount = new Map<string, number>();
-      const reviewerThesisCount = new Map<string, number>();
+      // Collect cluster-level data
+      const clusterSupervisorIds = new Set(cluster.map((t) => t.instructorId));
+      const clusterReviewerIds = new Set(
+        cluster
+          .filter((t) => t.reviewer)
+          .map((t) => t.reviewer!.reviewerId),
+      );
       const clusterDomainIds = new Set<string>();
 
       for (const thesis of cluster) {
-        supervisorThesisCount.set(
-          thesis.instructorId,
-          (supervisorThesisCount.get(thesis.instructorId) ?? 0) + 1,
-        );
-        if (thesis.reviewer) {
-          reviewerThesisCount.set(
-            thesis.reviewer.reviewerId,
-            (reviewerThesisCount.get(thesis.reviewer.reviewerId) ?? 0) + 1,
-          );
-        }
         const domainSource =
           thesis.domains.length > 0
             ? thesis.domains
@@ -754,104 +764,127 @@ export class DefenseCouncilsService {
         }
       }
 
-      // Collect network members: instructors who appear as supervisor OR reviewer
-      const networkMemberIds = new Set<string>();
-      for (const id of supervisorThesisCount.keys()) networkMemberIds.add(id);
-      for (const id of reviewerThesisCount.keys()) networkMemberIds.add(id);
+      // Helper: score an instructor for this cluster
+      const scoreCandidate = (instId: string) => {
+        const inst = instructorMap.get(instId);
+        if (!inst) return null;
 
-      // Score network members — prefer reviewers-only for Chair, supervisors for Member/Secretary
-      const networkScored: {
-        instructor: (typeof instructors)[0];
-        supervisorCount: number;
-        reviewerCount: number;
-        domainCoverage: number;
-        score: number;
-        workload: number;
-        isReviewerOnly: boolean;
-      }[] = [];
-
-      for (const memberId of networkMemberIds) {
-        const inst = instructorMap.get(memberId);
-        if (!inst) continue;
-
-        const supCount = supervisorThesisCount.get(memberId) ?? 0;
-        const revCount = reviewerThesisCount.get(memberId) ?? 0;
-        const domainCoverage = inst.instructorDomains.filter((d) =>
-          clusterDomainIds.has(d.domain.id),
+        const instDomainIds = new Set(
+          inst.instructorDomains.map((d) => d.domain.id),
+        );
+        const { tieredScore: domainCoverage } = computeDomainMatchScore(
+          clusterDomainIds,
+          instDomainIds,
+          domainToGroups,
+        );
+        const workload = globalWorkload.get(instId) ?? 0;
+        const supCount = cluster.filter(
+          (t) => t.instructorId === instId,
         ).length;
-        const workload = globalWorkload.get(memberId) ?? 0;
+        const revCount = cluster.filter(
+          (t) => t.reviewer?.reviewerId === instId,
+        ).length;
 
-        // Reviewers who aren't supervisors are most valuable (independent evaluators)
-        // Supervisors are valuable too but they already grade HD
-        const score =
-          revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5;
-
-        networkScored.push({
+        return {
           instructor: inst,
           supervisorCount: supCount,
           reviewerCount: revCount,
           domainCoverage,
-          score,
+          score:
+            revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5,
           workload,
-          isReviewerOnly: supCount === 0 && revCount > 0,
-        });
-      }
+          isSupervisor: clusterSupervisorIds.has(instId),
+        };
+      };
 
-      networkScored.sort(
-        (a, b) => b.score - a.score || a.workload - b.workload,
+      // Mandatory: all supervisors in this cluster
+      const mandatoryMembers = [...clusterSupervisorIds]
+        .map((id) => scoreCandidate(id))
+        .filter(
+          (m): m is NonNullable<ReturnType<typeof scoreCandidate>> =>
+            m !== null,
+        );
+
+      const selectedIds = new Set(
+        mandatoryMembers.map((m) => m.instructor.id),
+      );
+      const remainingSeats = Math.max(
+        0,
+        councilSize - mandatoryMembers.length,
       );
 
-      // Select members: pick from network first, fill from outside if needed
-      let selected = networkScored.slice(0, councilSize);
+      // Fill remaining seats: prefer reviewers from cluster, then domain-matched outsiders
+      type ScoredMember = NonNullable<ReturnType<typeof scoreCandidate>>;
+      let fillers: ScoredMember[] = [];
 
-      // If network doesn't have enough members, fill from domain-matched instructors
-      if (selected.length < councilSize) {
-        const selectedIds = new Set(selected.map((s) => s.instructor.id));
-        const fillers = instructors
-          .filter((inst) => !selectedIds.has(inst.id))
-          .map((inst) => {
-            const domainCoverage = inst.instructorDomains.filter((d) =>
-              clusterDomainIds.has(d.domain.id),
-            ).length;
-            const workload = globalWorkload.get(inst.id) ?? 0;
-            return {
-              instructor: inst,
-              supervisorCount: 0,
-              reviewerCount: 0,
-              domainCoverage,
-              score: domainCoverage - workload * 0.5,
-              workload,
-              isReviewerOnly: false,
-            };
-          })
+      if (remainingSeats > 0) {
+        // Reviewers from this cluster who aren't already selected as supervisors
+        const reviewerCandidates = [...clusterReviewerIds]
+          .filter((rid) => !selectedIds.has(rid))
+          .map((rid) => scoreCandidate(rid))
+          .filter((m): m is ScoredMember => m !== null)
           .sort((a, b) => b.score - a.score || a.workload - b.workload);
 
-        selected = [
-          ...selected,
-          ...fillers.slice(0, councilSize - selected.length),
-        ];
+        fillers = reviewerCandidates.slice(0, remainingSeats);
+
+        // If still not enough, fill from domain-matched outsiders
+        if (fillers.length < remainingSeats) {
+          const usedIds = new Set([
+            ...selectedIds,
+            ...fillers.map((f) => f.instructor.id),
+          ]);
+          const outsiders = instructors
+            .filter((inst) => !usedIds.has(inst.id))
+            .map((inst) => {
+              const instDomainIds = new Set(
+                inst.instructorDomains.map((d) => d.domain.id),
+              );
+              const { tieredScore: domainCoverage } =
+                computeDomainMatchScore(
+                  clusterDomainIds,
+                  instDomainIds,
+                  domainToGroups,
+                );
+              const workload = globalWorkload.get(inst.id) ?? 0;
+              return {
+                instructor: inst,
+                supervisorCount: 0,
+                reviewerCount: 0,
+                domainCoverage,
+                score: domainCoverage - workload * 0.5,
+                workload,
+                isSupervisor: false,
+              };
+            })
+            .sort((a, b) => b.score - a.score || a.workload - b.workload);
+
+          fillers = [
+            ...fillers,
+            ...outsiders.slice(0, remainingSeats - fillers.length),
+          ];
+        }
       }
 
+      const allSelected = [...mandatoryMembers, ...fillers];
+
       // Update global workload tracking
-      for (const s of selected) {
+      for (const s of allSelected) {
         globalWorkload.set(
           s.instructor.id,
           (globalWorkload.get(s.instructor.id) ?? 0) + 1,
         );
       }
 
-      // Assign roles: CHAIR goes to reviewer-only with highest academic title,
+      // Assign roles: CHAIR to non-supervisor with highest title (independent evaluator),
       // SECRETARY to a supervisor, remaining are MEMBER
       const assignRoles = (
-        members: typeof selected,
-      ): (typeof selected[0] & { role: CouncilRole })[] => {
-        // Find best Chair candidate: reviewer-only first, then highest title
+        members: typeof allSelected,
+      ): (typeof allSelected[0] & { role: CouncilRole })[] => {
         const sorted = [...members].sort((a, b) => {
-          // Prefer reviewer-only (not supervisor) for Chair
-          if (a.isReviewerOnly !== b.isReviewerOnly) {
-            return a.isReviewerOnly ? -1 : 1;
+          // Prefer non-supervisor for Chair (independent evaluator)
+          if (a.isSupervisor !== b.isSupervisor) {
+            return a.isSupervisor ? 1 : -1;
           }
-          // Then by academic title rank
           return (
             titleRank(b.instructor.academicTitle) -
             titleRank(a.instructor.academicTitle)
@@ -860,11 +893,11 @@ export class DefenseCouncilsService {
 
         const chairId = sorted[0].instructor.id;
 
-        // Secretary: prefer a supervisor (they handle admin docs for the council)
+        // Secretary: prefer a supervisor
         const remaining = members.filter(
           (m) => m.instructor.id !== chairId,
         );
-        const secretaryCandidate = remaining.find((m) => m.supervisorCount > 0);
+        const secretaryCandidate = remaining.find((m) => m.isSupervisor);
         const secretaryId = (secretaryCandidate ?? remaining[0]).instructor.id;
 
         return members.map((m) => ({
@@ -878,7 +911,7 @@ export class DefenseCouncilsService {
         }));
       };
 
-      const membersWithRoles = assignRoles(selected);
+      const membersWithRoles = assignRoles(allSelected);
 
       return {
         name: `Council ${index + 1}`,
@@ -890,7 +923,7 @@ export class DefenseCouncilsService {
           domains: s.instructor.instructorDomains.map((d) => d.domain),
           role: s.role,
           position: i + 1,
-          isSupervisor: s.supervisorCount > 0,
+          isSupervisor: s.isSupervisor,
           isReviewer: s.reviewerCount > 0,
           score: s.score,
         })),
@@ -906,7 +939,7 @@ export class DefenseCouncilsService {
         stats: {
           thesisCount: cluster.length,
           supervisorsIncluded: membersWithRoles.filter(
-            (s) => s.supervisorCount > 0,
+            (s) => s.isSupervisor,
           ).length,
           reviewersIncluded: membersWithRoles.filter(
             (s) => s.reviewerCount > 0,
@@ -1128,18 +1161,17 @@ export class DefenseCouncilsService {
   // ============ Private Helpers ============
 
   /**
-   * Cluster theses by reviewer network connected components.
+   * Cluster theses by supervisor, merging supervisor groups that share
+   * reviewers or domain overlap.
    *
-   * Builds a graph where nodes are instructors (supervisors + reviewers)
-   * and edges connect supervisor ↔ reviewer for each thesis. Finds connected
-   * components using Union-Find — each component represents a group of
-   * instructors linked through cross-review relationships.
+   * Constraints per cluster:
+   *  - unique supervisors ≤ councilSize (so all supervisors fit as council members)
+   *  - thesis count ≤ maxPerCluster
    *
-   * All theses whose supervisor belongs to a component are assigned to that
-   * component's cluster. Oversized clusters are split while preserving
-   * cross-supervisor diversity; tiny clusters are merged into compatible ones.
+   * Oversized supervisor groups (one supervisor with too many theses) are
+   * split into chunks; the supervisor appears in each resulting council.
    */
-  private clusterThesesByReviewerNetwork<
+  private clusterThesesBySupervisor<
     T extends {
       id: string;
       instructorId: string;
@@ -1147,184 +1179,136 @@ export class DefenseCouncilsService {
       instructor: { instructorDomains: { domainId: string }[] };
       reviewer: { reviewerId: string } | null;
     },
-  >(theses: T[], maxPerCluster: number): T[][] {
-    // Step 1: Collect all instructor IDs that appear as supervisor or reviewer
-    const allInstructorIds = new Set<string>();
-    for (const thesis of theses) {
-      allInstructorIds.add(thesis.instructorId);
-      if (thesis.reviewer) {
-        allInstructorIds.add(thesis.reviewer.reviewerId);
+  >(
+    theses: T[],
+    maxPerCluster: number,
+    councilSize: number,
+    domainToGroups: Map<string, Set<string>>,
+  ): T[][] {
+    // Step 1: Group theses by supervisor
+    const supervisorGroups = new Map<string, T[]>();
+    for (const t of theses) {
+      if (!supervisorGroups.has(t.instructorId)) {
+        supervisorGroups.set(t.instructorId, []);
       }
+      supervisorGroups.get(t.instructorId)!.push(t);
     }
 
-    const nodeIds = Array.from(allInstructorIds);
-    const nodeIndex = new Map<string, number>();
-    nodeIds.forEach((id, i) => nodeIndex.set(id, i));
+    // Step 2: Create initial clusters — one per supervisor, split oversized ones
+    type Cluster = { supervisorIds: Set<string>; theses: T[] };
+    const clusters: Cluster[] = [];
 
-    // Step 2: Union-Find on the instructor graph
-    const parent = nodeIds.map((_, i) => i);
-    const rank = nodeIds.map(() => 0);
-
-    const find = (x: number): number => {
-      if (parent[x] !== x) parent[x] = find(parent[x]);
-      return parent[x];
-    };
-
-    const union = (a: number, b: number): void => {
-      const ra = find(a);
-      const rb = find(b);
-      if (ra === rb) return;
-      if (rank[ra] < rank[rb]) {
-        parent[ra] = rb;
-      } else if (rank[ra] > rank[rb]) {
-        parent[rb] = ra;
+    for (const [supId, group] of supervisorGroups) {
+      if (group.length <= maxPerCluster) {
+        clusters.push({
+          supervisorIds: new Set([supId]),
+          theses: [...group],
+        });
       } else {
-        parent[rb] = ra;
-        rank[ra]++;
-      }
-    };
-
-    // Connect supervisor ↔ reviewer for each thesis
-    for (const thesis of theses) {
-      if (!thesis.reviewer) continue;
-      const supIdx = nodeIndex.get(thesis.instructorId)!;
-      const revIdx = nodeIndex.get(thesis.reviewer.reviewerId)!;
-      union(supIdx, revIdx);
-    }
-
-    // Step 3: Group theses by their supervisor's connected component
-    const componentTheses = new Map<number, T[]>();
-    for (const thesis of theses) {
-      const root = find(nodeIndex.get(thesis.instructorId)!);
-      if (!componentTheses.has(root)) componentTheses.set(root, []);
-      componentTheses.get(root)!.push(thesis);
-    }
-
-    let clusters = Array.from(componentTheses.values());
-
-    // Step 4: Split oversized clusters using round-robin distribution
-    // to ensure each chunk has theses from multiple supervisors.
-    const finalClusters: T[][] = [];
-    for (const cluster of clusters) {
-      if (cluster.length <= maxPerCluster) {
-        finalClusters.push(cluster);
-        continue;
-      }
-
-      // Re-group by supervisor within the oversized cluster
-      const subGroups = new Map<string, T[]>();
-      for (const t of cluster) {
-        const sg = subGroups.get(t.instructorId) ?? [];
-        sg.push(t);
-        subGroups.set(t.instructorId, sg);
-      }
-
-      // Create target number of chunks
-      const numChunks = Math.ceil(cluster.length / maxPerCluster);
-      const chunks: T[][] = Array.from({ length: numChunks }, () => []);
-
-      // Sort supervisor groups by size descending — distribute larger groups first
-      // so they spread evenly across chunks
-      const sortedGroups = Array.from(subGroups.values()).sort(
-        (a, b) => b.length - a.length,
-      );
-
-      // Distribute each supervisor's theses across chunks round-robin,
-      // always placing into the chunk with the fewest theses (greedy balance).
-      for (const sg of sortedGroups) {
-        for (const thesis of sg) {
-          // Find the chunk with the fewest theses that isn't full
-          let bestIdx = 0;
-          let bestSize = Infinity;
-          for (let i = 0; i < chunks.length; i++) {
-            if (
-              chunks[i].length < maxPerCluster &&
-              chunks[i].length < bestSize
-            ) {
-              bestSize = chunks[i].length;
-              bestIdx = i;
-            }
-          }
-          chunks[bestIdx].push(thesis);
+        // Split into chunks of maxPerCluster; supervisor is mandatory in each
+        for (let i = 0; i < group.length; i += maxPerCluster) {
+          clusters.push({
+            supervisorIds: new Set([supId]),
+            theses: group.slice(i, i + maxPerCluster),
+          });
         }
       }
-
-      finalClusters.push(...chunks);
     }
 
-    // Step 5: Merge tiny clusters (1-2 theses) into compatible larger clusters
-    const tinyClusters: T[][] = [];
-    const normalClusters: T[][] = [];
-    for (const c of finalClusters) {
-      if (c.length <= 2 && finalClusters.length > 1) {
-        tinyClusters.push(c);
-      } else {
-        normalClusters.push(c);
-      }
-    }
-
-    for (const tiny of tinyClusters) {
-      const tinyInstructorIds = new Set(tiny.map((t) => t.instructorId));
-      const tinyReviewerIds = new Set(
-        tiny.filter((t) => t.reviewer).map((t) => t.reviewer!.reviewerId),
+    // Step 3: Iteratively merge best pair of clusters
+    // Constraints: combined unique supervisors ≤ councilSize, combined theses ≤ maxPerCluster
+    const computeMergeScore = (a: Cluster, b: Cluster): number => {
+      const aReviewerIds = new Set(
+        a.theses
+          .filter((t) => t.reviewer)
+          .map((t) => t.reviewer!.reviewerId),
+      );
+      const bReviewerIds = new Set(
+        b.theses
+          .filter((t) => t.reviewer)
+          .map((t) => t.reviewer!.reviewerId),
       );
 
-      let bestIdx = -1;
-      let bestScore = -1;
+      let score = 0;
 
-      for (let i = 0; i < normalClusters.length; i++) {
-        if (normalClusters[i].length + tiny.length > maxPerCluster) continue;
+      // Shared reviewers between clusters (strong signal)
+      for (const rid of bReviewerIds) {
+        if (aReviewerIds.has(rid)) score += 3;
+      }
 
-        let score = 0;
-        for (const t of normalClusters[i]) {
-          // Shared supervisor or cross-review link
-          if (tinyInstructorIds.has(t.instructorId)) score += 3;
-          if (t.reviewer && tinyReviewerIds.has(t.reviewer.reviewerId))
-            score += 2;
-          if (tinyInstructorIds.has(t.reviewer?.reviewerId ?? '')) score += 2;
-          // Reverse: cluster's reviewer is tiny's supervisor
+      // Cross-links: one cluster's supervisor is reviewer in the other
+      for (const supId of b.supervisorIds) {
+        if (aReviewerIds.has(supId)) score += 2;
+      }
+      for (const supId of a.supervisorIds) {
+        if (bReviewerIds.has(supId)) score += 2;
+      }
+
+      // Domain overlap as secondary signal
+      const aDomains = new Set<string>();
+      for (const t of a.theses) {
+        const ds =
+          t.domains.length > 0 ? t.domains : t.instructor.instructorDomains;
+        for (const d of ds) aDomains.add(d.domainId);
+      }
+      const bDomains = new Set<string>();
+      for (const t of b.theses) {
+        const ds =
+          t.domains.length > 0 ? t.domains : t.instructor.instructorDomains;
+        for (const d of ds) bDomains.add(d.domainId);
+      }
+      const { tieredScore } = computeDomainMatchScore(
+        aDomains,
+        bDomains,
+        domainToGroups,
+      );
+      score += tieredScore * 0.5;
+
+      return score;
+    };
+
+    let changed = true;
+    while (changed) {
+      changed = false;
+      let bestI = -1;
+      let bestJ = -1;
+      let bestScore = 0;
+
+      for (let i = 0; i < clusters.length; i++) {
+        for (let j = i + 1; j < clusters.length; j++) {
+          // Check constraints
+          const combinedSupervisors = new Set([
+            ...clusters[i].supervisorIds,
+            ...clusters[j].supervisorIds,
+          ]);
+          if (combinedSupervisors.size > councilSize) continue;
           if (
-            t.reviewer &&
-            tinyInstructorIds.has(t.reviewer.reviewerId)
+            clusters[i].theses.length + clusters[j].theses.length >
+            maxPerCluster
           )
-            score += 2;
-        }
+            continue;
 
-        // Fall back to domain overlap if no supervisor/reviewer link
-        if (score === 0) {
-          const tinyDomains = new Set<string>();
-          for (const t of tiny) {
-            const ds =
-              t.domains.length > 0
-                ? t.domains
-                : t.instructor.instructorDomains;
-            for (const d of ds) tinyDomains.add(d.domainId);
+          const score = computeMergeScore(clusters[i], clusters[j]);
+          if (score > bestScore) {
+            bestScore = score;
+            bestI = i;
+            bestJ = j;
           }
-          for (const t of normalClusters[i]) {
-            const ds =
-              t.domains.length > 0
-                ? t.domains
-                : t.instructor.instructorDomains;
-            for (const d of ds) {
-              if (tinyDomains.has(d.domainId)) score += 0.5;
-            }
-          }
-        }
-
-        if (score > bestScore) {
-          bestScore = score;
-          bestIdx = i;
         }
       }
 
-      if (bestIdx >= 0) {
-        normalClusters[bestIdx].push(...tiny);
-      } else {
-        normalClusters.push(tiny);
+      if (bestI >= 0 && bestJ >= 0 && bestScore > 0) {
+        // Merge j into i
+        for (const id of clusters[bestJ].supervisorIds) {
+          clusters[bestI].supervisorIds.add(id);
+        }
+        clusters[bestI].theses.push(...clusters[bestJ].theses);
+        clusters.splice(bestJ, 1);
+        changed = true;
       }
     }
 
-    return normalClusters;
+    return clusters.map((c) => c.theses);
   }
 
   /**
@@ -1335,16 +1319,25 @@ export class DefenseCouncilsService {
     instructorDomainIds: string[],
     thesisDomainIds: Set<string>,
     currentCouncilCount: number,
+    domainToGroups: Map<string, Set<string>>,
   ) {
-    // Domain coverage: how many of the period's thesis domains this instructor covers
-    const domainCoverageCount = instructorDomainIds.filter((id) =>
-      thesisDomainIds.has(id),
-    ).length;
+    // Tiered domain scoring: exact match = 1.0, same-group match = 0.5
+    const { exactCount, groupCount, tieredScore } = computeDomainMatchScore(
+      thesisDomainIds,
+      new Set(instructorDomainIds),
+      domainToGroups,
+    );
 
-    // Composite score: domain coverage (primary), lower workload (secondary)
+    // Composite score: tiered domain coverage (primary), lower workload (secondary)
     // workload penalty: each existing council membership reduces score by 0.5
-    const compositeScore = domainCoverageCount - currentCouncilCount * 0.5;
+    const compositeScore = tieredScore - currentCouncilCount * 0.5;
 
-    return { domainCoverageCount, currentCouncilCount, compositeScore };
+    return {
+      domainCoverageCount: exactCount,
+      domainGroupCoverageCount: groupCount,
+      domainScore: tieredScore,
+      currentCouncilCount,
+      compositeScore,
+    };
   }
 }

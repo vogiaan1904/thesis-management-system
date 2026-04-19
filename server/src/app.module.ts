@@ -25,6 +25,7 @@ import { PreThesisTopicTemplatesModule } from './modules/pre-thesis-topic-templa
 import { PreThesisTopicsModule } from './modules/pre-thesis-topics/pre-thesis-topics.module';
 import { VerificationDiscrepanciesModule } from './modules/verification-discrepancies/verification-discrepancies.module';
 import { DomainsModule } from './modules/domains/domains.module';
+import { DomainGroupsModule } from './modules/domain-groups/domain-groups.module';
 import { InstructorsModule } from './modules/instructors/instructors.module';
 import { ThesisReviewersModule } from './modules/thesis-reviewers/thesis-reviewers.module';
 import { ThesisGradesModule } from './modules/thesis-grades/thesis-grades.module';
@@ -80,6 +81,7 @@ import { AppConfigService } from './shared/services/config.service';
     CourseEnrollmentsModule,
     VerificationDiscrepanciesModule,
     DomainsModule,
+    DomainGroupsModule,
     InstructorsModule,
     ThesisReviewersModule,
     ThesisGradesModule,

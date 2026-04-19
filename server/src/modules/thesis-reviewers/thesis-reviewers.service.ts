@@ -13,6 +13,10 @@ import { ApplyReviewerPlanDto } from './dto/apply-reviewer-plan.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ReviewerAssignedEvent } from '../notifications/notification-events';
 import { GradeType, ThesisStatus, UserRole } from '@prisma/client';
+import {
+  buildDomainGroupMap,
+  computeDomainMatchScore,
+} from '../../common/utils/domain-scoring.util';
 
 @Injectable()
 export class ThesisReviewersService {
@@ -287,28 +291,33 @@ export class ThesisReviewersService {
       },
     });
 
-    // Score by domain overlap with thesis domains (soft match)
+    // Load domain group map for tiered scoring
+    const domainToGroups = await buildDomainGroupMap(this.prisma);
+    const thesisDomainIdSet = new Set(thesisDomainIds);
+
+    // Score by tiered domain matching (exact=1.0, same-group=0.5)
     const suggestions = instructors.map((instructor) => {
-      const instructorDomainIds = instructor.instructorDomains.map(
-        (d) => d.domain.id,
+      const instructorDomainIdSet = new Set(
+        instructor.instructorDomains.map((d) => d.domain.id),
       );
-      const matchingDomains = instructorDomainIds.filter((id) =>
-        thesisDomainIds.includes(id),
-      );
+      const { exactCount, groupCount, tieredScore } =
+        computeDomainMatchScore(thesisDomainIdSet, instructorDomainIdSet, domainToGroups);
 
       return {
         ...instructor,
         domains: instructor.instructorDomains.map((d) => d.domain),
         instructorDomains: undefined,
-        domainMatchCount: matchingDomains.length,
+        domainMatchCount: exactCount,
+        domainGroupMatchCount: groupCount,
+        domainScore: tieredScore,
         currentWorkload: instructor._count.reviewerAssignments,
       };
     });
 
-    // Sort by domain match (descending), then workload (ascending)
+    // Sort by tiered score (descending), then workload (ascending)
     suggestions.sort((a, b) => {
-      if (b.domainMatchCount !== a.domainMatchCount) {
-        return b.domainMatchCount - a.domainMatchCount;
+      if (b.domainScore !== a.domainScore) {
+        return b.domainScore - a.domainScore;
       }
       return a.currentWorkload - b.currentWorkload;
     });
@@ -460,26 +469,30 @@ export class ThesisReviewersService {
       },
     });
 
+    // Load domain group map for tiered scoring
+    const domainToGroups = await buildDomainGroupMap(this.prisma);
+
     const suggestions = instructors.map((instructor) => {
-      const instructorDomainIds = instructor.instructorDomains.map(
-        (d) => d.domain.id,
+      const instructorDomainIdSet = new Set(
+        instructor.instructorDomains.map((d) => d.domain.id),
       );
-      const matchingDomains = instructorDomainIds.filter((id) =>
-        allThesisDomainIds.has(id),
-      );
+      const { exactCount, groupCount, tieredScore } =
+        computeDomainMatchScore(allThesisDomainIds, instructorDomainIdSet, domainToGroups);
 
       return {
         ...instructor,
         domains: instructor.instructorDomains.map((d) => d.domain),
         instructorDomains: undefined,
-        domainMatchCount: matchingDomains.length,
+        domainMatchCount: exactCount,
+        domainGroupMatchCount: groupCount,
+        domainScore: tieredScore,
         currentWorkload: instructor._count.reviewerAssignments,
       };
     });
 
     suggestions.sort((a, b) => {
-      if (b.domainMatchCount !== a.domainMatchCount) {
-        return b.domainMatchCount - a.domainMatchCount;
+      if (b.domainScore !== a.domainScore) {
+        return b.domainScore - a.domainScore;
       }
       return a.currentWorkload - b.currentWorkload;
     });
@@ -530,6 +543,9 @@ export class ThesisReviewersService {
   async generateReviewerPlan(dto: GenerateReviewerPlanDto) {
     const balanceWeight = dto.balanceWeight ?? 1;
     const DOMAIN_MATCH_SCORE = 3;
+
+    // Load domain group map once for tiered scoring
+    const domainToGroups = await buildDomainGroupMap(this.prisma);
 
     // 1. Fetch all SUBMITTED theses without reviewers in this period
     const theses = await this.prisma.thesis.findMany({
@@ -660,13 +676,14 @@ export class ThesisReviewersService {
           inst.existingWorkload + inst.newAssignments;
         if (totalLoad >= maxReviewLoad) continue;
 
-        // Score: domain match bonus - workload penalty
-        let matchCount = 0;
-        for (const domainId of thesis.domainIds) {
-          if (inst.domainIds.has(domainId)) matchCount++;
-        }
+        // Score: tiered domain match bonus - workload penalty
+        const { tieredScore } = computeDomainMatchScore(
+          thesis.domainIds,
+          inst.domainIds,
+          domainToGroups,
+        );
         const score =
-          matchCount * DOMAIN_MATCH_SCORE -
+          tieredScore * DOMAIN_MATCH_SCORE -
           totalLoad * balanceWeight;
 
         // Pick highest score; tie-break by lower total workload
@@ -687,12 +704,13 @@ export class ThesisReviewersService {
         assignments.set(thesis.id, bestInstructor.id);
         bestInstructor.newAssignments++;
 
-        // Compute domain match count for this assignment
-        let matchCount = 0;
-        for (const domainId of thesis.domainIds) {
-          if (bestInstructor.domainIds.has(domainId)) matchCount++;
-        }
-        domainMatchCounts.set(thesis.id, matchCount);
+        // Compute domain match score for this assignment
+        const assignmentScore = computeDomainMatchScore(
+          thesis.domainIds,
+          bestInstructor.domainIds,
+          domainToGroups,
+        );
+        domainMatchCounts.set(thesis.id, assignmentScore.exactCount);
       } else {
         unassigned.push({
           thesisId: thesis.id,

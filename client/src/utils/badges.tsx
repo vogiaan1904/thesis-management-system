@@ -1,4 +1,3 @@
-import React from 'react';
 import type { CourseType, DiscrepancyType, DiscrepancyStatus } from '../types/enrollment';
 import type { RegistrationType } from '../types';
 

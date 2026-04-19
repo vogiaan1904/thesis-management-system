@@ -21,12 +21,10 @@ export default function MyPreThesis() {
   const pendingApplications = applications.filter(
     (a) => a.status === 'PENDING_INSTRUCTOR_REVIEW'
   );
-  const pendingCount = pendingApplications.length;
   const deniedApplications = applications.filter(
     (a) => a.status === 'INSTRUCTOR_DENIED' || a.status === 'ADMIN_REVOKED' ||
          a.status === 'INVALID_CREDITS' || a.status === 'NOT_ENROLLED_EDUSOFT'
   );
-  const deniedCount = deniedApplications.length;
 
   const filteredApplications = statusFilter === 'all'
     ? applications

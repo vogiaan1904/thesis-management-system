@@ -53,6 +53,10 @@ export function createMockPrismaService() {
     verificationBatch: createModelMock(),
     batchCreditRequirement: createModelMock(),
 
+    // Domain groups
+    domainGroup: createModelMock(),
+    domainGroupMember: createModelMock(),
+
     // Grading & defense
     domain: createModelMock(),
     instructorDomain: createModelMock(),
