@@ -8,7 +8,7 @@ import Docxtemplater from 'docxtemplater';
 import * as fs from 'fs';
 import PizZip from 'pizzip';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { MinioService } from '../../infra/minio/minio.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type {
@@ -43,7 +43,7 @@ export class ThesisTopicRegistrationFormsService {
 
   constructor(
     private prisma: PrismaService,
-    private minioService: MinioService,
+    private storageService: StorageService,
     private eventEmitter: EventEmitter2,
   ) {
     // Load template into memory on startup (saves 5ms per request)
@@ -91,8 +91,8 @@ export class ThesisTopicRegistrationFormsService {
 
     // Upload signature to MinIO
     const objectName = `${thesisId}/signatures/student-signature.png`;
-    await this.minioService.uploadFile(
-      this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+    await this.storageService.uploadFile(
+      this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
       objectName,
       file.buffer,
       {
@@ -162,8 +162,8 @@ export class ThesisTopicRegistrationFormsService {
 
     // Upload signature to MinIO
     const objectName = `${thesisId}/signatures/instructor-signature.png`;
-    await this.minioService.uploadFile(
-      this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+    await this.storageService.uploadFile(
+      this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
       objectName,
       file.buffer,
       {
@@ -300,8 +300,8 @@ export class ThesisTopicRegistrationFormsService {
 
     if (form?.studentSignaturePath) {
       try {
-        studentSignatureBuffer = await this.minioService.downloadFile(
-          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+        studentSignatureBuffer = await this.storageService.downloadFile(
+          this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
           form.studentSignaturePath,
         );
       } catch (error) {
@@ -311,8 +311,8 @@ export class ThesisTopicRegistrationFormsService {
 
     if (form?.instructorSignaturePath) {
       try {
-        instructorSignatureBuffer = await this.minioService.downloadFile(
-          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+        instructorSignatureBuffer = await this.storageService.downloadFile(
+          this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
           form.instructorSignaturePath,
         );
       } catch (error) {
@@ -407,8 +407,8 @@ export class ThesisTopicRegistrationFormsService {
     if (thesis.thesisTopicRegistrationForm?.studentSignaturePath) {
       // Delete from MinIO (best-effort)
       try {
-        await this.minioService.deleteFile(
-          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+        await this.storageService.deleteFile(
+          this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
           thesis.thesisTopicRegistrationForm.studentSignaturePath,
         );
       } catch (error) {
@@ -459,8 +459,8 @@ export class ThesisTopicRegistrationFormsService {
     if (thesis.thesisTopicRegistrationForm?.instructorSignaturePath) {
       // Delete from MinIO (best-effort)
       try {
-        await this.minioService.deleteFile(
-          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+        await this.storageService.deleteFile(
+          this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
           thesis.thesisTopicRegistrationForm.instructorSignaturePath,
         );
       } catch (error) {

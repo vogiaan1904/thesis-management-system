@@ -41,7 +41,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ThesisTopicRegistrationFormsService } from './thesis-registration-forms.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { MinioService } from '../../infra/minio/minio.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import {
   createMockPrismaService,
   MockPrismaService,
@@ -50,7 +50,7 @@ import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 
 // ---------- helpers ----------
 
-function createMockMinioService() {
+function createMockStorageService() {
   return {
     uploadFile: jest.fn().mockResolvedValue(undefined),
     downloadFile: jest.fn().mockResolvedValue(Buffer.from('sig-bytes')),
@@ -123,19 +123,19 @@ function makeForm(overrides: Record<string, any> = {}) {
 describe('ThesisTopicRegistrationFormsService', () => {
   let service: ThesisTopicRegistrationFormsService;
   let prisma: MockPrismaService;
-  let minio: ReturnType<typeof createMockMinioService>;
+  let minio: ReturnType<typeof createMockStorageService>;
   let emitter: ReturnType<typeof createMockEventEmitter>;
 
   beforeEach(async () => {
     prisma = createMockPrismaService();
-    minio = createMockMinioService();
+    minio = createMockStorageService();
     emitter = createMockEventEmitter();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ThesisTopicRegistrationFormsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: MinioService, useValue: minio },
+        { provide: StorageService, useValue: minio },
         { provide: EventEmitter2, useValue: emitter },
       ],
     }).compile();

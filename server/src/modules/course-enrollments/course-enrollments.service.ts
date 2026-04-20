@@ -6,7 +6,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { MinioService } from '../../infra/minio/minio.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import {
@@ -44,7 +44,7 @@ export class CourseEnrollmentsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly minioService: MinioService,
+    private readonly storageService: StorageService,
     private readonly creditChecker: CreditCheckerService,
     @InjectQueue('enrollment-queue') private readonly enrollmentQueue: Queue,
     private readonly gateway: CourseEnrollmentsGateway,
@@ -91,7 +91,7 @@ export class CourseEnrollmentsService {
     const timestamp = Date.now();
     const objectName = `${periodId}/${courseType}/${timestamp}_${file.originalname}`;
 
-    await this.minioService.uploadFile(
+    await this.storageService.uploadFile(
       BUCKETS.ENROLLMENT_FILES,
       objectName,
       file.buffer,
@@ -144,7 +144,7 @@ export class CourseEnrollmentsService {
 
       // Download from MinIO
       this.logger.log(`Downloading Excel from MinIO: ${fileUrl}`);
-      const fileBuffer = await this.minioService.downloadFile(
+      const fileBuffer = await this.storageService.downloadFile(
         BUCKETS.ENROLLMENT_FILES,
         fileUrl,
       );

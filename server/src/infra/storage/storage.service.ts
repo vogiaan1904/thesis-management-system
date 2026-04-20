@@ -1,11 +1,11 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import * as Minio from 'minio';
 import { Readable } from 'stream';
-import { MINIO_TOKEN } from './minio.decorator';
+import { STORAGE_TOKEN } from './storage.decorator';
 
 @Injectable()
-export class MinioService implements OnModuleInit {
-  private readonly logger = new Logger(MinioService.name);
+export class StorageService implements OnModuleInit {
+  private readonly logger = new Logger(StorageService.name);
 
   // Bucket names as public constants
   public readonly BUCKETS = {
@@ -17,7 +17,7 @@ export class MinioService implements OnModuleInit {
     ENROLLMENT_FILES: 'enrollment-files',
   };
 
-  constructor(@Inject(MINIO_TOKEN) private readonly client: Minio.Client) {}
+  constructor(@Inject(STORAGE_TOKEN) private readonly client: Minio.Client) {}
 
   async onModuleInit() {
     await this.createBucketsIfNotExist();
@@ -372,7 +372,7 @@ export class MinioService implements OnModuleInit {
   }
 
   /**
-   * Get direct MinIO client (for advanced operations)
+   * Get direct S3 client (for advanced operations)
    */
   getClient(): Minio.Client {
     return this.client;

@@ -959,6 +959,8 @@ export interface DraftCouncilThesis {
   studentName: string;
   supervisorName: string;
   supervisorId: string;
+  reviewerName: string | null;
+  reviewerId: string | null;
 }
 
 export interface DraftCouncil {
