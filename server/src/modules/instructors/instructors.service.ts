@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { MinioService } from '../../infra/minio/minio.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { PreRegisterInstructorDto } from './dto/pre-register-instructor.dto';
 import { UpdateInstructorProfileDto } from './dto/update-instructor-profile.dto';
 import { UserRole } from '@prisma/client';
@@ -14,7 +14,7 @@ import { UserRole } from '@prisma/client';
 export class InstructorsService {
   constructor(
     private prisma: PrismaService,
-    private minioService: MinioService,
+    private storageService: StorageService,
   ) {}
 
   /**
@@ -221,8 +221,8 @@ export class InstructorsService {
     }
 
     const objectName = `instructors/${instructorId}/saved-signature.png`;
-    await this.minioService.uploadFile(
-      this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+    await this.storageService.uploadFile(
+      this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
       objectName,
       file.buffer,
       { 'Content-Type': 'image/png' },
@@ -236,8 +236,8 @@ export class InstructorsService {
   async getSavedSignature(instructorId: string): Promise<Buffer | null> {
     const objectName = `instructors/${instructorId}/saved-signature.png`;
     try {
-      return await this.minioService.downloadFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+      return await this.storageService.downloadFile(
+        this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
         objectName,
       );
     } catch {
@@ -251,8 +251,8 @@ export class InstructorsService {
   async deleteSavedSignature(instructorId: string): Promise<void> {
     const objectName = `instructors/${instructorId}/saved-signature.png`;
     try {
-      await this.minioService.deleteFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+      await this.storageService.deleteFile(
+        this.storageService.BUCKETS.THESIS_REGISTRATION_FORMS,
         objectName,
       );
     } catch {

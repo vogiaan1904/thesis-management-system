@@ -4,7 +4,7 @@ import { getQueueToken } from '@nestjs/bull';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CourseEnrollmentsService } from './course-enrollments.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { MinioService } from '../../infra/minio/minio.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { CreditCheckerService } from '../../shared/services/credit-checker.service';
 import { CourseEnrollmentsGateway } from './course-enrollments.gateway';
 import { VerificationDiscrepanciesService } from '../verification-discrepancies/verification-discrepancies.service';
@@ -61,7 +61,7 @@ describe('CourseEnrollmentsService', () => {
       providers: [
         CourseEnrollmentsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: MinioService, useValue: minioService },
+        { provide: StorageService, useValue: minioService },
         { provide: CreditCheckerService, useValue: creditChecker },
         {
           provide: getQueueToken('enrollment-queue'),

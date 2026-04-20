@@ -8,7 +8,7 @@
 |------|---------|
 | **Framework** | NestJS v10.3.0+ with TypeScript |
 | **Database** | PostgreSQL with Prisma ORM (`prisma/schema.prisma` is source of truth) |
-| **Storage** | MinIO for files/signatures |
+| **Storage** | Garage (S3-compatible) for files/signatures |
 | **Auth** | JWT with role-based access (STUDENT / INSTRUCTOR / ADMIN) |
 | **Queue** | Bull Queue for batch operations |
 | **API Docs** | See `API_DOC.md` for full endpoint reference |
@@ -57,7 +57,7 @@ server/src/modules/
 
 - `PrismaService` — database access
 - `EventEmitter2` — event-driven notifications (from `EventEmitterModule.forRoot()`)
-- MinIO Client — file storage
+- StorageService (Garage S3-compatible) — file storage
 
 ### Notification Architecture
 
@@ -174,7 +174,7 @@ minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minim
 ### Signature Flow
 
 - Thesis only. Student + Instructor. `allSigned` when both present.
-- MinIO: `thesis-registration-forms/{thesisId}/signatures/{student|instructor}-signature.png`
+- Storage (Garage): `thesis-registration-forms/{thesisId}/signatures/{student|instructor}-signature.png`
 - Instructor saved signature: `instructors/{userId}/saved-signature.png`
 
 ### Discrepancy Actions

@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InstructorsService } from './instructors.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { MinioService } from '../../infra/minio/minio.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { createMockPrismaService } from '../../test/helpers/prisma.mock';
 import { BadRequestException } from '@nestjs/common';
 
@@ -28,7 +28,7 @@ describe('InstructorsService — saved signature', () => {
       providers: [
         InstructorsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: MinioService, useValue: minio },
+        { provide: StorageService, useValue: minio },
       ],
     }).compile();
 
@@ -36,7 +36,7 @@ describe('InstructorsService — saved signature', () => {
   });
 
   describe('saveSignature', () => {
-    it('should upload PNG to MinIO at correct path', async () => {
+    it('should upload PNG to storage at correct path', async () => {
       const file = {
         mimetype: 'image/png',
         buffer: Buffer.from('test-png'),

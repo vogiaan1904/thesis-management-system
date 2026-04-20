@@ -10,7 +10,7 @@ import { AppService } from './app.service';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { LoggerMiddleware } from './common/middlewares/logger.middleware';
-import { MinioModule } from './infra/minio/minio.module';
+import { StorageModule } from './infra/storage/storage.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
 import { CourseEnrollmentsModule } from './modules/course-enrollments/course-enrollments.module';
@@ -38,7 +38,7 @@ import { AppConfigService } from './shared/services/config.service';
   imports: [
     SharedModule,
     PrismaModule,
-    MinioModule,
+    StorageModule,
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     MailerModule.forRootAsync({

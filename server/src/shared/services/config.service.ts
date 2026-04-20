@@ -84,15 +84,15 @@ export class AppConfigService {
     };
   }
 
-  // MinIO Configuration
-  get minioConfig() {
+  // Storage Configuration (Garage S3-compatible)
+  get storageConfig() {
     return {
-      endPoint: this.get('MINIO_ENDPOINT') || 'localhost',
-      port: this.getNumber('MINIO_PORT') || 9000,
-      useSSL: this.get('MINIO_USE_SSL') === 'true',
-      accessKey: this.get('MINIO_ACCESS_KEY') || 'minioadmin',
-      secretKey: this.get('MINIO_SECRET_KEY') || 'minioadmin123',
-      bucketName: this.get('MINIO_BUCKET_NAME') || 'thesis-system',
+      endPoint: this.get('STORAGE_ENDPOINT') || 'localhost',
+      port: this.getNumber('STORAGE_PORT') || 3900,
+      useSSL: this.get('STORAGE_USE_SSL') === 'true',
+      accessKey: this.get('STORAGE_ACCESS_KEY') || 'thesisaccesskey00001',
+      secretKey: this.get('STORAGE_SECRET_KEY') || 'thesyssecretkey0000000000000000001',
+      bucketName: this.get('STORAGE_BUCKET_NAME') || 'thesis-system',
     };
   }
 

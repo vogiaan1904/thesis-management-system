@@ -316,6 +316,14 @@ export default function DraftCouncilCard({
                         <span className="flex-shrink-0">
                           Sup: {thesis.supervisorName}
                         </span>
+                        {thesis.reviewerName && (
+                          <>
+                            <span className="text-gray-300">·</span>
+                            <span className="flex-shrink-0">
+                              Rev: {thesis.reviewerName}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                     {otherCouncils.length > 0 && (
