@@ -1,9 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ThesisService } from './thesis.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { createMockPrismaService } from '../../test/helpers/prisma.mock';

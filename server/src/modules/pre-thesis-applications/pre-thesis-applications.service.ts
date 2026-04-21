@@ -9,7 +9,6 @@ import {
   PeriodStatus,
   PreThesisApplicationStatus,
   TopicStatus,
-  UserRole,
   Prisma,
 } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';

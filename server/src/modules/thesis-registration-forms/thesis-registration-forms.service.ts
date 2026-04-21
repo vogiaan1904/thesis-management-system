@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Express } from 'express';
 import Docxtemplater from 'docxtemplater';
 import * as fs from 'fs';
 import PizZip from 'pizzip';
@@ -18,6 +19,7 @@ import type {
 } from '../notifications/notification-events';
 
 // CommonJS import for docxtemplater-image-module-free
+// eslint-disable-next-line @typescript-eslint/no-require-imports, no-undef
 const ImageModule = require('docxtemplater-image-module-free');
 
 interface ThesisDocxData {

@@ -24,7 +24,7 @@ import { UserRole } from '@prisma/client';
 import { Roles } from '@/common/decorators/roles.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import { Response } from 'express';
+import type { Response, Express } from 'express';
 
 @ApiTags('thesis-registration-forms')
 @Controller('thesis-registration-forms')
