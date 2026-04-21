@@ -34,9 +34,6 @@ import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
 const ALLOWED_ENROLLMENT_STATUSES = ['REVIEW', 'VERIFICATION'];
 
-const BUCKETS = {
-  ENROLLMENT_FILES: 'enrollment-files',
-};
 
 @Injectable()
 export class CourseEnrollmentsService {
@@ -92,7 +89,7 @@ export class CourseEnrollmentsService {
     const objectName = `${periodId}/${courseType}/${timestamp}_${file.originalname}`;
 
     await this.storageService.uploadFile(
-      BUCKETS.ENROLLMENT_FILES,
+      this.storageService.BUCKETS.ENROLLMENT_FILES,
       objectName,
       file.buffer,
       { 'Content-Type': file.mimetype },
@@ -145,7 +142,7 @@ export class CourseEnrollmentsService {
       // Download from MinIO
       this.logger.log(`Downloading Excel from MinIO: ${fileUrl}`);
       const fileBuffer = await this.storageService.downloadFile(
-        BUCKETS.ENROLLMENT_FILES,
+        this.storageService.BUCKETS.ENROLLMENT_FILES,
         fileUrl,
       );
 

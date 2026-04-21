@@ -1,23 +1,27 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import * as Minio from 'minio';
 import { Readable } from 'stream';
+import { AppConfigService } from '@/shared/services/config.service';
 import { STORAGE_TOKEN } from './storage.decorator';
 
 @Injectable()
 export class StorageService implements OnModuleInit {
   private readonly logger = new Logger(StorageService.name);
 
-  // Bucket names as public constants
-  public readonly BUCKETS = {
-    REGISTRATION_FORMS: 'registration-forms', // Legacy - for pre-thesis (deprecated)
-    THESIS_REGISTRATION_FORMS: 'thesis-registration-forms', // For thesis signature forms
-    TRANSCRIPTS: 'thesis-transcripts',
-    REPORTS: 'thesis-reports',
-    VERIFICATION_FILES: 'verification-files',
-    ENROLLMENT_FILES: 'enrollment-files',
+  public readonly BUCKETS: {
+    THESIS_REGISTRATION_FORMS: string;
+    TRANSCRIPTS: string;
+    REPORTS: string;
+    VERIFICATION_FILES: string;
+    ENROLLMENT_FILES: string;
   };
 
-  constructor(@Inject(STORAGE_TOKEN) private readonly client: Minio.Client) {}
+  constructor(
+    @Inject(STORAGE_TOKEN) private readonly client: Minio.Client,
+    private readonly configService: AppConfigService,
+  ) {
+    this.BUCKETS = configService.storageConfig.buckets;
+  }
 
   async onModuleInit() {
     await this.createBucketsIfNotExist();

@@ -57,7 +57,7 @@ server/src/modules/
 
 - `PrismaService` — database access
 - `EventEmitter2` — event-driven notifications (from `EventEmitterModule.forRoot()`)
-- StorageService (Garage S3-compatible) — file storage
+- `StorageService` (Garage S3-compatible) — file storage. Bucket names are configured via env vars (`STORAGE_BUCKET_THESIS_REGISTRATION_FORMS`, `STORAGE_BUCKET_TRANSCRIPTS`, `STORAGE_BUCKET_REPORTS`, `STORAGE_BUCKET_VERIFICATION_FILES`, `STORAGE_BUCKET_ENROLLMENT_FILES`); defaults match the Garage init script. Access via `storageService.BUCKETS.THESIS_REGISTRATION_FORMS` etc. — never hardcode bucket name strings.
 
 ### Notification Architecture
 
@@ -174,8 +174,8 @@ minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minim
 ### Signature Flow
 
 - Thesis only. Student + Instructor. `allSigned` when both present.
-- Storage (Garage): `thesis-registration-forms/{thesisId}/signatures/{student|instructor}-signature.png`
-- Instructor saved signature: `instructors/{userId}/saved-signature.png`
+- Storage (Garage, `BUCKETS.THESIS_REGISTRATION_FORMS`): `{thesisId}/signatures/{student|instructor}-signature.png`
+- Instructor saved signature (same bucket): `instructors/{userId}/saved-signature.png`
 
 ### Discrepancy Actions
 
