@@ -1,4 +1,12 @@
-import { IsString, IsOptional, IsArray, IsNotEmpty, IsUUID, ValidateNested, ArrayUnique } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsArray,
+  IsNotEmpty,
+  IsUUID,
+  ValidateNested,
+  ArrayUnique,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsStudentId } from '../../../common/validators/is-student-id.validator';
 import { ExtraInstructorDto } from '../../pre-thesis-topics/dto/extra-instructor.dto';
@@ -10,7 +18,10 @@ export class CreateThesisDto {
 
   @IsString()
   @IsNotEmpty()
-  @IsStudentId({ message: 'Invalid studentId format. Expected: ITMMPPBBXXX (e.g., ITCSIU22241)' })
+  @IsStudentId({
+    message:
+      'Invalid studentId format. Expected: ITMMPPBBXXX (e.g., ITCSIU22241)',
+  })
   studentId: string;
 
   @IsString()

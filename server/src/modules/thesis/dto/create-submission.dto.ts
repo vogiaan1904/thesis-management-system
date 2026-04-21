@@ -1,9 +1,4 @@
-import {
-  IsEnum,
-  IsOptional,
-  IsString,
-  IsUrl,
-} from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsUrl } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SubmissionType } from '@prisma/client';
 
@@ -40,4 +35,3 @@ export class CreateSubmissionDto {
   @IsString()
   description?: string;
 }
-

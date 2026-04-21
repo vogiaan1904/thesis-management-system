@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, IsNumber, Min, Max, IsOptional, IsString } from 'class-validator';
+import {
+  IsUUID,
+  IsNumber,
+  Min,
+  Max,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 
 export class SubmitGradeDto {
   @ApiProperty({ description: 'Thesis ID' })

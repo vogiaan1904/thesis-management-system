@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 jest.mock('minio', () => ({
   Client: jest.fn().mockImplementation(() => ({})),
 }));
@@ -157,7 +156,9 @@ describe('ThesisTopicRegistrationFormsService', () => {
   describe('uploadStudentSignature', () => {
     it('should upload signature, upsert form, check allSigned, and emit event', async () => {
       const thesis = makeThesis();
-      const form = makeForm({ studentSignaturePath: `${THESIS_ID}/signatures/student-signature.png` });
+      const form = makeForm({
+        studentSignaturePath: `${THESIS_ID}/signatures/student-signature.png`,
+      });
 
       // First findUnique: upload method
       prisma.thesis.findUnique.mockResolvedValueOnce(thesis);
@@ -180,13 +181,20 @@ describe('ThesisTopicRegistrationFormsService', () => {
         'thesis-registration-forms',
         `${THESIS_ID}/signatures/student-signature.png`,
         expect.any(Buffer),
-        expect.objectContaining({ 'Content-Type': 'image/png', 'signature-type': 'student' }),
+        expect.objectContaining({
+          'Content-Type': 'image/png',
+          'signature-type': 'student',
+        }),
       );
       expect(prisma.thesisTopicRegistrationForm.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { thesisId: THESIS_ID },
-          create: expect.objectContaining({ studentSignaturePath: expect.any(String) }),
-          update: expect.objectContaining({ studentSignaturePath: expect.any(String) }),
+          create: expect.objectContaining({
+            studentSignaturePath: expect.any(String),
+          }),
+          update: expect.objectContaining({
+            studentSignaturePath: expect.any(String),
+          }),
         }),
       );
       expect(emitter.emit).toHaveBeenCalledWith(
@@ -219,7 +227,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
       prisma.thesis.findUnique.mockResolvedValueOnce(makeThesis());
 
       await expect(
-        service.uploadStudentSignature(THESIS_ID, makeMockFile('image/jpeg'), STUDENT_ID),
+        service.uploadStudentSignature(
+          THESIS_ID,
+          makeMockFile('image/jpeg'),
+          STUDENT_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -230,7 +242,9 @@ describe('ThesisTopicRegistrationFormsService', () => {
   describe('uploadStudentSignature', () => {
     it('should upload student 2 signature successfully', async () => {
       const thesis = makeThesis();
-      const form = makeForm({ studentSignaturePath: `${THESIS_ID}/signatures/student-signature.png` });
+      const form = makeForm({
+        studentSignaturePath: `${THESIS_ID}/signatures/student-signature.png`,
+      });
 
       prisma.thesis.findUnique.mockResolvedValueOnce(thesis);
       prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(form);
@@ -255,7 +269,10 @@ describe('ThesisTopicRegistrationFormsService', () => {
       );
       expect(emitter.emit).toHaveBeenCalledWith(
         NOTIFICATION_EVENTS.SIGNATURE_UPLOADED,
-        expect.objectContaining({ signerRole: 'student', signerName: 'Bob Tran' }),
+        expect.objectContaining({
+          signerRole: 'student',
+          signerName: 'Alice Nguyen',
+        }),
       );
     });
 
@@ -274,7 +291,7 @@ describe('ThesisTopicRegistrationFormsService', () => {
 
       await expect(
         service.uploadStudentSignature(THESIS_ID, makeMockFile(), STUDENT_ID),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw ForbiddenException when userId does not match studentId', async () => {
@@ -289,7 +306,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
       prisma.thesis.findUnique.mockResolvedValueOnce(makeThesis());
 
       await expect(
-        service.uploadStudentSignature(THESIS_ID, makeMockFile('application/pdf'), STUDENT_ID),
+        service.uploadStudentSignature(
+          THESIS_ID,
+          makeMockFile('application/pdf'),
+          STUDENT_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -300,7 +321,9 @@ describe('ThesisTopicRegistrationFormsService', () => {
   describe('uploadInstructorSignature', () => {
     it('should upload instructor signature, fetch instructor name, and emit event', async () => {
       const thesis = makeThesis();
-      const form = makeForm({ instructorSignaturePath: `${THESIS_ID}/signatures/instructor-signature.png` });
+      const form = makeForm({
+        instructorSignaturePath: `${THESIS_ID}/signatures/instructor-signature.png`,
+      });
 
       prisma.thesis.findUnique.mockResolvedValueOnce(thesis);
       prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(form);
@@ -352,7 +375,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
       prisma.thesisTopicRegistrationForm.update.mockResolvedValueOnce(form);
       prisma.user.findUnique.mockResolvedValueOnce(null);
 
-      await service.uploadInstructorSignature(THESIS_ID, makeMockFile(), INSTRUCTOR_ID);
+      await service.uploadInstructorSignature(
+        THESIS_ID,
+        makeMockFile(),
+        INSTRUCTOR_ID,
+      );
 
       expect(emitter.emit).toHaveBeenCalledWith(
         NOTIFICATION_EVENTS.SIGNATURE_UPLOADED,
@@ -364,7 +391,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
       prisma.thesis.findUnique.mockResolvedValueOnce(null);
 
       await expect(
-        service.uploadInstructorSignature(THESIS_ID, makeMockFile(), INSTRUCTOR_ID),
+        service.uploadInstructorSignature(
+          THESIS_ID,
+          makeMockFile(),
+          INSTRUCTOR_ID,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -372,7 +403,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
       prisma.thesis.findUnique.mockResolvedValueOnce(makeThesis());
 
       await expect(
-        service.uploadInstructorSignature(THESIS_ID, makeMockFile(), 'wrong-instructor'),
+        service.uploadInstructorSignature(
+          THESIS_ID,
+          makeMockFile(),
+          'wrong-instructor',
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -380,7 +415,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
       prisma.thesis.findUnique.mockResolvedValueOnce(makeThesis());
 
       await expect(
-        service.uploadInstructorSignature(THESIS_ID, makeMockFile('image/gif'), INSTRUCTOR_ID),
+        service.uploadInstructorSignature(
+          THESIS_ID,
+          makeMockFile('image/gif'),
+          INSTRUCTOR_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -390,7 +429,7 @@ describe('ThesisTopicRegistrationFormsService', () => {
   // ========================================================
   describe('updateAllSignedStatus (via upload methods)', () => {
     it('should set allSigned=true for solo project when student1 + instructor signed', async () => {
-      const thesis = makeThesis({ studentId: null });
+      const thesis = makeThesis();
       const formAfterUpload = makeForm({
         studentSignaturePath: 'path/s1.png',
         instructorSignaturePath: 'path/inst.png',
@@ -398,7 +437,9 @@ describe('ThesisTopicRegistrationFormsService', () => {
 
       // uploadStudentSignature flow
       prisma.thesis.findUnique.mockResolvedValueOnce(thesis);
-      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(formAfterUpload);
+      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(
+        formAfterUpload,
+      );
       // updateAllSignedStatus
       prisma.thesis.findUnique.mockResolvedValueOnce({
         ...thesis,
@@ -409,7 +450,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
         allSigned: true,
       });
 
-      await service.uploadStudentSignature(THESIS_ID, makeMockFile(), STUDENT_ID);
+      await service.uploadStudentSignature(
+        THESIS_ID,
+        makeMockFile(),
+        STUDENT_ID,
+      );
 
       // allSigned should be true
       expect(prisma.thesisTopicRegistrationForm.update).toHaveBeenCalledWith(
@@ -432,7 +477,9 @@ describe('ThesisTopicRegistrationFormsService', () => {
       });
 
       prisma.thesis.findUnique.mockResolvedValueOnce(thesis);
-      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(formAllSigned);
+      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(
+        formAllSigned,
+      );
       prisma.thesis.findUnique.mockResolvedValueOnce({
         ...thesis,
         thesisTopicRegistrationForm: formAllSigned,
@@ -442,7 +489,11 @@ describe('ThesisTopicRegistrationFormsService', () => {
         allSigned: true,
       });
 
-      await service.uploadStudentSignature(THESIS_ID, makeMockFile(), STUDENT_ID);
+      await service.uploadStudentSignature(
+        THESIS_ID,
+        makeMockFile(),
+        STUDENT_ID,
+      );
 
       expect(prisma.thesisTopicRegistrationForm.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { allSigned: true } }),
@@ -461,14 +512,22 @@ describe('ThesisTopicRegistrationFormsService', () => {
       });
 
       prisma.thesis.findUnique.mockResolvedValueOnce(thesis);
-      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(formPartial);
+      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(
+        formPartial,
+      );
       prisma.thesis.findUnique.mockResolvedValueOnce({
         ...thesis,
         thesisTopicRegistrationForm: formPartial,
       });
-      prisma.thesisTopicRegistrationForm.update.mockResolvedValueOnce(formPartial);
+      prisma.thesisTopicRegistrationForm.update.mockResolvedValueOnce(
+        formPartial,
+      );
 
-      await service.uploadStudentSignature(THESIS_ID, makeMockFile(), STUDENT_ID);
+      await service.uploadStudentSignature(
+        THESIS_ID,
+        makeMockFile(),
+        STUDENT_ID,
+      );
 
       expect(prisma.thesisTopicRegistrationForm.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { allSigned: false } }),
@@ -484,14 +543,20 @@ describe('ThesisTopicRegistrationFormsService', () => {
       const thesis = makeThesis();
 
       prisma.thesis.findUnique.mockResolvedValueOnce(thesis);
-      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(makeForm());
+      prisma.thesisTopicRegistrationForm.upsert.mockResolvedValueOnce(
+        makeForm(),
+      );
       // updateAllSignedStatus: thesis found but no form
       prisma.thesis.findUnique.mockResolvedValueOnce({
         ...thesis,
         thesisTopicRegistrationForm: null,
       });
 
-      await service.uploadStudentSignature(THESIS_ID, makeMockFile(), STUDENT_ID);
+      await service.uploadStudentSignature(
+        THESIS_ID,
+        makeMockFile(),
+        STUDENT_ID,
+      );
 
       // allSigned=false in the emitted event
       expect(emitter.emit).toHaveBeenCalledWith(
@@ -543,7 +608,6 @@ describe('ThesisTopicRegistrationFormsService', () => {
       const result = await service.getSignatureStatus(THESIS_ID);
 
       expect(result.studentSigned).toBe(true);
-      expect(result.studentSigned).toBe(false);
       expect(result.instructorSigned).toBe(false);
       expect(result.allSigned).toBe(false);
     });
@@ -579,7 +643,10 @@ describe('ThesisTopicRegistrationFormsService', () => {
   describe('deleteStudentSignature', () => {
     it('should delete signature from MinIO, update DB, and emit event', async () => {
       const sigPath = `${THESIS_ID}/signatures/student-signature.png`;
-      const form = makeForm({ studentSignaturePath: sigPath, studentSignedAt: new Date() });
+      const form = makeForm({
+        studentSignaturePath: sigPath,
+        studentSignedAt: new Date(),
+      });
       prisma.thesis.findUnique.mockResolvedValueOnce(
         makeThesis({ thesisTopicRegistrationForm: form }),
       );
@@ -659,7 +726,10 @@ describe('ThesisTopicRegistrationFormsService', () => {
   describe('deleteStudentSignature', () => {
     it('should delete student 2 signature successfully', async () => {
       const sigPath = `${THESIS_ID}/signatures/student-signature.png`;
-      const form = makeForm({ studentSignaturePath: sigPath, studentSignedAt: new Date() });
+      const form = makeForm({
+        studentSignaturePath: sigPath,
+        studentSignedAt: new Date(),
+      });
       prisma.thesis.findUnique.mockResolvedValueOnce(
         makeThesis({ thesisTopicRegistrationForm: form }),
       );
@@ -685,7 +755,7 @@ describe('ThesisTopicRegistrationFormsService', () => {
       expect(emitter.emit).toHaveBeenCalledWith(
         NOTIFICATION_EVENTS.SIGNATURE_DELETED,
         expect.objectContaining({
-          deletedByName: 'Bob Tran',
+          deletedByName: 'Alice Nguyen',
           deletedRole: 'student',
         }),
       );
@@ -759,7 +829,10 @@ describe('ThesisTopicRegistrationFormsService', () => {
 
     it('should fallback to "Instructor" when user lookup returns null', async () => {
       const sigPath = `${THESIS_ID}/signatures/instructor-signature.png`;
-      const form = makeForm({ instructorSignaturePath: sigPath, instructorSignedAt: new Date() });
+      const form = makeForm({
+        instructorSignaturePath: sigPath,
+        instructorSignedAt: new Date(),
+      });
       prisma.thesis.findUnique.mockResolvedValueOnce(
         makeThesis({ thesisTopicRegistrationForm: form }),
       );
@@ -837,8 +910,7 @@ describe('ThesisTopicRegistrationFormsService', () => {
       expect(prisma.thesis.findUnique).toHaveBeenCalledWith({
         where: { id: THESIS_ID },
         include: {
-          student1: true,
-          student2: true,
+          student: true,
           instructor: true,
           period: true,
         },
@@ -881,7 +953,7 @@ describe('ThesisTopicRegistrationFormsService', () => {
         'path/inst.png',
       );
       expect(result.fileName).toBe(
-        'DangKyDeTai_ITCSIU22001_signed_s1_inst.docx',
+        'DangKyDeTai_ITCSIU22001_signed_stu_inst.docx',
       );
     });
 
@@ -908,7 +980,7 @@ describe('ThesisTopicRegistrationFormsService', () => {
       const result = await service.downloadFormWithSignatures(THESIS_ID);
 
       expect(minio.downloadFile).toHaveBeenCalledTimes(1);
-      expect(result.fileName).toBe('DangKyDeTai_ITCSIU22001_signed_s1.docx');
+      expect(result.fileName).toBe('DangKyDeTai_ITCSIU22001_signed_stu.docx');
     });
 
     it('should handle MinIO download errors gracefully and continue', async () => {
@@ -945,8 +1017,7 @@ describe('ThesisTopicRegistrationFormsService', () => {
         where: { id: THESIS_ID },
         include: expect.objectContaining({
           thesisTopicRegistrationForm: true,
-          student1: true,
-          student2: true,
+          student: true,
           instructor: true,
           period: true,
         }),

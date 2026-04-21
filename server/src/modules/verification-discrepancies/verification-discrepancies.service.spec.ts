@@ -69,7 +69,12 @@ describe('VerificationDiscrepanciesService', () => {
       prisma.verificationDiscrepancy.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.resolveWithAction(DISCREPANCY_ID, DiscrepancyAction.REMOVE_APPLICATION, 'note', ADMIN_ID),
+        service.resolveWithAction(
+          DISCREPANCY_ID,
+          DiscrepancyAction.REMOVE_APPLICATION,
+          'note',
+          ADMIN_ID,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -79,7 +84,12 @@ describe('VerificationDiscrepanciesService', () => {
       );
 
       await expect(
-        service.resolveWithAction(DISCREPANCY_ID, DiscrepancyAction.REMOVE_APPLICATION, 'note', ADMIN_ID),
+        service.resolveWithAction(
+          DISCREPANCY_ID,
+          DiscrepancyAction.REMOVE_APPLICATION,
+          'note',
+          ADMIN_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -107,7 +117,12 @@ describe('VerificationDiscrepanciesService', () => {
       );
 
       await expect(
-        service.resolveWithAction(DISCREPANCY_ID, DiscrepancyAction.RESOLVE, 'note', ADMIN_ID),
+        service.resolveWithAction(
+          DISCREPANCY_ID,
+          DiscrepancyAction.RESOLVE,
+          'note',
+          ADMIN_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -349,7 +364,12 @@ describe('VerificationDiscrepanciesService', () => {
       prisma.verificationDiscrepancy.findMany.mockResolvedValue([]);
 
       await expect(
-        service.bulkResolveWithAction(['id1'], DiscrepancyAction.REMOVE_APPLICATION, 'note', ADMIN_ID),
+        service.bulkResolveWithAction(
+          ['id1'],
+          DiscrepancyAction.REMOVE_APPLICATION,
+          'note',
+          ADMIN_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -384,7 +404,12 @@ describe('VerificationDiscrepanciesService', () => {
         id: 'entity-1',
         status: PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
         student: { id: 'student-uuid', fullName: 'Student' },
-        topic: { id: 'topic-1', topicCode: 'T001', title: 'Topic', instructorId: 'instr-1' },
+        topic: {
+          id: 'topic-1',
+          topicCode: 'T001',
+          title: 'Topic',
+          instructorId: 'instr-1',
+        },
       });
       prisma.preThesisApplication.update.mockResolvedValue({});
 

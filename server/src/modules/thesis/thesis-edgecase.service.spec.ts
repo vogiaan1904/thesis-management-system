@@ -151,7 +151,10 @@ describe('ThesisService — Edge Case Fixes', () => {
       };
       prisma.thesis.findUnique
         .mockResolvedValueOnce(thesis)
-        .mockResolvedValueOnce({ ...thesis, enrollmentStatus: 'ADMIN_REVOKED' });
+        .mockResolvedValueOnce({
+          ...thesis,
+          enrollmentStatus: 'ADMIN_REVOKED',
+        });
       prisma.thesis.update.mockResolvedValue({
         ...thesis,
         enrollmentStatus: 'ADMIN_REVOKED',
@@ -202,7 +205,11 @@ describe('ThesisService — Edge Case Fixes', () => {
       };
       prisma.thesis.findUnique
         .mockResolvedValueOnce(thesis)
-        .mockResolvedValueOnce({ ...thesis, status: 'DROPPED', enrollmentStatus: 'ADMIN_REVOKED' });
+        .mockResolvedValueOnce({
+          ...thesis,
+          status: 'DROPPED',
+          enrollmentStatus: 'ADMIN_REVOKED',
+        });
       prisma.thesisGrade.findMany.mockResolvedValue([{ id: 'g1' }]);
       prisma.councilGradeCriteria.deleteMany.mockResolvedValue({ count: 0 });
       prisma.thesisGrade.deleteMany.mockResolvedValue({ count: 1 });
@@ -214,7 +221,12 @@ describe('ThesisService — Edge Case Fixes', () => {
         enrollmentStatus: 'ADMIN_REVOKED',
       });
 
-      const result = await service.revokeEnrollment('t1', 'admin1', 'reason', true);
+      const result = await service.revokeEnrollment(
+        't1',
+        'admin1',
+        'reason',
+        true,
+      );
       expect(result).toBeDefined();
       expect(prisma.thesisGrade.deleteMany).toHaveBeenCalled();
       expect(prisma.thesisReviewer.deleteMany).toHaveBeenCalled();
@@ -231,7 +243,10 @@ describe('ThesisService — Edge Case Fixes', () => {
       };
       prisma.thesis.findUnique
         .mockResolvedValueOnce(thesis)
-        .mockResolvedValueOnce({ ...thesis, enrollmentStatus: 'ADMIN_REVOKED' });
+        .mockResolvedValueOnce({
+          ...thesis,
+          enrollmentStatus: 'ADMIN_REVOKED',
+        });
       prisma.thesis.update.mockResolvedValue({
         ...thesis,
         enrollmentStatus: 'ADMIN_REVOKED',

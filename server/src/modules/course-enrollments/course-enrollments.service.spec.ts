@@ -40,7 +40,14 @@ describe('CourseEnrollmentsService', () => {
     prisma = createMockPrismaService();
     minioService = {
       uploadFile: jest.fn().mockResolvedValue(undefined),
-    };
+      BUCKETS: {
+        ENROLLMENT_FILES: 'enrollment-files',
+        THESIS_REGISTRATION_FORMS: 'thesis-registration-forms',
+        TRANSCRIPTS: 'transcripts',
+        REPORTS: 'reports',
+        VERIFICATION_FILES: 'verification-files',
+      },
+    } as any;
     creditChecker = {
       verifyStudentCredits: jest.fn(),
     };
@@ -340,10 +347,10 @@ describe('CourseEnrollmentsService', () => {
       prisma.enrollmentBatch.findMany.mockResolvedValue(batches);
       prisma.enrollmentBatch.count.mockResolvedValue(2);
 
-      const result = await service.findAllBatches(
-        { periodId: 'period-1' },
-        { page: 1, limit: 10 } as any,
-      );
+      const result = await service.findAllBatches({ periodId: 'period-1' }, {
+        page: 1,
+        limit: 10,
+      } as any);
 
       expect(result.data).toHaveLength(2);
       expect(result.meta).toEqual(
@@ -400,10 +407,10 @@ describe('CourseEnrollmentsService', () => {
       prisma.enrollmentBatch.findMany.mockResolvedValue([]);
       prisma.enrollmentBatch.count.mockResolvedValue(15);
 
-      const result = await service.findAllBatches(
-        {},
-        { page: 2, limit: 5 } as any,
-      );
+      const result = await service.findAllBatches({}, {
+        page: 2,
+        limit: 5,
+      } as any);
 
       expect(prisma.enrollmentBatch.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -591,9 +598,7 @@ describe('CourseEnrollmentsService', () => {
 
         await expect(
           service.updateCreditsAndReverify(enrollmentId, credits, adminId),
-        ).rejects.toThrow(
-          `Course enrollment ${enrollmentId} not found`,
-        );
+        ).rejects.toThrow(`Course enrollment ${enrollmentId} not found`);
       });
 
       it('should throw BadRequestException if period is not found', async () => {

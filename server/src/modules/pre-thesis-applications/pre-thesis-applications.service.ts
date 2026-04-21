@@ -64,14 +64,30 @@ export class PreThesisApplicationsService {
       pendingCreditUpdate,
     ] = await Promise.all([
       this.prisma.preThesisApplication.count({ where }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.PENDING_INSTRUCTOR_REVIEW } }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.INSTRUCTOR_ACCEPTED } }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.INSTRUCTOR_DENIED } }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.VERIFIED } }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.INVALID_CREDITS } }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.NOT_ENROLLED_EDUSOFT } }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.ADMIN_REVOKED } }),
-      this.prisma.preThesisApplication.count({ where: { ...where, status: AppStatus.PENDING_CREDIT_UPDATE } }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.PENDING_INSTRUCTOR_REVIEW },
+      }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.INSTRUCTOR_ACCEPTED },
+      }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.INSTRUCTOR_DENIED },
+      }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.VERIFIED },
+      }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.INVALID_CREDITS },
+      }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.NOT_ENROLLED_EDUSOFT },
+      }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.ADMIN_REVOKED },
+      }),
+      this.prisma.preThesisApplication.count({
+        where: { ...where, status: AppStatus.PENDING_CREDIT_UPDATE },
+      }),
     ]);
 
     return {
@@ -305,7 +321,11 @@ export class PreThesisApplicationsService {
       where: { id: application.topic.periodId },
     });
     if (period) {
-      assertPeriodStatus(period, ['REGISTRATION', 'REVIEW'], 'review application');
+      assertPeriodStatus(
+        period,
+        ['REGISTRATION', 'REVIEW'],
+        'review application',
+      );
     }
 
     // Step 3: Handle acceptance or rejection using transaction
@@ -412,7 +432,8 @@ export class PreThesisApplicationsService {
       applicationId: updated.id,
       studentId: updated.student.id,
       instructorId,
-      decision: reviewDto.decision === ReviewDecision.ACCEPT ? 'ACCEPT' : 'REJECT',
+      decision:
+        reviewDto.decision === ReviewDecision.ACCEPT ? 'ACCEPT' : 'REJECT',
       topicCode: updated.topic.topicCode,
       topicTitle: updated.topic.title,
       comment: reviewDto.comment,
@@ -421,10 +442,7 @@ export class PreThesisApplicationsService {
     return updated;
   }
 
-  async getMyApplications(
-    studentId: string,
-    filterDto?: ApplicationFilterDto,
-  ) {
+  async getMyApplications(studentId: string, filterDto?: ApplicationFilterDto) {
     const where: Prisma.PreThesisApplicationWhereInput = { studentId };
 
     if (filterDto?.status) {
@@ -481,12 +499,17 @@ export class PreThesisApplicationsService {
     // Search by student name, student ID, or topic title (including unaccented name)
     if (filterDto?.search) {
       const searchTerm = filterDto.search.trim();
-      const unaccentedIds = await this.getStudentIdsByUnaccentedName(searchTerm);
+      const unaccentedIds =
+        await this.getStudentIdsByUnaccentedName(searchTerm);
       where.OR = [
-        { student: { fullName: { contains: searchTerm, mode: 'insensitive' } } },
+        {
+          student: { fullName: { contains: searchTerm, mode: 'insensitive' } },
+        },
         { student: { userId: { contains: searchTerm, mode: 'insensitive' } } },
         { topic: { title: { contains: searchTerm, mode: 'insensitive' } } },
-        ...(unaccentedIds.length > 0 ? [{ studentId: { in: unaccentedIds } }] : []),
+        ...(unaccentedIds.length > 0
+          ? [{ studentId: { in: unaccentedIds } }]
+          : []),
       ];
     }
 
@@ -537,7 +560,10 @@ export class PreThesisApplicationsService {
     decision: ReviewDecision,
     comment?: string,
   ) {
-    const results: { succeeded: string[]; failed: { id: string; reason: string }[] } = {
+    const results: {
+      succeeded: string[];
+      failed: { id: string; reason: string }[];
+    } = {
       succeeded: [],
       failed: [],
     };
@@ -685,12 +711,17 @@ export class PreThesisApplicationsService {
     // Search by student name, student ID, or topic title (including unaccented name)
     if (filterDto?.search) {
       const searchTerm = filterDto.search.trim();
-      const unaccentedIds = await this.getStudentIdsByUnaccentedName(searchTerm);
+      const unaccentedIds =
+        await this.getStudentIdsByUnaccentedName(searchTerm);
       where.OR = [
-        { student: { fullName: { contains: searchTerm, mode: 'insensitive' } } },
+        {
+          student: { fullName: { contains: searchTerm, mode: 'insensitive' } },
+        },
         { student: { userId: { contains: searchTerm, mode: 'insensitive' } } },
         { topic: { title: { contains: searchTerm, mode: 'insensitive' } } },
-        ...(unaccentedIds.length > 0 ? [{ studentId: { in: unaccentedIds } }] : []),
+        ...(unaccentedIds.length > 0
+          ? [{ studentId: { in: unaccentedIds } }]
+          : []),
       ];
     }
 
@@ -708,7 +739,12 @@ export class PreThesisApplicationsService {
       const order = filterDto?.sortOrder ?? 'desc';
       orderBy = { student: { fullName: order } };
     } else {
-      orderBy = getSortParams(filterDto, ['status', 'createdAt'], 'createdAt', 'desc');
+      orderBy = getSortParams(
+        filterDto,
+        ['status', 'createdAt'],
+        'createdAt',
+        'desc',
+      );
     }
 
     const [applications, total] = await Promise.all([
@@ -798,7 +834,10 @@ export class PreThesisApplicationsService {
     return application;
   }
 
-  async getApplicationDetailForInstructor(instructorId: string, applicationId: string) {
+  async getApplicationDetailForInstructor(
+    instructorId: string,
+    applicationId: string,
+  ) {
     const application = await this.prisma.preThesisApplication.findUnique({
       where: { id: applicationId },
       include: {
@@ -983,7 +1022,9 @@ export class PreThesisApplicationsService {
       await prisma.preThesis.deleteMany({ where: { applicationId } });
 
       // Hard-delete the application (cascades submissions)
-      await prisma.preThesisApplication.delete({ where: { id: applicationId } });
+      await prisma.preThesisApplication.delete({
+        where: { id: applicationId },
+      });
 
       // Restore topic slot if application had consumed one
       if (slotConsumed && application.topic) {
@@ -1004,7 +1045,10 @@ export class PreThesisApplicationsService {
   /**
    * Export applications for a given period (optionally filtered by status)
    */
-  async exportApplications(periodId: string, status?: PreThesisApplicationStatus) {
+  async exportApplications(
+    periodId: string,
+    status?: PreThesisApplicationStatus,
+  ) {
     const where: Prisma.PreThesisApplicationWhereInput = { periodId };
 
     if (status) {
@@ -1047,7 +1091,9 @@ export class PreThesisApplicationsService {
    * Find User UUIDs whose fullName matches the search term after removing diacritics.
    * Enables searching "vo gia an" to match "Võ Gia Ân".
    */
-  private async getStudentIdsByUnaccentedName(search: string): Promise<string[]> {
+  private async getStudentIdsByUnaccentedName(
+    search: string,
+  ): Promise<string[]> {
     const results = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "users"
       WHERE unaccent(LOWER("fullName")) LIKE '%' || unaccent(LOWER(${search})) || '%'

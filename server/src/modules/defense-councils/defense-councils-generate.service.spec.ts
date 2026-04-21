@@ -426,10 +426,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
         expect(memberIds).toContain('supA');
       }
       // Total theses preserved
-      const totalTheses = result.reduce(
-        (sum, c) => sum + c.theses.length,
-        0,
-      );
+      const totalTheses = result.reduce((sum, c) => sum + c.theses.length, 0);
       expect(totalTheses).toBe(12);
     });
 
@@ -491,10 +488,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       // Without reviewer connections, each supervisor is isolated
       // but tiny clusters should be merged
       expect(result.length).toBeGreaterThanOrEqual(1);
-      const totalTheses = result.reduce(
-        (sum, c) => sum + c.theses.length,
-        0,
-      );
+      const totalTheses = result.reduce((sum, c) => sum + c.theses.length, 0);
       expect(totalTheses).toBe(3);
     });
 
@@ -527,10 +521,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
 
     it('should throw if not enough instructors for council size', async () => {
       const theses = [makeThesis('t1', 'supA', 'revB')];
-      const instructors = [
-        makeInstructor('supA'),
-        makeInstructor('revB'),
-      ];
+      const instructors = [makeInstructor('supA'), makeInstructor('revB')];
       setupMocks(theses, instructors);
 
       await expect(

@@ -26,9 +26,7 @@ import {
 import { VerificationDiscrepanciesService } from './verification-discrepancies.service';
 
 // Map shorthand discrepancy types to full enum values
-function normalizeDiscrepancyType(
-  type?: string,
-): DiscrepancyType | undefined {
+function normalizeDiscrepancyType(type?: string): DiscrepancyType | undefined {
   if (!type) return undefined;
 
   // Handle shorthand variations (backwards compatibility)
@@ -110,10 +108,7 @@ export class VerificationDiscrepanciesController {
   }
 
   @Post('bulk-ignore')
-  async bulkIgnore(
-    @Body() dto: { ids: string[] },
-    @CurrentUser() user: User,
-  ) {
+  async bulkIgnore(@Body() dto: { ids: string[] }, @CurrentUser() user: User) {
     return this.verificationDiscrepanciesService.bulkIgnore(dto.ids, user.id);
   }
 

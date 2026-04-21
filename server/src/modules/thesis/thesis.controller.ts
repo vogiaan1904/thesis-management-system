@@ -44,7 +44,11 @@ const multerConfig = {
       callback(null, `${uniqueSuffix}${extname(file.originalname)}`);
     },
   }),
-  fileFilter: (req: Express.Request, file: Express.Multer.File, callback: (error: Error | null, acceptFile: boolean) => void) => {
+  fileFilter: (
+    req: Express.Request,
+    file: Express.Multer.File,
+    callback: (error: Error | null, acceptFile: boolean) => void,
+  ) => {
     // Only allow PDF and DOCX
     const allowedMimes = [
       'application/pdf',
@@ -143,8 +147,14 @@ export class ThesisController {
 
   @Patch(':id/info')
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Update thesis information (students can update their contact info, instructors can update all fields)' })
-  @ApiResponse({ status: 200, description: 'Thesis information updated successfully' })
+  @ApiOperation({
+    summary:
+      'Update thesis information (students can update their contact info, instructors can update all fields)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Thesis information updated successfully',
+  })
   async updateThesisInfo(
     @Param('id', ParseUUIDPipe) thesisId: string,
     @CurrentUser('id') userId: string,
@@ -203,8 +213,14 @@ export class ThesisController {
 
   @Post()
   @Roles(UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Create thesis (instructor creates thesis for students)' })
-  @ApiResponse({ status: 201, description: 'Thesis created successfully with auto-generated registrations' })
+  @ApiOperation({
+    summary: 'Create thesis (instructor creates thesis for students)',
+  })
+  @ApiResponse({
+    status: 201,
+    description:
+      'Thesis created successfully with auto-generated registrations',
+  })
   async createThesis(
     @Body() dto: CreateThesisDto,
     @CurrentUser('id') instructorId: string,
@@ -248,9 +264,7 @@ export class ThesisController {
     status: 200,
     description: 'Returns succeeded and failed thesis IDs',
   })
-  async bulkMarkSubmitted(
-    @Body() dto: { thesisIds: string[] },
-  ) {
+  async bulkMarkSubmitted(@Body() dto: { thesisIds: string[] }) {
     return this.thesisService.bulkMarkSubmitted(dto.thesisIds);
   }
 
@@ -295,14 +309,19 @@ export class ThesisController {
 
   @Get('admin/enrollment-stats')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get enrollment verification stats for a period (Admin only)' })
+  @ApiOperation({
+    summary: 'Get enrollment verification stats for a period (Admin only)',
+  })
   async getEnrollmentStats(@Query('periodId') periodId: string) {
     return this.thesisService.getEnrollmentStats(periodId);
   }
 
   @Post('admin/bulk-revoke-enrollment')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Bulk revoke thesis enrollments (Admin only). Use force=true if any thesis is in grading/defense.' })
+  @ApiOperation({
+    summary:
+      'Bulk revoke thesis enrollments (Admin only). Use force=true if any thesis is in grading/defense.',
+  })
   async bulkRevokeEnrollments(
     @Body() dto: { thesisIds: string[]; comment?: string; force?: boolean },
     @CurrentUser('id') adminId: string,
@@ -328,12 +347,20 @@ export class ThesisController {
 
   @Post('admin/:id/revoke-enrollment')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Revoke a thesis enrollment (Admin only). Use force=true if thesis is in grading/defense.' })
+  @ApiOperation({
+    summary:
+      'Revoke a thesis enrollment (Admin only). Use force=true if thesis is in grading/defense.',
+  })
   async revokeEnrollment(
     @Param('id', ParseUUIDPipe) thesisId: string,
     @Body() dto: { comment?: string; force?: boolean },
     @CurrentUser('id') adminId: string,
   ) {
-    return this.thesisService.revokeEnrollment(thesisId, adminId, dto.comment, dto.force);
+    return this.thesisService.revokeEnrollment(
+      thesisId,
+      adminId,
+      dto.comment,
+      dto.force,
+    );
   }
 }

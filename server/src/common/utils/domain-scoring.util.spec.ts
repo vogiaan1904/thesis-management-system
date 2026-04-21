@@ -1,4 +1,7 @@
-import { computeDomainMatchScore, buildDomainGroupMap } from './domain-scoring.util';
+import {
+  computeDomainMatchScore,
+  buildDomainGroupMap,
+} from './domain-scoring.util';
 import { createMockPrismaService } from '../../test/helpers/prisma.mock';
 
 describe('domain-scoring.util', () => {
@@ -13,17 +16,29 @@ describe('domain-scoring.util', () => {
     ]);
 
     it('should return zeros when both sets are empty', () => {
-      const result = computeDomainMatchScore(new Set(), new Set(), domainToGroups);
+      const result = computeDomainMatchScore(
+        new Set(),
+        new Set(),
+        domainToGroups,
+      );
       expect(result).toEqual({ exactCount: 0, groupCount: 0, tieredScore: 0 });
     });
 
     it('should return zeros when source is empty', () => {
-      const result = computeDomainMatchScore(new Set(), new Set(['d1', 'd2']), domainToGroups);
+      const result = computeDomainMatchScore(
+        new Set(),
+        new Set(['d1', 'd2']),
+        domainToGroups,
+      );
       expect(result).toEqual({ exactCount: 0, groupCount: 0, tieredScore: 0 });
     });
 
     it('should return zeros when target is empty', () => {
-      const result = computeDomainMatchScore(new Set(['d1', 'd2']), new Set(), domainToGroups);
+      const result = computeDomainMatchScore(
+        new Set(['d1', 'd2']),
+        new Set(),
+        domainToGroups,
+      );
       expect(result).toEqual({ exactCount: 0, groupCount: 0, tieredScore: 0 });
     });
 
@@ -53,7 +68,11 @@ describe('domain-scoring.util', () => {
         new Set(['d2']),
         domainToGroups,
       );
-      expect(result).toEqual({ exactCount: 0, groupCount: 1, tieredScore: 0.5 });
+      expect(result).toEqual({
+        exactCount: 0,
+        groupCount: 1,
+        tieredScore: 0.5,
+      });
     });
 
     it('should handle mixed exact and group matches', () => {
@@ -65,7 +84,11 @@ describe('domain-scoring.util', () => {
         new Set(['d1', 'd2']),
         domainToGroups,
       );
-      expect(result).toEqual({ exactCount: 1, groupCount: 1, tieredScore: 1.5 });
+      expect(result).toEqual({
+        exactCount: 1,
+        groupCount: 1,
+        tieredScore: 1.5,
+      });
     });
 
     it('should deduplicate group matches per target domain', () => {

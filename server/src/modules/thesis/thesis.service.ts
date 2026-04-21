@@ -182,7 +182,9 @@ export class ThesisService {
         select: { id: true },
       });
       if (validDomains.length !== resolvedDomainIds.length) {
-        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+        throw new BadRequestException(
+          'One or more domain IDs are invalid or inactive',
+        );
       }
     }
 
@@ -296,7 +298,9 @@ export class ThesisService {
           select: { id: true },
         });
         if (validDomains.length !== dto.domainIds.length) {
-          throw new BadRequestException('One or more domain IDs are invalid or inactive');
+          throw new BadRequestException(
+            'One or more domain IDs are invalid or inactive',
+          );
         }
       }
     }
@@ -323,7 +327,10 @@ export class ThesisService {
     });
 
     // 7. Notify other thesis members
-    const updatedFields = [...Object.keys(updateData), ...(dto.domainIds !== undefined ? ['domains'] : [])];
+    const updatedFields = [
+      ...Object.keys(updateData),
+      ...(dto.domainIds !== undefined ? ['domains'] : []),
+    ];
     const updatedByName = isInstructor
       ? thesis.instructor.fullName
       : thesis.student.fullName;
@@ -622,19 +629,30 @@ export class ThesisService {
 
     if (filterDto?.search) {
       const searchTerm = filterDto.search.trim();
-      const unaccentedIds = await this.getStudentIdsByUnaccentedName(searchTerm);
+      const unaccentedIds =
+        await this.getStudentIdsByUnaccentedName(searchTerm);
       whereClause.OR = [
         { studentUserId: { contains: searchTerm, mode: 'insensitive' } },
-        { student: { fullName: { contains: searchTerm, mode: 'insensitive' } } },
+        {
+          student: { fullName: { contains: searchTerm, mode: 'insensitive' } },
+        },
         { thesisTitle: { contains: searchTerm, mode: 'insensitive' } },
-        ...(unaccentedIds.length > 0 ? [{ studentId: { in: unaccentedIds } }] : []),
+        ...(unaccentedIds.length > 0
+          ? [{ studentId: { in: unaccentedIds } }]
+          : []),
       ];
     }
 
     const { skip, take } = getPaginationParams(filterDto);
     const orderBy = getSortParams(
       filterDto,
-      ['createdAt', 'status', 'thesisTitle', 'student.fullName', 'instructor.fullName'],
+      [
+        'createdAt',
+        'status',
+        'thesisTitle',
+        'student.fullName',
+        'instructor.fullName',
+      ],
       'createdAt',
       'desc',
     );
@@ -865,13 +883,7 @@ export class ThesisService {
         try {
           assertPeriodStatus(
             thesis.period,
-            [
-              'PLANNING',
-              'REGISTRATION',
-              'REVIEW',
-              'VERIFICATION',
-              'EXECUTION',
-            ],
+            ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
             'mark thesis as submitted',
           );
         } catch {
@@ -1158,7 +1170,11 @@ export class ThesisService {
           enrollmentVerifiedBy: adminId,
           enrollmentVerifiedAt: new Date(),
           ...(force && thesis.status !== ThesisStatus.IN_PROGRESS
-            ? { status: ThesisStatus.DROPPED, finalGrade: null, completedAt: null }
+            ? {
+                status: ThesisStatus.DROPPED,
+                finalGrade: null,
+                completedAt: null,
+              }
             : {}),
         },
       });
@@ -1183,7 +1199,9 @@ export class ThesisService {
    * Find User UUIDs whose fullName matches the search term after removing diacritics.
    * Enables searching "vo gia an" to match "Võ Gia Ân".
    */
-  private async getStudentIdsByUnaccentedName(search: string): Promise<string[]> {
+  private async getStudentIdsByUnaccentedName(
+    search: string,
+  ): Promise<string[]> {
     const results = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "users"
       WHERE unaccent(LOWER("fullName")) LIKE '%' || unaccent(LOWER(${search})) || '%'

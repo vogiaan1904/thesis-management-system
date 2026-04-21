@@ -8,8 +8,7 @@ export class LoggerMiddleware implements NestMiddleware {
   constructor(private readonly logger: LoggerService) {}
 
   use(req: Request, res: Response, next: NextFunction) {
-    const requestId =
-      (req.headers['x-request-id'] as string) || randomUUID();
+    const requestId = (req.headers['x-request-id'] as string) || randomUUID();
     const start = process.hrtime();
 
     req.headers['x-request-id'] = requestId;
@@ -18,10 +17,11 @@ export class LoggerMiddleware implements NestMiddleware {
     res.on('finish', () => {
       const diff = process.hrtime(start);
       const responseTimeMs = +(diff[0] * 1e3 + diff[1] * 1e-6).toFixed(2);
-      const responseSize =
-        parseInt(res.get('content-length') || '0', 10) || 0;
+      const responseSize = parseInt(res.get('content-length') || '0', 10) || 0;
 
-      const user = (req as Request & { user?: { userId?: string; role?: string } }).user;
+      const user = (
+        req as Request & { user?: { userId?: string; role?: string } }
+      ).user;
 
       const msg = `${req.method} ${req.originalUrl} ${res.statusCode} - ${responseTimeMs}ms - ${responseSize}B`;
 
@@ -59,5 +59,4 @@ export class LoggerMiddleware implements NestMiddleware {
       '-'
     );
   }
-
 }

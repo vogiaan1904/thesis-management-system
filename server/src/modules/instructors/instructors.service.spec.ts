@@ -100,7 +100,9 @@ describe('InstructorsService — saved signature', () => {
     it('should not throw if file does not exist', async () => {
       minio.deleteFile.mockRejectedValue(new Error('Not found'));
 
-      await expect(service.deleteSavedSignature('user-123')).resolves.not.toThrow();
+      await expect(
+        service.deleteSavedSignature('user-123'),
+      ).resolves.not.toThrow();
     });
   });
 });

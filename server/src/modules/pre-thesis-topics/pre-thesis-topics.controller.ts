@@ -28,7 +28,9 @@ import { PreThesisTopicsService } from './pre-thesis-topics.service';
 @ApiTags('pre-thesis-topics')
 @Controller('pre-thesis-topics')
 export class PreThesisTopicsController {
-  constructor(private readonly preThesisTopicsService: PreThesisTopicsService) {}
+  constructor(
+    private readonly preThesisTopicsService: PreThesisTopicsService,
+  ) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.INSTRUCTOR)

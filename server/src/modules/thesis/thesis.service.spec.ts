@@ -123,6 +123,10 @@ describe('ThesisService', () => {
     prisma = createMockPrismaService();
     eventEmitter = { emit: jest.fn() };
 
+    // Mock default responses for thesis.service
+    prisma.user.findMany.mockResolvedValue([]);
+    prisma.$queryRaw.mockResolvedValue([]);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ThesisService,
@@ -404,12 +408,9 @@ describe('ThesisService', () => {
       setupUpdateMocks();
 
       await expect(
-        service.updateThesisInfo(
-          THESIS_ID,
-          OUTSIDER_UUID,
-          UserRole.STUDENT,
-          { thesisTitle: 'X' } as any,
-        ),
+        service.updateThesisInfo(THESIS_ID, OUTSIDER_UUID, UserRole.STUDENT, {
+          thesisTitle: 'X',
+        } as any),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -660,7 +661,6 @@ describe('ThesisService', () => {
         }),
       );
     });
-
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -770,7 +770,6 @@ describe('ThesisService', () => {
         service.deleteSubmission(THESIS_ID, SUBMISSION_ID, STUDENT_UUID),
       ).rejects.toThrow(BadRequestException);
     });
-
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -927,13 +926,17 @@ describe('ThesisService', () => {
     it('should filter by search across student names and thesis title', async () => {
       prisma.thesis.findMany.mockResolvedValue([]);
       prisma.thesis.count.mockResolvedValue(0);
+      prisma.$queryRaw.mockResolvedValue([]);
 
       await service.getAllTheses({ search: 'AI' } as any);
 
       expect(prisma.thesis.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            OR: [
+            OR: expect.arrayContaining([
+              {
+                studentUserId: { contains: 'AI', mode: 'insensitive' },
+              },
               {
                 student: {
                   fullName: { contains: 'AI', mode: 'insensitive' },
@@ -942,7 +945,7 @@ describe('ThesisService', () => {
               {
                 thesisTitle: { contains: 'AI', mode: 'insensitive' },
               },
-            ],
+            ]),
           }),
         }),
       );
@@ -1073,8 +1076,16 @@ describe('ThesisService', () => {
     });
 
     it('should reject theses that are not IN_PROGRESS', async () => {
-      const thesis1 = makeThesis({ id: 'th-1', status: ThesisStatus.IN_PROGRESS, period: makePeriod() });
-      const thesis2 = makeThesis({ id: 'th-2', status: ThesisStatus.SUBMITTED, period: makePeriod() });
+      const thesis1 = makeThesis({
+        id: 'th-1',
+        status: ThesisStatus.IN_PROGRESS,
+        period: makePeriod(),
+      });
+      const thesis2 = makeThesis({
+        id: 'th-2',
+        status: ThesisStatus.SUBMITTED,
+        period: makePeriod(),
+      });
 
       prisma.thesis.findMany.mockResolvedValue([thesis1, thesis2]);
       prisma.thesis.updateMany.mockResolvedValue({ count: 1 });
@@ -1083,7 +1094,10 @@ describe('ThesisService', () => {
 
       expect(result.succeeded).toEqual(['th-1']);
       expect(result.failed).toEqual([
-        expect.objectContaining({ id: 'th-2', reason: expect.stringContaining('SUBMITTED') }),
+        expect.objectContaining({
+          id: 'th-2',
+          reason: expect.stringContaining('SUBMITTED'),
+        }),
       ]);
     });
 
@@ -1114,7 +1128,11 @@ describe('ThesisService', () => {
     });
 
     it('should not call updateMany when no theses succeed', async () => {
-      const thesis = makeThesis({ id: 'th-1', status: ThesisStatus.COMPLETED, period: makePeriod() });
+      const thesis = makeThesis({
+        id: 'th-1',
+        status: ThesisStatus.COMPLETED,
+        period: makePeriod(),
+      });
       prisma.thesis.findMany.mockResolvedValue([thesis]);
 
       await service.bulkMarkSubmitted(['th-1']);

@@ -215,7 +215,9 @@ export class PeriodsService {
         ),
         reviewDeadline: this.normalizeDateToMidnight(dto.reviewDeadline),
         verificationDate: this.normalizeDateToMidnight(dto.verificationDate),
-        submissionDeadline: this.normalizeDateToMidnight(dto.submissionDeadline),
+        submissionDeadline: this.normalizeDateToMidnight(
+          dto.submissionDeadline,
+        ),
         maxApplicationsPerStudent: dto.maxApplicationsPerStudent ?? 3,
         autoTransition: dto.autoTransition ?? true,
         isCurrent: false,
@@ -374,9 +376,8 @@ export class PeriodsService {
         }),
       ]);
 
-    const sumStatusCounts = (
-      rows: { _count: { status: number } }[],
-    ): number => rows.reduce((sum, r) => sum + r._count.status, 0);
+    const sumStatusCounts = (rows: { _count: { status: number } }[]): number =>
+      rows.reduce((sum, r) => sum + r._count.status, 0);
 
     const findStatusCount = (
       rows: { status: string; _count: { status: number } }[],
@@ -385,8 +386,7 @@ export class PeriodsService {
 
     const sumEnrollmentCounts = (
       rows: { _count: { enrollmentStatus: number } }[],
-    ): number =>
-      rows.reduce((sum, r) => sum + r._count.enrollmentStatus, 0);
+    ): number => rows.reduce((sum, r) => sum + r._count.enrollmentStatus, 0);
 
     const findEnrollmentCount = (
       rows: {
@@ -513,7 +513,9 @@ export class PeriodsService {
       data.autoTransition = dto.autoTransition;
     }
     if (dto.submissionDeadline !== undefined) {
-      data.submissionDeadline = this.normalizeDateToMidnight(dto.submissionDeadline);
+      data.submissionDeadline = this.normalizeDateToMidnight(
+        dto.submissionDeadline,
+      );
     }
 
     // Validate date ordering by merging existing dates with the incoming patch

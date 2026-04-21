@@ -1,4 +1,12 @@
-import { IsString, IsOptional, IsArray, IsEmail, IsUUID, ValidateNested, ArrayUnique } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsArray,
+  IsEmail,
+  IsUUID,
+  ValidateNested,
+  ArrayUnique,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ExtraInstructorDto } from '../../pre-thesis-topics/dto/extra-instructor.dto';
 

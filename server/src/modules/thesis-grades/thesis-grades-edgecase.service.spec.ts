@@ -43,7 +43,10 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         { gradeType: 'SUPERVISOR', score: 30 },
         { gradeType: 'REVIEWER', score: 60 },
       ]);
-      prisma.thesis.update.mockResolvedValue({ ...thesis, status: 'NOT_ELIGIBLE' });
+      prisma.thesis.update.mockResolvedValue({
+        ...thesis,
+        status: 'NOT_ELIGIBLE',
+      });
 
       const result = await service.submitSupervisorGrade(
         { thesisId: 't1', score: 30 },
@@ -68,7 +71,10 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         { gradeType: 'SUPERVISOR', score: 70 },
         { gradeType: 'REVIEWER', score: 60 },
       ]);
-      prisma.thesis.update.mockResolvedValue({ ...thesis, status: 'ELIGIBLE_FOR_DEFENSE' });
+      prisma.thesis.update.mockResolvedValue({
+        ...thesis,
+        status: 'ELIGIBLE_FOR_DEFENSE',
+      });
 
       const result = await service.submitSupervisorGrade(
         { thesisId: 't1', score: 70 },
@@ -126,9 +132,17 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         },
       });
       prisma.thesisGrade.findMany
-        .mockResolvedValueOnce([{ gradeType: 'COUNCIL' }, { gradeType: 'COUNCIL' }, { gradeType: 'COUNCIL' }])
         .mockResolvedValueOnce([
-          { score: 60 }, { score: 70 }, { score: 75 }, { score: 80 }, { score: 65 },
+          { gradeType: 'COUNCIL' },
+          { gradeType: 'COUNCIL' },
+          { gradeType: 'COUNCIL' },
+        ])
+        .mockResolvedValueOnce([
+          { score: 60 },
+          { score: 70 },
+          { score: 75 },
+          { score: 80 },
+          { score: 65 },
         ]);
       prisma.thesis.update.mockResolvedValue({ id: 't1', status: 'COMPLETED' });
 
@@ -164,9 +178,17 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         },
       });
       prisma.thesisGrade.findMany
-        .mockResolvedValueOnce([{ gradeType: 'COUNCIL' }, { gradeType: 'COUNCIL' }, { gradeType: 'COUNCIL' }])
         .mockResolvedValueOnce([
-          { score: 60 }, { score: 70 }, { score: 75 }, { score: 80 }, { score: 65 },
+          { gradeType: 'COUNCIL' },
+          { gradeType: 'COUNCIL' },
+          { gradeType: 'COUNCIL' },
+        ])
+        .mockResolvedValueOnce([
+          { score: 60 },
+          { score: 70 },
+          { score: 75 },
+          { score: 80 },
+          { score: 65 },
         ]);
       prisma.thesis.update.mockResolvedValue({ id: 't1', status: 'COMPLETED' });
 
@@ -222,9 +244,15 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         { gradeType: 'SUPERVISOR', score: 20 },
         { gradeType: 'REVIEWER', score: 30 },
       ]);
-      prisma.thesis.update.mockResolvedValue({ ...thesis, status: 'NOT_ELIGIBLE' });
+      prisma.thesis.update.mockResolvedValue({
+        ...thesis,
+        status: 'NOT_ELIGIBLE',
+      });
 
-      await service.submitSupervisorGrade({ thesisId: 't1', score: 20 }, 'sup1');
+      await service.submitSupervisorGrade(
+        { thesisId: 't1', score: 20 },
+        'sup1',
+      );
 
       // Verify the status was updated to NOT_ELIGIBLE (avg = 25 < 50)
       expect(prisma.thesis.update).toHaveBeenCalledWith(
@@ -250,9 +278,15 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         { gradeType: 'SUPERVISOR', score: 80 },
         { gradeType: 'REVIEWER', score: 60 },
       ]);
-      prisma.thesis.update.mockResolvedValue({ ...thesis, status: 'ELIGIBLE_FOR_DEFENSE' });
+      prisma.thesis.update.mockResolvedValue({
+        ...thesis,
+        status: 'ELIGIBLE_FOR_DEFENSE',
+      });
 
-      await service.submitSupervisorGrade({ thesisId: 't1', score: 80 }, 'sup1');
+      await service.submitSupervisorGrade(
+        { thesisId: 't1', score: 80 },
+        'sup1',
+      );
 
       expect(prisma.thesis.update).toHaveBeenCalledWith(
         expect.objectContaining({

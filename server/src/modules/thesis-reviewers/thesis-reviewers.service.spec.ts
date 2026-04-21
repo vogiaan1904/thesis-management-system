@@ -40,6 +40,9 @@ describe('ThesisReviewersService', () => {
     prisma = createMockPrismaService();
     eventEmitter = { emit: jest.fn() };
 
+    // Mock domainGroupMember.findMany (required by buildDomainGroupMap)
+    prisma.domainGroupMember.findMany.mockResolvedValue([]);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ThesisReviewersService,
@@ -67,7 +70,12 @@ describe('ThesisReviewersService', () => {
       prisma.thesis.findUnique.mockResolvedValue(makeThesis());
       prisma.user.findUnique.mockResolvedValue(makeInstructor());
 
-      const assignment = { id: 'ra-1', thesisId: dto.thesisId, reviewerId: dto.reviewerId, reviewer: { id: 'inst-2', fullName: 'Reviewer Name' } };
+      const assignment = {
+        id: 'ra-1',
+        thesisId: dto.thesisId,
+        reviewerId: dto.reviewerId,
+        reviewer: { id: 'inst-2', fullName: 'Reviewer Name' },
+      };
       prisma.$transaction.mockResolvedValue([assignment]);
 
       const result = await service.assignReviewer(dto, adminId);
@@ -85,7 +93,9 @@ describe('ThesisReviewersService', () => {
     it('should throw NotFoundException when thesis not found', async () => {
       prisma.thesis.findUnique.mockResolvedValue(null);
 
-      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(NotFoundException);
+      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ConflictException when thesis already has a reviewer', async () => {
@@ -93,29 +103,45 @@ describe('ThesisReviewersService', () => {
         makeThesis({ reviewer: { id: 'existing', reviewerId: 'inst-3' } }),
       );
 
-      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(ConflictException);
+      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('should throw BadRequestException when reviewer is the supervisor', async () => {
-      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ instructorId: 'inst-2' }));
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({ instructorId: 'inst-2' }),
+      );
 
       await expect(
-        service.assignReviewer({ thesisId: 'thesis-1', reviewerId: 'inst-2' }, adminId),
+        service.assignReviewer(
+          { thesisId: 'thesis-1', reviewerId: 'inst-2' },
+          adminId,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when reviewer is not an instructor', async () => {
       prisma.thesis.findUnique.mockResolvedValue(makeThesis());
-      prisma.user.findUnique.mockResolvedValue({ id: 'inst-2', role: 'STUDENT' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'inst-2',
+        role: 'STUDENT',
+      });
 
-      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(BadRequestException);
+      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when thesis is not SUBMITTED', async () => {
-      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ status: 'IN_PROGRESS' }));
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({ status: 'IN_PROGRESS' }),
+      );
       prisma.user.findUnique.mockResolvedValue(makeInstructor());
 
-      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(BadRequestException);
+      await expect(service.assignReviewer(dto, adminId)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -125,7 +151,10 @@ describe('ThesisReviewersService', () => {
 
   describe('removeReviewer', () => {
     it('should remove reviewer and revert thesis to SUBMITTED', async () => {
-      prisma.thesisReviewer.findUnique.mockResolvedValue({ id: 'ra-1', thesisId: 'thesis-1' });
+      prisma.thesisReviewer.findUnique.mockResolvedValue({
+        id: 'ra-1',
+        thesisId: 'thesis-1',
+      });
       prisma.thesisGrade.findFirst.mockResolvedValue(null);
 
       const result = await service.removeReviewer('thesis-1');
@@ -137,14 +166,25 @@ describe('ThesisReviewersService', () => {
     it('should throw NotFoundException when no reviewer assigned', async () => {
       prisma.thesisReviewer.findUnique.mockResolvedValue(null);
 
-      await expect(service.removeReviewer('thesis-1')).rejects.toThrow(NotFoundException);
+      await expect(service.removeReviewer('thesis-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when PB grade exists', async () => {
-      prisma.thesisReviewer.findUnique.mockResolvedValue({ id: 'ra-1', thesisId: 'thesis-1' });
-      prisma.thesisGrade.findFirst.mockResolvedValue({ id: 'g-1', gradeType: 'REVIEWER', score: 70 });
+      prisma.thesisReviewer.findUnique.mockResolvedValue({
+        id: 'ra-1',
+        thesisId: 'thesis-1',
+      });
+      prisma.thesisGrade.findFirst.mockResolvedValue({
+        id: 'g-1',
+        gradeType: 'REVIEWER',
+        score: 70,
+      });
 
-      await expect(service.removeReviewer('thesis-1')).rejects.toThrow(BadRequestException);
+      await expect(service.removeReviewer('thesis-1')).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -207,7 +247,9 @@ describe('ThesisReviewersService', () => {
     it('should throw NotFoundException when thesis not found', async () => {
       prisma.thesis.findUnique.mockResolvedValue(null);
 
-      await expect(service.suggestReviewers('invalid')).rejects.toThrow(NotFoundException);
+      await expect(service.suggestReviewers('invalid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -222,7 +264,12 @@ describe('ThesisReviewersService', () => {
         { reviewerId: 'inst-2', _count: { reviewerId: 2 } },
       ]);
       prisma.user.findMany.mockResolvedValue([
-        { id: 'inst-1', userId: 'I1', fullName: 'Inst 1', academicTitle: 'TS.' },
+        {
+          id: 'inst-1',
+          userId: 'I1',
+          fullName: 'Inst 1',
+          academicTitle: 'TS.',
+        },
         { id: 'inst-2', userId: 'I2', fullName: 'Inst 2', academicTitle: null },
       ]);
 
@@ -240,7 +287,9 @@ describe('ThesisReviewersService', () => {
       await service.getWorkloadSummary('period-1');
 
       expect(prisma.thesisReviewer.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { thesis: { periodId: 'period-1' } } }),
+        expect.objectContaining({
+          where: { thesis: { periodId: 'period-1' } },
+        }),
       );
     });
   });

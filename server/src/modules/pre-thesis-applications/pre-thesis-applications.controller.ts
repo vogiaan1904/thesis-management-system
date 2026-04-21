@@ -80,7 +80,9 @@ export class PreThesisApplicationsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Get('export')
-  @ApiOperation({ summary: 'Export pre-thesis applications as CSV (Admin only)' })
+  @ApiOperation({
+    summary: 'Export pre-thesis applications as CSV (Admin only)',
+  })
   @ApiResponse({
     status: 200,
     description: 'CSV file with application data',
@@ -114,7 +116,9 @@ export class PreThesisApplicationsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT, UserRole.ADMIN)
   @Delete(':id')
-  @ApiOperation({ summary: 'Withdraw application (Student) or hard-delete (Admin)' })
+  @ApiOperation({
+    summary: 'Withdraw application (Student) or hard-delete (Admin)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Application withdrawn/deleted successfully',
@@ -216,7 +220,9 @@ export class PreThesisApplicationsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Get('stats')
-  @ApiOperation({ summary: 'Get application statistics for a period (Admin only)' })
+  @ApiOperation({
+    summary: 'Get application statistics for a period (Admin only)',
+  })
   getStats(@Query('periodId') periodId: string) {
     return this.applicationsService.getStats(periodId);
   }
@@ -257,7 +263,9 @@ export class PreThesisApplicationsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
   @Get(':id/detail')
-  @ApiOperation({ summary: 'Get application detail with submissions (Student only)' })
+  @ApiOperation({
+    summary: 'Get application detail with submissions (Student only)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Application detail retrieved successfully',
@@ -266,13 +274,18 @@ export class PreThesisApplicationsController {
     @CurrentUser('id') studentId: string,
     @Param('id', ParseUUIDPipe) applicationId: string,
   ) {
-    return this.applicationsService.getApplicationDetail(studentId, applicationId);
+    return this.applicationsService.getApplicationDetail(
+      studentId,
+      applicationId,
+    );
   }
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.INSTRUCTOR)
   @Get(':id/instructor-detail')
-  @ApiOperation({ summary: 'Get application detail with submissions (Instructor only)' })
+  @ApiOperation({
+    summary: 'Get application detail with submissions (Instructor only)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Application detail retrieved successfully',
@@ -281,6 +294,9 @@ export class PreThesisApplicationsController {
     @CurrentUser('id') instructorId: string,
     @Param('id', ParseUUIDPipe) applicationId: string,
   ) {
-    return this.applicationsService.getApplicationDetailForInstructor(instructorId, applicationId);
+    return this.applicationsService.getApplicationDetailForInstructor(
+      instructorId,
+      applicationId,
+    );
   }
 }

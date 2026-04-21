@@ -132,7 +132,9 @@ export class ThesisRegistrationFormsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN)
   @Get(':thesisId/download/base')
-  @ApiOperation({ summary: 'Download thesis registration form without signatures' })
+  @ApiOperation({
+    summary: 'Download thesis registration form without signatures',
+  })
   async downloadBaseForm(
     @Param('thesisId') thesisId: string,
     @Res({ passthrough: true }) res: Response,
@@ -155,7 +157,9 @@ export class ThesisRegistrationFormsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN)
   @Get(':thesisId/download/signed')
-  @ApiOperation({ summary: 'Download thesis registration form with signatures' })
+  @ApiOperation({
+    summary: 'Download thesis registration form with signatures',
+  })
   async downloadSignedForm(
     @Param('thesisId') thesisId: string,
     @Res({ passthrough: true }) res: Response,

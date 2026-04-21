@@ -65,7 +65,10 @@ describe('DefenseCouncilsService', () => {
 
     it('should throw BadRequestException if new user is not an instructor', async () => {
       prisma.defenseCouncil.findUnique.mockResolvedValue(mockCouncil);
-      prisma.user.findUnique.mockResolvedValue({ id: 'new-user', role: 'STUDENT' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'new-user',
+        role: 'STUDENT',
+      });
 
       await expect(
         service.replaceMember('c1', 'm1', 'new-user'),
@@ -74,11 +77,14 @@ describe('DefenseCouncilsService', () => {
 
     it('should throw ConflictException if new user already in council', async () => {
       prisma.defenseCouncil.findUnique.mockResolvedValue(mockCouncil);
-      prisma.user.findUnique.mockResolvedValue({ id: 'user2', role: 'INSTRUCTOR' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user2',
+        role: 'INSTRUCTOR',
+      });
 
-      await expect(
-        service.replaceMember('c1', 'm1', 'user2'),
-      ).rejects.toThrow(ConflictException);
+      await expect(service.replaceMember('c1', 'm1', 'user2')).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('should replace member, delete old grades, and revert terminal theses', async () => {
@@ -86,7 +92,10 @@ describe('DefenseCouncilsService', () => {
         .mockResolvedValueOnce(mockCouncil) // in replaceMember
         .mockResolvedValueOnce(mockCouncil); // in findOne (returned)
 
-      prisma.user.findUnique.mockResolvedValue({ id: 'new-user', role: 'INSTRUCTOR' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'new-user',
+        role: 'INSTRUCTOR',
+      });
 
       // Mock transaction — grades exist
       prisma.thesisGrade.findMany.mockResolvedValue([
@@ -96,7 +105,10 @@ describe('DefenseCouncilsService', () => {
       prisma.councilGradeCriteria.deleteMany.mockResolvedValue({ count: 14 });
       prisma.thesisGrade.deleteMany.mockResolvedValue({ count: 2 });
       prisma.thesis.updateMany.mockResolvedValue({ count: 1 });
-      prisma.councilMember.update.mockResolvedValue({ id: 'm1', userId: 'new-user' });
+      prisma.councilMember.update.mockResolvedValue({
+        id: 'm1',
+        userId: 'new-user',
+      });
 
       await service.replaceMember('c1', 'm1', 'new-user');
 

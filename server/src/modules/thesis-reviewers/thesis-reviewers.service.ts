@@ -171,13 +171,17 @@ export class ThesisReviewersService {
       where: { id: newReviewerId },
     });
     if (!newReviewer || newReviewer.role !== UserRole.INSTRUCTOR) {
-      throw new BadRequestException('New reviewer must be an active instructor');
+      throw new BadRequestException(
+        'New reviewer must be an active instructor',
+      );
     }
     if (thesis.instructorId === newReviewerId) {
       throw new BadRequestException('Reviewer cannot be the thesis supervisor');
     }
     if (assignment.reviewerId === newReviewerId) {
-      throw new BadRequestException('New reviewer is the same as the current reviewer');
+      throw new BadRequestException(
+        'New reviewer is the same as the current reviewer',
+      );
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -263,9 +267,10 @@ export class ThesisReviewersService {
     }
 
     // Use thesis domains if available, fallback to supervisor domains
-    const thesisDomainIds = thesis.domains.length > 0
-      ? thesis.domains.map((d) => d.domainId)
-      : thesis.instructor.instructorDomains.map((d) => d.domainId);
+    const thesisDomainIds =
+      thesis.domains.length > 0
+        ? thesis.domains.map((d) => d.domainId)
+        : thesis.instructor.instructorDomains.map((d) => d.domainId);
 
     // Get all instructors except the supervisor, with their domains and workload
     const instructors = await this.prisma.user.findMany({
@@ -300,8 +305,11 @@ export class ThesisReviewersService {
       const instructorDomainIdSet = new Set(
         instructor.instructorDomains.map((d) => d.domain.id),
       );
-      const { exactCount, groupCount, tieredScore } =
-        computeDomainMatchScore(thesisDomainIdSet, instructorDomainIdSet, domainToGroups);
+      const { exactCount, groupCount, tieredScore } = computeDomainMatchScore(
+        thesisDomainIdSet,
+        instructorDomainIdSet,
+        domainToGroups,
+      );
 
       return {
         ...instructor,
@@ -408,7 +416,10 @@ export class ThesisReviewersService {
 
         succeeded.push(thesisId);
       } catch {
-        failed.push({ id: thesisId, reason: 'Unexpected error during assignment' });
+        failed.push({
+          id: thesisId,
+          reason: 'Unexpected error during assignment',
+        });
       }
     }
 
@@ -476,8 +487,11 @@ export class ThesisReviewersService {
       const instructorDomainIdSet = new Set(
         instructor.instructorDomains.map((d) => d.domain.id),
       );
-      const { exactCount, groupCount, tieredScore } =
-        computeDomainMatchScore(allThesisDomainIds, instructorDomainIdSet, domainToGroups);
+      const { exactCount, groupCount, tieredScore } = computeDomainMatchScore(
+        allThesisDomainIds,
+        instructorDomainIdSet,
+        domainToGroups,
+      );
 
       return {
         ...instructor,
@@ -504,9 +518,7 @@ export class ThesisReviewersService {
    * Get reviewer workload summary for admin.
    */
   async getWorkloadSummary(periodId?: string) {
-    const where = periodId
-      ? { thesis: { periodId } }
-      : {};
+    const where = periodId ? { thesis: { periodId } } : {};
 
     const assignments = await this.prisma.thesisReviewer.groupBy({
       by: ['reviewerId'],
@@ -610,13 +622,11 @@ export class ThesisReviewersService {
     // Resolve thesis domain IDs (fallback to supervisor domains)
     const thesisProfiles = theses.map((t) => {
       const thesisDomains =
-        t.domains.length > 0
-          ? t.domains.map((d) => d.domain)
-          : [];
+        t.domains.length > 0 ? t.domains.map((d) => d.domain) : [];
       const thesisDomainIds =
         t.domains.length > 0
           ? new Set(t.domains.map((d) => d.domain.id))
-          : instructorMap.get(t.instructorId)?.domainIds ?? new Set<string>();
+          : (instructorMap.get(t.instructorId)?.domainIds ?? new Set<string>());
 
       // If thesis has no explicit domains, use supervisor's domains for display too
       const displayDomains =
@@ -648,8 +658,7 @@ export class ThesisReviewersService {
     // Sort theses by fewest eligible reviewers first (hardest to assign first)
     const sortedTheses = [...thesisProfiles].sort(
       (a, b) =>
-        (eligibilityCounts.get(a.id) ?? 0) -
-        (eligibilityCounts.get(b.id) ?? 0),
+        (eligibilityCounts.get(a.id) ?? 0) - (eligibilityCounts.get(b.id) ?? 0),
     );
 
     // 4. Greedy assignment
@@ -664,7 +673,9 @@ export class ThesisReviewersService {
     }[] = [];
 
     for (const thesis of sortedTheses) {
-      let bestInstructor: (typeof instructorMap extends Map<string, infer V> ? V : never) | null = null;
+      let bestInstructor:
+        | (typeof instructorMap extends Map<string, infer V> ? V : never)
+        | null = null;
       let bestScore = -Infinity;
 
       for (const inst of instructorMap.values()) {
@@ -672,8 +683,7 @@ export class ThesisReviewersService {
         if (inst.id === thesis.supervisorId) continue;
 
         // Hard constraint: maxReviewLoad
-        const totalLoad =
-          inst.existingWorkload + inst.newAssignments;
+        const totalLoad = inst.existingWorkload + inst.newAssignments;
         if (totalLoad >= maxReviewLoad) continue;
 
         // Score: tiered domain match bonus - workload penalty
@@ -683,8 +693,7 @@ export class ThesisReviewersService {
           domainToGroups,
         );
         const score =
-          tieredScore * DOMAIN_MATCH_SCORE -
-          totalLoad * balanceWeight;
+          tieredScore * DOMAIN_MATCH_SCORE - totalLoad * balanceWeight;
 
         // Pick highest score; tie-break by lower total workload
         if (
@@ -692,8 +701,7 @@ export class ThesisReviewersService {
           (score === bestScore &&
             bestInstructor &&
             totalLoad <
-              bestInstructor.existingWorkload +
-                bestInstructor.newAssignments)
+              bestInstructor.existingWorkload + bestInstructor.newAssignments)
         ) {
           bestScore = score;
           bestInstructor = inst;
@@ -722,10 +730,7 @@ export class ThesisReviewersService {
     }
 
     // 5. Group output by reviewer
-    const reviewerThesesMap = new Map<
-      string,
-      typeof thesisProfiles
-    >();
+    const reviewerThesesMap = new Map<string, typeof thesisProfiles>();
     for (const [thesisId, reviewerId] of assignments) {
       if (!reviewerThesesMap.has(reviewerId)) {
         reviewerThesesMap.set(reviewerId, []);
@@ -761,9 +766,7 @@ export class ThesisReviewersService {
 
     // Workload imbalance warnings
     const avgLoad =
-      reviewerGroups.length > 0
-        ? assignments.size / reviewerGroups.length
-        : 0;
+      reviewerGroups.length > 0 ? assignments.size / reviewerGroups.length : 0;
     for (const group of reviewerGroups) {
       if (group.newAssignments > avgLoad * 2 && group.newAssignments > 2) {
         warnings.push(

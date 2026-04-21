@@ -86,7 +86,9 @@ describe('DefenseCouncilsService', () => {
         ],
       };
 
-      await expect(service.create(noChair)).rejects.toThrow(BadRequestException);
+      await expect(service.create(noChair)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when no SECRETARY', async () => {
@@ -101,7 +103,9 @@ describe('DefenseCouncilsService', () => {
         ],
       };
 
-      await expect(service.create(noSecretary)).rejects.toThrow(BadRequestException);
+      await expect(service.create(noSecretary)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException for duplicate positions', async () => {
@@ -116,7 +120,9 @@ describe('DefenseCouncilsService', () => {
         ],
       };
 
-      await expect(service.create(dupPositions)).rejects.toThrow(BadRequestException);
+      await expect(service.create(dupPositions)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException for duplicate users', async () => {
@@ -131,7 +137,9 @@ describe('DefenseCouncilsService', () => {
         ],
       };
 
-      await expect(service.create(dupUsers)).rejects.toThrow(BadRequestException);
+      await expect(service.create(dupUsers)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when member is not an instructor', async () => {
@@ -142,7 +150,9 @@ describe('DefenseCouncilsService', () => {
         { id: 'u3', role: 'INSTRUCTOR', isActive: true },
       ]);
 
-      await expect(service.create(validDto)).rejects.toThrow(BadRequestException);
+      await expect(service.create(validDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -161,8 +171,22 @@ describe('DefenseCouncilsService', () => {
         members: [{ userId: 'u1' }, { userId: 'u2' }, { userId: 'u3' }],
       });
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE', studentId: 's1', instructorId: 'i1', defenseCouncilThesis: null },
-        { id: 't2', thesisTitle: 'T2', status: 'ELIGIBLE_FOR_DEFENSE', studentId: 's2', instructorId: 'i2', defenseCouncilThesis: null },
+        {
+          id: 't1',
+          thesisTitle: 'T1',
+          status: 'ELIGIBLE_FOR_DEFENSE',
+          studentId: 's1',
+          instructorId: 'i1',
+          defenseCouncilThesis: null,
+        },
+        {
+          id: 't2',
+          thesisTitle: 'T2',
+          status: 'ELIGIBLE_FOR_DEFENSE',
+          studentId: 's2',
+          instructorId: 'i2',
+          defenseCouncilThesis: null,
+        },
       ]);
 
       const result = await service.assignTheses(councilId, dto);
@@ -179,34 +203,71 @@ describe('DefenseCouncilsService', () => {
     it('should throw NotFoundException when council not found', async () => {
       prisma.defenseCouncil.findUnique.mockResolvedValue(null);
 
-      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(NotFoundException);
+      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw NotFoundException when a thesis not found', async () => {
-      prisma.defenseCouncil.findUnique.mockResolvedValue({ id: councilId, members: [] });
+      prisma.defenseCouncil.findUnique.mockResolvedValue({
+        id: councilId,
+        members: [],
+      });
       prisma.thesis.findMany.mockResolvedValue([{ id: 't1' }]); // Only 1 of 2 found
 
-      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(NotFoundException);
+      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when thesis is not ELIGIBLE_FOR_DEFENSE', async () => {
-      prisma.defenseCouncil.findUnique.mockResolvedValue({ id: councilId, members: [] });
+      prisma.defenseCouncil.findUnique.mockResolvedValue({
+        id: councilId,
+        members: [],
+      });
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE', defenseCouncilThesis: null },
-        { id: 't2', thesisTitle: 'T2', status: 'IN_PROGRESS', defenseCouncilThesis: null },
+        {
+          id: 't1',
+          thesisTitle: 'T1',
+          status: 'ELIGIBLE_FOR_DEFENSE',
+          defenseCouncilThesis: null,
+        },
+        {
+          id: 't2',
+          thesisTitle: 'T2',
+          status: 'IN_PROGRESS',
+          defenseCouncilThesis: null,
+        },
       ]);
 
-      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(BadRequestException);
+      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw ConflictException when thesis already in a council', async () => {
-      prisma.defenseCouncil.findUnique.mockResolvedValue({ id: councilId, members: [] });
+      prisma.defenseCouncil.findUnique.mockResolvedValue({
+        id: councilId,
+        members: [],
+      });
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE', defenseCouncilThesis: null },
-        { id: 't2', thesisTitle: 'T2', status: 'ELIGIBLE_FOR_DEFENSE', defenseCouncilThesis: { councilId: 'other' } },
+        {
+          id: 't1',
+          thesisTitle: 'T1',
+          status: 'ELIGIBLE_FOR_DEFENSE',
+          defenseCouncilThesis: null,
+        },
+        {
+          id: 't2',
+          thesisTitle: 'T2',
+          status: 'ELIGIBLE_FOR_DEFENSE',
+          defenseCouncilThesis: { councilId: 'other' },
+        },
       ]);
 
-      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(ConflictException);
+      await expect(service.assignTheses(councilId, dto)).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -216,7 +277,11 @@ describe('DefenseCouncilsService', () => {
 
   describe('removeThesis', () => {
     it('should remove thesis from council and revert status', async () => {
-      prisma.defenseCouncilThesis.findFirst.mockResolvedValue({ id: 'dct-1', councilId: 'c1', thesisId: 't1' });
+      prisma.defenseCouncilThesis.findFirst.mockResolvedValue({
+        id: 'dct-1',
+        councilId: 'c1',
+        thesisId: 't1',
+      });
       prisma.thesisGrade.findFirst.mockResolvedValue(null);
 
       const result = await service.removeThesis('c1', 't1');
@@ -228,14 +293,21 @@ describe('DefenseCouncilsService', () => {
     it('should throw NotFoundException when thesis not in council', async () => {
       prisma.defenseCouncilThesis.findFirst.mockResolvedValue(null);
 
-      await expect(service.removeThesis('c1', 't1')).rejects.toThrow(NotFoundException);
+      await expect(service.removeThesis('c1', 't1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when UV grades exist', async () => {
       prisma.defenseCouncilThesis.findFirst.mockResolvedValue({ id: 'dct-1' });
-      prisma.thesisGrade.findFirst.mockResolvedValue({ id: 'g1', gradeType: 'COUNCIL' });
+      prisma.thesisGrade.findFirst.mockResolvedValue({
+        id: 'g1',
+        gradeType: 'COUNCIL',
+      });
 
-      await expect(service.removeThesis('c1', 't1')).rejects.toThrow(BadRequestException);
+      await expect(service.removeThesis('c1', 't1')).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -256,7 +328,9 @@ describe('DefenseCouncilsService', () => {
     it('should throw NotFoundException when council not found', async () => {
       prisma.defenseCouncil.findUnique.mockResolvedValue(null);
 
-      await expect(service.findOne('invalid')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('invalid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -286,7 +360,9 @@ describe('DefenseCouncilsService', () => {
     it('should throw NotFoundException when council not found', async () => {
       prisma.defenseCouncil.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('invalid')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('invalid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when UV grades exist', async () => {
@@ -294,13 +370,19 @@ describe('DefenseCouncilsService', () => {
         id: 'c1',
         theses: [{ thesisId: 't1' }],
       });
-      prisma.thesisGrade.findFirst.mockResolvedValue({ id: 'g1', gradeType: 'COUNCIL' });
+      prisma.thesisGrade.findFirst.mockResolvedValue({
+        id: 'g1',
+        gradeType: 'COUNCIL',
+      });
 
       await expect(service.remove('c1')).rejects.toThrow(BadRequestException);
     });
 
     it('should delete council with no theses without reverting', async () => {
-      prisma.defenseCouncil.findUnique.mockResolvedValue({ id: 'c1', theses: [] });
+      prisma.defenseCouncil.findUnique.mockResolvedValue({
+        id: 'c1',
+        theses: [],
+      });
       prisma.defenseCouncil.delete.mockResolvedValue({});
 
       const result = await service.remove('c1');
@@ -324,13 +406,9 @@ describe('DefenseCouncilsService', () => {
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([
         {
-          domains: [
-            { domain: { id: 'd1', name: 'AI' } },
-          ],
+          domains: [{ domain: { id: 'd1', name: 'AI' } }],
           instructor: {
-            instructorDomains: [
-              { domain: { id: 'd1', name: 'AI' } },
-            ],
+            instructorDomains: [{ domain: { id: 'd1', name: 'AI' } }],
           },
         },
       ]);
@@ -347,9 +425,7 @@ describe('DefenseCouncilsService', () => {
 
     it('should block when councils already exist', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count
-        .mockResolvedValueOnce(5)
-        .mockResolvedValueOnce(0);
+      prisma.thesis.count.mockResolvedValueOnce(5).mockResolvedValueOnce(0);
       prisma.defenseCouncil.count.mockResolvedValue(2);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([]);
@@ -364,9 +440,7 @@ describe('DefenseCouncilsService', () => {
 
     it('should block when unresolved theses exist', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count
-        .mockResolvedValueOnce(5)
-        .mockResolvedValueOnce(3);
+      prisma.thesis.count.mockResolvedValueOnce(5).mockResolvedValueOnce(3);
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([]);
@@ -381,9 +455,7 @@ describe('DefenseCouncilsService', () => {
 
     it('should block when no eligible theses', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(0);
+      prisma.thesis.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([]);
@@ -410,7 +482,11 @@ describe('DefenseCouncilsService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('generateDraftCouncils', () => {
-    const makeThesis = (id: string, instructorId: string, domainIds: string[]) => ({
+    const makeThesis = (
+      id: string,
+      instructorId: string,
+      domainIds: string[],
+    ) => ({
       id,
       thesisTitle: `Thesis ${id}`,
       instructorId,
@@ -578,9 +654,7 @@ describe('DefenseCouncilsService', () => {
 
     it('should throw when blocking conditions exist', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count
-        .mockResolvedValueOnce(5)
-        .mockResolvedValueOnce(2); // unresolved!
+      prisma.thesis.count.mockResolvedValueOnce(5).mockResolvedValueOnce(2); // unresolved!
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValueOnce([]);
@@ -666,11 +740,14 @@ describe('DefenseCouncilsService', () => {
         // Simulate the transaction callback with a mock tx
         const tx = {
           defenseCouncil: {
-            create: jest.fn()
+            create: jest
+              .fn()
               .mockResolvedValueOnce(createdCouncils[0])
               .mockResolvedValueOnce(createdCouncils[1]),
           },
-          defenseCouncilThesis: { createMany: jest.fn().mockResolvedValue({ count: 0 }) },
+          defenseCouncilThesis: {
+            createMany: jest.fn().mockResolvedValue({ count: 0 }),
+          },
           thesis: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
         };
         return cb(tx);

@@ -121,19 +121,26 @@ export class NotificationListener {
     const info = statusMessages[event.status];
     if (!info) return;
 
-    const isHighPriority = ['VERIFIED', 'INVALID_CREDITS', 'NOT_ENROLLED_EDUSOFT'].includes(event.status);
-    const entityType = event.applicationId ? 'pre-thesis-application' : 'thesis';
+    const isHighPriority = [
+      'VERIFIED',
+      'INVALID_CREDITS',
+      'NOT_ENROLLED_EDUSOFT',
+    ].includes(event.status);
+    const entityType = event.applicationId
+      ? 'pre-thesis-application'
+      : 'thesis';
     const entityId = event.applicationId || event.enrollmentId;
 
     await this.notificationsService.createAndSend({
       userId: event.studentId,
-      type: event.status === 'VERIFIED'
-        ? 'VERIFICATION_VERIFIED'
-        : event.status === 'INVALID_CREDITS'
-          ? 'VERIFICATION_INVALID_CREDITS'
-          : event.status === 'NOT_ENROLLED_EDUSOFT'
-            ? 'VERIFICATION_NOT_ENROLLED'
-            : 'VERIFICATION_PENDING_CREDIT',
+      type:
+        event.status === 'VERIFIED'
+          ? 'VERIFICATION_VERIFIED'
+          : event.status === 'INVALID_CREDITS'
+            ? 'VERIFICATION_INVALID_CREDITS'
+            : event.status === 'NOT_ENROLLED_EDUSOFT'
+              ? 'VERIFICATION_NOT_ENROLLED'
+              : 'VERIFICATION_PENDING_CREDIT',
       priority: isHighPriority ? 'HIGH' : 'MEDIUM',
       title: info.title,
       message: info.message,
@@ -284,8 +291,7 @@ export class NotificationListener {
   @OnEvent(NOTIFICATION_EVENTS.AUTO_TRANSITION_BLOCKED)
   async handleAutoTransitionBlocked(event: AutoTransitionBlockedEvent) {
     const statusLabel =
-      event.targetStatus.charAt(0) +
-      event.targetStatus.slice(1).toLowerCase();
+      event.targetStatus.charAt(0) + event.targetStatus.slice(1).toLowerCase();
 
     await this.notificationsService.notifyAdmins({
       type: 'AUTO_TRANSITION_BLOCKED',

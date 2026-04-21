@@ -187,7 +187,17 @@ export class CourseEnrollmentsController {
       sortOrder?: 'asc' | 'desc';
     },
   ) {
-    const { periodId, courseType, batchId, search, creditsFilter, page, limit, sortBy, sortOrder } = query;
+    const {
+      periodId,
+      courseType,
+      batchId,
+      search,
+      creditsFilter,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
     const pagination = new PaginationDto();
     if (page) pagination.page = parseInt(page, 10);
     if (limit) pagination.limit = parseInt(limit, 10);

@@ -26,7 +26,11 @@ interface ThesisDocxData {
   studentPersonalEmail?: string | null;
   studentPhone?: string | null;
   studentId: string;
-  student?: { email?: string; major?: string | null; program?: string | null } | null;
+  student?: {
+    email?: string;
+    major?: string | null;
+    program?: string | null;
+  } | null;
   thesisTitle: string;
   goals: string;
   agreedRequirements?: string | null;
@@ -79,9 +83,7 @@ export class ThesisTopicRegistrationFormsService {
     }
 
     if (thesis.studentId !== userId) {
-      throw new ForbiddenException(
-        'Not authorized to sign this form',
-      );
+      throw new ForbiddenException('Not authorized to sign this form');
     }
 
     // Validate file type
@@ -222,7 +224,8 @@ export class ThesisTopicRegistrationFormsService {
     if (!thesis?.thesisTopicRegistrationForm) return false;
 
     const form = thesis.thesisTopicRegistrationForm;
-    const allSigned = !!form.studentSignaturePath && !!form.instructorSignaturePath;
+    const allSigned =
+      !!form.studentSignaturePath && !!form.instructorSignaturePath;
 
     await this.prisma.thesisTopicRegistrationForm.update({
       where: { thesisId },
@@ -412,7 +415,10 @@ export class ThesisTopicRegistrationFormsService {
           thesis.thesisTopicRegistrationForm.studentSignaturePath,
         );
       } catch (error) {
-        console.warn('Failed to delete student signature from MinIO:', error.message);
+        console.warn(
+          'Failed to delete student signature from MinIO:',
+          error.message,
+        );
       }
 
       // Update database
@@ -464,7 +470,10 @@ export class ThesisTopicRegistrationFormsService {
           thesis.thesisTopicRegistrationForm.instructorSignaturePath,
         );
       } catch (error) {
-        console.warn('Failed to delete instructor signature from MinIO:', error.message);
+        console.warn(
+          'Failed to delete instructor signature from MinIO:',
+          error.message,
+        );
       }
 
       // Update database

@@ -14,7 +14,6 @@ import { PaginatedResult, PaginationDto } from '../dto/pagination.dto';
  * }
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type PrismaModel = {
   findMany: (args?: any) => Promise<any[]>;
   count: (args?: any) => Promise<number>;
@@ -26,7 +25,6 @@ interface PaginateOptions {
   select?: Record<string, unknown>;
   orderBy?: Record<string, unknown> | Record<string, unknown>[];
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * Generic pagination function for Prisma models.

@@ -43,5 +43,4 @@ export class PreThesisTopicFilterDto extends PaginationDto {
   @IsOptional()
   @IsString()
   search?: string;
-
 }

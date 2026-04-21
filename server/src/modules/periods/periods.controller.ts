@@ -18,11 +18,7 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { PeriodsService } from './periods.service';
-import {
-  CreatePeriodDto,
-  UpdatePeriodDto,
-  TransitionPeriodDto,
-} from './dto';
+import { CreatePeriodDto, UpdatePeriodDto, TransitionPeriodDto } from './dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -140,10 +136,7 @@ export class PeriodsController {
   @ApiResponse({ status: 200, description: 'Period updated' })
   @ApiResponse({ status: 400, description: 'Cannot update completed period' })
   @ApiResponse({ status: 404, description: 'Period not found' })
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdatePeriodDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePeriodDto) {
     return this.periodsService.update(id, dto);
   }
 

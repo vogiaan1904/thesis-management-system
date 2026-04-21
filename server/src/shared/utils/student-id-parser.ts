@@ -177,7 +177,9 @@ export function getShortMajorName(info: StudentIdInfo): string | null {
  * @param studentId - Student ID to validate
  * @returns true if valid, false otherwise
  */
-export function isValidStudentId(studentId: string | undefined | null): boolean {
+export function isValidStudentId(
+  studentId: string | undefined | null,
+): boolean {
   return parseStudentId(studentId).isValid;
 }
 

@@ -144,7 +144,9 @@ export class VerificationDiscrepanciesService {
 
     // Bulk create discrepancies (delete existing for this period+courseType first)
     await this.prisma.$transaction([
-      this.prisma.verificationDiscrepancy.deleteMany({ where: { periodId, courseType } }),
+      this.prisma.verificationDiscrepancy.deleteMany({
+        where: { periodId, courseType },
+      }),
       this.prisma.verificationDiscrepancy.createMany({
         data: discrepanciesToCreate,
       }),
@@ -171,8 +173,18 @@ export class VerificationDiscrepanciesService {
       ...(filters.search
         ? {
             OR: [
-              { studentId: { contains: filters.search, mode: 'insensitive' as const } },
-              { studentName: { contains: filters.search, mode: 'insensitive' as const } },
+              {
+                studentId: {
+                  contains: filters.search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                studentName: {
+                  contains: filters.search,
+                  mode: 'insensitive' as const,
+                },
+              },
             ],
           }
         : {}),
@@ -200,7 +212,12 @@ export class VerificationDiscrepanciesService {
     const [data, total] = await Promise.all([
       this.prisma.verificationDiscrepancy.findMany({
         where,
-        orderBy: getSortParams(pagination, ['createdAt', 'studentId', 'discrepancyType', 'status'], 'createdAt', 'desc'),
+        orderBy: getSortParams(
+          pagination,
+          ['createdAt', 'studentId', 'discrepancyType', 'status'],
+          'createdAt',
+          'desc',
+        ),
         include,
         skip,
         take,
@@ -215,8 +232,8 @@ export class VerificationDiscrepanciesService {
   }
 
   async getStatistics(periodId: string) {
-    const [total, typeA, typeB, pending, resolved, ignored] =
-      await Promise.all([
+    const [total, typeA, typeB, pending, resolved, ignored] = await Promise.all(
+      [
         this.prisma.verificationDiscrepancy.count({
           where: { periodId },
         }),
@@ -241,7 +258,8 @@ export class VerificationDiscrepanciesService {
         this.prisma.verificationDiscrepancy.count({
           where: { periodId, status: DiscrepancyStatus.IGNORED },
         }),
-      ]);
+      ],
+    );
 
     return {
       total,
@@ -287,7 +305,9 @@ export class VerificationDiscrepanciesService {
       throw new NotFoundException(`Discrepancy ${id} not found`);
     }
     if (discrepancy.status !== DiscrepancyStatus.PENDING) {
-      throw new BadRequestException('Discrepancy is already resolved or ignored');
+      throw new BadRequestException(
+        'Discrepancy is already resolved or ignored',
+      );
     }
 
     // Validate action is appropriate for discrepancy type
@@ -304,12 +324,18 @@ export class VerificationDiscrepanciesService {
         action,
         resolution: resolution || null,
         resolvedBy: adminId,
-        resolvedAt: action === DiscrepancyAction.AWAITING_STUDENT ? null : new Date(),
+        resolvedAt:
+          action === DiscrepancyAction.AWAITING_STUDENT ? null : new Date(),
       },
     });
 
     // Perform side effects on linked entity
-    await this.applyActionToLinkedEntity(discrepancy, action, resolution, adminId);
+    await this.applyActionToLinkedEntity(
+      discrepancy,
+      action,
+      resolution,
+      adminId,
+    );
 
     return updated;
   }
@@ -346,7 +372,8 @@ export class VerificationDiscrepanciesService {
         action,
         resolution: resolution || null,
         resolvedBy: adminId,
-        resolvedAt: action === DiscrepancyAction.AWAITING_STUDENT ? null : new Date(),
+        resolvedAt:
+          action === DiscrepancyAction.AWAITING_STUDENT ? null : new Date(),
       },
     });
 
@@ -428,14 +455,19 @@ export class VerificationDiscrepanciesService {
    * Apply the action's side effects to the linked PreThesisApplication or ThesisEnrollment.
    */
   private async applyActionToLinkedEntity(
-    discrepancy: { relatedEntityId: string | null; courseType: CourseType; discrepancyType: DiscrepancyType },
+    discrepancy: {
+      relatedEntityId: string | null;
+      courseType: CourseType;
+      discrepancyType: DiscrepancyType;
+    },
     action: DiscrepancyAction,
     resolution: string | undefined,
     adminId: string,
   ) {
     // Only Type B discrepancies have linked entities
     if (
-      discrepancy.discrepancyType !== DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT ||
+      discrepancy.discrepancyType !==
+        DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT ||
       !discrepancy.relatedEntityId
     ) {
       return;
@@ -445,10 +477,20 @@ export class VerificationDiscrepanciesService {
 
     switch (action) {
       case DiscrepancyAction.REMOVE_APPLICATION:
-        await this.removeApplication(entityId, discrepancy.courseType, resolution, adminId);
+        await this.removeApplication(
+          entityId,
+          discrepancy.courseType,
+          resolution,
+          adminId,
+        );
         break;
       case DiscrepancyAction.GRANT_EXEMPTION:
-        await this.grantExemption(entityId, discrepancy.courseType, resolution, adminId);
+        await this.grantExemption(
+          entityId,
+          discrepancy.courseType,
+          resolution,
+          adminId,
+        );
         break;
       case DiscrepancyAction.AWAITING_STUDENT:
         // No entity changes — application stays NOT_ENROLLED_EDUSOFT
@@ -491,7 +533,9 @@ export class VerificationDiscrepanciesService {
           where: { id: entityId },
           data: {
             status: PreThesisApplicationStatus.ADMIN_REVOKED,
-            adminComment: resolution || 'Revoked via discrepancy resolution: student not enrolled in EDUSoft',
+            adminComment:
+              resolution ||
+              'Revoked via discrepancy resolution: student not enrolled in EDUSoft',
           },
         });
 
@@ -558,7 +602,8 @@ export class VerificationDiscrepanciesService {
         where: { id: entityId },
         data: {
           status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
-          adminComment: resolution || 'Exempted from EDUSoft enrollment requirement',
+          adminComment:
+            resolution || 'Exempted from EDUSoft enrollment requirement',
           verifiedBy: adminId,
           verifiedAt: new Date(),
         },

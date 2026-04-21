@@ -8,4 +8,3 @@ import { PreThesisTopicTemplatesService } from './topic-templates.service';
   exports: [PreThesisTopicTemplatesService],
 })
 export class PreThesisTopicTemplatesModule {}
-

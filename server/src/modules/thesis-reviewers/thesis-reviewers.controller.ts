@@ -39,8 +39,13 @@ export class ThesisReviewersController {
 
   @Post('bulk-assign')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Bulk assign a single reviewer to multiple theses (Admin only)' })
-  @ApiResponse({ status: 201, description: 'Bulk assignment result with succeeded/failed arrays' })
+  @ApiOperation({
+    summary: 'Bulk assign a single reviewer to multiple theses (Admin only)',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Bulk assignment result with succeeded/failed arrays',
+  })
   bulkAssign(
     @Body() dto: BulkAssignReviewerDto,
     @CurrentUser('id') adminId: string,
@@ -50,7 +55,9 @@ export class ThesisReviewersController {
 
   @Get('bulk-suggestions')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get reviewer suggestions for multiple theses (union of domains)' })
+  @ApiOperation({
+    summary: 'Get reviewer suggestions for multiple theses (union of domains)',
+  })
   bulkSuggestReviewers(@Query('thesisIds') thesisIds: string) {
     const ids = thesisIds.split(',').filter(Boolean);
     return this.thesisReviewersService.suggestReviewersForMultiple(ids);
@@ -59,7 +66,8 @@ export class ThesisReviewersController {
   @Post('generate-plan')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Generate a reviewer assignment plan using supervisor domain grouping (Admin only)',
+    summary:
+      'Generate a reviewer assignment plan using supervisor domain grouping (Admin only)',
   })
   @ApiResponse({ status: 201, description: 'Reviewer plan generated' })
   generatePlan(@Body() dto: GenerateReviewerPlanDto) {
@@ -71,7 +79,10 @@ export class ThesisReviewersController {
   @ApiOperation({
     summary: 'Apply a reviewed reviewer assignment plan (Admin only)',
   })
-  @ApiResponse({ status: 201, description: 'Plan applied with succeeded/failed arrays' })
+  @ApiResponse({
+    status: 201,
+    description: 'Plan applied with succeeded/failed arrays',
+  })
   applyPlan(
     @Body() dto: ApplyReviewerPlanDto,
     @CurrentUser('id') adminId: string,
@@ -84,22 +95,25 @@ export class ThesisReviewersController {
   @ApiOperation({ summary: 'Assign a reviewer to a thesis (Admin only)' })
   @ApiResponse({ status: 201, description: 'Reviewer assigned' })
   @ApiResponse({ status: 409, description: 'Thesis already has a reviewer' })
-  assign(
-    @Body() dto: AssignReviewerDto,
-    @CurrentUser('id') adminId: string,
-  ) {
+  assign(@Body() dto: AssignReviewerDto, @CurrentUser('id') adminId: string) {
     return this.thesisReviewersService.assignReviewer(dto, adminId);
   }
 
   @Patch(':thesisId/replace')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Replace reviewer for a thesis (deletes old grade, reverts thesis status)' })
+  @ApiOperation({
+    summary:
+      'Replace reviewer for a thesis (deletes old grade, reverts thesis status)',
+  })
   @ApiResponse({ status: 200, description: 'Reviewer replaced' })
   replaceReviewer(
     @Param('thesisId', ParseUUIDPipe) thesisId: string,
     @Body() dto: ReplaceReviewerDto,
   ) {
-    return this.thesisReviewersService.replaceReviewer(thesisId, dto.newReviewerId);
+    return this.thesisReviewersService.replaceReviewer(
+      thesisId,
+      dto.newReviewerId,
+    );
   }
 
   @Delete(':thesisId')

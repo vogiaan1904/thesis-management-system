@@ -98,7 +98,8 @@ export class CreditCheckerService {
     const info = parseStudentId(studentId);
 
     if (!info.isValid || !info.batchYear) {
-      const message = info.errorMessage || `Cannot parse student ID: ${studentId}`;
+      const message =
+        info.errorMessage || `Cannot parse student ID: ${studentId}`;
       this.logger.error(message);
       return {
         success: false,
