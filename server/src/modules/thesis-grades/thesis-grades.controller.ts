@@ -60,7 +60,8 @@ export class ThesisGradesController {
   @Post('council')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit council member grade with criteria scores for a thesis in your council',
+    summary:
+      'Submit council member grade with criteria scores for a thesis in your council',
   })
   @ApiResponse({ status: 201, description: 'Council grade submitted' })
   submitCouncilGrade(

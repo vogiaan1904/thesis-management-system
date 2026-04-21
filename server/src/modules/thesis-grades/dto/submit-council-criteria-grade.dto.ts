@@ -21,7 +21,10 @@ export class CriterionScoreDto {
   @Max(7)
   criterionIndex: number;
 
-  @ApiProperty({ description: 'Score for this criterion (0 to maxScore)', minimum: 0 })
+  @ApiProperty({
+    description: 'Score for this criterion (0 to maxScore)',
+    minimum: 0,
+  })
   @IsNumber()
   @Min(0)
   score: number;

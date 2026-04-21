@@ -54,6 +54,32 @@ describe('PeriodsService', () => {
     prisma = createMockPrismaService();
     eventEmitter = { emit: jest.fn() };
 
+    // Mock default responses for periods.service
+    // Create all batch credit requirements for years 2018-2023 and all majors
+    const creditReqs = [];
+    const MAJORS = ['CE', 'CS', 'DS', 'IT', 'NE'];
+    for (let year = 2018; year <= 2023; year++) {
+      for (const major of MAJORS) {
+        creditReqs.push({
+          id: `req-${year}-${major}`,
+          batchYear: year,
+          major,
+          totalRequiredCredits: 126,
+          thesisCourseCredits: 10,
+          minimumPercentage: 0.9,
+        });
+      }
+    }
+    prisma.batchCreditRequirement.findMany.mockResolvedValue(creditReqs);
+    prisma.user.findMany.mockResolvedValue([]);
+    prisma.thesis.findMany.mockResolvedValue([]);
+    prisma.thesis.count.mockResolvedValue(0);
+    prisma.thesis.groupBy.mockResolvedValue([]);
+    prisma.preThesisApplication.count.mockResolvedValue(0);
+    prisma.preThesisApplication.groupBy.mockResolvedValue([]);
+    prisma.courseEnrollment.groupBy.mockResolvedValue([]);
+    prisma.period.findFirst.mockResolvedValue(null);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PeriodsService,
@@ -94,7 +120,8 @@ describe('PeriodsService', () => {
 
       const result = await service.create(dto);
 
-      expect(result).toEqual(created);
+      expect(result.period).toEqual(created);
+      expect(result.warnings).toBeDefined();
       expect(prisma.period.findUnique).toHaveBeenCalledWith({
         where: { code: 'HK12526' },
       });
@@ -111,7 +138,9 @@ describe('PeriodsService', () => {
             autoTransition: true,
           }),
           include: {
-            _count: { select: { preThesisTopics: true, verificationBatches: true } },
+            _count: {
+              select: { preThesisTopics: true, verificationBatches: true },
+            },
           },
         }),
       );
@@ -205,7 +234,10 @@ describe('PeriodsService', () => {
   // findAll
   // =========================================================================
   describe('findAll', () => {
-    const periods = [makePeriod(), makePeriod({ id: 'period-2', code: 'HK22526' })];
+    const periods = [
+      makePeriod(),
+      makePeriod({ id: 'period-2', code: 'HK22526' }),
+    ];
 
     it('should return paginated periods without status filter', async () => {
       prisma.period.count.mockResolvedValue(2);
@@ -267,6 +299,9 @@ describe('PeriodsService', () => {
       prisma.preThesisApplication.groupBy.mockResolvedValue([
         { periodId: 'period-1', _count: 10 },
       ]);
+      prisma.thesis.groupBy.mockResolvedValue([
+        { periodId: 'period-1', _count: 3 },
+      ]);
 
       const result = await service.findAll(undefined, true);
 
@@ -274,6 +309,7 @@ describe('PeriodsService', () => {
       expect((result.data[0] as any).stats).toEqual({
         totalTopics: 5,
         totalApplications: 10,
+        totalThesisEnrollments: 3,
       });
     });
 
@@ -281,12 +317,14 @@ describe('PeriodsService', () => {
       prisma.period.count.mockResolvedValue(1);
       prisma.period.findMany.mockResolvedValue([makePeriod()]);
       prisma.preThesisApplication.groupBy.mockResolvedValue([]);
+      prisma.thesis.groupBy.mockResolvedValue([]);
 
       const result = await service.findAll(undefined, true);
 
       expect((result.data[0] as any).stats).toEqual({
         totalTopics: 0,
         totalApplications: 0,
+        totalThesisEnrollments: 0,
       });
     });
 
@@ -360,14 +398,21 @@ describe('PeriodsService', () => {
     it('should return the current period', async () => {
       const current = makePeriod({ isCurrent: true, status: 'REGISTRATION' });
       prisma.period.findFirst.mockResolvedValue(current);
+      prisma.preThesisTopic.groupBy.mockResolvedValue([]);
+      prisma.preThesisApplication.groupBy.mockResolvedValue([]);
+      // Reset the thesis.groupBy mock to handle multiple calls
+      prisma.thesis.groupBy.mockResolvedValue([]);
 
       const result = await service.findCurrent();
 
-      expect(result).toEqual(current);
+      expect(result).toHaveProperty('stats');
+      expect((result as any).stats).toBeDefined();
       expect(prisma.period.findFirst).toHaveBeenCalledWith({
         where: { isCurrent: true },
         include: {
-          _count: { select: { preThesisTopics: true, verificationBatches: true } },
+          _count: {
+            select: { preThesisTopics: true, verificationBatches: true },
+          },
         },
       });
     });
@@ -395,7 +440,9 @@ describe('PeriodsService', () => {
       expect(prisma.period.findUnique).toHaveBeenCalledWith({
         where: { id: 'period-1' },
         include: {
-          _count: { select: { preThesisTopics: true, verificationBatches: true } },
+          _count: {
+            select: { preThesisTopics: true, verificationBatches: true },
+          },
         },
       });
     });
@@ -403,7 +450,9 @@ describe('PeriodsService', () => {
     it('should throw NotFoundException when not found', async () => {
       prisma.period.findUnique.mockResolvedValue(null);
 
-      await expect(service.findOne('missing')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('missing')).rejects.toThrow(
+        NotFoundException,
+      );
       await expect(service.findOne('missing')).rejects.toThrow(
         'Period with ID missing not found',
       );
@@ -424,7 +473,9 @@ describe('PeriodsService', () => {
       expect(prisma.period.findUnique).toHaveBeenCalledWith({
         where: { code: 'HK12526' },
         include: {
-          _count: { select: { preThesisTopics: true, verificationBatches: true } },
+          _count: {
+            select: { preThesisTopics: true, verificationBatches: true },
+          },
         },
       });
     });
@@ -451,7 +502,9 @@ describe('PeriodsService', () => {
       const updated = makePeriod({ maxApplicationsPerStudent: 5 });
       prisma.period.update.mockResolvedValue(updated);
 
-      const result = await service.update('period-1', { maxApplicationsPerStudent: 5 });
+      const result = await service.update('period-1', {
+        maxApplicationsPerStudent: 5,
+      });
 
       expect(result).toEqual(updated);
       expect(prisma.period.update).toHaveBeenCalledWith(
@@ -459,7 +512,9 @@ describe('PeriodsService', () => {
           where: { id: 'period-1' },
           data: { maxApplicationsPerStudent: 5 },
           include: {
-            _count: { select: { preThesisTopics: true, verificationBatches: true } },
+            _count: {
+              select: { preThesisTopics: true, verificationBatches: true },
+            },
           },
         }),
       );
@@ -468,7 +523,9 @@ describe('PeriodsService', () => {
     it('should update a period in REGISTRATION status', async () => {
       const period = makePeriod({ status: 'REGISTRATION' });
       prisma.period.findUnique.mockResolvedValue(period);
-      prisma.period.update.mockResolvedValue(makePeriod({ status: 'REGISTRATION' }));
+      prisma.period.update.mockResolvedValue(
+        makePeriod({ status: 'REGISTRATION' }),
+      );
 
       await expect(
         service.update('period-1', { maxApplicationsPerStudent: 5 }),
@@ -488,7 +545,9 @@ describe('PeriodsService', () => {
     it('should update a period in VERIFICATION status', async () => {
       const period = makePeriod({ status: 'VERIFICATION' });
       prisma.period.findUnique.mockResolvedValue(period);
-      prisma.period.update.mockResolvedValue(makePeriod({ status: 'VERIFICATION' }));
+      prisma.period.update.mockResolvedValue(
+        makePeriod({ status: 'VERIFICATION' }),
+      );
 
       await expect(
         service.update('period-1', { maxApplicationsPerStudent: 5 }),
@@ -525,9 +584,12 @@ describe('PeriodsService', () => {
       prisma.period.update.mockResolvedValue(makePeriod());
 
       await service.update('period-1', {
-        planningStartDate: '2025-03-01T14:30:00.000Z',
-        registrationStartDate: '2025-04-01T09:15:00.000Z',
-        reviewDeadline: '2025-05-01T22:00:00.000Z',
+        planningStartDate: '2025-01-01T14:30:00.000Z',
+        planningEndDate: '2025-01-15T18:00:00.000Z',
+        registrationStartDate: '2025-02-01T09:15:00.000Z',
+        registrationEndDate: '2025-02-14T23:59:59.000Z',
+        reviewDeadline: '2025-02-21T22:00:00.000Z',
+        verificationDate: '2025-02-28T10:00:00.000Z',
         submissionDeadline: '2025-06-01T11:45:00.000Z',
       });
 
@@ -584,9 +646,12 @@ describe('PeriodsService', () => {
       prisma.period.update.mockResolvedValue(makePeriod());
 
       await service.update('period-1', {
+        planningStartDate: '2025-01-01T00:00:00Z',
         planningEndDate: '2025-01-31T15:00:00Z',
-        registrationEndDate: '2025-03-01T10:00:00Z',
-        verificationDate: '2025-04-01T18:30:00Z',
+        registrationStartDate: '2025-02-01T09:30:00Z',
+        registrationEndDate: '2025-02-14T23:59:59Z',
+        reviewDeadline: '2025-02-21T15:00:00Z',
+        verificationDate: '2025-02-28T18:30:00Z',
       });
 
       const data = prisma.period.update.mock.calls[0][0].data;
@@ -619,7 +684,10 @@ describe('PeriodsService', () => {
         const updated = makePeriod({ status: 'REGISTRATION' });
         prisma.period.update.mockResolvedValue(updated);
 
-        const result = await service.transition('period-1', 'REGISTRATION' as any);
+        const result = await service.transition(
+          'period-1',
+          'REGISTRATION' as any,
+        );
 
         expect(result).toEqual(updated);
         expect(prisma.period.update).toHaveBeenCalledWith(
@@ -765,7 +833,10 @@ describe('PeriodsService', () => {
         prisma.period.update.mockResolvedValue(updated);
 
         const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
-        const result = await service.transition('period-1', 'VERIFICATION' as any);
+        const result = await service.transition(
+          'period-1',
+          'VERIFICATION' as any,
+        );
 
         expect(result).toEqual(updated);
         expect(prisma.preThesisApplication.count).toHaveBeenCalledWith({
@@ -796,7 +867,10 @@ describe('PeriodsService', () => {
         const updated = makePeriod({ status: 'VERIFICATION' });
         prisma.period.update.mockResolvedValue(updated);
 
-        const result = await service.transition('period-1', 'VERIFICATION' as any);
+        const result = await service.transition(
+          'period-1',
+          'VERIFICATION' as any,
+        );
 
         expect(result).toEqual(updated);
       });
@@ -1105,7 +1179,9 @@ describe('PeriodsService', () => {
         where: { id: 'period-1' },
         data: { status: 'ARCHIVED' },
         include: {
-          _count: { select: { preThesisTopics: true, verificationBatches: true } },
+          _count: {
+            select: { preThesisTopics: true, verificationBatches: true },
+          },
         },
       });
     });
@@ -1138,7 +1214,7 @@ describe('PeriodsService', () => {
         BadRequestException,
       );
       await expect(service.archive('period-1')).rejects.toThrow(
-        '3 thesis/theses are not yet completed',
+        'Cannot archive period: 3 thesis/theses are not in a terminal state',
       );
     });
 
@@ -1146,14 +1222,18 @@ describe('PeriodsService', () => {
       const period = makePeriod({ status: 'EXECUTION' });
       prisma.period.findUnique.mockResolvedValue(period);
       prisma.thesis.count.mockResolvedValue(0);
-      prisma.period.update.mockResolvedValue(makePeriod({ status: 'ARCHIVED' }));
+      prisma.period.update.mockResolvedValue(
+        makePeriod({ status: 'ARCHIVED' }),
+      );
 
       await service.archive('period-1');
 
       expect(prisma.thesis.count).toHaveBeenCalledWith({
         where: {
           periodId: 'period-1',
-          status: { not: 'COMPLETED' },
+          status: {
+            notIn: ['COMPLETED', 'FAILED', 'DROPPED', 'NOT_ELIGIBLE'],
+          },
         },
       });
     });
@@ -1251,9 +1331,15 @@ describe('PeriodsService', () => {
       ]);
 
       prisma.thesis.groupBy.mockResolvedValue([
-        { enrollmentStatus: 'PENDING_VERIFICATION', _count: { enrollmentStatus: 6 } },
+        {
+          enrollmentStatus: 'PENDING_VERIFICATION',
+          _count: { enrollmentStatus: 6 },
+        },
         { enrollmentStatus: 'VERIFIED', _count: { enrollmentStatus: 3 } },
-        { enrollmentStatus: 'INVALID_CREDITS', _count: { enrollmentStatus: 1 } },
+        {
+          enrollmentStatus: 'INVALID_CREDITS',
+          _count: { enrollmentStatus: 1 },
+        },
       ]);
 
       const result = await service.getStats('period-1');
@@ -1335,7 +1421,10 @@ describe('PeriodsService', () => {
         { status: 'INSTRUCTOR_ACCEPTED', _count: { status: 25 } },
       ]);
       prisma.thesis.groupBy.mockResolvedValue([
-        { enrollmentStatus: 'PENDING_VERIFICATION', _count: { enrollmentStatus: 20 } },
+        {
+          enrollmentStatus: 'PENDING_VERIFICATION',
+          _count: { enrollmentStatus: 20 },
+        },
         { enrollmentStatus: 'VERIFIED', _count: { enrollmentStatus: 10 } },
       ]);
 

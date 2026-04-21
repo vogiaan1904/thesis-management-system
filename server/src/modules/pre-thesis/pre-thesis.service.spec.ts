@@ -57,7 +57,11 @@ function makePreThesis(overrides: Record<string, unknown> = {}) {
     status: 'IN_PROGRESS',
     period: makePeriod(),
     topic: makeTopic(),
-    student: { id: STUDENT_ID, fullName: 'John Student', userId: 'ITCSIU22001' },
+    student: {
+      id: STUDENT_ID,
+      fullName: 'John Student',
+      userId: 'ITCSIU22001',
+    },
     submissions: [],
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -199,9 +203,9 @@ describe('PreThesisService', () => {
     it('should throw NotFoundException when not found', async () => {
       prisma.preThesis.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.getById(PRE_THESIS_ID, studentUser),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.getById(PRE_THESIS_ID, studentUser)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -209,7 +213,10 @@ describe('PreThesisService', () => {
   // createSubmission
   // ========================================================================
   describe('createSubmission', () => {
-    const reportDto = { type: SubmissionType.REPORT, description: 'Final report' };
+    const reportDto = {
+      type: SubmissionType.REPORT,
+      description: 'Final report',
+    };
     const repoDto = {
       type: SubmissionType.REPOSITORY,
       repositoryUrl: 'https://github.com/user/project',
@@ -268,7 +275,12 @@ describe('PreThesisService', () => {
       prisma.preThesis.findUnique.mockResolvedValue(makePreThesis());
       prisma.preThesisSubmission.create.mockResolvedValue(makeSubmission());
 
-      await service.createSubmission(STUDENT_ID, PRE_THESIS_ID, reportDto, mockFile);
+      await service.createSubmission(
+        STUDENT_ID,
+        PRE_THESIS_ID,
+        reportDto,
+        mockFile,
+      );
 
       expect(eventEmitter.emit).toHaveBeenCalledWith(
         NOTIFICATION_EVENTS.DELIVERABLE_SUBMITTED,
@@ -285,7 +297,12 @@ describe('PreThesisService', () => {
       prisma.preThesis.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.createSubmission(STUDENT_ID, PRE_THESIS_ID, reportDto, mockFile),
+        service.createSubmission(
+          STUDENT_ID,
+          PRE_THESIS_ID,
+          reportDto,
+          mockFile,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -293,7 +310,12 @@ describe('PreThesisService', () => {
       prisma.preThesis.findUnique.mockResolvedValue(makePreThesis());
 
       await expect(
-        service.createSubmission('other-student', PRE_THESIS_ID, reportDto, mockFile),
+        service.createSubmission(
+          'other-student',
+          PRE_THESIS_ID,
+          reportDto,
+          mockFile,
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -303,7 +325,12 @@ describe('PreThesisService', () => {
       );
 
       await expect(
-        service.createSubmission(STUDENT_ID, PRE_THESIS_ID, reportDto, mockFile),
+        service.createSubmission(
+          STUDENT_ID,
+          PRE_THESIS_ID,
+          reportDto,
+          mockFile,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -315,7 +342,12 @@ describe('PreThesisService', () => {
       );
 
       await expect(
-        service.createSubmission(STUDENT_ID, PRE_THESIS_ID, reportDto, mockFile),
+        service.createSubmission(
+          STUDENT_ID,
+          PRE_THESIS_ID,
+          reportDto,
+          mockFile,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -367,7 +399,10 @@ describe('PreThesisService', () => {
       const subs = [makeSubmission()];
       prisma.preThesisSubmission.findMany.mockResolvedValue(subs);
 
-      const result = await service.getSubmissions(PRE_THESIS_ID, instructorUser);
+      const result = await service.getSubmissions(
+        PRE_THESIS_ID,
+        instructorUser,
+      );
 
       expect(result).toEqual(subs);
     });

@@ -12,4 +12,3 @@ export class UpdateTemplateDto extends PartialType(CreateTemplateDto) {
   @IsBoolean()
   isActive?: boolean;
 }
-

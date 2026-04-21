@@ -19,11 +19,7 @@ import { NotificationListener } from './notification.listener';
     }),
   ],
   controllers: [NotificationsController],
-  providers: [
-    NotificationsService,
-    NotificationsGateway,
-    NotificationListener,
-  ],
+  providers: [NotificationsService, NotificationsGateway, NotificationListener],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}

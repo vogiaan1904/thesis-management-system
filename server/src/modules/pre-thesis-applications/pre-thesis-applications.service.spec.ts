@@ -6,10 +6,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  PreThesisApplicationStatus,
-  TopicStatus,
-} from '@prisma/client';
+import { PreThesisApplicationStatus, TopicStatus } from '@prisma/client';
 import { PreThesisApplicationsService } from './pre-thesis-applications.service';
 import { PreThesisApplicationsGateway } from './pre-thesis-applications.gateway';
 import { PrismaService } from '../../infra/prisma/prisma.service';
@@ -107,7 +104,10 @@ function makeApplication(overrides: Record<string, unknown> = {}) {
 describe('PreThesisApplicationsService', () => {
   let service: PreThesisApplicationsService;
   let prisma: MockPrismaService;
-  let gateway: { notifyNewApplication: jest.Mock; notifyStatusChange: jest.Mock };
+  let gateway: {
+    notifyNewApplication: jest.Mock;
+    notifyStatusChange: jest.Mock;
+  };
   let eventEmitter: { emit: jest.Mock };
   let configService: { appConfig: Record<string, unknown> };
 
@@ -194,9 +194,9 @@ describe('PreThesisApplicationsService', () => {
     it('should throw NotFoundException when topic not found', async () => {
       prisma.preThesisTopic.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw when period status is not REGISTRATION', async () => {
@@ -205,9 +205,9 @@ describe('PreThesisApplicationsService', () => {
       });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw when registration has not started yet', async () => {
@@ -219,9 +219,9 @@ describe('PreThesisApplicationsService', () => {
       });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw when registration has ended', async () => {
@@ -233,27 +233,27 @@ describe('PreThesisApplicationsService', () => {
       });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw when topic is not ACTIVE', async () => {
       const topic = makeTopic({ status: TopicStatus.INACTIVE });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw when topic is full', async () => {
       const topic = makeTopic({ maxStudents: 2, currentStudents: 2 });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw ConflictException when already applied', async () => {
@@ -263,9 +263,9 @@ describe('PreThesisApplicationsService', () => {
         makeApplication(),
       );
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(ConflictException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('should throw when max applications reached', async () => {
@@ -274,9 +274,9 @@ describe('PreThesisApplicationsService', () => {
       prisma.preThesisApplication.findUnique.mockResolvedValue(null);
       prisma.preThesisApplication.count.mockResolvedValue(3);
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should fall back to global config when topic has no period', async () => {
@@ -300,9 +300,9 @@ describe('PreThesisApplicationsService', () => {
       configService.appConfig.registrationStartDate = '2020-01-01';
       configService.appConfig.registrationEndDate = '2020-02-01';
 
-      await expect(
-        service.applyForTopic(STUDENT_ID, applyDto),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -552,7 +552,9 @@ describe('PreThesisApplicationsService', () => {
     it('should filter by periodId', async () => {
       prisma.preThesisApplication.findMany.mockResolvedValue([]);
 
-      await service.getMyApplications(STUDENT_ID, { periodId: PERIOD_ID } as any);
+      await service.getMyApplications(STUDENT_ID, {
+        periodId: PERIOD_ID,
+      } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -615,7 +617,12 @@ describe('PreThesisApplicationsService', () => {
         expect.objectContaining({ skip: 5, take: 5 }),
       );
       expect(result.meta).toEqual(
-        expect.objectContaining({ total: 25, page: 2, limit: 5, totalPages: 5 }),
+        expect.objectContaining({
+          total: 25,
+          page: 2,
+          limit: 5,
+          totalPages: 5,
+        }),
       );
     });
   });
@@ -706,7 +713,9 @@ describe('PreThesisApplicationsService', () => {
       const application = makeApplication();
       prisma.preThesisApplication.findUnique.mockResolvedValue(application);
 
-      const updated = makeApplication({ motivationLetter: 'Updated motivation' });
+      const updated = makeApplication({
+        motivationLetter: 'Updated motivation',
+      });
       prisma.preThesisApplication.update.mockResolvedValue(updated);
 
       const result = await service.updateApplication(
@@ -814,7 +823,10 @@ describe('PreThesisApplicationsService', () => {
       prisma.preThesisApplication.findMany.mockResolvedValue([]);
       prisma.preThesisApplication.count.mockResolvedValue(30);
 
-      const result = await service.getAllApplications({ page: 3, limit: 5 } as any);
+      const result = await service.getAllApplications({
+        page: 3,
+        limit: 5,
+      } as any);
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 10, take: 5 }),
@@ -993,9 +1005,9 @@ describe('PreThesisApplicationsService', () => {
     it('should throw NotFoundException when application not found', async () => {
       prisma.preThesisApplication.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.revokeApplication(APPLICATION_ID),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.revokeApplication(APPLICATION_ID)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw when status is not revokable', async () => {
@@ -1004,9 +1016,9 @@ describe('PreThesisApplicationsService', () => {
       });
       prisma.preThesisApplication.findUnique.mockResolvedValue(application);
 
-      await expect(
-        service.revokeApplication(APPLICATION_ID),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.revokeApplication(APPLICATION_ID)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw when period is ARCHIVED', async () => {
@@ -1026,9 +1038,9 @@ describe('PreThesisApplicationsService', () => {
         makePeriod({ status: 'ARCHIVED' }),
       );
 
-      await expect(
-        service.revokeApplication(APPLICATION_ID),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.revokeApplication(APPLICATION_ID)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should emit APPLICATION_REVOKED event', async () => {

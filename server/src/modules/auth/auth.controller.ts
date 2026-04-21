@@ -110,7 +110,8 @@ export class AuthController {
   async microsoftCallback(@Request() req, @Res() res: Response) {
     try {
       const loginResult = await this.authService.login(req.user);
-      const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+      const frontendUrl =
+        this.configService.microsoftOAuthConfig.frontendCallbackUrl;
 
       // Redirect to frontend with token in URL params
       const params = new URLSearchParams({
@@ -120,7 +121,8 @@ export class AuthController {
 
       res.redirect(`${frontendUrl}?${params.toString()}`);
     } catch (error) {
-      const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+      const frontendUrl =
+        this.configService.microsoftOAuthConfig.frontendCallbackUrl;
       res.redirect(`${frontendUrl}?error=${encodeURIComponent(error.message)}`);
     }
   }
@@ -139,7 +141,8 @@ export class AuthController {
 
     // Validate domain
     if (!testEmail.endsWith(`@${allowedDomain}`)) {
-      const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+      const frontendUrl =
+        this.configService.microsoftOAuthConfig.frontendCallbackUrl;
       res.redirect(
         `${frontendUrl}?error=${encodeURIComponent(`Only @${allowedDomain} emails are allowed`)}`,
       );
@@ -154,7 +157,8 @@ export class AuthController {
     });
 
     const loginResult = await this.authService.login(mockUser);
-    const frontendUrl = this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+    const frontendUrl =
+      this.configService.microsoftOAuthConfig.frontendCallbackUrl;
 
     const params = new URLSearchParams({
       token: loginResult.access_token,

@@ -57,6 +57,9 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
     prisma = createMockPrismaService();
     eventEmitter = { emit: jest.fn() };
 
+    // Mock domainGroupMember.findMany (required by buildDomainGroupMap)
+    prisma.domainGroupMember.findMany.mockResolvedValue([]);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ThesisReviewersService,
@@ -97,7 +100,9 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       expect(result.summary.totalTheses).toBe(3);
       expect(result.summary.totalInstructors).toBe(5);
@@ -133,7 +138,9 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       // t1 (supervised by A) must be reviewed by B, and vice versa
       const allAssignments = result.reviewerGroups.flatMap((g) =>
@@ -162,7 +169,9 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       expect(result.unassigned).toHaveLength(0);
 
@@ -232,7 +241,9 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       // Should still be assigned (0 match is valid, just lower score)
       expect(result.unassigned).toHaveLength(0);
@@ -249,8 +260,8 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
 
       const instructors = [
         makeInstructor('sup-a', 'Alice', ['d1']),
-        makeInstructor('rev-b', 'Bob', ['d1'], 0),   // fresh
-        makeInstructor('rev-c', 'Carol', ['d1'], 3),  // already loaded
+        makeInstructor('rev-b', 'Bob', ['d1'], 0), // fresh
+        makeInstructor('rev-c', 'Carol', ['d1'], 3), // already loaded
       ];
 
       prisma.thesis.findMany.mockResolvedValue(theses);
@@ -284,7 +295,9 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       // adaptive = ceil(4/4) + 2 = 3
       expect(result.summary.maxReviewLoad).toBe(3);
@@ -298,14 +311,16 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       // sup-a has [ai, ml] domains
       const instructors = [
         makeInstructor('sup-a', 'Alice', ['ai', 'ml']),
-        makeInstructor('rev-b', 'Bob', ['ai', 'ml']),   // matches supervisor domains
+        makeInstructor('rev-b', 'Bob', ['ai', 'ml']), // matches supervisor domains
         makeInstructor('rev-c', 'Carol', ['net', 'sec']), // no match
       ];
 
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       // Should prefer Bob (domain match via supervisor fallback)
       expect(result.reviewerGroups[0].reviewer.id).toBe('rev-b');
@@ -327,7 +342,9 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       expect(result.summary.totalTheses).toBe(2);
       expect(result.summary.totalInstructors).toBe(3);
@@ -355,13 +372,15 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       prisma.thesis.findMany.mockResolvedValue(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateReviewerPlan({ periodId: 'period-1' });
+      const result = await service.generateReviewerPlan({
+        periodId: 'period-1',
+      });
 
       // Groups should be sorted by newAssignments DESC
       for (let i = 1; i < result.reviewerGroups.length; i++) {
-        expect(result.reviewerGroups[i - 1].newAssignments).toBeGreaterThanOrEqual(
-          result.reviewerGroups[i].newAssignments,
-        );
+        expect(
+          result.reviewerGroups[i - 1].newAssignments,
+        ).toBeGreaterThanOrEqual(result.reviewerGroups[i].newAssignments);
       }
     });
   });
@@ -377,7 +396,11 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
         thesisTitle: 'Test Thesis',
         reviewer: null,
       };
-      const reviewer = { id: 'rev-1', fullName: 'Reviewer One', role: 'INSTRUCTOR' };
+      const reviewer = {
+        id: 'rev-1',
+        fullName: 'Reviewer One',
+        role: 'INSTRUCTOR',
+      };
 
       prisma.thesis.findUnique.mockResolvedValue(thesis);
       prisma.user.findUnique.mockResolvedValue(reviewer);
@@ -470,7 +493,10 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       );
 
       expect(result.failed).toEqual([
-        { id: 't1', reason: 'Thesis status is "IN_PROGRESS", must be SUBMITTED' },
+        {
+          id: 't1',
+          reason: 'Thesis status is "IN_PROGRESS", must be SUBMITTED',
+        },
       ]);
     });
 
@@ -527,9 +553,7 @@ describe('ThesisReviewersService — Batch Plan (Reviewer-Centric)', () => {
       );
 
       expect(result.succeeded).toEqual(['t1']);
-      expect(result.failed).toEqual([
-        { id: 't2', reason: 'Thesis not found' },
-      ]);
+      expect(result.failed).toEqual([{ id: 't2', reason: 'Thesis not found' }]);
     });
   });
 });

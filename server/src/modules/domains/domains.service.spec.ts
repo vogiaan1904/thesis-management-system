@@ -39,17 +39,26 @@ describe('DomainsService', () => {
 
     it('should create a domain when name is unique', async () => {
       prisma.domain.findUnique.mockResolvedValue(null);
-      prisma.domain.create.mockResolvedValue({ id: 'd1', ...dto, isActive: true });
+      prisma.domain.create.mockResolvedValue({
+        id: 'd1',
+        ...dto,
+        isActive: true,
+      });
 
       const result = await service.create(dto);
 
-      expect(prisma.domain.findUnique).toHaveBeenCalledWith({ where: { name: dto.name } });
+      expect(prisma.domain.findUnique).toHaveBeenCalledWith({
+        where: { name: dto.name },
+      });
       expect(prisma.domain.create).toHaveBeenCalledWith({ data: dto });
       expect(result.name).toBe(dto.name);
     });
 
     it('should throw ConflictException when name already exists', async () => {
-      prisma.domain.findUnique.mockResolvedValue({ id: 'existing', name: dto.name });
+      prisma.domain.findUnique.mockResolvedValue({
+        id: 'existing',
+        name: dto.name,
+      });
 
       await expect(service.create(dto)).rejects.toThrow(ConflictException);
       expect(prisma.domain.create).not.toHaveBeenCalled();
@@ -132,7 +141,9 @@ describe('DomainsService', () => {
     it('should throw NotFoundException when domain not found', async () => {
       prisma.domain.findUnique.mockResolvedValue(null);
 
-      await expect(service.findOne('invalid')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('invalid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -142,7 +153,11 @@ describe('DomainsService', () => {
 
   describe('update', () => {
     it('should update domain when no name conflict', async () => {
-      prisma.domain.findUnique.mockResolvedValue({ id: 'd1', name: 'Old Name', instructors: [] });
+      prisma.domain.findUnique.mockResolvedValue({
+        id: 'd1',
+        name: 'Old Name',
+        instructors: [],
+      });
       prisma.domain.findFirst.mockResolvedValue(null);
       prisma.domain.update.mockResolvedValue({ id: 'd1', name: 'New Name' });
 
@@ -152,16 +167,24 @@ describe('DomainsService', () => {
     });
 
     it('should throw ConflictException when new name already exists', async () => {
-      prisma.domain.findUnique.mockResolvedValue({ id: 'd1', name: 'Old', instructors: [] });
+      prisma.domain.findUnique.mockResolvedValue({
+        id: 'd1',
+        name: 'Old',
+        instructors: [],
+      });
       prisma.domain.findFirst.mockResolvedValue({ id: 'd2', name: 'Taken' });
 
-      await expect(service.update('d1', { name: 'Taken' })).rejects.toThrow(ConflictException);
+      await expect(service.update('d1', { name: 'Taken' })).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('should throw NotFoundException for non-existent domain', async () => {
       prisma.domain.findUnique.mockResolvedValue(null);
 
-      await expect(service.update('invalid', { name: 'X' })).rejects.toThrow(NotFoundException);
+      await expect(service.update('invalid', { name: 'X' })).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -171,7 +194,11 @@ describe('DomainsService', () => {
 
   describe('remove', () => {
     it('should soft-delete by setting isActive to false', async () => {
-      prisma.domain.findUnique.mockResolvedValue({ id: 'd1', name: 'AI', instructors: [] });
+      prisma.domain.findUnique.mockResolvedValue({
+        id: 'd1',
+        name: 'AI',
+        instructors: [],
+      });
       prisma.domain.update.mockResolvedValue({ id: 'd1', isActive: false });
 
       const result = await service.remove('d1');
@@ -186,7 +213,9 @@ describe('DomainsService', () => {
     it('should throw NotFoundException for non-existent domain', async () => {
       prisma.domain.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('invalid')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('invalid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

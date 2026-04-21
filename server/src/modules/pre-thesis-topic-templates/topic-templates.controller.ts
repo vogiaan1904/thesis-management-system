@@ -36,7 +36,9 @@ import { UserRole } from '@/common/constants/status.constants';
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class PreThesisTopicTemplatesController {
-  constructor(private readonly templatesService: PreThesisTopicTemplatesService) {}
+  constructor(
+    private readonly templatesService: PreThesisTopicTemplatesService,
+  ) {}
 
   @Post()
   @UseGuards(RolesGuard)

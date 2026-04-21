@@ -91,7 +91,8 @@ export class AppConfigService {
       port: this.getNumber('STORAGE_PORT') || 3900,
       useSSL: this.get('STORAGE_USE_SSL') === 'true',
       accessKey: this.get('STORAGE_ACCESS_KEY') || 'thesisaccesskey00001',
-      secretKey: this.get('STORAGE_SECRET_KEY') || 'thesyssecretkey0000000000000000001',
+      secretKey:
+        this.get('STORAGE_SECRET_KEY') || 'thesyssecretkey0000000000000000001',
       buckets: {
         THESIS_REGISTRATION_FORMS:
           this.get('STORAGE_BUCKET_THESIS_REGISTRATION_FORMS') ||
@@ -222,9 +223,7 @@ export class AppConfigService {
                 info;
               const ctx = context ? ` [${context}]` : '';
               const msgStr =
-                typeof message === 'string'
-                  ? message
-                  : JSON.stringify(message);
+                typeof message === 'string' ? message : JSON.stringify(message);
 
               if (context === 'HTTP') {
                 // Re-colorize the status code for the terminal only

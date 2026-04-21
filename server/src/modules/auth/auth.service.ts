@@ -55,7 +55,15 @@ export class AuthService {
     return result;
   }
 
-  async login(user: { id: string; userId: string; email: string; role: UserRole; fullName: string; major?: string | null; program?: string | null }) {
+  async login(user: {
+    id: string;
+    userId: string;
+    email: string;
+    role: UserRole;
+    fullName: string;
+    major?: string | null;
+    program?: string | null;
+  }) {
     const payload = {
       sub: user.id,
       userId: user.userId,

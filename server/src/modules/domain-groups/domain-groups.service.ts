@@ -103,7 +103,9 @@ export class DomainGroupsService {
         where: { name: dto.name, NOT: { id } },
       });
       if (existing) {
-        throw new ConflictException(`Domain group "${dto.name}" already exists`);
+        throw new ConflictException(
+          `Domain group "${dto.name}" already exists`,
+        );
       }
     }
 

@@ -293,11 +293,18 @@ export class ThesisGradesService {
    */
   private async checkPhase1Completion(thesisId: string) {
     const grades = await this.prisma.thesisGrade.findMany({
-      where: { thesisId, gradeType: { in: [GradeType.SUPERVISOR, GradeType.REVIEWER] } },
+      where: {
+        thesisId,
+        gradeType: { in: [GradeType.SUPERVISOR, GradeType.REVIEWER] },
+      },
     });
 
-    const supervisorGrade = grades.find((g) => g.gradeType === GradeType.SUPERVISOR);
-    const reviewerGrade = grades.find((g) => g.gradeType === GradeType.REVIEWER);
+    const supervisorGrade = grades.find(
+      (g) => g.gradeType === GradeType.SUPERVISOR,
+    );
+    const reviewerGrade = grades.find(
+      (g) => g.gradeType === GradeType.REVIEWER,
+    );
 
     if (!supervisorGrade || !reviewerGrade) return; // Not all grades submitted yet
 
@@ -491,14 +498,21 @@ export class ThesisGradesService {
                       select: { fullName: true, academicTitle: true },
                     },
                     grades: {
-                      where: { gradeType: GradeType.COUNCIL, graderId: instructorId },
+                      where: {
+                        gradeType: GradeType.COUNCIL,
+                        graderId: instructorId,
+                      },
                       select: {
                         id: true,
                         score: true,
                         comment: true,
                         gradedAt: true,
                         criteria: {
-                          select: { criterionIndex: true, maxScore: true, score: true },
+                          select: {
+                            criterionIndex: true,
+                            maxScore: true,
+                            score: true,
+                          },
                           orderBy: { criterionIndex: 'asc' },
                         },
                       },
@@ -587,12 +601,20 @@ export class ThesisGradesService {
       orderBy: [{ gradeType: 'asc' }, { gradedAt: 'asc' }],
     });
 
-    const supervisorGrade = grades.find((g) => g.gradeType === GradeType.SUPERVISOR);
-    const reviewerGrade = grades.find((g) => g.gradeType === GradeType.REVIEWER);
-    const councilGrades = grades.filter((g) => g.gradeType === GradeType.COUNCIL);
+    const supervisorGrade = grades.find(
+      (g) => g.gradeType === GradeType.SUPERVISOR,
+    );
+    const reviewerGrade = grades.find(
+      (g) => g.gradeType === GradeType.REVIEWER,
+    );
+    const councilGrades = grades.filter(
+      (g) => g.gradeType === GradeType.COUNCIL,
+    );
 
     const phase1Average =
-      supervisorGrade && reviewerGrade ? (supervisorGrade.score + reviewerGrade.score) / 2 : null;
+      supervisorGrade && reviewerGrade
+        ? (supervisorGrade.score + reviewerGrade.score) / 2
+        : null;
 
     return {
       thesis,
@@ -655,8 +677,12 @@ export class ThesisGradesService {
     });
 
     return theses.map((thesis) => {
-      const supervisorGrade = thesis.grades.find((g) => g.gradeType === GradeType.SUPERVISOR);
-      const reviewerGrade = thesis.grades.find((g) => g.gradeType === GradeType.REVIEWER);
+      const supervisorGrade = thesis.grades.find(
+        (g) => g.gradeType === GradeType.SUPERVISOR,
+      );
+      const reviewerGrade = thesis.grades.find(
+        (g) => g.gradeType === GradeType.REVIEWER,
+      );
       const councilGrades = thesis.grades.filter(
         (g) => g.gradeType === GradeType.COUNCIL,
       );

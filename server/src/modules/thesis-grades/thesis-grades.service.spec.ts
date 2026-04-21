@@ -70,7 +70,9 @@ describe('ThesisGradesService', () => {
       prisma.thesis.findUnique.mockResolvedValue(makeThesis());
       prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ score: 75 }));
       // checkPhase1Completion — only HD exists, PB missing → no transition
-      prisma.thesisGrade.findMany.mockResolvedValue([makeGrade({ gradeType: 'SUPERVISOR', score: 75 })]);
+      prisma.thesisGrade.findMany.mockResolvedValue([
+        makeGrade({ gradeType: 'SUPERVISOR', score: 75 }),
+      ]);
 
       const result = await service.submitSupervisorGrade(dto, 'sup-1');
 
@@ -95,19 +97,23 @@ describe('ThesisGradesService', () => {
     it('should throw NotFoundException when thesis not found', async () => {
       prisma.thesis.findUnique.mockResolvedValue(null);
 
-      await expect(service.submitSupervisorGrade(dto, 'sup-1')).rejects.toThrow(NotFoundException);
+      await expect(service.submitSupervisorGrade(dto, 'sup-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException when grader is not the supervisor', async () => {
       prisma.thesis.findUnique.mockResolvedValue(makeThesis());
 
-      await expect(service.submitSupervisorGrade(dto, 'wrong-person')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.submitSupervisorGrade(dto, 'wrong-person'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw BadRequestException when thesis is not PHASE1_GRADING', async () => {
-      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ status: 'IN_PROGRESS' }));
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({ status: 'IN_PROGRESS' }),
+      );
 
       await expect(service.submitSupervisorGrade(dto, 'sup-1')).rejects.toThrow(
         BadRequestException,
@@ -122,7 +128,9 @@ describe('ThesisGradesService', () => {
         makeGrade({ gradeType: 'SUPERVISOR', score: 75 }),
         makeGrade({ gradeType: 'REVIEWER', score: 65 }),
       ]);
-      prisma.thesis.update.mockResolvedValue(makeThesis({ status: 'ELIGIBLE_FOR_DEFENSE' }));
+      prisma.thesis.update.mockResolvedValue(
+        makeThesis({ status: 'ELIGIBLE_FOR_DEFENSE' }),
+      );
 
       await service.submitSupervisorGrade(dto, 'sup-1');
 
@@ -145,7 +153,9 @@ describe('ThesisGradesService', () => {
         makeGrade({ gradeType: 'SUPERVISOR', score: 30 }),
         makeGrade({ gradeType: 'REVIEWER', score: 40 }),
       ]);
-      prisma.thesis.update.mockResolvedValue(makeThesis({ status: 'NOT_ELIGIBLE' }));
+      prisma.thesis.update.mockResolvedValue(
+        makeThesis({ status: 'NOT_ELIGIBLE' }),
+      );
 
       await service.submitSupervisorGrade({ ...dto, score: 30 }, 'sup-1');
 
@@ -172,8 +182,12 @@ describe('ThesisGradesService', () => {
       prisma.thesis.findUnique.mockResolvedValue(
         makeThesis({ reviewer: { reviewerId: 'rev-1' } }),
       );
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'REVIEWER', score: 70, graderId: 'rev-1' }));
-      prisma.thesisGrade.findMany.mockResolvedValue([makeGrade({ gradeType: 'REVIEWER', score: 70 })]);
+      prisma.thesisGrade.upsert.mockResolvedValue(
+        makeGrade({ gradeType: 'REVIEWER', score: 70, graderId: 'rev-1' }),
+      );
+      prisma.thesisGrade.findMany.mockResolvedValue([
+        makeGrade({ gradeType: 'REVIEWER', score: 70 }),
+      ]);
 
       const result = await service.submitReviewerGrade(dto, 'rev-1');
 
@@ -185,15 +199,19 @@ describe('ThesisGradesService', () => {
         makeThesis({ reviewer: { reviewerId: 'rev-1' } }),
       );
 
-      await expect(service.submitReviewerGrade(dto, 'wrong-person')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.submitReviewerGrade(dto, 'wrong-person'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw ForbiddenException when no reviewer assigned', async () => {
-      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ reviewer: null }));
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({ reviewer: null }),
+      );
 
-      await expect(service.submitReviewerGrade(dto, 'rev-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.submitReviewerGrade(dto, 'rev-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -216,7 +234,9 @@ describe('ThesisGradesService', () => {
 
     // Helper: make $transaction pass through to the callback with prisma-like mock
     const setupTransaction = () => {
-      (prisma as any).$transaction = jest.fn((cb: (tx: any) => Promise<any>) => cb(prisma));
+      (prisma as any).$transaction = jest.fn((cb: (tx: any) => Promise<any>) =>
+        cb(prisma),
+      );
     };
 
     beforeEach(() => {
@@ -236,14 +256,34 @@ describe('ThesisGradesService', () => {
             status: 'DEFENSE_SCHEDULED',
             defenseCouncilThesis: {
               councilId: 'c1',
-              council: { members: [{ userId: 'mem-1' }, { userId: 'mem-2' }, { userId: 'mem-3' }] },
+              council: {
+                members: [
+                  { userId: 'mem-1' },
+                  { userId: 'mem-2' },
+                  { userId: 'mem-3' },
+                ],
+              },
             },
           }),
         );
-      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'mem-1', position: 1 });
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: totalScore, graderId: 'mem-1' }));
-      (prisma as any).councilGradeCriteria = { upsert: jest.fn().mockResolvedValue({}) };
-      prisma.thesisGrade.findMany.mockResolvedValueOnce([makeGrade({ gradeType: 'COUNCIL' })]); // Only 1 of 3
+      prisma.councilMember.findFirst.mockResolvedValue({
+        id: 'cm-1',
+        userId: 'mem-1',
+        position: 1,
+      });
+      prisma.thesisGrade.upsert.mockResolvedValue(
+        makeGrade({
+          gradeType: 'COUNCIL',
+          score: totalScore,
+          graderId: 'mem-1',
+        }),
+      );
+      (prisma as any).councilGradeCriteria = {
+        upsert: jest.fn().mockResolvedValue({}),
+      };
+      prisma.thesisGrade.findMany.mockResolvedValueOnce([
+        makeGrade({ gradeType: 'COUNCIL' }),
+      ]); // Only 1 of 3
 
       const result = await service.submitCouncilGrade(dto, 'mem-1');
 
@@ -253,7 +293,9 @@ describe('ThesisGradesService', () => {
           create: expect.objectContaining({ score: totalScore }),
         }),
       );
-      expect((prisma as any).councilGradeCriteria.upsert).toHaveBeenCalledTimes(7);
+      expect((prisma as any).councilGradeCriteria.upsert).toHaveBeenCalledTimes(
+        7,
+      );
       expect(eventEmitter.emit).toHaveBeenCalledWith(
         NOTIFICATION_EVENTS.PHASE2_GRADE_SUBMITTED,
         expect.objectContaining({ score: totalScore }),
@@ -261,9 +303,13 @@ describe('ThesisGradesService', () => {
     });
 
     it('should throw BadRequestException when thesis is not DEFENSE_SCHEDULED', async () => {
-      prisma.thesis.findUnique.mockResolvedValue(makeThesis({ status: 'PHASE1_GRADING' }));
+      prisma.thesis.findUnique.mockResolvedValue(
+        makeThesis({ status: 'PHASE1_GRADING' }),
+      );
 
-      await expect(service.submitCouncilGrade(dto, 'mem-1')).rejects.toThrow(BadRequestException);
+      await expect(service.submitCouncilGrade(dto, 'mem-1')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw ForbiddenException when grader is not a council member', async () => {
@@ -275,7 +321,9 @@ describe('ThesisGradesService', () => {
       );
       prisma.councilMember.findFirst.mockResolvedValue(null);
 
-      await expect(service.submitCouncilGrade(dto, 'outsider')).rejects.toThrow(ForbiddenException);
+      await expect(service.submitCouncilGrade(dto, 'outsider')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should throw BadRequestException when a criterion score exceeds max', async () => {
@@ -285,16 +333,21 @@ describe('ThesisGradesService', () => {
           defenseCouncilThesis: { councilId: 'c1' },
         }),
       );
-      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'mem-1' });
+      prisma.councilMember.findFirst.mockResolvedValue({
+        id: 'cm-1',
+        userId: 'mem-1',
+      });
 
       const badDto = {
         thesisId: 'thesis-1',
-        criteria: validCriteria.map((c) =>
-          c.criterionIndex === 1 ? { ...c, score: 20 } : c, // max for criterion 1 is 15
+        criteria: validCriteria.map(
+          (c) => (c.criterionIndex === 1 ? { ...c, score: 20 } : c), // max for criterion 1 is 15
         ),
       };
 
-      await expect(service.submitCouncilGrade(badDto, 'mem-1')).rejects.toThrow(BadRequestException);
+      await expect(service.submitCouncilGrade(badDto, 'mem-1')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should auto-complete thesis when all council grades submitted and final >= 50', async () => {
@@ -310,13 +363,22 @@ describe('ThesisGradesService', () => {
             status: 'DEFENSE_SCHEDULED',
             defenseCouncilThesis: {
               councilId: 'c1',
-              council: { members: [{ userId: 'm1' }, { userId: 'm2' }, { userId: 'm3' }] },
+              council: {
+                members: [{ userId: 'm1' }, { userId: 'm2' }, { userId: 'm3' }],
+              },
             },
           }),
         );
-      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'm3' });
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: totalScore }));
-      (prisma as any).councilGradeCriteria = { upsert: jest.fn().mockResolvedValue({}) };
+      prisma.councilMember.findFirst.mockResolvedValue({
+        id: 'cm-1',
+        userId: 'm3',
+      });
+      prisma.thesisGrade.upsert.mockResolvedValue(
+        makeGrade({ gradeType: 'COUNCIL', score: totalScore }),
+      );
+      (prisma as any).councilGradeCriteria = {
+        upsert: jest.fn().mockResolvedValue({}),
+      };
 
       prisma.thesisGrade.findMany
         .mockResolvedValueOnce([
@@ -353,7 +415,10 @@ describe('ThesisGradesService', () => {
     });
 
     it('should mark thesis FAILED when final avg < 50', async () => {
-      const lowCriteria = validCriteria.map((c) => ({ ...c, score: Math.floor(c.score * 0.3) }));
+      const lowCriteria = validCriteria.map((c) => ({
+        ...c,
+        score: Math.floor(c.score * 0.3),
+      }));
       const lowTotal = lowCriteria.reduce((s, c) => s + c.score, 0);
       const lowDto = { thesisId: 'thesis-1', criteria: lowCriteria };
 
@@ -369,13 +434,22 @@ describe('ThesisGradesService', () => {
             status: 'DEFENSE_SCHEDULED',
             defenseCouncilThesis: {
               councilId: 'c1',
-              council: { members: [{ userId: 'm1' }, { userId: 'm2' }, { userId: 'm3' }] },
+              council: {
+                members: [{ userId: 'm1' }, { userId: 'm2' }, { userId: 'm3' }],
+              },
             },
           }),
         );
-      prisma.councilMember.findFirst.mockResolvedValue({ id: 'cm-1', userId: 'm3' });
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ gradeType: 'COUNCIL', score: lowTotal }));
-      (prisma as any).councilGradeCriteria = { upsert: jest.fn().mockResolvedValue({}) };
+      prisma.councilMember.findFirst.mockResolvedValue({
+        id: 'cm-1',
+        userId: 'm3',
+      });
+      prisma.thesisGrade.upsert.mockResolvedValue(
+        makeGrade({ gradeType: 'COUNCIL', score: lowTotal }),
+      );
+      (prisma as any).councilGradeCriteria = {
+        upsert: jest.fn().mockResolvedValue({}),
+      };
 
       prisma.thesisGrade.findMany
         .mockResolvedValueOnce([
@@ -433,7 +507,9 @@ describe('ThesisGradesService', () => {
           studentUserId: 'S001',
           studentName: 'Stu 1',
           periodId: 'p1',
-          grades: [{ id: 'g1', score: 80, comment: 'Good', gradedAt: new Date() }],
+          grades: [
+            { id: 'g1', score: 80, comment: 'Good', gradedAt: new Date() },
+          ],
         },
       ]);
 
@@ -487,7 +563,14 @@ describe('ThesisGradesService', () => {
                   studentName: 'Stu 3',
                   periodId: 'p1',
                   instructor: { fullName: 'Dr. Jones' },
-                  grades: [{ id: 'g5', score: 85, comment: null, gradedAt: new Date() }],
+                  grades: [
+                    {
+                      id: 'g5',
+                      score: 85,
+                      comment: null,
+                      gradedAt: new Date(),
+                    },
+                  ],
                 },
               },
             ],
@@ -527,7 +610,11 @@ describe('ThesisGradesService', () => {
 
       expect(prisma.thesis.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { instructorId: 'ins-1', status: 'PHASE1_GRADING', periodId: 'p1' },
+          where: {
+            instructorId: 'ins-1',
+            status: 'PHASE1_GRADING',
+            periodId: 'p1',
+          },
         }),
       );
     });
@@ -543,9 +630,14 @@ describe('ThesisGradesService', () => {
             theses: [
               {
                 thesis: {
-                  id: 't1', thesisTitle: 'T1', status: 'DEFENSE_SCHEDULED',
-                  studentUserId: 'S1', studentName: 'S1',
-                  periodId: 'p1', instructor: { fullName: 'Dr. A' }, grades: [],
+                  id: 't1',
+                  thesisTitle: 'T1',
+                  status: 'DEFENSE_SCHEDULED',
+                  studentUserId: 'S1',
+                  studentName: 'S1',
+                  periodId: 'p1',
+                  instructor: { fullName: 'Dr. A' },
+                  grades: [],
                 },
               },
             ],
@@ -560,9 +652,14 @@ describe('ThesisGradesService', () => {
             theses: [
               {
                 thesis: {
-                  id: 't2', thesisTitle: 'T2', status: 'DEFENSE_SCHEDULED',
-                  studentUserId: 'S2', studentName: 'S2',
-                  periodId: 'p1', instructor: { fullName: 'Dr. B' }, grades: [],
+                  id: 't2',
+                  thesisTitle: 'T2',
+                  status: 'DEFENSE_SCHEDULED',
+                  studentUserId: 'S2',
+                  studentName: 'S2',
+                  periodId: 'p1',
+                  instructor: { fullName: 'Dr. B' },
+                  grades: [],
                 },
               },
             ],
@@ -594,8 +691,14 @@ describe('ThesisGradesService', () => {
         studentId: 'stu-1',
       });
       prisma.thesisGrade.findMany.mockResolvedValue([
-        { ...makeGrade({ gradeType: 'SUPERVISOR', score: 80 }), grader: { id: 'sup-1', fullName: 'Sup' } },
-        { ...makeGrade({ gradeType: 'REVIEWER', score: 60 }), grader: { id: 'rev-1', fullName: 'Rev' } },
+        {
+          ...makeGrade({ gradeType: 'SUPERVISOR', score: 80 }),
+          grader: { id: 'sup-1', fullName: 'Sup' },
+        },
+        {
+          ...makeGrade({ gradeType: 'REVIEWER', score: 60 }),
+          grader: { id: 'rev-1', fullName: 'Rev' },
+        },
       ]);
 
       const result = await service.getGrades('thesis-1');
@@ -609,7 +712,9 @@ describe('ThesisGradesService', () => {
     it('should throw NotFoundException when thesis not found', async () => {
       prisma.thesis.findUnique.mockResolvedValue(null);
 
-      await expect(service.getGrades('invalid')).rejects.toThrow(NotFoundException);
+      await expect(service.getGrades('invalid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -630,9 +735,21 @@ describe('ThesisGradesService', () => {
           instructor: { fullName: 'Sup', academicTitle: 'TS.' },
           reviewer: { reviewer: { fullName: 'Rev', academicTitle: 'PGS.TS.' } },
           grades: [
-            { gradeType: 'SUPERVISOR', score: 80, grader: { id: 'g1', fullName: 'Sup', academicTitle: 'TS.' } },
-            { gradeType: 'REVIEWER', score: 70, grader: { id: 'g2', fullName: 'Rev', academicTitle: 'PGS.TS.' } },
-            { gradeType: 'COUNCIL', score: 75, grader: { id: 'g3', fullName: 'M1', academicTitle: null } },
+            {
+              gradeType: 'SUPERVISOR',
+              score: 80,
+              grader: { id: 'g1', fullName: 'Sup', academicTitle: 'TS.' },
+            },
+            {
+              gradeType: 'REVIEWER',
+              score: 70,
+              grader: { id: 'g2', fullName: 'Rev', academicTitle: 'PGS.TS.' },
+            },
+            {
+              gradeType: 'COUNCIL',
+              score: 75,
+              grader: { id: 'g3', fullName: 'M1', academicTitle: null },
+            },
           ],
           defenseCouncilThesis: { council: { id: 'c1', name: 'Council 1' } },
         },

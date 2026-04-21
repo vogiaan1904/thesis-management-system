@@ -35,7 +35,10 @@ describe('PeriodsService', () => {
     it('should archive period when all theses are COMPLETED', async () => {
       prisma.period.findUnique.mockResolvedValue(mockPeriod);
       prisma.thesis.count.mockResolvedValue(0); // no non-terminal theses
-      prisma.period.update.mockResolvedValue({ ...mockPeriod, status: 'ARCHIVED' });
+      prisma.period.update.mockResolvedValue({
+        ...mockPeriod,
+        status: 'ARCHIVED',
+      });
 
       await service.archive('p1');
 
@@ -50,7 +53,10 @@ describe('PeriodsService', () => {
     it('should archive period when theses are FAILED/DROPPED/NOT_ELIGIBLE', async () => {
       prisma.period.findUnique.mockResolvedValue(mockPeriod);
       prisma.thesis.count.mockResolvedValue(0); // all terminal
-      prisma.period.update.mockResolvedValue({ ...mockPeriod, status: 'ARCHIVED' });
+      prisma.period.update.mockResolvedValue({
+        ...mockPeriod,
+        status: 'ARCHIVED',
+      });
 
       await service.archive('p1');
 
@@ -67,11 +73,16 @@ describe('PeriodsService', () => {
       prisma.thesis.count.mockResolvedValue(3);
 
       await expect(service.archive('p1')).rejects.toThrow(BadRequestException);
-      await expect(service.archive('p1')).rejects.toThrow(/not in a terminal state/);
+      await expect(service.archive('p1')).rejects.toThrow(
+        /not in a terminal state/,
+      );
     });
 
     it('should throw if period is not in EXECUTION', async () => {
-      prisma.period.findUnique.mockResolvedValue({ ...mockPeriod, status: 'REVIEW' });
+      prisma.period.findUnique.mockResolvedValue({
+        ...mockPeriod,
+        status: 'REVIEW',
+      });
 
       await expect(service.archive('p1')).rejects.toThrow(BadRequestException);
     });

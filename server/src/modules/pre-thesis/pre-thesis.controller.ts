@@ -76,7 +76,10 @@ export class PreThesisController {
   @Roles(UserRole.STUDENT)
   @Get('my')
   @ApiOperation({ summary: "Get student's pre-thesis for current period" })
-  @ApiResponse({ status: 200, description: 'Pre-thesis retrieved successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Pre-thesis retrieved successfully',
+  })
   getMyPreThesis(
     @CurrentUser('id') studentId: string,
     @Query('periodId') periodId?: string,
@@ -88,8 +91,14 @@ export class PreThesisController {
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN)
   @Get(':id')
   @ApiOperation({ summary: 'Get pre-thesis by ID (ownership-checked)' })
-  @ApiResponse({ status: 200, description: 'Pre-thesis retrieved successfully' })
-  @ApiResponse({ status: 403, description: 'Not authorized to view this pre-thesis' })
+  @ApiResponse({
+    status: 200,
+    description: 'Pre-thesis retrieved successfully',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Not authorized to view this pre-thesis',
+  })
   getById(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: { id: string; role: string },
@@ -103,7 +112,9 @@ export class PreThesisController {
   @Roles(UserRole.STUDENT)
   @Post(':id/submissions')
   @UseInterceptors(FileInterceptor('file', multerConfig))
-  @ApiOperation({ summary: 'Submit a pre-thesis deliverable (report or repository)' })
+  @ApiOperation({
+    summary: 'Submit a pre-thesis deliverable (report or repository)',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -118,22 +129,38 @@ export class PreThesisController {
     },
   })
   @ApiResponse({ status: 201, description: 'Submission created successfully' })
-  @ApiResponse({ status: 400, description: 'Invalid submission or deadline passed' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid submission or deadline passed',
+  })
   createSubmission(
     @CurrentUser('id') studentId: string,
     @Param('id', ParseUUIDPipe) preThesisId: string,
     @Body() dto: CreatePreThesisSubmissionDto,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.preThesisService.createSubmission(studentId, preThesisId, dto, file);
+    return this.preThesisService.createSubmission(
+      studentId,
+      preThesisId,
+      dto,
+      file,
+    );
   }
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN)
   @Get(':id/submissions')
-  @ApiOperation({ summary: 'Get all submissions for a pre-thesis (ownership-checked)' })
-  @ApiResponse({ status: 200, description: 'Submissions retrieved successfully' })
-  @ApiResponse({ status: 403, description: 'Not authorized to view these submissions' })
+  @ApiOperation({
+    summary: 'Get all submissions for a pre-thesis (ownership-checked)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Submissions retrieved successfully',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Not authorized to view these submissions',
+  })
   getSubmissions(
     @Param('id', ParseUUIDPipe) preThesisId: string,
     @CurrentUser() user: { id: string; role: string },
@@ -151,7 +178,11 @@ export class PreThesisController {
     @Param('id', ParseUUIDPipe) preThesisId: string,
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
   ) {
-    return this.preThesisService.deleteSubmission(studentId, preThesisId, submissionId);
+    return this.preThesisService.deleteSubmission(
+      studentId,
+      preThesisId,
+      submissionId,
+    );
   }
 
   @Get('files/:submissionId')
@@ -161,7 +192,8 @@ export class PreThesisController {
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Res() res: Response,
   ) {
-    const submission = await this.preThesisService.getSubmissionById(submissionId);
+    const submission =
+      await this.preThesisService.getSubmissionById(submissionId);
 
     if (!submission || !submission.filePath) {
       return res.status(404).json({ message: 'File not found' });
@@ -177,7 +209,10 @@ export class PreThesisController {
       'Content-Disposition',
       `attachment; filename="${submission.fileName}"`,
     );
-    res.setHeader('Content-Type', submission.mimeType || 'application/octet-stream');
+    res.setHeader(
+      'Content-Type',
+      submission.mimeType || 'application/octet-stream',
+    );
 
     const fileStream = createReadStream(filePath);
     fileStream.pipe(res);
@@ -189,7 +224,10 @@ export class PreThesisController {
   @Roles(UserRole.INSTRUCTOR)
   @Get('instructor/students')
   @ApiOperation({ summary: "Get instructor's pre-thesis students" })
-  @ApiResponse({ status: 200, description: 'Pre-theses retrieved successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Pre-theses retrieved successfully',
+  })
   getInstructorPreTheses(
     @CurrentUser('id') instructorId: string,
     @Query('periodId') periodId?: string,

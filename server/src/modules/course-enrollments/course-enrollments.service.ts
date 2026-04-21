@@ -34,7 +34,6 @@ import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
 const ALLOWED_ENROLLMENT_STATUSES = ['REVIEW', 'VERIFICATION'];
 
-
 @Injectable()
 export class CourseEnrollmentsService {
   private readonly logger = new Logger(CourseEnrollmentsService.name);
@@ -721,9 +720,7 @@ export class CourseEnrollmentsService {
           },
         });
         notEnrolled++;
-        this.logger.log(
-          `Student ${thesis.studentUserId} NOT_ENROLLED_EDUSOFT`,
-        );
+        this.logger.log(`Student ${thesis.studentUserId} NOT_ENROLLED_EDUSOFT`);
         this.eventEmitter.emit(NOTIFICATION_EVENTS.VERIFICATION_COMPLETE, {
           enrollmentId: thesis.id,
           studentId: thesis.studentId,
@@ -998,9 +995,7 @@ export class CourseEnrollmentsService {
 
           summary.updatedEnrollments++;
           summary.status = validation.success ? 'VERIFIED' : 'INVALID_CREDITS';
-          this.logger.log(
-            `Re-verified thesis ${thesis.id}: ${summary.status}`,
-          );
+          this.logger.log(`Re-verified thesis ${thesis.id}: ${summary.status}`);
 
           this.eventEmitter.emit(NOTIFICATION_EVENTS.MANUAL_CREDIT_UPDATE, {
             enrollmentId: thesis.id,

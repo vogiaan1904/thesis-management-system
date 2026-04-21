@@ -87,4 +87,3 @@ export class ThesisFilterDto {
     return ((this.page || 1) - 1) * (this.limit || 10);
   }
 }
-

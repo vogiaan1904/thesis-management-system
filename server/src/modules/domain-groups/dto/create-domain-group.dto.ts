@@ -1,8 +1,18 @@
-import { IsString, MinLength, MaxLength, IsOptional, IsArray, IsUUID } from 'class-validator';
+import {
+  IsString,
+  MinLength,
+  MaxLength,
+  IsOptional,
+  IsArray,
+  IsUUID,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateDomainGroupDto {
-  @ApiProperty({ description: 'Group name', example: 'Artificial Intelligence' })
+  @ApiProperty({
+    description: 'Group name',
+    example: 'Artificial Intelligence',
+  })
   @IsString()
   @MinLength(2)
   @MaxLength(100)

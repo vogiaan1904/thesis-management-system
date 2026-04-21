@@ -53,14 +53,19 @@ export class DefenseCouncilsController {
 
   @Get('generation-overview')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get overview data for council generation dashboard' })
+  @ApiOperation({
+    summary: 'Get overview data for council generation dashboard',
+  })
   getGenerationOverview(@Query('periodId') periodId: string) {
     return this.defenseCouncilsService.getGenerationOverview(periodId);
   }
 
   @Post('generate')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Generate draft councils using domain-based algorithm (not persisted)' })
+  @ApiOperation({
+    summary:
+      'Generate draft councils using domain-based algorithm (not persisted)',
+  })
   @ApiResponse({ status: 201, description: 'Draft councils generated' })
   generateDraftCouncils(@Body() dto: GenerateCouncilsDto) {
     return this.defenseCouncilsService.generateDraftCouncils(dto);
@@ -68,7 +73,10 @@ export class DefenseCouncilsController {
 
   @Post('bulk-create')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create multiple councils with thesis assignments in one transaction' })
+  @ApiOperation({
+    summary:
+      'Create multiple councils with thesis assignments in one transaction',
+  })
   @ApiResponse({ status: 201, description: 'All councils created' })
   bulkCreate(@Body() dto: BulkCreateCouncilsDto) {
     return this.defenseCouncilsService.bulkCreate(dto);
@@ -76,7 +84,9 @@ export class DefenseCouncilsController {
 
   @Get('suggestions')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Suggest council members ranked by domain coverage and workload' })
+  @ApiOperation({
+    summary: 'Suggest council members ranked by domain coverage and workload',
+  })
   suggestCouncilMembers(@Query('periodId') periodId: string) {
     return this.defenseCouncilsService.suggestCouncilMembers(periodId);
   }
@@ -100,14 +110,21 @@ export class DefenseCouncilsController {
 
   @Patch(':id/members/:memberId/replace')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Replace a council member (deletes their grades, reverts affected theses)' })
+  @ApiOperation({
+    summary:
+      'Replace a council member (deletes their grades, reverts affected theses)',
+  })
   @ApiResponse({ status: 200, description: 'Member replaced' })
   replaceMember(
     @Param('id', ParseUUIDPipe) councilId: string,
     @Param('memberId', ParseUUIDPipe) memberId: string,
     @Body() dto: ReplaceMemberDto,
   ) {
-    return this.defenseCouncilsService.replaceMember(councilId, memberId, dto.newUserId);
+    return this.defenseCouncilsService.replaceMember(
+      councilId,
+      memberId,
+      dto.newUserId,
+    );
   }
 
   @Delete(':id/theses/:thesisId')

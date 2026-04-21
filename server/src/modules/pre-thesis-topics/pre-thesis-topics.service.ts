@@ -102,7 +102,9 @@ export class PreThesisTopicsService {
         select: { id: true },
       });
       if (validDomains.length !== domainIds.length) {
-        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+        throw new BadRequestException(
+          'One or more domain IDs are invalid or inactive',
+        );
       }
     }
 
@@ -353,7 +355,9 @@ export class PreThesisTopicsService {
           select: { id: true },
         });
         if (validDomains.length !== domainIds.length) {
-          throw new BadRequestException('One or more domain IDs are invalid or inactive');
+          throw new BadRequestException(
+            'One or more domain IDs are invalid or inactive',
+          );
         }
       }
     }
@@ -374,7 +378,8 @@ export class PreThesisTopicsService {
         data: {
           ...restData,
           ...(extraInstructors !== undefined && {
-            extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
+            extraInstructors:
+              extraInstructors as unknown as Prisma.InputJsonValue,
           }),
         },
         include: {

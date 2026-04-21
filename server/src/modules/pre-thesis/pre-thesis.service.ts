@@ -4,10 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Prisma,
-  SubmissionType,
-} from '@prisma/client';
+import { Prisma, SubmissionType } from '@prisma/client';
 import { unlinkSync } from 'fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
@@ -137,7 +134,9 @@ export class PreThesisService {
     }
 
     if (preThesis.studentId !== studentId) {
-      throw new ForbiddenException('You can only submit to your own pre-thesis');
+      throw new ForbiddenException(
+        'You can only submit to your own pre-thesis',
+      );
     }
 
     // Check period status
@@ -149,7 +148,10 @@ export class PreThesisService {
     );
 
     // Check deadline
-    if (period.submissionDeadline && new Date() > new Date(period.submissionDeadline)) {
+    if (
+      period.submissionDeadline &&
+      new Date() > new Date(period.submissionDeadline)
+    ) {
       throw new BadRequestException('Submission deadline has passed');
     }
 
@@ -159,7 +161,9 @@ export class PreThesisService {
     }
 
     if (dto.type === SubmissionType.REPOSITORY && !dto.repositoryUrl) {
-      throw new BadRequestException('Repository URL is required for REPOSITORY submission');
+      throw new BadRequestException(
+        'Repository URL is required for REPOSITORY submission',
+      );
     }
 
     // Create submission record
@@ -201,7 +205,10 @@ export class PreThesisService {
    * Get submissions for a pre-thesis.
    * Authorization: student must own it, instructor must be the topic's instructor, admin can access any.
    */
-  async getSubmissions(preThesisId: string, user: { id: string; role: string }) {
+  async getSubmissions(
+    preThesisId: string,
+    user: { id: string; role: string },
+  ) {
     const preThesis = await this.prisma.preThesis.findUnique({
       where: { id: preThesisId },
       include: { topic: { select: { instructorId: true } } },
@@ -258,13 +265,17 @@ export class PreThesisService {
     }
 
     if (submission.preThesisId !== preThesisId) {
-      throw new BadRequestException('Submission does not belong to this pre-thesis');
+      throw new BadRequestException(
+        'Submission does not belong to this pre-thesis',
+      );
     }
 
     // Check deadline
     if (preThesis.period?.submissionDeadline) {
       if (new Date() > new Date(preThesis.period.submissionDeadline)) {
-        throw new BadRequestException('Cannot delete submission after deadline');
+        throw new BadRequestException(
+          'Cannot delete submission after deadline',
+        );
       }
     }
 

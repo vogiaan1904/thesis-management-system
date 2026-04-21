@@ -58,9 +58,7 @@ export class DefenseCouncilsService {
     // Validate no duplicate users
     const userIds = dto.members.map((m) => m.userId);
     if (new Set(userIds).size !== userIds.length) {
-      throw new BadRequestException(
-        'Same person cannot be on a council twice',
-      );
+      throw new BadRequestException('Same person cannot be on a council twice');
     }
 
     // Validate all members are instructors
@@ -355,7 +353,9 @@ export class DefenseCouncilsService {
     }
 
     if (oldMember.userId === newUserId) {
-      throw new BadRequestException('New member is the same as the current member');
+      throw new BadRequestException(
+        'New member is the same as the current member',
+      );
     }
 
     // Validate new user is an INSTRUCTOR
@@ -369,7 +369,9 @@ export class DefenseCouncilsService {
     // Check new user is not already in this council
     const alreadyMember = council.members.find((m) => m.userId === newUserId);
     if (alreadyMember) {
-      throw new ConflictException('This instructor is already a member of this council');
+      throw new ConflictException(
+        'This instructor is already a member of this council',
+      );
     }
 
     const thesisIds = council.theses.map((t) => t.thesisId);
@@ -451,9 +453,10 @@ export class DefenseCouncilsService {
     // Collect all domain IDs across eligible theses (thesis domains first, fallback to supervisor)
     const thesisDomainIds = new Set<string>();
     for (const thesis of eligibleTheses) {
-      const domainSource = thesis.domains.length > 0
-        ? thesis.domains
-        : thesis.instructor.instructorDomains;
+      const domainSource =
+        thesis.domains.length > 0
+          ? thesis.domains
+          : thesis.instructor.instructorDomains;
       for (const d of domainSource) {
         thesisDomainIds.add(d.domainId);
       }
@@ -578,11 +581,15 @@ export class DefenseCouncilsService {
       },
     });
 
-    const domainCounts = new Map<string, { domainName: string; count: number }>();
+    const domainCounts = new Map<
+      string,
+      { domainName: string; count: number }
+    >();
     for (const thesis of eligibleTheses) {
-      const domainSource = thesis.domains.length > 0
-        ? thesis.domains.map((d) => d.domain)
-        : thesis.instructor.instructorDomains.map((d) => d.domain);
+      const domainSource =
+        thesis.domains.length > 0
+          ? thesis.domains.map((d) => d.domain)
+          : thesis.instructor.instructorDomains.map((d) => d.domain);
       for (const domain of domainSource) {
         const existing = domainCounts.get(domain.id);
         if (existing) {
@@ -748,9 +755,7 @@ export class DefenseCouncilsService {
       // Collect cluster-level data
       const clusterSupervisorIds = new Set(cluster.map((t) => t.instructorId));
       const clusterReviewerIds = new Set(
-        cluster
-          .filter((t) => t.reviewer)
-          .map((t) => t.reviewer!.reviewerId),
+        cluster.filter((t) => t.reviewer).map((t) => t.reviewer!.reviewerId),
       );
       const clusterDomainIds = new Set<string>();
 
@@ -790,8 +795,7 @@ export class DefenseCouncilsService {
           supervisorCount: supCount,
           reviewerCount: revCount,
           domainCoverage,
-          score:
-            revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5,
+          score: revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5,
           workload,
           isSupervisor: clusterSupervisorIds.has(instId),
         };
@@ -805,13 +809,8 @@ export class DefenseCouncilsService {
             m !== null,
         );
 
-      const selectedIds = new Set(
-        mandatoryMembers.map((m) => m.instructor.id),
-      );
-      const remainingSeats = Math.max(
-        0,
-        councilSize - mandatoryMembers.length,
-      );
+      const selectedIds = new Set(mandatoryMembers.map((m) => m.instructor.id));
+      const remainingSeats = Math.max(0, councilSize - mandatoryMembers.length);
 
       // Fill remaining seats: prefer reviewers from cluster, then domain-matched outsiders
       type ScoredMember = NonNullable<ReturnType<typeof scoreCandidate>>;
@@ -839,12 +838,11 @@ export class DefenseCouncilsService {
               const instDomainIds = new Set(
                 inst.instructorDomains.map((d) => d.domain.id),
               );
-              const { tieredScore: domainCoverage } =
-                computeDomainMatchScore(
-                  clusterDomainIds,
-                  instDomainIds,
-                  domainToGroups,
-                );
+              const { tieredScore: domainCoverage } = computeDomainMatchScore(
+                clusterDomainIds,
+                instDomainIds,
+                domainToGroups,
+              );
               const workload = globalWorkload.get(inst.id) ?? 0;
               return {
                 instructor: inst,
@@ -879,7 +877,7 @@ export class DefenseCouncilsService {
       // SECRETARY to a supervisor, remaining are MEMBER
       const assignRoles = (
         members: typeof allSelected,
-      ): (typeof allSelected[0] & { role: CouncilRole })[] => {
+      ): ((typeof allSelected)[0] & { role: CouncilRole })[] => {
         const sorted = [...members].sort((a, b) => {
           // Prefer non-supervisor for Chair (independent evaluator)
           if (a.isSupervisor !== b.isSupervisor) {
@@ -894,9 +892,7 @@ export class DefenseCouncilsService {
         const chairId = sorted[0].instructor.id;
 
         // Secretary: prefer a supervisor
-        const remaining = members.filter(
-          (m) => m.instructor.id !== chairId,
-        );
+        const remaining = members.filter((m) => m.instructor.id !== chairId);
         const secretaryCandidate = remaining.find((m) => m.isSupervisor);
         const secretaryId = (secretaryCandidate ?? remaining[0]).instructor.id;
 
@@ -938,12 +934,10 @@ export class DefenseCouncilsService {
         })),
         stats: {
           thesisCount: cluster.length,
-          supervisorsIncluded: membersWithRoles.filter(
-            (s) => s.isSupervisor,
-          ).length,
-          reviewersIncluded: membersWithRoles.filter(
-            (s) => s.reviewerCount > 0,
-          ).length,
+          supervisorsIncluded: membersWithRoles.filter((s) => s.isSupervisor)
+            .length,
+          reviewersIncluded: membersWithRoles.filter((s) => s.reviewerCount > 0)
+            .length,
         },
       };
     });
@@ -982,7 +976,9 @@ export class DefenseCouncilsService {
       const council = dto.councils[i];
 
       // Per-council composition validation
-      const chairs = council.members.filter((m) => m.role === CouncilRole.CHAIR);
+      const chairs = council.members.filter(
+        (m) => m.role === CouncilRole.CHAIR,
+      );
       const secretaries = council.members.filter(
         (m) => m.role === CouncilRole.SECRETARY,
       );
@@ -1219,14 +1215,10 @@ export class DefenseCouncilsService {
     // Constraints: combined unique supervisors ≤ councilSize, combined theses ≤ maxPerCluster
     const computeMergeScore = (a: Cluster, b: Cluster): number => {
       const aReviewerIds = new Set(
-        a.theses
-          .filter((t) => t.reviewer)
-          .map((t) => t.reviewer!.reviewerId),
+        a.theses.filter((t) => t.reviewer).map((t) => t.reviewer!.reviewerId),
       );
       const bReviewerIds = new Set(
-        b.theses
-          .filter((t) => t.reviewer)
-          .map((t) => t.reviewer!.reviewerId),
+        b.theses.filter((t) => t.reviewer).map((t) => t.reviewer!.reviewerId),
       );
 
       let score = 0;

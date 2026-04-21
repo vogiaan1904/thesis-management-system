@@ -1,11 +1,18 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { OIDCStrategy, IOIDCStrategyOptionWithRequest, IProfile } from 'passport-azure-ad';
+import {
+  OIDCStrategy,
+  IOIDCStrategyOptionWithRequest,
+  IProfile,
+} from 'passport-azure-ad';
 import { AppConfigService } from '../../../shared/services/config.service';
 import { AuthService } from '../auth.service';
 
 @Injectable()
-export class MicrosoftStrategy extends PassportStrategy(OIDCStrategy, 'microsoft') {
+export class MicrosoftStrategy extends PassportStrategy(
+  OIDCStrategy,
+  'microsoft',
+) {
   constructor(
     private readonly appConfigService: AppConfigService,
     private readonly authService: AuthService,
@@ -32,7 +39,8 @@ export class MicrosoftStrategy extends PassportStrategy(OIDCStrategy, 'microsoft
   }
 
   async validate(profile: IProfile): Promise<any> {
-    const email = profile._json?.email || profile._json?.preferred_username || profile.upn;
+    const email =
+      profile._json?.email || profile._json?.preferred_username || profile.upn;
     const microsoftId = profile.oid;
     const fullName = profile.displayName || profile._json?.name || 'Unknown';
 
@@ -41,7 +49,8 @@ export class MicrosoftStrategy extends PassportStrategy(OIDCStrategy, 'microsoft
     }
 
     // Validate email domain
-    const allowedDomain = this.appConfigService.microsoftOAuthConfig.allowedDomain;
+    const allowedDomain =
+      this.appConfigService.microsoftOAuthConfig.allowedDomain;
     if (!email.endsWith(`@${allowedDomain}`)) {
       throw new UnauthorizedException(
         `Only @${allowedDomain} email addresses are allowed`,

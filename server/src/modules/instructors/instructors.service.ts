@@ -173,8 +173,15 @@ export class InstructorsService {
     const searchFilter = search?.trim()
       ? {
           OR: [
-            { fullName: { contains: search.trim(), mode: 'insensitive' as const } },
-            { email: { contains: search.trim(), mode: 'insensitive' as const } },
+            {
+              fullName: {
+                contains: search.trim(),
+                mode: 'insensitive' as const,
+              },
+            },
+            {
+              email: { contains: search.trim(), mode: 'insensitive' as const },
+            },
           ],
         }
       : {};
