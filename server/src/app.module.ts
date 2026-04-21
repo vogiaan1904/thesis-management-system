@@ -10,7 +10,7 @@ import { AppService } from './app.service';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { LoggerMiddleware } from './common/middlewares/logger.middleware';
-import { MinioModule } from './infra/minio/minio.module';
+import { StorageModule } from './infra/storage/storage.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
 import { CourseEnrollmentsModule } from './modules/course-enrollments/course-enrollments.module';
@@ -24,7 +24,12 @@ import { ThesisModule } from './modules/thesis/thesis.module';
 import { PreThesisTopicTemplatesModule } from './modules/pre-thesis-topic-templates/topic-templates.module';
 import { PreThesisTopicsModule } from './modules/pre-thesis-topics/pre-thesis-topics.module';
 import { VerificationDiscrepanciesModule } from './modules/verification-discrepancies/verification-discrepancies.module';
-import { ThesisEnrollmentsModule } from './modules/thesis-enrollments/thesis-enrollments.module';
+import { DomainsModule } from './modules/domains/domains.module';
+import { DomainGroupsModule } from './modules/domain-groups/domain-groups.module';
+import { InstructorsModule } from './modules/instructors/instructors.module';
+import { ThesisReviewersModule } from './modules/thesis-reviewers/thesis-reviewers.module';
+import { ThesisGradesModule } from './modules/thesis-grades/thesis-grades.module';
+import { DefenseCouncilsModule } from './modules/defense-councils/defense-councils.module';
 import { PrismaModule } from './infra/prisma/prisma.module';
 import { SharedModule } from './shared.module';
 import { AppConfigService } from './shared/services/config.service';
@@ -33,7 +38,7 @@ import { AppConfigService } from './shared/services/config.service';
   imports: [
     SharedModule,
     PrismaModule,
-    MinioModule,
+    StorageModule,
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     MailerModule.forRootAsync({
@@ -75,7 +80,12 @@ import { AppConfigService } from './shared/services/config.service';
     ThesisRegistrationFormsModule,
     CourseEnrollmentsModule,
     VerificationDiscrepanciesModule,
-    ThesisEnrollmentsModule,
+    DomainsModule,
+    DomainGroupsModule,
+    InstructorsModule,
+    ThesisReviewersModule,
+    ThesisGradesModule,
+    DefenseCouncilsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -14,19 +14,17 @@ export default function MyPreThesis() {
   useAuth();
   const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [statusFilter] = useState<StatusFilter>('all');
 
   const { data: applications = [], isLoading: loading } = useMyApplications(currentPeriod?.id);
 
   const pendingApplications = applications.filter(
     (a) => a.status === 'PENDING_INSTRUCTOR_REVIEW'
   );
-  const pendingCount = pendingApplications.length;
   const deniedApplications = applications.filter(
     (a) => a.status === 'INSTRUCTOR_DENIED' || a.status === 'ADMIN_REVOKED' ||
          a.status === 'INVALID_CREDITS' || a.status === 'NOT_ENROLLED_EDUSOFT'
   );
-  const deniedCount = deniedApplications.length;
 
   const filteredApplications = statusFilter === 'all'
     ? applications
@@ -38,43 +36,6 @@ export default function MyPreThesis() {
   return (
     <div className="space-y-5">
       <PageHeader title="Pre-Thesis Applications" />
-
-        {/* Stat Filter Cards */}
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-              statusFilter === 'all'
-                ? 'bg-gray-200'
-                : 'bg-white hover:bg-gray-50'
-            }`}
-          >
-            <div className="text-sm font-medium text-gray-600">Total</div>
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{applications.length}</div>
-          </button>
-          <button
-            onClick={() => setStatusFilter('pending')}
-            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-              statusFilter === 'pending'
-                ? 'bg-gray-200'
-                : 'bg-white hover:bg-gray-50'
-            }`}
-          >
-            <div className="text-sm font-medium text-gray-600">Pending</div>
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{pendingCount}</div>
-          </button>
-          <button
-            onClick={() => setStatusFilter('denied')}
-            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-              statusFilter === 'denied'
-                ? 'bg-gray-200'
-                : 'bg-white hover:bg-gray-50'
-            }`}
-          >
-            <div className="text-sm font-medium text-gray-600">Denied</div>
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{deniedCount}</div>
-          </button>
-        </div>
 
         {/* Application List */}
         {loading ? (

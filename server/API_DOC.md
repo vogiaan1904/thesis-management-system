@@ -38,7 +38,7 @@ Authorization: Bearer <access_token>
 | `/registrations/*` | `/pre-thesis-applications/*` | ✅ Complete | For pre-thesis applications |
 | `/registration-forms/*` | `/thesis-registration-forms/:thesisId/*` | ✅ Complete | Thesis signature forms (keyed by thesisId) |
 | `/verification/upload` | `/course-enrollments/upload` | ✅ Complete | Supports both PRE_THESIS and THESIS |
-| - | `/thesis-enrollments/*` | ✅ Complete | NEW: Thesis enrollment verification |
+| - | `/thesis/admin/*-enrollment*` | ✅ Complete | Thesis enrollment verification (on ThesisController) |
 | `/thesis/*` | `/thesis/*` | ✅ Updated | Now creates ThesisEnrollment records |
 | `/periods/*` | `/periods/*` | ✅ Updated | Statistics support new models |
 
@@ -931,110 +931,13 @@ periodId: string (required)
 
 ---
 
-## 8. Thesis Enrollments Endpoints (NEW)
+## 8. Thesis Enrollment Verification (Admin, on ThesisController)
 
-> **Purpose**: Manage verification of students enrolled in thesis course
+> **Purpose**: Admin-side verification of students enrolled in thesis course. These endpoints live under `/thesis/admin/*` because `ThesisEnrollment` was removed — verification fields (`enrollmentStatus`, `enrollmentAdminComment`, `enrollmentVerifiedBy`, `enrollmentVerifiedAt`, `creditsVerified`) now live directly on the `Thesis` model.
 
-### 8.1 Get All Thesis Enrollments
+### 8.1 Get Enrollment Statistics
 
-**GET** `/thesis-enrollments`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Query Parameters:**
-
-```
-periodId: string (optional)
-status: "PENDING_VERIFICATION" | "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS" | "ADMIN_REVOKED" (optional)
-```
-
-**Response (200):**
-
-```json
-{
-  "data": [
-    {
-      "id": "string",
-      "student": {
-        "id": "string",
-        "userId": "string",
-        "fullName": "string",
-        "email": "string",
-        "major": "string",
-        "program": "string"
-      },
-      "thesis": {
-        "id": "string",
-        "thesisTitle": "string",
-        "instructor": {
-          "userId": "string",
-          "fullName": "string"
-        }
-      },
-      "period": {
-        "id": "string",
-        "code": "string",
-        "name": "string"
-      },
-      "status": "PENDING_VERIFICATION",
-      "creditsVerified": "number | null",
-      "verifiedAt": "string (ISO 8601) | null"
-    }
-  ],
-  "meta": {
-    "total": "number",
-    "page": "number",
-    "limit": "number",
-    "totalPages": "number"
-  }
-}
-```
-
-### 8.2 Get Enrollments by Period
-
-**GET** `/thesis-enrollments/period/:periodId`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-### 8.3 Get Enrollments by Thesis
-
-**GET** `/thesis-enrollments/thesis/:thesisId`
-
-**Headers:** `Authorization: Bearer <token>` (Instructor - own thesis, Admin)
-
-### 8.4 Verify Single Enrollment
-
-**POST** `/thesis-enrollments/:id/verify`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Request Body:**
-
-```json
-{
-  "status": "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS",
-  "creditsVerified": "number (optional)",
-  "comment": "string (optional)"
-}
-```
-
-### 8.5 Revoke Enrollment
-
-**POST** `/thesis-enrollments/:id/revoke`
-
-**Headers:** `Authorization: Bearer <token>` (Admin only)
-
-**Request Body:**
-
-```json
-{
-  "comment": "string (optional)"
-}
-```
-
-### 8.6 Get Enrollment Statistics
-
-**GET** `/thesis-enrollments/stats`
+**GET** `/thesis/admin/enrollment-stats`
 
 **Headers:** `Authorization: Bearer <token>` (Admin only)
 
@@ -1053,9 +956,66 @@ periodId: string (required)
   "verified": "number",
   "notEnrolled": "number",
   "invalidCredits": "number",
+  "pendingCreditUpdate": "number",
   "revoked": "number"
 }
 ```
+
+### 8.2 Verify/Override Single Thesis Enrollment
+
+**POST** `/thesis/admin/:id/verify-enrollment`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "status": "VERIFIED" | "NOT_ENROLLED_EDUSOFT" | "INVALID_CREDITS" | "PENDING_CREDIT_UPDATE",
+  "adminComment": "string (optional)",
+  "creditsVerified": "number (optional)"
+}
+```
+
+### 8.3 Revoke Thesis Enrollment
+
+**POST** `/thesis/admin/:id/revoke-enrollment`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "comment": "string (optional)"
+}
+```
+
+### 8.4 Bulk Revoke Thesis Enrollments
+
+**POST** `/thesis/admin/bulk-revoke-enrollment`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "thesisIds": ["string"],
+  "comment": "string (optional)"
+}
+```
+
+**Response (200):**
+
+```json
+{
+  "succeeded": ["string"],
+  "failed": [{ "id": "string", "reason": "string" }]
+}
+```
+
+> **Note**: To list theses with their `enrollmentStatus`, use `GET /thesis/admin/all` with the `enrollmentStatus` query parameter. Previously separate `/thesis-enrollments` endpoints have been removed.
 
 ---
 
@@ -1306,7 +1266,462 @@ periodId: string (required)
 
 ---
 
-## 12. Data Models & Enums
+## 12. Defense Councils Endpoints
+
+> **Purpose**: Admin creates defense councils with instructor members, assigns theses for Phase 2 (UV) grading.
+> **Auth**: All endpoints require JWT. All endpoints Admin-only except `GET /:id` (Admin or Instructor).
+
+### 12.1 Create Defense Council
+
+**POST** `/defense-councils`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "name": "string",
+  "members": [
+    {
+      "userId": "string (UUID — instructor user ID)",
+      "role": "CHAIR" | "MEMBER" | "SECRETARY",
+      "position": 1
+    }
+  ]
+}
+```
+
+**Validation Rules:**
+- `members` array: 3–4 items
+- Exactly 1 `CHAIR`, exactly 1 `SECRETARY`, 1–2 `MEMBER`
+- Each member must have a unique `position` (1–4)
+- No duplicate `userId` values
+- All members must be active instructors
+
+**Response (201):**
+
+```json
+{
+  "id": "string",
+  "periodId": "string",
+  "name": "string",
+  "createdAt": "string (ISO 8601)",
+  "members": [
+    {
+      "id": "string",
+      "userId": "string",
+      "role": "CHAIR",
+      "position": 1,
+      "user": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "academicTitle": "string | null"
+      }
+    }
+  ]
+}
+```
+
+**Error Responses:**
+- **400** Invalid composition (wrong CHAIR/SECRETARY count, duplicate positions/users, non-instructor member)
+- **404** Period not found
+
+### 12.2 List Councils by Period
+
+**GET** `/defense-councils`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (required)
+```
+
+**Response (200):**
+
+```json
+[
+  {
+    "id": "string",
+    "periodId": "string",
+    "name": "string",
+    "createdAt": "string (ISO 8601)",
+    "members": [
+      {
+        "id": "string",
+        "userId": "string",
+        "role": "CHAIR",
+        "position": 1,
+        "user": {
+          "id": "string",
+          "fullName": "string",
+          "academicTitle": "string | null"
+        }
+      }
+    ],
+    "_count": {
+      "theses": "number"
+    }
+  }
+]
+```
+
+### 12.3 Suggest Council Members
+
+**GET** `/defense-councils/suggestions`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Query Parameters:**
+
+```
+periodId: string (required)
+```
+
+**Response (200):**
+
+```json
+[
+  {
+    "id": "string (user UUID)",
+    "userId": "string (display ID)",
+    "fullName": "string",
+    "email": "string",
+    "academicTitle": "string | null",
+    "domains": [{ "id": "string", "name": "string" }],
+    "domainCoverageCount": 2,
+    "currentCouncilCount": 1,
+    "score": 1.5
+  }
+]
+```
+
+**Notes:**
+- Ranks all active instructors by domain overlap with eligible theses in the period
+- Higher domain coverage = higher score; more existing council memberships = lower score
+- Composite score = domainCoverageCount - (currentCouncilCount * 0.5)
+
+---
+
+### 12.4 Get Council Detail
+
+**GET** `/defense-councils/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Admin or Instructor)
+
+**Response (200):**
+
+```json
+{
+  "id": "string",
+  "periodId": "string",
+  "name": "string",
+  "createdAt": "string (ISO 8601)",
+  "members": [
+    {
+      "id": "string",
+      "userId": "string",
+      "role": "CHAIR",
+      "position": 1,
+      "user": {
+        "id": "string",
+        "userId": "string",
+        "fullName": "string",
+        "email": "string",
+        "academicTitle": "string | null"
+      }
+    }
+  ],
+  "theses": [
+    {
+      "id": "string",
+      "thesisId": "string",
+      "thesis": {
+        "id": "string",
+        "thesisTitle": "string",
+        "status": "DEFENSE_SCHEDULED",
+        "finalGrade": "number | null",
+        "student1UserId": "string",
+        "student1Name": "string",
+        "student2UserId": "string | null",
+        "student2Name": "string | null",
+        "instructor": {
+          "fullName": "string",
+          "academicTitle": "string | null"
+        },
+        "reviewer": {
+          "reviewer": {
+            "fullName": "string",
+            "academicTitle": "string | null"
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+**Error Responses:**
+- **404** Defense council not found
+
+### 12.4 Assign Theses to Council
+
+**POST** `/defense-councils/:id/assign-theses`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "thesisIds": ["string (UUID)"]
+}
+```
+
+**Notes:**
+- Only theses with status `ELIGIBLE_FOR_DEFENSE` can be assigned
+- Each thesis can belong to at most one council
+- Assigning transitions thesis status to `DEFENSE_SCHEDULED`
+- Emits `THESIS_ASSIGNED_TO_COUNCIL` notification to students, supervisor, and council members
+
+**Response (200):**
+
+```json
+{
+  "message": "3 theses assigned to council"
+}
+```
+
+**Error Responses:**
+- **400** Thesis status is not `ELIGIBLE_FOR_DEFENSE`
+- **404** Council or thesis not found
+- **409** Thesis already assigned to a council
+
+### 12.5 Remove Thesis from Council
+
+**DELETE** `/defense-councils/:id/theses/:thesisId`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Notes:**
+- Blocked if any UV grades have been submitted for this thesis
+- Removing reverts thesis status to `ELIGIBLE_FOR_DEFENSE`
+
+**Response (200):**
+
+```json
+{
+  "message": "Thesis removed from council"
+}
+```
+
+**Error Responses:**
+- **400** Cannot remove — council grades already submitted
+- **404** Thesis is not assigned to this council
+
+### 12.6 Replace Council Member
+
+**PATCH** `/defense-councils/:id/members/:memberId/replace`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "newUserId": "string (UUID)"
+}
+```
+
+**Notes:**
+- Replaces an existing council member with a new instructor
+- Deletes all of the old member's council grades (and criteria) for theses in this council
+- Reverts any COMPLETED/FAILED theses back to `DEFENSE_SCHEDULED` and clears `finalGrade`
+- New member must be an `INSTRUCTOR` and not already in the council
+- Preserves the member's position and role (CHAIR/MEMBER/SECRETARY)
+
+**Response (200):** Full council object with updated members and theses
+
+**Error Responses:**
+- **400** New user is same as current / not an instructor
+- **404** Council or member not found
+- **409** New instructor is already a member of this council
+
+### 12.7 Delete Council
+
+**DELETE** `/defense-councils/:id`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Notes:**
+- Blocked if any UV grades have been submitted for any thesis in the council
+- Deleting reverts all assigned theses to `ELIGIBLE_FOR_DEFENSE`
+- Cascade-deletes council members and thesis assignments
+
+**Response (200):**
+
+```json
+{
+  "message": "Council deleted"
+}
+```
+
+**Error Responses:**
+- **400** Cannot delete — grades already submitted
+- **404** Defense council not found
+
+### 12.8 Replace Reviewer
+
+**PATCH** `/thesis-reviewers/:thesisId/replace`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "newReviewerId": "string (UUID)"
+}
+```
+
+**Notes:**
+- Replaces the assigned reviewer for a thesis
+- Deletes the old reviewer's grade (if exists)
+- Reverts thesis from `ELIGIBLE_FOR_DEFENSE` or `NOT_ELIGIBLE` back to `PHASE1_GRADING`
+- New reviewer must be an `INSTRUCTOR` and cannot be the thesis supervisor
+- Blocked if thesis has progressed beyond Phase 1 (DEFENSE_SCHEDULED or later)
+
+**Response (200):**
+
+```json
+{
+  "message": "Reviewer replaced successfully"
+}
+```
+
+**Error Responses:**
+- **400** Thesis beyond Phase 1 / new reviewer is supervisor / same reviewer
+- **404** No reviewer assigned / thesis not found
+
+### 12.9 Generate Reviewer Plan (Reviewer-Centric)
+
+**POST** `/thesis-reviewers/generate-plan`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "maxReviewLoad": 5,
+  "balanceWeight": 1
+}
+```
+
+**Notes:**
+- Uses a scoring matrix (domain match + workload balance) with greedy best-match assignment
+- Considers **all active instructors** as potential reviewers (not just supervisors)
+- `maxReviewLoad` is optional — default: adaptive `ceil(theses/instructors) + 2`
+- `balanceWeight` is optional (default 1, range 0-10) — penalty per existing review assignment. Higher values favor less-loaded instructors
+- Scoring: `+3 per matching domain`, `-balanceWeight per existing assignment`, `-Infinity if supervisor`
+- Theses with fewest eligible reviewers are assigned first (prevents deadlocks)
+- Output is **grouped by reviewer** — admin sees "who reviews what" at a glance
+- Returns a preview plan — does NOT create any assignments. Use `apply-plan` to confirm.
+
+**Response (201):**
+
+```json
+{
+  "summary": {
+    "totalTheses": 12,
+    "totalReviewers": 5,
+    "totalInstructors": 10,
+    "averageLoad": 2.4,
+    "maxReviewLoad": 5,
+    "warnings": []
+  },
+  "reviewerGroups": [
+    {
+      "reviewer": {
+        "id": "uuid",
+        "fullName": "Dr. Nguyen Van A",
+        "academicTitle": "TS.",
+        "domains": [{ "id": "uuid", "name": "AI" }]
+      },
+      "currentWorkload": 1,
+      "newAssignments": 3,
+      "theses": [
+        {
+          "id": "uuid",
+          "thesisTitle": "CNN-based Detection...",
+          "studentName": "Student A",
+          "supervisor": { "id": "uuid", "fullName": "Dr. B" },
+          "domainMatchCount": 2,
+          "domains": [{ "id": "uuid", "name": "AI" }]
+        }
+      ]
+    }
+  ],
+  "unassigned": [
+    {
+      "thesisId": "uuid",
+      "thesisTitle": "...",
+      "supervisorId": "uuid",
+      "reason": "All eligible instructors have reached maxReviewLoad"
+    }
+  ]
+}
+```
+
+**Error Responses:**
+- **400** No SUBMITTED theses without reviewers in the period
+
+### 12.10 Apply Reviewer Plan
+
+**POST** `/thesis-reviewers/apply-plan`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "assignments": [
+    { "thesisId": "string (UUID)", "reviewerId": "string (UUID)" }
+  ]
+}
+```
+
+**Notes:**
+- Applies a reviewed reviewer plan (from `generate-plan` or manually constructed)
+- Each assignment is validated: thesis must be SUBMITTED, no existing reviewer, reviewer != supervisor, reviewer is active instructor
+- Partial success is allowed — returns succeeded/failed arrays
+- Successfully assigned theses transition to `PHASE1_GRADING`
+- Emits `REVIEWER_ASSIGNED` notification for each successful assignment
+
+**Response (201):**
+
+```json
+{
+  "succeeded": ["thesis-uuid-1", "thesis-uuid-2"],
+  "failed": [
+    { "id": "thesis-uuid-3", "reason": "Thesis already has a reviewer assigned" }
+  ]
+}
+```
+
+**Error Responses:**
+- **400** Invalid request body (empty assignments array, invalid UUIDs)
+
+---
+
+## 13. Data Models & Enums
 
 ### UserRole
 
@@ -1357,7 +1772,15 @@ ADMIN_REVOKED           # Admin manually revoked
 ### ThesisStatus
 
 ```
-IN_PROGRESS | PHASE1_SUBMITTED | PHASE2_SUBMITTED | COMPLETED
+IN_PROGRESS          # Thesis work started
+SUBMITTED            # Submitted to department (admin confirms)
+PHASE1_GRADING       # Reviewer assigned, HD/PB grading in progress
+ELIGIBLE_FOR_DEFENSE # Phase 1 avg >= 50, can proceed to defense
+NOT_ELIGIBLE         # Phase 1 avg < 50, cannot defend (terminal)
+DEFENSE_SCHEDULED    # Assigned to a defense council
+COMPLETED            # All grades in, final avg >= 50
+FAILED               # Final avg < 50 (terminal)
+DROPPED              # Supervisor marked during progress check (terminal)
 ```
 
 ### SubmissionType
@@ -1400,9 +1823,56 @@ GRANT_EXEMPTION      # Revert linked entity to pre-verification status (Type B)
 AWAITING_STUDENT     # Admin contacted student, waiting for action (Type B)
 ```
 
+### CouncilRole
+
+```
+CHAIR      # Council chairperson (exactly 1 per council)
+MEMBER     # Council member (1-2 per council)
+SECRETARY  # Council secretary (exactly 1 per council)
+```
+
+### GradeType
+
+```
+SUPERVISOR  # Supervisor grade — Phase 1
+REVIEWER    # Reviewer grade — Phase 1
+COUNCIL     # Council member grade — Phase 2, uses 7-criteria rubric (1 per council member)
+```
+
+### Council Grading Criteria (7 criteria, total = 100)
+
+| # | Max | Criteria |
+|---|-----|----------|
+| 1 | 15 | Research problem understanding & literature review |
+| 2 | 10 | Problem formulation & realistic constraints |
+| 3 | 20 | Methods, tools & instrumentation |
+| 4 | 20 | Results meet/exceed objectives |
+| 5 | 10 | Evaluation of validity/reliability |
+| 6 | 10 | Significance & applicability |
+| 7 | 15 | Oral presentation & defense |
+
+Council grade submission body:
+```json
+{
+  "thesisId": "uuid",
+  "criteria": [
+    { "criterionIndex": 1, "score": 14 },
+    { "criterionIndex": 2, "score": 9 },
+    { "criterionIndex": 3, "score": 18 },
+    { "criterionIndex": 4, "score": 18 },
+    { "criterionIndex": 5, "score": 8 },
+    { "criterionIndex": 6, "score": 8 },
+    { "criterionIndex": 7, "score": 15 }
+  ],
+  "comment": "optional"
+}
+```
+
+`GET /thesis-grades/council-criteria` returns the criteria definitions array.
+
 ---
 
-## 13. Error Responses
+## 14. Error Responses
 
 ### Standard Error Format
 
@@ -1426,7 +1896,7 @@ AWAITING_STUDENT     # Admin contacted student, waiting for action (Type B)
 
 ---
 
-## 14. Business Logic Notes
+## 15. Business Logic Notes
 
 ### Pre-Thesis Flow
 
@@ -1483,7 +1953,7 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 ---
 
-## 15. File Upload Limits
+## 16. File Upload Limits
 
 ### Thesis Reports
 
@@ -1505,7 +1975,7 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 ---
 
-## 16. Migration Guide for Frontend
+## 17. Migration Guide for Frontend
 
 ### Endpoint Mapping
 
@@ -1544,12 +2014,12 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 '/thesis/:id/info' → '/thesis/:id' (PATCH)
 '/thesis/instructor/students' → '/thesis/instructor/my-students'
 
-// NEW Endpoints
-'/thesis-enrollments' (NEW)
-'/thesis-enrollments/period/:periodId' (NEW)
-'/thesis-enrollments/thesis/:thesisId' (NEW)
-'/thesis-enrollments/:id/verify' (NEW)
-'/thesis-enrollments/stats' (NEW)
+// Thesis Enrollment Verification (moved to ThesisController)
+'/thesis/admin/enrollment-stats'           (admin enrollment stats for a period)
+'/thesis/admin/:id/verify-enrollment'      (verify/override a single thesis enrollment)
+'/thesis/admin/:id/revoke-enrollment'      (revoke a single thesis enrollment)
+'/thesis/admin/bulk-revoke-enrollment'     (bulk revoke thesis enrollments)
+// Removed: /thesis-enrollments/* endpoints (ThesisEnrollment model removed — fields now on Thesis)
 ```
 
 ### Request Body Changes
@@ -1573,5 +2043,5 @@ Example: ITITCQ19001 = IT Dept, IT Major, CQ Program, 2019 batch
 
 ---
 
-_Last Updated: February 8, 2026_
-_API Version: 2.2_
+_Last Updated: April 2, 2026_
+_API Version: 2.3_

@@ -36,6 +36,18 @@ export const NOTIFICATION_EVENTS = {
   // Additional
   APPLICATION_WITHDRAWN: 'notification.application.withdrawn',
   THESIS_INFO_UPDATED: 'notification.thesis.info-updated',
+
+  // Grading & Defense
+  THESIS_DROPPED: 'notification.thesis.dropped',
+  REVIEWER_ASSIGNED: 'notification.reviewer.assigned',
+  PHASE1_GRADE_SUBMITTED: 'notification.grade.phase1-submitted',
+  DEFENSE_ELIGIBILITY: 'notification.defense.eligibility',
+  THESIS_ASSIGNED_TO_COUNCIL: 'notification.defense.council-assigned',
+  PHASE2_GRADE_SUBMITTED: 'notification.grade.phase2-submitted',
+  FINAL_GRADE_CALCULATED: 'notification.grade.final-calculated',
+
+  // Domain
+  DOMAIN_REQUESTED: 'notification.domain.requested',
 } as const;
 
 // ============ Event Payload Interfaces ============
@@ -84,8 +96,7 @@ export interface ThesisCreatedEvent {
   thesisId: string;
   instructorId: string;
   instructorName: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   thesisTitle: string;
 }
 
@@ -93,8 +104,7 @@ export interface ThesisCompletedEvent {
   thesisId: string;
   thesisTitle: string;
   instructorId: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
 }
 
 export interface DeliverableSubmittedEvent {
@@ -111,10 +121,9 @@ export interface SignatureUploadedEvent {
   thesisId: string;
   thesisTitle: string;
   signerId: string;
-  signerRole: 'student1' | 'student2' | 'instructor';
+  signerRole: 'student' | 'instructor';
   signerName: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
   allSigned: boolean;
 }
@@ -122,8 +131,7 @@ export interface SignatureUploadedEvent {
 export interface AllSignaturesCompleteEvent {
   thesisId: string;
   thesisTitle: string;
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
 }
 
@@ -131,9 +139,8 @@ export interface SignatureDeletedEvent {
   thesisId: string;
   thesisTitle: string;
   deletedByName: string;
-  deletedRole: 'student1' | 'student2' | 'instructor';
-  student1Id: string;
-  student2Id?: string;
+  deletedRole: 'student' | 'instructor';
+  studentId: string;
   instructorId: string;
 }
 
@@ -199,7 +206,67 @@ export interface ThesisInfoUpdatedEvent {
   updatedById: string;
   updatedByName: string;
   updatedFields: string[];
-  student1Id: string;
-  student2Id?: string;
+  studentId: string;
   instructorId: string;
+}
+
+// ============ Grading & Defense Events ============
+
+export interface ThesisDroppedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  instructorId: string;
+  studentId: string;
+}
+
+export interface ReviewerAssignedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  reviewerId: string;
+  reviewerName: string;
+  studentId: string;
+  instructorId: string;
+}
+
+export interface Phase1GradeSubmittedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  graderId: string;
+  gradeType: 'SUPERVISOR' | 'REVIEWER';
+  score: number;
+}
+
+export interface DefenseEligibilityEvent {
+  thesisId: string;
+  thesisTitle: string;
+  studentId: string;
+  instructorId: string;
+  eligible: boolean;
+  phase1Average: number;
+}
+
+export interface ThesisAssignedToCouncilEvent {
+  thesisId: string;
+  thesisTitle: string;
+  councilId: string;
+  councilName: string;
+  studentId: string;
+  instructorId: string;
+  memberIds: string[];
+}
+
+export interface Phase2GradeSubmittedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  graderId: string;
+  score: number;
+}
+
+export interface FinalGradeCalculatedEvent {
+  thesisId: string;
+  thesisTitle: string;
+  studentId: string;
+  instructorId: string;
+  finalGrade: number;
+  passed: boolean;
 }

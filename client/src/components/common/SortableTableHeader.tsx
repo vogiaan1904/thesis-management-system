@@ -31,7 +31,7 @@ export default function SortableTableHeader({
 
   return (
     <th
-      className={`px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider cursor-pointer select-none hover:text-gray-600 transition-colors ${className}`}
+      className={`px-4 py-2 text-left text-xs font-medium text-gray-500 cursor-pointer select-none hover:text-gray-700 transition-colors ${className}`}
       onClick={handleClick}
     >
       <div className="flex items-center gap-1">

@@ -8,6 +8,7 @@ import {
   IsArray,
   IsUUID,
   ValidateNested,
+  ArrayUnique,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -15,15 +16,6 @@ import { TopicType } from '@prisma/client';
 import { ExtraInstructorDto } from './extra-instructor.dto';
 
 export class CreatePreThesisTopicDto {
-  @ApiPropertyOptional({
-    description:
-      'Topic code — auto-generated if not provided (Format: {periodCode}-{TYPE}-{NNN})',
-    example: 'HK12627-CAPSTONE-001',
-  })
-  @IsOptional()
-  @IsString()
-  topicCode?: string;
-
   @ApiProperty({
     description: 'Period ID (UUID) - links topic to a Period entity',
     example: '550e8400-e29b-41d4-a716-446655440000',
@@ -125,4 +117,15 @@ export class CreatePreThesisTopicDto {
   @ValidateNested({ each: true })
   @Type(() => ExtraInstructorDto)
   extraInstructors?: ExtraInstructorDto[];
+
+  @ApiPropertyOptional({
+    description: 'Research domain IDs to associate with this topic',
+    type: [String],
+    example: ['uuid-1', 'uuid-2'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @ArrayUnique()
+  domainIds?: string[];
 }

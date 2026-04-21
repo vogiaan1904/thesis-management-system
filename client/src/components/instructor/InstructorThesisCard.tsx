@@ -6,13 +6,10 @@ import { formatDistanceToNow } from 'date-fns';
 interface InstructorThesisCardProps {
   thesis: Thesis;
   signatureStatus?: {
-    student1Signed: boolean;
-    student2Signed: boolean;
+    studentSigned: boolean;
     instructorSigned: boolean;
-    student1SignedAt?: Date | string | null;
-    student2SignedAt?: Date | string | null;
+    studentSignedAt?: Date | string | null;
     instructorSignedAt?: Date | string | null;
-    hasSecondStudent: boolean;
     allSigned: boolean;
   };
   submissionDeadline?: Date | string | null;
@@ -42,68 +39,63 @@ export default function InstructorThesisCard({
 
   const deadlineStatus = getDeadlineStatus(submissionDeadline, hasSubmissions);
 
+  const deadlineIcon = deadlineStatus === 'submitted' ? (
+    <CheckCircle className="h-3 w-3 text-[#7C2946]" strokeWidth={1.5} />
+  ) : deadlineStatus === 'overdue' ? (
+    <AlertCircle className="h-3 w-3 text-red-600" strokeWidth={1.5} />
+  ) : deadlineStatus === 'urgent' ? (
+    <Clock className="h-3 w-3 text-amber-600" strokeWidth={1.5} />
+  ) : (
+    <Clock className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
+  );
+
+  const deadlineColor =
+    deadlineStatus === 'submitted' ? 'text-green-700' :
+    deadlineStatus === 'overdue' ? 'text-red-700' :
+    deadlineStatus === 'urgent' ? 'text-amber-700' :
+    'text-gray-500';
+
+  const deadlineText = hasSubmissions
+    ? `${reportSubmissions.length} submitted`
+    : submissionDeadline
+      ? formatDistanceToNow(new Date(submissionDeadline), { addSuffix: true })
+      : 'No deadline';
+
+  const signatureIcon = signatureStatus?.allSigned ? (
+    <CheckCircle className="h-3 w-3 text-[#7C2946]" strokeWidth={1.5} />
+  ) : !signatureStatus?.instructorSigned ? (
+    <AlertCircle className="h-3 w-3 text-amber-600" strokeWidth={1.5} />
+  ) : (
+    <Clock className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
+  );
+
+  const signatureColor = signatureStatus?.allSigned ? 'text-green-700' : !signatureStatus?.instructorSigned ? 'text-amber-700' : 'text-gray-500';
+  const signatureText = signatureStatus?.allSigned ? 'All signed' : !signatureStatus?.instructorSigned ? 'Needs signature' : 'Awaiting students';
+
   return (
     <div
       onClick={onClick}
-      className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer p-4 flex items-center gap-4"
+      className="px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer flex items-center gap-4"
     >
       <div className="flex-1 min-w-0">
-        {/* Title */}
         <h3 className="text-sm font-semibold text-gray-900 truncate">
           {thesis.thesisTitle || thesis.registration?.topic?.title || 'Untitled'}
         </h3>
 
-        {/* Students */}
-        <p className="text-xs text-gray-500 mt-1 truncate">
-          {thesis.student1UserId}
-          <span className="mx-1.5">·</span>
-          {thesis.student1Name}
-          {thesis.student2Id && (
-            <>
-              <span className="mx-1.5">·</span>
-              {thesis.student2UserId}
-              <span className="mx-1">·</span>
-              {thesis.student2Name}
-            </>
-          )}
-        </p>
-
-        {/* Deadline + Signatures compact row */}
-        <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-500">
-          <div className="flex items-center gap-1">
-            {deadlineStatus === 'submitted' ? (
-              <CheckCircle className="h-3 w-3 text-green-600" strokeWidth={1.5} />
-            ) : deadlineStatus === 'overdue' ? (
-              <AlertCircle className="h-3 w-3 text-red-600" strokeWidth={1.5} />
-            ) : deadlineStatus === 'urgent' ? (
-              <Clock className="h-3 w-3 text-amber-600" strokeWidth={1.5} />
-            ) : (
-              <Clock className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
-            )}
-            <span className={
-              deadlineStatus === 'submitted' ? 'text-green-700' :
-              deadlineStatus === 'overdue' ? 'text-red-700' :
-              deadlineStatus === 'urgent' ? 'text-amber-700' :
-              'text-gray-500'
-            }>
-              {hasSubmissions ? `${reportSubmissions.length} submitted` : submissionDeadline ? formatDistanceToNow(new Date(submissionDeadline), { addSuffix: true }) : 'No deadline'}
-            </span>
-          </div>
-
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+          <span className="font-medium text-gray-600">{thesis.studentUserId}</span>
           <span className="text-gray-300">·</span>
-
-          <div className="flex items-center gap-1">
-            {signatureStatus?.allSigned ? (
-              <CheckCircle className="h-3 w-3 text-green-600" strokeWidth={1.5} />
-            ) : !signatureStatus?.instructorSigned ? (
-              <AlertCircle className="h-3 w-3 text-amber-600" strokeWidth={1.5} />
-            ) : (
-              <Clock className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
-            )}
-            <span className={signatureStatus?.allSigned ? 'text-green-700' : !signatureStatus?.instructorSigned ? 'text-amber-700' : 'text-gray-500'}>
-              {signatureStatus?.allSigned ? 'All signed' : !signatureStatus?.instructorSigned ? 'Needs signature' : 'Awaiting students'}
-            </span>
-          </div>
+          <span className="truncate">{thesis.studentName}</span>
+          <span className="text-gray-300">·</span>
+          <span className="flex items-center gap-1 flex-shrink-0">
+            {deadlineIcon}
+            <span className={deadlineColor}>{deadlineText}</span>
+          </span>
+          <span className="text-gray-300">·</span>
+          <span className="flex items-center gap-1 flex-shrink-0">
+            {signatureIcon}
+            <span className={signatureColor}>{signatureText}</span>
+          </span>
         </div>
       </div>
 

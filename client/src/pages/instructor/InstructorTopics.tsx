@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructorTopics, useDeleteTopic } from '../../hooks';
-import { ThesisTopic } from '../../types';
+import { PreThesisTopic } from '../../types';
 import Button from '../../components/common/Button';
 import PageHeader from '../../components/common/PageHeader';
 
@@ -30,20 +30,20 @@ export default function InstructorTopics() {
   const deleteTopic = useDeleteTopic();
 
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
-  const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
-  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [selectedTopic, setSelectedTopic] = useState<PreThesisTopic | null>(null);
+  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<PreThesisTopic | null>(null);
+  const [statusFilter] = useState<StatusFilter>('all');
 
   const handleCreateTopic = () => {
     navigate('/instructor/topics/create');
   };
 
-  const handleEditTopic = (topic: ThesisTopic) => {
+  const handleEditTopic = (topic: PreThesisTopic) => {
     setSelectedTopic(topic);
     setIsTopicModalOpen(true);
   };
 
-  const handleDeleteClick = (topic: ThesisTopic) => {
+  const handleDeleteClick = (topic: PreThesisTopic) => {
     setDeleteConfirmTopic(topic);
   };
 
@@ -105,46 +105,9 @@ export default function InstructorTopics() {
         </Button>
       </PageHeader>
 
-      {/* Statistics Cards - CLICKABLE */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'all'
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
-          }`}
-        >
-          <div className="text-sm font-medium text-gray-600">Total Topics</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{topics.length}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('active')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'active'
-              ? 'bg-green-100'
-              : 'bg-white hover:bg-green-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-green-600">Active Topics</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{activeTopics.length}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('full')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'full'
-              ? 'bg-red-100'
-              : 'bg-white hover:bg-red-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-red-600">Full Topics</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{fullTopics.length}</div>
-        </button>
-      </div>
-
       {/* Topics List */}
       {loading ? (
-        <div className="text-center py-12">
+        <div className="text-center py-8">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
         </div>
       ) : topics.length === 0 ? (

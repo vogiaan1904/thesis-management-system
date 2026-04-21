@@ -71,9 +71,9 @@ export class PreThesisTopicsController {
   })
   findByInstructor(
     @CurrentUser('id') instructorId: string,
-    @Query('semesterId') semesterId?: string,
+    @Query('periodId') periodId?: string,
   ) {
-    return this.preThesisTopicsService.findByInstructor(instructorId, semesterId);
+    return this.preThesisTopicsService.findByInstructor(instructorId, periodId);
   }
 
   @Get(':id')

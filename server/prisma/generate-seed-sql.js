@@ -1,0 +1,423 @@
+/**
+ * SQL Seed Generator for 219 Students + Theses (HK22526)
+ *
+ * Reads docs/real_data.txt and generates server/prisma/sql/seed-students.sql
+ * All 219 theses are seeded into the current semester (HK22526) with real titles.
+ *
+ * Run AFTER npm run db:reset (which runs the Prisma seed first)
+ *
+ * Usage:
+ *   node server/prisma/generate-seed-sql.js
+ *   cd server && npx prisma db execute --file prisma/sql/seed-students.sql
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+// ============ CONFIGURATION ============
+
+const INSTRUCTORS = [
+  'INST001', 'INST002', 'INST003', 'INST004', 'INST005', 'INST006',
+  'INST007', 'INST008', 'INST009', 'INST010', 'INST011', 'INST012',
+  'INST013', 'INST014', 'INST015', 'INST016', 'INST017', 'INST018',
+  'INST019', 'INST020', 'INST021', 'INST022', 'INST023',
+];
+const ADMIN_ID = 'ADMIN001';
+
+// Period code
+const PERIOD_HK22526 = 'HK22526';
+
+// Verification dates (matching existing seed)
+const VERIFY_DATE_HK22526 = '2026-03-09';
+
+// Supervisor name (as it appears in real_data.txt) → instructor userId
+const SUPERVISOR_NAME_TO_ID = {
+  'Nguyễn Thị Thanh Sang': 'INST014',
+  'Nguyễn Thị Thúy Loan': 'INST015',
+  'Nguyễn Văn Sinh': 'INST018',
+  'Nguyễn Trung Nghĩa': 'INST017',
+  'Nguyễn Trung Kỳ': 'INST016',
+  'Nguyễn Toàn Văn': 'INST022',
+  'Nguyễn Quang Phú': 'INST013',
+  'Đinh Đức Anh Vũ': 'INST002',
+  'Huỳnh Khả Tú': 'INST006',
+  'Hà Việt Uyên Synh': 'INST004',
+  'Hồ Long Vân': 'INST005',
+  'Lê Thị Ngọc Hạnh': 'INST011',
+  'Lê Thanh Sơn': 'INST009',
+  'Lê Hải Dương': 'INST008',
+  'Lê Duy Tân': 'INST007',
+  'Lý Tú Nga': 'INST012',
+  'Trần Mạnh Hà': 'INST010',
+  'Trần Thanh Tùng': 'INST020',
+  'Thái Trung Tín': 'INST019',
+  'Võ Thị Lưu Phương': 'INST021',
+  'Võ Minh Thạnh': 'INST003',
+  'Vi Chí Thành': 'INST023',
+  'Đặng Tâm Nhân': 'INST001',
+};
+
+// Instructor userId → domain names (must match seed.ts domain names exactly)
+const INSTRUCTOR_DOMAINS = {
+  'INST001': ['Artificial Intelligence', 'Natural Language Processing', 'Machine Learning', 'Deep Learning'],
+  'INST002': ['Embedded Systems', 'FPGA Design', 'Internet of Things', 'Computer Architecture'],
+  'INST003': ['Internet of Things', 'Edge Computing', 'Embedded Systems'],
+  'INST004': ['Machine Learning', 'Computer Vision', 'Medical Imaging', 'Data Science'],
+  'INST005': ['Large Language Models', 'Artificial Intelligence', 'Natural Language Processing', 'Machine Learning'],
+  'INST006': ['Computer Vision', 'Deep Learning', 'Machine Learning', 'Image Segmentation'],
+  'INST007': ['Internet of Things', 'Smart Home', 'Embedded Systems', 'Machine Learning'],
+  'INST008': ['Cybersecurity', 'Cryptography', 'Computer Networks', 'Cloud Computing'],
+  'INST009': ['Software Engineering', 'Web Technologies', 'Backend Engineering'],
+  'INST010': ['Educational Technology', 'E-Learning', 'Learning Analytics'],
+  'INST011': ['Computer Vision', 'Image Processing', 'Deep Learning', 'Generative AI'],
+  'INST012': ['Internet of Things', 'Machine Learning', 'Recommender Systems', 'Web Technologies'],
+  'INST013': ['Software Engineering', 'Web Technologies', 'Frontend Engineering'],
+  'INST014': ['Data Science', 'Natural Language Processing', 'Knowledge Graphs', 'Machine Learning'],
+  'INST015': ['Machine Learning', 'Data Science', 'Predictive Analytics', 'Health Informatics'],
+  'INST016': ['Computer Vision', 'Deep Learning', 'Medical Imaging', 'Machine Learning'],
+  'INST017': ['Web Technologies', 'Recommender Systems', 'Software Engineering'],
+  'INST018': ['Artificial Intelligence', 'Virtual Reality', 'Augmented Reality', 'Software Engineering'],
+  'INST019': ['Artificial Intelligence', 'Internet of Things', 'Machine Learning', 'Web Technologies'],
+  'INST020': ['Blockchain', 'Cybersecurity', 'Smart Contracts', 'Distributed Systems'],
+  'INST021': ['Deep Learning', 'Computer Vision', 'Federated Learning', 'Signal Processing'],
+  'INST022': ['Signal Processing', 'Machine Learning', 'Distributed Systems'],
+  'INST023': ['Mobile Computing', 'Embedded Systems', 'Computer Networks'],
+};
+
+// ============ HELPERS ============
+
+function escapeSQL(str) {
+  return str.replace(/'/g, "''");
+}
+
+function majorFromStudentId(studentId) {
+  const code = studentId.substring(2, 4);
+  const map = {
+    'IT': 'Information Technology',
+    'CS': 'Computer Science',
+    'DS': 'Data Science',
+    'CE': 'Computer Engineering',
+    'NE': 'Network Engineering',
+  };
+  return map[code] || code;
+}
+
+/** Subquery: get domain UUID by name */
+function domainRef(name) {
+  return `(SELECT id FROM domains WHERE name = '${escapeSQL(name)}')`;
+}
+
+/** Subquery: get period UUID by code */
+function periodRef(code) {
+  return `(SELECT id FROM periods WHERE code = '${code}')`;
+}
+
+/** Subquery: get user UUID by userId */
+function userRef(userId) {
+  return `(SELECT id FROM users WHERE "userId" = '${userId}')`;
+}
+
+/** Subquery: get thesis UUID by studentUserId + period */
+function thesisRef(studentUserId, periodCode) {
+  return `(SELECT id FROM theses WHERE "studentUserId" = '${studentUserId}' AND "periodId" = ${periodRef(periodCode)})`;
+}
+
+/** Subquery: reuse existing bcrypt hash from the demo student */
+function passwordRef() {
+  return `(SELECT password FROM users WHERE "userId" = 'ITCSIU22240' LIMIT 1)`;
+}
+
+// ============ PARSE REAL DATA ============
+
+/**
+ * Build a credits map from student_data.txt: studentId → credits
+ */
+function parseCreditsMap() {
+  const filePath = path.join(__dirname, '../../docs/student_data.txt');
+  if (!fs.existsSync(filePath)) {
+    console.warn('[WARN] student_data.txt not found, using default credits');
+    return {};
+  }
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const map = {};
+  for (const line of content.trim().split('\n')) {
+    const parts = line.split('\t');
+    if (parts.length >= 2) {
+      map[parts[0].trim()] = parseInt(parts[1]) || 130;
+    }
+  }
+  return map;
+}
+
+/**
+ * Parse real_data.txt to extract all 219 thesis entries.
+ *
+ * Format per line (with occasional formatting issues):
+ *   N | STUDENTID | StudentName | Supervisor(s) | ThesisTitle
+ *
+ * Some lines have merged fields (supervisor name in the student or title field).
+ * We handle this by:
+ * 1. Extracting studentId from the second pipe-separated field
+ * 2. Finding all known supervisor names in the line to determine the primary supervisor
+ * 3. Extracting the student name from field[2], truncating at any academic title prefix
+ * 4. Extracting the thesis title from text after the last supervisor name
+ */
+function parseRealData(creditsMap) {
+  const filePath = path.join(__dirname, '../../docs/real_data.txt');
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const results = [];
+
+  // Sort supervisor names by length descending so longer (more specific) names match first
+  const supervisorEntries = Object.entries(SUPERVISOR_NAME_TO_ID)
+    .sort((a, b) => b[0].length - a[0].length);
+
+  for (const line of content.trim().split('\n')) {
+    if (!line.trim()) continue;
+
+    const parts = line.split(' | ');
+    if (parts.length < 2) continue;
+
+    const studentId = parts[1].trim();
+    if (!studentId.match(/^IT[A-Z]+IU\d{5,7}$/)) continue;
+
+    // --- Find supervisor(s) ---
+    // Find all matching supervisors; primary = first appearing in text (first-listed convention)
+    let primarySupervisorId = null;
+    let primarySupervisorPos = Infinity;
+    let lastSupervisorEndPos = -1;
+
+    for (const [name, id] of supervisorEntries) {
+      const pos = line.indexOf(name);
+      if (pos >= 0) {
+        if (pos < primarySupervisorPos) {
+          primarySupervisorPos = pos;
+          primarySupervisorId = id;
+        }
+        const endPos = pos + name.length;
+        if (endPos > lastSupervisorEndPos) {
+          lastSupervisorEndPos = endPos;
+        }
+      }
+    }
+
+    if (!primarySupervisorId) {
+      console.warn(`[WARN] No supervisor found for ${studentId}, using round-robin fallback`);
+      primarySupervisorId = INSTRUCTORS[results.length % INSTRUCTORS.length];
+    }
+
+    // --- Extract student name ---
+    let studentName = parts.length >= 3 ? parts[2].trim() : studentId;
+    // If supervisor info got merged into the student name field, truncate at academic title prefix
+    for (const prefix of ['PGS.TS.', 'TS.', 'ThS.']) {
+      const idx = studentName.indexOf(prefix);
+      if (idx > 0) {
+        studentName = studentName.substring(0, idx).trim();
+        break;
+      }
+    }
+
+    // --- Extract thesis title ---
+    let thesisTitle = '';
+    if (lastSupervisorEndPos > 0) {
+      const afterSupervisors = line.substring(lastSupervisorEndPos);
+      thesisTitle = afterSupervisors
+        .replace(/\|/g, ' ')   // Replace pipe separators with spaces
+        .replace(/\s+/g, ' ')  // Collapse whitespace
+        .trim();
+    }
+
+    // Fallback: use the last non-empty pipe-separated field
+    if (!thesisTitle) {
+      for (let i = parts.length - 1; i >= 3; i--) {
+        if (parts[i].trim()) {
+          thesisTitle = parts[i].trim();
+          break;
+        }
+      }
+    }
+
+    if (!thesisTitle) {
+      thesisTitle = `Thesis Project - ${studentId}`;
+    }
+
+    const credits = creditsMap[studentId] || 130;
+
+    results.push({
+      studentId,
+      studentName,
+      supervisorId: primarySupervisorId,
+      thesisTitle,
+      credits,
+      majorFull: majorFromStudentId(studentId),
+    });
+  }
+
+  return results;
+}
+
+// ============ SQL GENERATORS ============
+
+function generateUsers(entries) {
+  let sql = `-- =============================================================================
+-- SECTION 1: INSERT ${entries.length} STUDENT USERS (skip if already exists)
+-- =============================================================================
+
+INSERT INTO users (id, "userId", "fullName", email, password, role, major, program, "authProvider", "createdAt", "updatedAt")
+VALUES
+`;
+
+  const rows = entries.map((e, i) => {
+    const email = `${e.studentId.toLowerCase()}@student.hcmiu.edu.vn`;
+    const comma = i < entries.length - 1 ? ',' : '';
+    return `  (gen_random_uuid(), '${e.studentId}', '${escapeSQL(e.studentName)}', '${email}', ${passwordRef()}, 'STUDENT', '${escapeSQL(e.majorFull)}', 'IU', 'local', NOW(), NOW())${comma}`;
+  });
+
+  sql += rows.join('\n') + '\nON CONFLICT ("userId") DO NOTHING;\n\n';
+  return sql;
+}
+
+function generateTheses(entries) {
+  // All 219 theses are SUBMITTED — ready for reviewer assignment
+  function statusForIndex() {
+    return 'SUBMITTED';
+  }
+
+  let sql = `-- =============================================================================
+-- SECTION 2: THESES FOR HK22526 - ${entries.length} theses with real titles
+-- =============================================================================
+
+INSERT INTO theses (id, "periodId", "instructorId",
+  "studentId", "studentUserId", "studentName",
+  "thesisTitle", goals, status,
+  "enrollmentStatus", "creditsVerified", "enrollmentVerifiedBy", "enrollmentVerifiedAt",
+  "createdAt", "updatedAt")
+VALUES
+`;
+
+  const rows = entries.map((e, i) => {
+    const status = statusForIndex(i);
+    const goals = 'Research and development project for thesis requirements.';
+    const comma = i < entries.length - 1 ? ',' : ';';
+
+    return `  (gen_random_uuid(), ${periodRef(PERIOD_HK22526)}, ${userRef(e.supervisorId)},
+    ${userRef(e.studentId)}, '${e.studentId}', '${escapeSQL(e.studentName)}',
+    '${escapeSQL(e.thesisTitle)}', '${goals}', '${status}',
+    'VERIFIED', ${e.credits}, ${userRef(ADMIN_ID)}, '${VERIFY_DATE_HK22526}',
+    NOW(), NOW())${comma}`;
+  });
+
+  sql += rows.join('\n') + '\n\n';
+  return { sql, entries };
+}
+
+function generateRegistrationForms(entries) {
+  let sql = `-- =============================================================================
+-- SECTION 3: THESIS REGISTRATION FORMS (${entries.length} rows)
+-- =============================================================================
+
+INSERT INTO thesis_topic_registration_forms (id, "thesisId", "allSigned", "createdAt", "updatedAt")
+VALUES
+`;
+
+  const rows = entries.map((e, i) => {
+    const comma = i < entries.length - 1 ? ',' : ';';
+    return `  (gen_random_uuid(), ${thesisRef(e.studentId, PERIOD_HK22526)}, false, NOW(), NOW())${comma}`;
+  });
+
+  sql += rows.join('\n') + '\n\n';
+  return sql;
+}
+
+function generateThesisDomains(entries) {
+  const rows = [];
+  for (const e of entries) {
+    const instructorDomains = INSTRUCTOR_DOMAINS[e.supervisorId] || [];
+    for (const domainName of instructorDomains) {
+      rows.push(`  (${thesisRef(e.studentId, PERIOD_HK22526)}, ${domainRef(domainName)})`);
+    }
+  }
+
+  if (rows.length === 0) return '';
+
+  let sql = `-- =============================================================================
+-- SECTION 4: THESIS DOMAIN ASSIGNMENTS (${rows.length} rows)
+-- =============================================================================
+
+INSERT INTO thesis_domains ("thesisId", "domainId")
+VALUES
+`;
+  sql += rows.join(',\n') + ';\n\n';
+  return sql;
+}
+
+// ============ MAIN ============
+
+function main() {
+  console.log('[GENERATOR] Building credits map from student_data.txt...');
+  const creditsMap = parseCreditsMap();
+  console.log(`[GENERATOR] Credits mapped for ${Object.keys(creditsMap).length} students`);
+
+  console.log('[GENERATOR] Parsing real_data.txt for 219 thesis entries...');
+  const entries = parseRealData(creditsMap);
+  console.log(`[GENERATOR] Parsed ${entries.length} entries`);
+
+  // Log supervisor distribution
+  const supervisorCounts = {};
+  for (const e of entries) {
+    supervisorCounts[e.supervisorId] = (supervisorCounts[e.supervisorId] || 0) + 1;
+  }
+  console.log(`[GENERATOR] Supervisor distribution: ${Object.entries(supervisorCounts).map(([id, c]) => `${id}:${c}`).join(', ')}`);
+
+  let sql = `-- =============================================================================
+-- SQL Seed: ${entries.length} Students + Theses (HK22526) from real_data.txt
+-- Generated by generate-seed-sql.js on ${new Date().toISOString().split('T')[0]}
+--
+-- Run AFTER npm run db:reset (which runs the Prisma seed first)
+-- Usage: cd server && npx prisma db execute --file prisma/sql/seed-students.sql
+-- =============================================================================
+
+BEGIN;
+
+`;
+
+  // Section 1: Users
+  console.log('[GENERATOR] Generating users...');
+  sql += generateUsers(entries);
+
+  // Section 2: Theses
+  console.log('[GENERATOR] Generating theses...');
+  const { sql: thesesSql } = generateTheses(entries);
+  sql += thesesSql;
+
+  // Section 3: Registration Forms
+  console.log('[GENERATOR] Generating registration forms...');
+  sql += generateRegistrationForms(entries);
+
+  // Section 4: Thesis Domains
+  console.log('[GENERATOR] Generating thesis domain assignments...');
+  sql += generateThesisDomains(entries);
+
+  // Commit
+  sql += `COMMIT;
+`;
+
+  // Write SQL file
+  const outputDir = path.join(__dirname, 'sql');
+  if (!fs.existsSync(outputDir)) {
+    fs.mkdirSync(outputDir, { recursive: true });
+  }
+  const outputPath = path.join(outputDir, 'seed-students.sql');
+  fs.writeFileSync(outputPath, sql, 'utf-8');
+
+  // Summary
+  const domainCount = entries.reduce((sum, e) => sum + (INSTRUCTOR_DOMAINS[e.supervisorId] || []).length, 0);
+  console.log('\n[GENERATOR] ========== SUMMARY ==========');
+  console.log(`[GENERATOR] Students (users):       ${entries.length}`);
+  console.log(`[GENERATOR] Theses (HK22526):       ${entries.length} (all SUBMITTED, ready for reviewer assignment)`);
+  console.log(`[GENERATOR] Registration Forms:      ${entries.length}`);
+  console.log(`[GENERATOR] Thesis Domains:          ${domainCount}`);
+  console.log(`[GENERATOR] Total rows:              ${entries.length + entries.length + entries.length + domainCount}`);
+  console.log(`\n[GENERATOR] SQL written to: ${outputPath}`);
+}
+
+main();

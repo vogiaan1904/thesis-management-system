@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { applicationService, topicService } from '../../services/api';
-import { ThesisApplication, ThesisTopic } from '../../types';
+import { ThesisApplication, PreThesisTopic } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
+import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
 
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -37,7 +38,7 @@ export default function InstructorDashboard() {
   const [applicationSubTab, setApplicationSubTab] = useState<ApplicationSubTab>('pending');
 
   const [applications, setApplications] = useState<ThesisApplication[]>([]);
-  const [topics, setTopics] = useState<ThesisTopic[]>([]);
+  const [topics, setTopics] = useState<PreThesisTopic[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedApplication, setSelectedApplication] =
     useState<ThesisApplication | null>(null);
@@ -45,8 +46,8 @@ export default function InstructorDashboard() {
 
   // Topic management state
   const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
-  const [selectedTopic, setSelectedTopic] = useState<ThesisTopic | null>(null);
-  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<ThesisTopic | null>(null);
+  const [selectedTopic, setSelectedTopic] = useState<PreThesisTopic | null>(null);
+  const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<PreThesisTopic | null>(null);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
 
   const fetchData = async () => {
@@ -104,13 +105,13 @@ export default function InstructorDashboard() {
     setIsTopicModalOpen(true);
   };
 
-  const handleEditTopic = (topic: ThesisTopic) => {
+  const handleEditTopic = (topic: PreThesisTopic) => {
     setSelectedTopic(topic);
     setIsTopicModalOpen(true);
     setOpenDropdownId(null);
   };
 
-  const handleDeleteClick = (topic: ThesisTopic) => {
+  const handleDeleteClick = (topic: PreThesisTopic) => {
     setDeleteConfirmTopic(topic);
     setOpenDropdownId(null);
   };
@@ -182,61 +183,24 @@ export default function InstructorDashboard() {
         </div>
       </div>
 
-      {/* Statistics Cards - CLICKABLE */}
+      {/* Statistics Cards */}
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setMainTab('topics')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            mainTab === 'topics'
-              ? 'bg-gray-100'
-              : 'bg-white hover:bg-gray-50'
-          }`}
-        >
-          <div className="text-sm font-medium text-gray-600">Topics</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{topics.length}</div>
-        </button>
-        <button
-          onClick={() => {
-            setMainTab('applications');
-            setApplicationSubTab('pending');
-          }}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            mainTab === 'applications' && applicationSubTab === 'pending'
-              ? 'bg-yellow-50'
-              : 'bg-white hover:bg-yellow-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-yellow-600">Pending</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{pendingApplications.length}</div>
-        </button>
-        <button
-          onClick={() => {
-            setMainTab('applications');
-            setApplicationSubTab('all');
-          }}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            mainTab === 'applications' && applicationSubTab === 'all' && acceptedApplications.length > 0
-              ? 'bg-green-50'
-              : 'bg-white hover:bg-green-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-green-600">Accepted</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{acceptedApplications.length}</div>
-        </button>
-        <button
-          onClick={() => {
-            setMainTab('applications');
-            setApplicationSubTab('all');
-          }}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            mainTab === 'applications' && applicationSubTab === 'all' && deniedApplications.length > 0 && acceptedApplications.length === 0
-              ? 'bg-red-50'
-              : 'bg-white hover:bg-red-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-red-600">Denied</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{deniedApplications.length}</div>
-        </button>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-gray-100 text-gray-700">Topics</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{topics.length}</div>
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-700">Pending</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{pendingApplications.length}</div>
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-emerald-100 text-emerald-700">Accepted</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{acceptedApplications.length}</div>
+        </div>
+        <div className="min-w-[10rem] rounded-lg shadow-sm p-4 text-left bg-white border-2 border-transparent">
+          <span className="inline-block px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap bg-rose-100 text-rose-700">Denied</span>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1.5">{deniedApplications.length}</div>
+        </div>
       </div>
 
       {/* Main Tabs */}
@@ -255,7 +219,7 @@ export default function InstructorDashboard() {
               <ClipboardList className="h-4 w-4" />
               <span>Applications</span>
               {pendingApplications.length > 0 && (
-                <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800">
+                <span className="ml-1 px-2 py-0.5 text-xs rounded-md bg-yellow-100 text-yellow-800">
                   {pendingApplications.length}
                 </span>
               )}
@@ -270,7 +234,7 @@ export default function InstructorDashboard() {
             >
               <BookOpen className="h-4 w-4" />
               <span>My Topics</span>
-              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+              <span className="ml-1 px-2 py-0.5 text-xs rounded-md bg-gray-100 text-gray-600">
                 {topics.length}
               </span>
             </button>
@@ -294,7 +258,7 @@ export default function InstructorDashboard() {
                 >
                   Pending
                   {pendingApplications.length > 0 && (
-                    <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-full ${
+                    <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-md ${
                       applicationSubTab === 'pending'
                         ? 'bg-yellow-100 text-yellow-800'
                         : 'bg-gray-200 text-gray-600'
@@ -312,7 +276,7 @@ export default function InstructorDashboard() {
                   }`}
                 >
                   All Applications
-                  <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-full ${
+                  <span className={`ml-2 px-1.5 py-0.5 text-xs rounded-md ${
                     applicationSubTab === 'all'
                       ? 'bg-gray-200 text-gray-700'
                       : 'bg-gray-200 text-gray-600'
@@ -330,7 +294,7 @@ export default function InstructorDashboard() {
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
                     </div>
                   ) : pendingApplications.length === 0 ? (
-                    <div className="text-center py-12">
+                    <div className="text-center py-8">
                       <ClipboardList className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                       <p className="text-gray-600">No pending applications to review.</p>
                     </div>
@@ -376,57 +340,47 @@ export default function InstructorDashboard() {
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
                     </div>
                   ) : applications.length === 0 ? (
-                    <div className="text-center py-12">
+                    <div className="text-center py-8">
                       <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                       <p className="text-gray-600">No applications received yet.</p>
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
+                      <table className="min-w-full">
                         <thead className="bg-gray-50">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Student
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Topic
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Status
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Date
-                            </th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Actions
-                            </th>
+                            <TableHeader>Student</TableHeader>
+                            <TableHeader>Topic</TableHeader>
+                            <TableHeader>Status</TableHeader>
+                            <TableHeader>Date</TableHeader>
+                            <TableHeader>Actions</TableHeader>
                           </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
+                        <tbody className="bg-white divide-y divide-gray-100">
                           {applications.map((app) => (
-                            <tr key={app.id} className="hover:bg-gray-50">
-                              <td className="px-4 py-3 whitespace-nowrap">
+                            <tr key={app.id} className="hover:bg-gray-50/50">
+                              <td className="px-4 py-2 whitespace-nowrap">
                                 <div>
-                                  <div className="text-sm font-medium text-gray-900">
+                                  <div className="text-sm font-medium text-gray-900 leading-tight">
                                     {app.student?.fullName}
                                   </div>
-                                  <div className="text-sm text-gray-500">
+                                  <div className="text-xs text-gray-500 leading-tight">
                                     {app.student?.userId}
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-4 py-2">
                                 <div className="text-sm text-gray-900 max-w-xs truncate">
                                   {app.topic?.title}
                                 </div>
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
+                              <td className="px-4 py-2 whitespace-nowrap">
                                 <StatusBadge status={app.status} size="sm" />
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(app.createdAt).toLocaleDateString()}
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
+                              <td className="px-4 py-2 whitespace-nowrap">
                                 {app.status === 'PENDING_INSTRUCTOR_REVIEW' && (
                                   <Button
                                     onClick={() => handleReviewClick(app)}
@@ -455,7 +409,7 @@ export default function InstructorDashboard() {
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
                 </div>
               ) : topics.length === 0 ? (
-                <div className="text-center py-12">
+                <div className="text-center py-8">
                   <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                   <p className="text-gray-600 mb-4">
                     You haven't created any topics for this semester yet.
@@ -481,7 +435,7 @@ export default function InstructorDashboard() {
                             {topic.topicType}
                           </span>
                           <span
-                            className={`px-2 py-1 text-xs rounded-full ${
+                            className={`px-2 py-1 text-xs rounded-md ${
                               topic.status === 'ACTIVE'
                                 ? 'bg-green-100 text-green-800'
                                 : topic.status === 'FULL'

@@ -176,7 +176,7 @@ export default function CreateTopic() {
           <div className="flex items-center gap-3">
             <Calendar className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
             <div>
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Semester</p>
+              <p className="text-xs font-medium text-gray-500">Semester</p>
               {currentPeriod ? (
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-sm font-semibold text-gray-900">{currentPeriod.code}</span>

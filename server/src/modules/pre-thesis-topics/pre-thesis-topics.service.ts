@@ -58,8 +58,8 @@ export class PreThesisTopicsService {
     const {
       periodId,
       semester: providedSemester,
-      topicCode: providedTopicCode,
       extraInstructors,
+      domainIds,
       ...restDto
     } = createPreThesisTopicDto;
 
@@ -79,14 +79,12 @@ export class PreThesisTopicsService {
       );
     }
 
-    // Auto-generate topic code if not provided
-    const topicCode =
-      providedTopicCode?.trim() ||
-      (await this.generateTopicCode(
-        periodId,
-        semesterRecord.code,
-        restDto.topicType,
-      ));
+    // Always auto-generate topic code
+    const topicCode = await this.generateTopicCode(
+      periodId,
+      semesterRecord.code,
+      restDto.topicType,
+    );
 
     // Check if topic code already exists
     const existingTopic = await this.prisma.preThesisTopic.findUnique({
@@ -97,7 +95,18 @@ export class PreThesisTopicsService {
       throw new ConflictException('Topic code already exists');
     }
 
-    return this.prisma.preThesisTopic.create({
+    // Validate domain IDs if provided
+    if (domainIds?.length) {
+      const validDomains = await this.prisma.domain.findMany({
+        where: { id: { in: domainIds }, isActive: true },
+        select: { id: true },
+      });
+      if (validDomains.length !== domainIds.length) {
+        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+      }
+    }
+
+    const topic = await this.prisma.preThesisTopic.create({
       data: {
         ...restDto,
         topicCode,
@@ -105,6 +114,11 @@ export class PreThesisTopicsService {
         instructorId,
         currentStudents: 0,
         extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
+        ...(domainIds?.length && {
+          domains: {
+            create: domainIds.map((domainId) => ({ domainId })),
+          },
+        }),
       },
       include: {
         instructor: {
@@ -123,8 +137,16 @@ export class PreThesisTopicsService {
             status: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
       },
     });
+
+    return {
+      ...topic,
+      domains: topic.domains.map((d) => d.domain),
+    };
   }
 
   async findAll(filterDto: PreThesisTopicFilterDto) {
@@ -184,6 +206,9 @@ export class PreThesisTopicsService {
               title: true,
             },
           },
+          domains: {
+            include: { domain: { select: { id: true, name: true } } },
+          },
           _count: {
             select: {
               applications: true,
@@ -198,7 +223,10 @@ export class PreThesisTopicsService {
     ]);
 
     return {
-      data: topics,
+      data: topics.map((t) => ({
+        ...t,
+        domains: t.domains.map((d) => d.domain),
+      })),
       meta: createPaginationMeta(total, filterDto),
     };
   }
@@ -231,6 +259,9 @@ export class PreThesisTopicsService {
             title: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
         applications: {
           include: {
             student: {
@@ -251,7 +282,10 @@ export class PreThesisTopicsService {
       throw new NotFoundException('Topic not found');
     }
 
-    return topic;
+    return {
+      ...topic,
+      domains: topic.domains.map((d) => d.domain),
+    };
   }
 
   async findByInstructor(instructorId: string, periodId?: string) {
@@ -261,7 +295,7 @@ export class PreThesisTopicsService {
       where.periodId = periodId;
     }
 
-    return this.prisma.preThesisTopic.findMany({
+    const topics = await this.prisma.preThesisTopic.findMany({
       where,
       include: {
         period: {
@@ -272,6 +306,9 @@ export class PreThesisTopicsService {
             status: true,
           },
         },
+        domains: {
+          include: { domain: { select: { id: true, name: true } } },
+        },
         _count: {
           select: {
             applications: true,
@@ -280,6 +317,11 @@ export class PreThesisTopicsService {
       },
       orderBy: [{ createdAt: 'desc' }],
     });
+
+    return topics.map((t) => ({
+      ...t,
+      domains: t.domains.map((d) => d.domain),
+    }));
   }
 
   async update(
@@ -300,42 +342,61 @@ export class PreThesisTopicsService {
       throw new ForbiddenException('You can only update your own topics');
     }
 
-    // If updating topic code, check for conflicts
-    if (
-      updateTopicDto.topicCode &&
-      updateTopicDto.topicCode !== topic.topicCode
-    ) {
-      const existingTopic = await this.prisma.preThesisTopic.findUnique({
-        where: { topicCode: updateTopicDto.topicCode },
-      });
+    // Extract extraInstructors and domainIds for special handling
+    const { extraInstructors, domainIds, ...restData } = updateTopicDto;
 
-      if (existingTopic) {
-        throw new ConflictException('Topic code already exists');
+    // Validate domain IDs if provided
+    if (domainIds !== undefined) {
+      if (domainIds.length > 0) {
+        const validDomains = await this.prisma.domain.findMany({
+          where: { id: { in: domainIds }, isActive: true },
+          select: { id: true },
+        });
+        if (validDomains.length !== domainIds.length) {
+          throw new BadRequestException('One or more domain IDs are invalid or inactive');
+        }
       }
     }
 
-    // Extract extraInstructors for special handling
-    const { extraInstructors, ...restData } = updateTopicDto;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Replace domains if provided
+      if (domainIds !== undefined) {
+        await tx.preThesisTopicDomain.deleteMany({ where: { topicId: id } });
+        if (domainIds.length > 0) {
+          await tx.preThesisTopicDomain.createMany({
+            data: domainIds.map((domainId) => ({ topicId: id, domainId })),
+          });
+        }
+      }
 
-    return this.prisma.preThesisTopic.update({
-      where: { id },
-      data: {
-        ...restData,
-        ...(extraInstructors !== undefined && {
-          extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
-        }),
-      },
-      include: {
-        instructor: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
+      return tx.preThesisTopic.update({
+        where: { id },
+        data: {
+          ...restData,
+          ...(extraInstructors !== undefined && {
+            extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
+          }),
+        },
+        include: {
+          instructor: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+            },
+          },
+          domains: {
+            include: { domain: { select: { id: true, name: true } } },
           },
         },
-      },
+      });
     });
+
+    return {
+      ...updated,
+      domains: updated.domains.map((d) => d.domain),
+    };
   }
 
   async remove(id: string, instructorId: string) {

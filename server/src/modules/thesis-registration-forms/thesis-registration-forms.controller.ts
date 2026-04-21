@@ -36,13 +36,13 @@ export class ThesisRegistrationFormsController {
   ) {}
 
   /**
-   * Upload student 1 signature
-   * POST /thesis-registration-forms/:thesisId/student1-signature
+   * Upload student signature
+   * POST /thesis-registration-forms/:thesisId/student-signature
    */
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
-  @Post(':thesisId/student1-signature')
-  @ApiOperation({ summary: 'Upload student 1 signature (PNG)' })
+  @Post(':thesisId/student-signature')
+  @ApiOperation({ summary: 'Upload student signature (PNG)' })
   @ApiResponse({ status: 201, description: 'Signature uploaded successfully' })
   @UseInterceptors(
     FileInterceptor('signature', {
@@ -58,7 +58,7 @@ export class ThesisRegistrationFormsController {
       },
     }),
   )
-  async uploadStudent1Signature(
+  async uploadStudentSignature(
     @Param('thesisId') thesisId: string,
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser('id') userId: string,
@@ -67,42 +67,7 @@ export class ThesisRegistrationFormsController {
       throw new BadRequestException('Signature file is required');
     }
 
-    return this.formsService.uploadStudent1Signature(thesisId, file, userId);
-  }
-
-  /**
-   * Upload student 2 signature
-   * POST /thesis-registration-forms/:thesisId/student2-signature
-   */
-  @UseGuards(RolesGuard)
-  @Roles(UserRole.STUDENT)
-  @Post(':thesisId/student2-signature')
-  @ApiOperation({ summary: 'Upload student 2 signature (PNG)' })
-  @ApiResponse({ status: 201, description: 'Signature uploaded successfully' })
-  @UseInterceptors(
-    FileInterceptor('signature', {
-      limits: { fileSize: 2 * 1024 * 1024 }, // 2MB max
-      fileFilter: (req, file, cb) => {
-        if (!file.mimetype.startsWith('image/png')) {
-          return cb(
-            new BadRequestException('Only PNG images are allowed'),
-            false,
-          );
-        }
-        cb(null, true);
-      },
-    }),
-  )
-  async uploadStudent2Signature(
-    @Param('thesisId') thesisId: string,
-    @UploadedFile() file: Express.Multer.File,
-    @CurrentUser('id') userId: string,
-  ) {
-    if (!file) {
-      throw new BadRequestException('Signature file is required');
-    }
-
-    return this.formsService.uploadStudent2Signature(thesisId, file, userId);
+    return this.formsService.uploadStudentSignature(thesisId, file, userId);
   }
 
   /**
@@ -186,8 +151,6 @@ export class ThesisRegistrationFormsController {
   /**
    * Download form WITH signatures (if available)
    * GET /thesis-registration-forms/:thesisId/download/signed
-   *
-   * Generated on-demand with whatever signatures exist
    */
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN)
@@ -209,35 +172,19 @@ export class ThesisRegistrationFormsController {
   }
 
   /**
-   * Delete student 1 signature (for re-signing)
-   * DELETE /thesis-registration-forms/:thesisId/student1-signature
+   * Delete student signature (for re-signing)
+   * DELETE /thesis-registration-forms/:thesisId/student-signature
    */
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
-  @Delete(':thesisId/student1-signature')
-  @ApiOperation({ summary: 'Delete student 1 signature' })
-  async deleteStudent1Signature(
+  @Delete(':thesisId/student-signature')
+  @ApiOperation({ summary: 'Delete student signature' })
+  async deleteStudentSignature(
     @Param('thesisId') thesisId: string,
     @CurrentUser('id') userId: string,
   ) {
-    await this.formsService.deleteStudent1Signature(thesisId, userId);
-    return { message: 'Student 1 signature deleted successfully' };
-  }
-
-  /**
-   * Delete student 2 signature (for re-signing)
-   * DELETE /thesis-registration-forms/:thesisId/student2-signature
-   */
-  @UseGuards(RolesGuard)
-  @Roles(UserRole.STUDENT)
-  @Delete(':thesisId/student2-signature')
-  @ApiOperation({ summary: 'Delete student 2 signature' })
-  async deleteStudent2Signature(
-    @Param('thesisId') thesisId: string,
-    @CurrentUser('id') userId: string,
-  ) {
-    await this.formsService.deleteStudent2Signature(thesisId, userId);
-    return { message: 'Student 2 signature deleted successfully' };
+    await this.formsService.deleteStudentSignature(thesisId, userId);
+    return { message: 'Student signature deleted successfully' };
   }
 
   /**

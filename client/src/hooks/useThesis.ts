@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { thesisService } from "../services/api";
 import {
   ThesisStatus,
+  ThesisEnrollmentStatus,
   CreateManualThesisData,
   StudentContactData,
   UpdateThesisInfoData,
@@ -20,6 +21,8 @@ export const thesisKeys = {
   adminAll: (filters?: object) =>
     [...thesisKeys.all, "admin", filters] as const,
   stats: (periodId: string) => [...thesisKeys.all, "stats", periodId] as const,
+  enrollmentStats: (periodId: string) =>
+    ["thesis-enrollment-stats", periodId] as const,
 };
 
 /**
@@ -186,16 +189,36 @@ export function useInstructorStudents(
  * Hook to get all theses (admin)
  */
 export function useAllTheses(filters?: {
-  semesterId?: string;
+  periodId?: string;
   status?: ThesisStatus;
+  enrollmentStatus?: ThesisEnrollmentStatus;
+  instructorId?: string;
+  reviewerId?: string;
   search?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }) {
   return useQuery({
     queryKey: thesisKeys.adminAll(filters),
     queryFn: () => thesisService.getAllTheses(filters),
     staleTime: 2 * 60 * 1000,
+  });
+}
+
+/**
+ * Hook to bulk mark theses as submitted
+ */
+export function useBulkMarkSubmitted() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (thesisIds: string[]) =>
+      thesisService.bulkMarkSubmitted(thesisIds),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+    },
   });
 }
 
@@ -207,6 +230,21 @@ export function useMarkCompleted() {
 
   return useMutation({
     mutationFn: (thesisId: string) => thesisService.markCompleted(thesisId),
+    onSuccess: (_, thesisId) => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+    },
+  });
+}
+
+/**
+ * Hook to mark thesis as dropped (supervisor only)
+ */
+export function useMarkDropped() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (thesisId: string) => thesisService.markDropped(thesisId),
     onSuccess: (_, thesisId) => {
       queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
       queryClient.invalidateQueries({ queryKey: thesisKeys.all });
@@ -264,6 +302,80 @@ export function useUpdateStudentContact() {
       // Invalidate specific thesis and my thesis
       queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
       queryClient.invalidateQueries({ queryKey: thesisKeys.myThesis() });
+    },
+  });
+}
+
+/**
+ * Hook to get thesis enrollment verification stats for a period (admin)
+ */
+export function useThesisEnrollmentStats(periodId: string) {
+  return useQuery({
+    queryKey: thesisKeys.enrollmentStats(periodId),
+    queryFn: () => thesisService.getEnrollmentStats(periodId),
+    enabled: !!periodId,
+    staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Hook to verify a thesis enrollment (admin)
+ */
+export function useVerifyThesisEnrollment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      thesisId,
+      data,
+    }: {
+      thesisId: string;
+      data: {
+        status: ThesisEnrollmentStatus;
+        adminComment?: string;
+        creditsVerified?: number;
+      };
+    }) => thesisService.verifyEnrollment(thesisId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["thesis-enrollment-stats"] });
+    },
+  });
+}
+
+/**
+ * Hook to revoke a thesis enrollment (admin)
+ */
+export function useRevokeThesisEnrollment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ thesisId, comment }: { thesisId: string; comment?: string }) =>
+      thesisService.revokeEnrollment(thesisId, comment),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["thesis-enrollment-stats"] });
+    },
+  });
+}
+
+/**
+ * Hook to bulk revoke thesis enrollments (admin)
+ */
+export function useBulkRevokeThesisEnrollments() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      thesisIds,
+      comment,
+    }: {
+      thesisIds: string[];
+      comment?: string;
+    }) => thesisService.bulkRevokeEnrollments(thesisIds, comment),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["thesis-enrollment-stats"] });
     },
   });
 }

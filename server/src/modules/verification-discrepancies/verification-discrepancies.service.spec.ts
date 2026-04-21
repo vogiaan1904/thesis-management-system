@@ -190,15 +190,16 @@ describe('VerificationDiscrepanciesService', () => {
         status: DiscrepancyStatus.RESOLVED,
       });
 
-      const enrollment = {
+      const thesis = {
         id: ENTITY_ID,
         studentId: 'student-uuid',
-        thesis: { thesisTitle: 'My Thesis', instructorId: 'instr-1' },
+        instructorId: 'instr-1',
+        thesisTitle: 'My Thesis',
       };
-      prisma.thesisEnrollment.findUnique.mockResolvedValue(enrollment);
-      prisma.thesisEnrollment.update.mockResolvedValue({
-        ...enrollment,
-        status: ThesisEnrollmentStatus.ADMIN_REVOKED,
+      prisma.thesis.findUnique.mockResolvedValue(thesis);
+      prisma.thesis.update.mockResolvedValue({
+        ...thesis,
+        enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
       });
 
       await service.resolveWithAction(
@@ -208,10 +209,10 @@ describe('VerificationDiscrepanciesService', () => {
         ADMIN_ID,
       );
 
-      expect(prisma.thesisEnrollment.update).toHaveBeenCalledWith({
+      expect(prisma.thesis.update).toHaveBeenCalledWith({
         where: { id: ENTITY_ID },
         data: expect.objectContaining({
-          status: ThesisEnrollmentStatus.ADMIN_REVOKED,
+          enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
         }),
       });
 
@@ -258,7 +259,7 @@ describe('VerificationDiscrepanciesService', () => {
         ...discrepancy,
         status: DiscrepancyStatus.RESOLVED,
       });
-      prisma.thesisEnrollment.update.mockResolvedValue({});
+      prisma.thesis.update.mockResolvedValue({});
 
       await service.resolveWithAction(
         DISCREPANCY_ID,
@@ -267,10 +268,10 @@ describe('VerificationDiscrepanciesService', () => {
         ADMIN_ID,
       );
 
-      expect(prisma.thesisEnrollment.update).toHaveBeenCalledWith({
+      expect(prisma.thesis.update).toHaveBeenCalledWith({
         where: { id: ENTITY_ID },
         data: expect.objectContaining({
-          status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+          enrollmentStatus: ThesisEnrollmentStatus.PENDING_VERIFICATION,
         }),
       });
     });
@@ -304,7 +305,7 @@ describe('VerificationDiscrepanciesService', () => {
 
       // No linked entity changes
       expect(prisma.preThesisApplication.update).not.toHaveBeenCalled();
-      expect(prisma.thesisEnrollment.update).not.toHaveBeenCalled();
+      expect(prisma.thesis.update).not.toHaveBeenCalled();
     });
 
     // ── RESOLVE (Type A) ──

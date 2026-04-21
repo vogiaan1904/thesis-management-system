@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsArray, IsEmail, ValidateNested } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsEmail, IsUUID, ValidateNested, ArrayUnique } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ExtraInstructorDto } from '../../pre-thesis-topics/dto/extra-instructor.dto';
 
@@ -20,23 +20,14 @@ export class UpdateThesisInfoDto {
   @IsOptional()
   notes?: string;
 
-  // Student 1 contact info (can be updated by student1 or instructor)
+  // Student contact info (can be updated by student or instructor)
   @IsEmail()
   @IsOptional()
-  student1PersonalEmail?: string;
+  studentPersonalEmail?: string;
 
   @IsString()
   @IsOptional()
-  student1Phone?: string;
-
-  // Student 2 contact info (can be updated by student2 or instructor)
-  @IsEmail()
-  @IsOptional()
-  student2PersonalEmail?: string;
-
-  @IsString()
-  @IsOptional()
-  student2Phone?: string;
+  studentPhone?: string;
 
   // Extra instructors (can be updated by instructor only)
   @IsArray()
@@ -44,4 +35,11 @@ export class UpdateThesisInfoDto {
   @ValidateNested({ each: true })
   @Type(() => ExtraInstructorDto)
   extraInstructors?: ExtraInstructorDto[];
+
+  // Research domains
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @ArrayUnique()
+  domainIds?: string[];
 }

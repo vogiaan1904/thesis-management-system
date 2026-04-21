@@ -44,7 +44,7 @@ export default function ExcelUploadModal({
     setLoading(true);
 
     try {
-      await courseEnrollmentService.uploadExcel(file, periodId, courseType);
+      await courseEnrollmentService.uploadExcel(periodId, courseType, file);
       setSuccess(true);
       setTimeout(() => {
         onClose();
@@ -67,8 +67,8 @@ export default function ExcelUploadModal({
     return (
       <Modal isOpen={isOpen} onClose={handleClose} title="Upload Complete">
         <div className="text-center py-6">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-8 h-8 text-green-600" />
+          <div className="w-12 h-12 bg-[#7C2946]/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-8 h-8 text-[#7C2946]" />
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">
             EDUSoft Data Uploaded Successfully
@@ -127,7 +127,7 @@ export default function ExcelUploadModal({
         </div>
 
         <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-[#7C2946]/30 transition-colors">
-          <FileSpreadsheet className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <FileSpreadsheet className="h-12 w-12 text-gray-300 mx-auto mb-4" />
           <input
             type="file"
             accept=".xlsx,.xls"

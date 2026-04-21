@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { PeriodProvider } from "./contexts/PeriodContext";
+import { NavbarInfoProvider } from "./contexts/NavbarInfoContext";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import Layout from "./components/common/Layout";
 import Login from "./pages/Login";
@@ -23,12 +24,18 @@ import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
 import InstructorPreThesisDetail from "./pages/instructor/InstructorPreThesisDetail";
 import InstructorThesisDetail from "./pages/instructor/InstructorThesisDetail";
+import InstructorProfilePage from "./pages/instructor/InstructorProfile";
+import InstructorGrading from "./pages/instructor/InstructorGrading";
 import PreThesisApplications from "./pages/admin/PreThesisApplications";
-import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
+import ThesisManagement from "./pages/admin/ThesisManagement";
 import SemesterManagement from "./pages/admin/SemesterManagement";
 import BatchRequirements from "./pages/admin/BatchRequirements";
 import CourseEnrollments from "./pages/admin/CourseEnrollments";
 import VerificationDiscrepancies from "./pages/admin/VerificationDiscrepancies";
+import DomainManagement from "./pages/admin/DomainManagement";
+import InstructorDirectory from "./pages/admin/InstructorDirectory";
+import AdminThesisDetail from "./pages/admin/AdminThesisDetail";
+import DefenseCouncils from "./pages/admin/DefenseCouncils";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -240,6 +247,26 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/instructor/grading"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorGrading />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/profile"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorProfilePage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Admin Routes */}
       <Route
@@ -253,11 +280,21 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/admin/thesis-enrollments"
+        path="/admin/thesis-management"
         element={
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
-              <ThesisEnrollments />
+              <ThesisManagement />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/thesis-management/:id"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <AdminThesisDetail />
             </Layout>
           </ProtectedRoute>
         }
@@ -303,6 +340,37 @@ function AppRoutes() {
         }
       />
 
+      <Route
+        path="/admin/domains"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <DomainManagement />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/instructors"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <InstructorDirectory />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/defense-councils"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <DefenseCouncils />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Default redirect */}
       <Route
         path="/"
@@ -329,7 +397,7 @@ function AppRoutes() {
         path="*"
         element={
           <Layout>
-            <div className="text-center py-20">
+            <div className="text-center py-8">
               <h2 className="text-2xl font-semibold text-gray-700">
                 Page Not Found
               </h2>
@@ -348,8 +416,9 @@ function App() {
         <BrowserRouter>
           <AuthProvider>
             <PeriodProvider>
-              <AppRoutes />
-              <Toaster
+              <NavbarInfoProvider>
+                <AppRoutes />
+                <Toaster
                 position="top-right"
                 gutter={8}
                 containerStyle={{
@@ -391,6 +460,7 @@ function App() {
                   },
                 }}
               />
+              </NavbarInfoProvider>
             </PeriodProvider>
           </AuthProvider>
         </BrowserRouter>

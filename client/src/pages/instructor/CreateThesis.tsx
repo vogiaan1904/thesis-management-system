@@ -1,91 +1,215 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, X } from 'lucide-react';
+import { CheckCircle, Loader2 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import { useCreateManualThesis } from '../../hooks/useThesis';
+import { useInstructorProfile } from '../../hooks/useInstructors';
+import { thesisService } from '../../services/api';
 import type { CreateManualThesisData, ExtraInstructor } from '../../types';
 import Button from '../../components/common/Button';
 
 import ExtraInstructorsForm from '../../components/instructor/ExtraInstructorsForm';
+import DomainSearchSelect from '../../components/instructor/DomainSearchSelect';
 import LongTextArea from '../../components/common/LongTextArea';
 
 // CSE Student ID format validation
 const CSE_STUDENT_ID_REGEX = /^IT[A-Z]{2}[A-Z]{2}\d{2}\d{3}$/;
 
+type LookupState = 'idle' | 'loading' | 'found' | 'not-found' | 'error';
+
+interface StudentLookup {
+  state: LookupState;
+  fullName?: string;
+}
+
+function useStudentIdField() {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const [lookup, setLookup] = useState<StudentLookup>({ state: 'idle' });
+
+  const validate = useCallback((id: string): string => {
+    if (!id.trim()) return 'Student ID is required';
+    if (!CSE_STUDENT_ID_REGEX.test(id.trim())) return 'Invalid format — expected e.g. ITDSIU21001';
+    return '';
+  }, []);
+
+  const handleChange = useCallback((raw: string) => {
+    const upper = raw.toUpperCase();
+    setValue(upper);
+    // Clear error on edit if format becomes valid
+    if (error && CSE_STUDENT_ID_REGEX.test(upper.trim())) {
+      setError('');
+    }
+    // Reset lookup when value changes
+    setLookup({ state: 'idle' });
+  }, [error]);
+
+  const handleBlur = useCallback(async () => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setError('');
+      setLookup({ state: 'idle' });
+      return;
+    }
+
+    const formatError = validate(trimmed);
+    if (formatError) {
+      setError(formatError);
+      setLookup({ state: 'idle' });
+      return;
+    }
+
+    // Format is valid — look up the student
+    setError('');
+    setLookup({ state: 'loading' });
+    try {
+      const result = await thesisService.lookupStudent(trimmed);
+      setLookup({ state: 'found', fullName: result.fullName });
+    } catch {
+      setLookup({ state: 'not-found' });
+    }
+  }, [value, validate]);
+
+  return { value, error, lookup, setError, setValue: handleChange, onBlur: handleBlur, validate, setLookup };
+}
+
+function StudentIdHint({ error, lookup }: { error: string; lookup: StudentLookup }) {
+  if (error) {
+    return <p className="mt-1 text-xs text-red-600">{error}</p>;
+  }
+  if (lookup.state === 'loading') {
+    return (
+      <p className="mt-1 text-xs text-gray-400 flex items-center gap-1">
+        <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />
+        Checking student...
+      </p>
+    );
+  }
+  if (lookup.state === 'found') {
+    return (
+      <p className="mt-1 text-xs text-[#7C2946] flex items-center gap-1">
+        <CheckCircle className="h-3 w-3" strokeWidth={1.5} />
+        Found: {lookup.fullName}
+      </p>
+    );
+  }
+  if (lookup.state === 'not-found') {
+    return (
+      <p className="mt-1 text-xs text-amber-600">
+        Student not found in system — they may not have logged in yet
+      </p>
+    );
+  }
+  return <p className="mt-1 text-xs text-gray-400">Format: ITDSIU21001 (CSE student ID)</p>;
+}
+
 export default function CreateThesis() {
   const navigate = useNavigate();
   const { currentPeriod } = usePeriod();
-  const createMutation = useCreateManualThesis();
 
-  // Form state
-  const [student1Id, setStudent1Id] = useState('');
-  const [student1Name, setStudent1Name] = useState('');
-  const [student1Email, setStudent1Email] = useState('');
-  const [student1Phone, setStudent1Phone] = useState('');
-  const [enableStudent2, setEnableStudent2] = useState(false);
-  const [student2Id, setStudent2Id] = useState('');
-  const [student2Name, setStudent2Name] = useState('');
-  const [student2Email, setStudent2Email] = useState('');
-  const [student2Phone, setStudent2Phone] = useState('');
+  useSetNavbarInfo('Create Thesis', (
+    <div className="space-y-4">
+      <p>
+        Create a thesis project and directly assign a student. Unlike pre-thesis (which is student-initiated), thesis projects are created by instructors with full control over student assignment.
+      </p>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Workflow</p>
+        <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
+          <li>Fill in the student ID and thesis details</li>
+          <li>System auto-creates an enrollment record for the student</li>
+          <li>Student logs in to fill contact info (email, phone)</li>
+          <li>Admin verifies enrollment against EDUSoft data</li>
+          <li>Student and instructor sign the registration form digitally</li>
+          <li>Student submits deliverables (reports, repositories)</li>
+        </ol>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Can create during Registration or Review periods</li>
+          <li>Student ID must follow the CSE format (e.g. ITDSIU21001)</li>
+          <li>One student per thesis project</li>
+          <li>Co-advisors can be added as extra instructors</li>
+        </ul>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Signatures</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Student + Instructor must sign</li>
+          <li>Signing order is enforced (student first, then instructor)</li>
+          <li>Once all signed, the registration form PDF can be downloaded</li>
+        </ul>
+      </div>
+    </div>
+  ));
+  const createMutation = useCreateManualThesis();
+  const { data: instructorProfile } = useInstructorProfile();
+
+  // Domains — auto-populated from instructor profile
+  const [domains, setDomains] = useState<{ id: string; name: string }[]>([]);
+  const [domainsInitialized, setDomainsInitialized] = useState(false);
+
+  useEffect(() => {
+    if (instructorProfile?.domains && !domainsInitialized) {
+      setDomains(instructorProfile.domains);
+      setDomainsInitialized(true);
+    }
+  }, [instructorProfile, domainsInitialized]);
+
+  // Student
+  const student = useStudentIdField();
+  const [studentName, setStudentName] = useState('');
+
+  // Project details
   const [thesisTitle, setThesisTitle] = useState('');
   const [goals, setGoals] = useState('');
   const [agreedRequirements, setAgreedRequirements] = useState('');
   const [extraInstructors, setExtraInstructors] = useState<ExtraInstructor[]>([]);
 
-  // Validation errors
+  // Submission errors (non-student-id)
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Auto-fill name when lookup succeeds
+  const handleStudentBlur = async () => {
+    await student.onBlur();
+    // auto-fill after state updates — use the lookup directly
+    const trimmed = student.value.trim();
+    if (trimmed && CSE_STUDENT_ID_REGEX.test(trimmed)) {
+      try {
+        const result = await thesisService.lookupStudent(trimmed);
+        setStudentName(result.fullName);
+      } catch {
+        // not found — leave name as-is
+      }
+    }
+  };
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    // Student 1 validation
-    if (!student1Id.trim()) {
-      newErrors.student1Id = 'Student ID is required';
-    } else if (!CSE_STUDENT_ID_REGEX.test(student1Id.trim())) {
-      newErrors.student1Id = 'Invalid CSE student ID format (e.g., ITDSIU21001)';
+    // Student 1 ID
+    const s1Err = student.validate(student.value);
+    if (s1Err) student.setError(s1Err);
+
+    if (!studentName.trim()) {
+      newErrors.studentName = 'Student name is required';
     }
 
-    if (!student1Name.trim()) {
-      newErrors.student1Name = 'Student name is required';
-    }
-
-    // Student 2 validation (if enabled)
-    if (enableStudent2) {
-      if (!student2Id.trim()) {
-        newErrors.student2Id = 'Student ID is required';
-      } else if (!CSE_STUDENT_ID_REGEX.test(student2Id.trim())) {
-        newErrors.student2Id = 'Invalid CSE student ID format (e.g., ITDSIU21001)';
-      }
-
-      if (!student2Name.trim()) {
-        newErrors.student2Name = 'Student name is required';
-      }
-
-      // Check if student IDs are identical
-      if (
-        student1Id.trim() &&
-        student2Id.trim() &&
-        student1Id.trim() === student2Id.trim()
-      ) {
-        newErrors.student2Id = 'Student 1 and Student 2 cannot be identical';
-      }
-    }
-
-    // Project details validation
     if (!thesisTitle.trim()) {
       newErrors.thesisTitle = 'Thesis title is required';
     }
 
-    // Goals is now optional - no validation needed
-
-    // Period validation
     if (!currentPeriod?.id) {
       newErrors.period = 'Please select a semester';
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+
+    const hasStudentIdErrors = !!student.validate(student.value);
+
+    return Object.keys(newErrors).length === 0 && !hasStudentIdErrors;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -97,31 +221,11 @@ export default function CreateThesis() {
 
     const data: CreateManualThesisData = {
       periodId: currentPeriod!.id,
-      student1Id: student1Id.trim(),
-      student1Name: student1Name.trim(),
+      studentId: student.value.trim(),
+      studentName: studentName.trim(),
       thesisTitle: thesisTitle.trim(),
-      goals: goals.trim() || '', // Goals is now optional
+      goals: goals.trim() || '',
     };
-
-    // Add optional student 1 contact info
-    if (student1Email.trim()) {
-      data.student1PersonalEmail = student1Email.trim();
-    }
-    if (student1Phone.trim()) {
-      data.student1Phone = student1Phone.trim();
-    }
-
-    if (enableStudent2) {
-      data.student2Id = student2Id.trim();
-      data.student2Name = student2Name.trim();
-      // Add optional student 2 contact info
-      if (student2Email.trim()) {
-        data.student2PersonalEmail = student2Email.trim();
-      }
-      if (student2Phone.trim()) {
-        data.student2Phone = student2Phone.trim();
-      }
-    }
 
     if (agreedRequirements.trim()) {
       data.agreedRequirements = agreedRequirements.trim();
@@ -129,6 +233,10 @@ export default function CreateThesis() {
 
     if (extraInstructors.length > 0) {
       data.extraInstructors = extraInstructors;
+    }
+
+    if (domains.length > 0) {
+      data.domainIds = domains.map((d) => d.id);
     }
 
     try {
@@ -141,45 +249,7 @@ export default function CreateThesis() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Create Thesis"
-        infoContent={
-          <div className="space-y-4">
-            <p>
-              Create a thesis project and directly assign students. Unlike pre-thesis (which is student-initiated), thesis projects are created by instructors with full control over student assignment.
-            </p>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Workflow</p>
-              <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
-                <li>Fill in student IDs (from EDUSoft) and thesis details</li>
-                <li>System auto-creates enrollment records for each student</li>
-                <li>Students log in to fill contact info (email, phone)</li>
-                <li>Admin verifies enrollments against EDUSoft data</li>
-                <li>Students and instructor sign the registration form digitally</li>
-                <li>Students submit deliverables (reports, repositories)</li>
-              </ol>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Can create during Registration or Review periods</li>
-                <li>Student IDs must follow the CSE format (e.g. ITITIU21004)</li>
-                <li>Solo or team (max 2 students) projects supported</li>
-                <li>Co-advisors can be added as extra instructors</li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Signatures</p>
-              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-                <li>Solo: Student 1 + Instructor must sign</li>
-                <li>Team: Student 1 + Student 2 + Instructor must sign</li>
-                <li>Signing order is enforced (students first, then instructor)</li>
-                <li>Once all signed, the registration form PDF can be downloaded</li>
-              </ul>
-            </div>
-          </div>
-        }
-      />
+      <PageHeader title="Create Thesis" />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -202,189 +272,50 @@ export default function CreateThesis() {
         {/* Student 1 (Primary) */}
         <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">
           <h3 className="text-sm font-medium text-gray-900 mb-4">
-            Student 1 (Primary) <span className="text-red-500">*</span>
+            Student <span className="text-red-500">*</span>
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="student1Id" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="studentId" className="block text-sm font-medium text-gray-700 mb-2">
                 Student ID <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
-                id="student1Id"
-                value={student1Id}
-                onChange={(e) => setStudent1Id(e.target.value.toUpperCase())}
+                id="studentId"
+                value={student.value}
+                onChange={(e) => student.setValue(e.target.value)}
+                onBlur={handleStudentBlur}
                 className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                  errors.student1Id ? 'border-red-300' : 'border-gray-300'
+                  student.error ? 'border-red-300' : student.lookup.state === 'found' ? 'border-green-300' : 'border-gray-300'
                 }`}
                 placeholder="ITDSIU21001"
               />
-              {errors.student1Id ? (
-                <p className="mt-1 text-sm text-red-600">{errors.student1Id}</p>
-              ) : (
-                <p className="mt-1 text-xs text-gray-500">
-                  Format: ITDSIU21001 (CSE student ID)
-                </p>
-              )}
+              <StudentIdHint error={student.error} lookup={student.lookup} />
             </div>
 
             <div>
-              <label htmlFor="student1Name" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="studentName" className="block text-sm font-medium text-gray-700 mb-2">
                 Full Name <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
-                id="student1Name"
-                value={student1Name}
-                onChange={(e) => setStudent1Name(e.target.value)}
+                id="studentName"
+                value={studentName}
+                onChange={(e) => setStudentName(e.target.value)}
                 className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                  errors.student1Name ? 'border-red-300' : 'border-gray-300'
+                  errors.studentName ? 'border-red-300' : 'border-gray-300'
                 }`}
                 placeholder="Nguyen Van A"
               />
-              {errors.student1Name && (
-                <p className="mt-1 text-sm text-red-600">{errors.student1Name}</p>
+              {errors.studentName && (
+                <p className="mt-1 text-xs text-red-600">{errors.studentName}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor="student1Email" className="block text-sm font-medium text-gray-700 mb-2">
-                Personal Email
-              </label>
-              <input
-                type="email"
-                id="student1Email"
-                value={student1Email}
-                onChange={(e) => setStudent1Email(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                placeholder="student@gmail.com"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="student1Phone" className="block text-sm font-medium text-gray-700 mb-2">
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                id="student1Phone"
-                value={student1Phone}
-                onChange={(e) => setStudent1Phone(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                placeholder="0901234567"
-              />
-            </div>
           </div>
         </div>
 
         {/* Student 2 */}
-        {!enableStudent2 ? (
-          <div className="bg-white rounded-lg shadow-sm border border-dashed border-gray-300 p-6">
-            <button
-              type="button"
-              onClick={() => setEnableStudent2(true)}
-              className="flex items-center space-x-2 text-sm font-normal text-[#7C2946] hover:text-[#5a1d33] transition-colors"
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.5} />
-              <span>Add Student 2</span>
-            </button>
-            <p className="mt-2 text-xs text-gray-500">
-              Add a second student for team projects
-            </p>
-          </div>
-        ) : (
-          <div className="bg-white rounded-lg shadow-sm border-l-4 border-l-[#7C2946] p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-gray-900">Student 2</h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setEnableStudent2(false);
-                  setStudent2Id('');
-                  setStudent2Name('');
-                  setStudent2Email('');
-                  setStudent2Phone('');
-                  setErrors((prev) => {
-                    const { student2Id, student2Name, ...rest } = prev;
-                    return rest;
-                  });
-                }}
-                className="flex items-center space-x-1 text-sm font-normal text-gray-500 hover:text-[#7C2946] transition-colors"
-              >
-                <X className="h-4 w-4" strokeWidth={1.5} />
-                <span>Remove</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="student2Id" className="block text-sm font-medium text-gray-700 mb-2">
-                  Student ID <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="student2Id"
-                  value={student2Id}
-                  onChange={(e) => setStudent2Id(e.target.value.toUpperCase())}
-                  className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                    errors.student2Id ? 'border-red-300' : 'border-gray-300'
-                  }`}
-                  placeholder="ITDSIU21002"
-                />
-                {errors.student2Id && (
-                  <p className="mt-1 text-sm text-red-600">{errors.student2Id}</p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="student2Name" className="block text-sm font-medium text-gray-700 mb-2">
-                  Full Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="student2Name"
-                  value={student2Name}
-                  onChange={(e) => setStudent2Name(e.target.value)}
-                  className={`w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] ${
-                    errors.student2Name ? 'border-red-300' : 'border-gray-300'
-                  }`}
-                  placeholder="Tran Thi B"
-                />
-                {errors.student2Name && (
-                  <p className="mt-1 text-sm text-red-600">{errors.student2Name}</p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="student2Email" className="block text-sm font-medium text-gray-700 mb-2">
-                  Personal Email
-                </label>
-                <input
-                  type="email"
-                  id="student2Email"
-                  value={student2Email}
-                  onChange={(e) => setStudent2Email(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                  placeholder="student@gmail.com"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="student2Phone" className="block text-sm font-medium text-gray-700 mb-2">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  id="student2Phone"
-                  value={student2Phone}
-                  onChange={(e) => setStudent2Phone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-                  placeholder="0901234567"
-                />
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Project Details */}
         <div className="bg-white rounded-lg shadow-sm p-6">
@@ -432,6 +363,19 @@ export default function CreateThesis() {
               helpText="List deliverables, technical requirements, and milestones"
             />
           </div>
+        </div>
+
+        {/* Research Domains */}
+        <div className="bg-white rounded-lg shadow-sm p-6">
+          <h3 className="text-sm font-medium text-gray-900 mb-4">Research Domains</h3>
+          <DomainSearchSelect
+            selectedDomains={domains}
+            onAdd={(domain) => setDomains((prev) => [...prev, domain])}
+            onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            Auto-populated from your profile. Used for reviewer and council matching.
+          </p>
         </div>
 
         {/* Extra Instructors */}

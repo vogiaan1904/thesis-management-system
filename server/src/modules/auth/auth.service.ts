@@ -135,9 +135,17 @@ export class AuthService {
         role: true,
         major: true,
         program: true,
+        academicTitle: true,
         isActive: true,
         createdAt: true,
         updatedAt: true,
+        instructorDomains: {
+          include: {
+            domain: {
+              select: { id: true, name: true },
+            },
+          },
+        },
       },
     });
 
@@ -145,7 +153,11 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    return user;
+    return {
+      ...user,
+      domains: user.instructorDomains.map((id) => id.domain),
+      instructorDomains: undefined,
+    };
   }
 
   // OAuth: Find or create user from Microsoft OAuth

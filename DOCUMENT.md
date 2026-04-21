@@ -10,10 +10,10 @@ A digital thesis management system for the CSE Department at HCMIU with **two co
 |--------|------------------------|---------------------|
 | **Initiated by** | Student applies to a topic | Instructor creates thesis & assigns students |
 | **Topic browsing** | Yes — `PreThesisTopic` catalog | No — instructor defines project directly |
-| **Verification record** | `PreThesisApplication` (status field) | `ThesisEnrollment` (separate model) |
+| **Verification record** | `PreThesisApplication` (status field) | `Thesis.enrollmentStatus` (inline field — no separate model) |
 | **Work tracking** | `PreThesis` (auto-created on VERIFIED) | `Thesis` (created by instructor) |
 | **EDUSoft course** | `PRE_THESIS` | `THESIS` |
-| **Digital signatures** | Not applicable | Student 1, Student 2 (if team), Instructor |
+| **Digital signatures** | Not applicable | Student + Instructor |
 | **Registration form** | Not applicable | `ThesisTopicRegistrationForm` DOCX generation |
 
 **Key rule**: There is NO automatic connection between the two workflows. Completing a pre-thesis does NOT auto-create a thesis.
@@ -51,7 +51,7 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 | `REVIEW` | Instructors review and accept/deny pre-thesis applications. No new student applications. |
 | `VERIFICATION` | Admin uploads EDUSoft Excel data. System verifies enrollment & credits. |
 | `EXECUTION` | Students submit deliverables (optional). Digital signature workflow active. |
-| `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be COMPLETED. |
+| `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be in terminal state (COMPLETED, FAILED, DROPPED, or NOT_ELIGIBLE). |
 
 **Period key dates (must be provided in this chronological order):**
 - `planningStartDate` / `planningEndDate` — Admin configuration window
@@ -332,12 +332,13 @@ Students with a `PreThesis` record (created when their application is `VERIFIED`
 
 The instructor directly creates a thesis project and assigns students. There is no topic browsing or application step — the instructor defines everything.
 
-**Required fields:** Period, student 1 (ID + name), thesis title, goals
-**Optional fields:** Student 2 (for team projects), agreed requirements, extra instructors (co-advisors), notes
+**Required fields:** Period, student (ID + name), thesis title, goals
+**Optional fields:** agreed requirements, extra instructors (co-advisors), notes
 
-**System auto-creates:**
-- `ThesisEnrollment` records for each student with status `PENDING_VERIFICATION`
-- These enrollment records must be verified by admin before thesis execution is considered valid
+**System auto-sets:**
+- `Thesis.enrollmentStatus = PENDING_VERIFICATION` for the assigned student
+- This enrollment status must be moved to `VERIFIED` by admin (via EDUSoft upload or manual override) before thesis execution is considered fully validated
+- There is no separate `ThesisEnrollment` model; verification fields live directly on `Thesis`
 
 **API:** `POST /thesis` (Instructor only)
 
@@ -353,7 +354,7 @@ Admin uploads an Excel file from EDUSoft containing students enrolled in the **t
 
 #### Step B2.2: Enrollment Verification
 
-For each `ThesisEnrollment` with status `PENDING_VERIFICATION` (or `NOT_ENROLLED_EDUSOFT` / `INVALID_CREDITS` / `PENDING_CREDIT_UPDATE` from prior runs):
+For each `Thesis` whose `enrollmentStatus` is `PENDING_VERIFICATION` (or `NOT_ENROLLED_EDUSOFT` / `INVALID_CREDITS` / `PENDING_CREDIT_UPDATE` from prior runs):
 
 ```
 IF student NOT found in EDUSoft data:
@@ -372,16 +373,18 @@ IF student found AND credits present:
 
 #### Step B2.2b: Manual Credit Update (when credits were missing)
 
-Admin can set the credit value for any `CourseEnrollment` record. The system immediately re-verifies the linked `ThesisEnrollment` and updates its status to `VERIFIED` or `INVALID_CREDITS`.
+Admin can set the credit value for any `CourseEnrollment` record. The system immediately re-verifies the linked thesis (updating `Thesis.enrollmentStatus`) to `VERIFIED` or `INVALID_CREDITS`.
 
 **API:** `PATCH /course-enrollments/:id/credits` (body: `{ credits: number }`)
 
-Admin can also manually verify or revoke individual enrollments.
+Admin can also manually verify or revoke individual thesis enrollments. These operations update `Thesis.enrollmentStatus` directly — there is no separate enrollment table.
 
 **API:**
-- `GET /thesis-enrollments` — List all enrollments (Admin)
-- `POST /thesis-enrollments/:id/verify` — Manually verify (body: `{ status, creditsVerified?, comment? }`)
-- `POST /thesis-enrollments/:id/revoke` — Revoke enrollment
+- `GET /thesis/admin/all?enrollmentStatus=...` — List theses filtered by enrollment status (Admin)
+- `GET /thesis/admin/enrollment-stats?periodId=...` — Stats breakdown by `enrollmentStatus` for a period
+- `POST /thesis/admin/:id/verify-enrollment` — Manually override enrollment status (body: `{ status, adminComment?, creditsVerified? }`)
+- `POST /thesis/admin/:id/revoke-enrollment` — Revoke enrollment (body: `{ comment? }`)
+- `POST /thesis/admin/bulk-revoke-enrollment` — Bulk revoke (body: `{ thesisIds: string[], comment? }`)
 
 ### Phase B3: Thesis Execution (EXECUTION status)
 
@@ -397,7 +400,7 @@ Students can optionally submit deliverables. There are no mandatory phases — s
 
 **Submission types:** Same as pre-thesis — `REPORT` (file upload) or `REPOSITORY` (GitHub link)
 
-**Thesis status:** `IN_PROGRESS` until admin marks `COMPLETED`. Submissions do not auto-advance status.
+**Thesis status:** Follows the expanded lifecycle: `IN_PROGRESS → SUBMITTED → PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE/NOT_ELIGIBLE → DEFENSE_SCHEDULED → COMPLETED/FAILED`. Supervisor can mark as `DROPPED` from `IN_PROGRESS`. See "Thesis Execution Status" section for full details.
 
 **Deadline enforcement:** Submissions blocked after `submissionDeadline` (if set on the period).
 
@@ -411,40 +414,36 @@ Students can optionally submit deliverables. There are no mandatory phases — s
 The thesis registration form requires digital signatures from all parties. This is a **thesis-only** feature (NOT available for pre-thesis).
 
 **Signature order:**
-1. Student 1 signs
-2. Student 2 signs (if team project)
-3. Instructor signs
+1. Student signs
+2. Instructor signs
 
 **`allSigned` calculation:**
-- Solo project: student1 + instructor signatures required
-- Team project: student1 + student2 + instructor signatures required
+- Student + Instructor signatures required (allSigned when both present)
 
 **Signature process:**
 1. User draws signature on a canvas component (`react-signature-canvas`)
 2. Canvas exported as PNG blob
-3. PNG uploaded to MinIO: `{thesisId}/signatures/{student1|student2|instructor}-signature.png`
+3. PNG uploaded to MinIO: `{thesisId}/signatures/{student|instructor}-signature.png`
 4. Database record (`ThesisTopicRegistrationForm`) tracks paths and timestamps
 5. System recalculates `allSigned` after each upload/delete
 
 **Authorization:**
-- Students can only sign/delete their own signature (student1Id or student2Id match)
+- Student can only sign/delete their own signature (studentId match)
 - Instructors can only sign/delete for theses they supervise (instructorId match)
 - Admin can view/download but cannot sign
 
 **Form download:**
 - **Unsigned form:** DOCX generated from template with thesis data, no signatures
 - **Signed form:** DOCX generated on-demand with whatever signatures currently exist, embedded via `docxtemplater-image-module-free` (150×50 pixels)
-- Filename pattern: `DangKyDeTai_{student1UserId}_{status}.docx`
+- Filename pattern: `DangKyDeTai_{studentUserId}_{status}.docx`
 
 **Re-signing:** Delete existing signature, then upload a new one.
 
 **API:**
 - `GET /thesis-registration-forms/:thesisId/status` — Signature status
-- `POST /thesis-registration-forms/:thesisId/student1-signature` — Upload student 1 signature (PNG, max 2MB)
-- `POST /thesis-registration-forms/:thesisId/student2-signature` — Upload student 2 signature
+- `POST /thesis-registration-forms/:thesisId/student-signature` — Upload student signature (PNG, max 2MB)
 - `POST /thesis-registration-forms/:thesisId/instructor-signature` — Upload instructor signature
-- `DELETE /thesis-registration-forms/:thesisId/student1-signature` — Delete for re-signing
-- `DELETE /thesis-registration-forms/:thesisId/student2-signature`
+- `DELETE /thesis-registration-forms/:thesisId/student-signature` — Delete for re-signing
 - `DELETE /thesis-registration-forms/:thesisId/instructor-signature`
 - `GET /thesis-registration-forms/:thesisId/download/base` — Download unsigned DOCX
 - `GET /thesis-registration-forms/:thesisId/download/signed` — Download DOCX with available signatures
@@ -487,12 +486,14 @@ After EDUSoft Upload
 Any accepted/verified status can be manually → [ADMIN_REVOKED]
 ```
 
-### Thesis Enrollment Status
+### Thesis Enrollment Status (stored as `Thesis.enrollmentStatus`)
+
+> **Schema note**: There is no `ThesisEnrollment` model. The `enrollmentStatus` and related verification fields (`enrollmentAdminComment`, `enrollmentVerifiedBy`, `enrollmentVerifiedAt`, `creditsVerified`) live directly on `Thesis`. Admin verify/revoke endpoints are under `/thesis/admin/*`.
 
 ```
 Thesis Created by Instructor
         ↓
-[PENDING_VERIFICATION]
+[PENDING_VERIFICATION]   (Thesis.enrollmentStatus default)
         ↓
 After EDUSoft Upload
         ↓
@@ -513,10 +514,195 @@ Any status can be manually → [ADMIN_REVOKED]
 ### Thesis Execution Status
 
 ```
-[IN_PROGRESS] → [COMPLETED]
+[IN_PROGRESS] → [SUBMITTED] → [PHASE1_GRADING] → [ELIGIBLE_FOR_DEFENSE] or [NOT_ELIGIBLE]
+[ELIGIBLE_FOR_DEFENSE] → [DEFENSE_SCHEDULED] → [COMPLETED] or [FAILED]
+Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
 ```
 
-Submissions are optional and do not drive status transitions. Admin marks thesis as `COMPLETED`.
+**Status transitions:**
+- `IN_PROGRESS → SUBMITTED`: Admin bulk-marks theses as submitted (readiness gate)
+- `SUBMITTED → PHASE1_GRADING`: Triggered when a reviewer is assigned to the thesis (single or bulk assignment)
+- `PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE`: Auto-calculated when both HD and PB grades are submitted and `(HD + PB) / 2 ≥ 50`
+- `PHASE1_GRADING → NOT_ELIGIBLE`: Auto-calculated when `(HD + PB) / 2 < 50` (terminal)
+- `ELIGIBLE_FOR_DEFENSE → DEFENSE_SCHEDULED`: Triggered when thesis is assigned to a defense council
+- `DEFENSE_SCHEDULED → COMPLETED`: Auto-calculated when all UV grades submitted and `avg(all grades) ≥ 50`
+- `DEFENSE_SCHEDULED → FAILED`: Auto-calculated when `avg(all grades) < 50` (terminal)
+- `IN_PROGRESS → DROPPED`: Supervisor marks thesis as dropped (terminal, no undo)
+
+**Grading (Phase 1 — Supervisor + Reviewer):**
+- HD grade: submitted by thesis supervisor only (score 0-100)
+- PB grade: submitted by assigned reviewer only (score 0-100)
+- When both HD and PB are submitted, system auto-calculates phase 1 average and transitions status
+
+**Grading (Phase 2 — Defense Council, 7 Criteria):**
+- Each council member grades using the official university rubric with 7 criteria (total max = 100):
+  1. Research problem understanding & literature review (max 15)
+  2. Problem formulation & realistic constraints (max 10)
+  3. Methods, tools & instrumentation (max 20)
+  4. Results meet/exceed objectives (max 20)
+  5. Evaluation of validity/reliability (max 10)
+  6. Significance & applicability (max 10)
+  7. Oral presentation & defense (max 15)
+- Individual criterion scores are stored per council member per thesis (model: `CouncilGradeCriteria`)
+- The total score (sum of 7 criteria) is stored as the council member's grade in `ThesisGrade.score`
+- When all council members have graded, system auto-calculates final grade (average of all supervisor + reviewer + council grades) and transitions to COMPLETED or FAILED
+
+**Student Grade Visibility:**
+- Students can view their thesis grades ONLY after each phase completes — no real-time per-grade visibility
+- Phase 1 grades (supervisor, reviewer, phase 1 average, eligibility result) are shown when thesis status reaches `ELIGIBLE_FOR_DEFENSE`, `NOT_ELIGIBLE`, or later
+- Phase 2 grades (council member scores, final grade, pass/fail result) are shown when thesis status reaches `COMPLETED` or `FAILED`
+- Before phase completion (`SUBMITTED`, `PHASE1_GRADING`): student sees a "Grading in progress" message only
+- When thesis is `DEFENSE_SCHEDULED`: student sees Phase 1 grades + "Defense scheduled" message (no UV grades yet)
+- Council information (council name) is shown when defense is scheduled
+- **API:** `GET /thesis-grades/thesis/:thesisId` returns all grades for a thesis (no role restriction on the endpoint itself — visibility filtering is done client-side based on thesis status)
+
+**Council Suggestion Algorithm:**
+- System suggests optimal council member composition based on domain coverage and workload balance
+- **API:** `GET /defense-councils/suggestions?periodId=...` (Admin only)
+- Algorithm:
+  1. Collect all domain IDs from supervisors of eligible theses (`ELIGIBLE_FOR_DEFENSE` + `DEFENSE_SCHEDULED`) in the period
+  2. For each active instructor, count domain overlap with the thesis domain pool (`domainCoverageCount`)
+  3. Count the instructor's current council memberships in this period (`currentCouncilCount`)
+  4. Composite score: `domainCoverageCount - (currentCouncilCount × 0.5)`
+  5. Sort by composite score descending (higher = better candidate)
+- Admin can accept the suggestion or modify it before creating the council
+
+**Council Generation Algorithm (`POST /defense-councils/generate`):**
+
+The generation algorithm produces draft councils (not persisted) using a supervisor/reviewer-based clustering approach that mirrors real department practice.
+
+*Parameters:*
+- `maxThesesPerCouncil`: default 8, range 3-20
+- `councilSize`: default 3, range 3-5
+
+*Step 1 — Cluster by supervisor:*
+- Group all eligible theses by their supervisor (`instructorId`)
+
+*Step 2 — Merge clusters via reviewer links (Union-Find):*
+- If a thesis's reviewer is also a supervisor of another group, those groups are connected
+- If the same reviewer reviews theses across different supervisor groups, those groups are connected
+- Merging respects `maxThesesPerCouncil` — groups are not merged if the combined size would exceed the limit
+
+*Step 3 — Split oversized clusters:*
+- If a merged cluster exceeds `maxThesesPerCouncil`, it is split back into supervisor subgroups and greedily packed into chunks
+
+*Step 4 — Merge tiny clusters (1-2 theses):*
+- Tiny clusters are merged into the most compatible larger cluster, prioritizing supervisor/reviewer overlap, then domain overlap
+
+*Step 5 — Select council members per cluster:*
+- Scoring prioritizes instructors already involved in Phase 1 grading:
+  - `supervisorCount × 3` — supervises theses in this cluster
+  - `reviewerCount × 2` — reviewed theses in this cluster during Phase 1
+  - `domainCoverage × 1` — domain overlap with cluster's thesis domains
+  - `-workloadPenalty × 0.5` — existing council memberships in this period
+- Top N instructors by score are selected (N = `councilSize`)
+- Workload is tracked globally across councils to ensure balance
+
+*Design rationale:* In real department practice, a defense council is typically formed around the supervisors and reviewers who are already familiar with the theses from Phase 1 grading. For example, if Instructor A supervises 5 theses and Instructor B supervises 4 theses, and they also review each other's theses, all 9 theses go into one council with A, B, and possibly a third domain-related instructor.
+
+**Reviewer Assignment:**
+
+Admin assigns a reviewer to one or more SUBMITTED theses. This transitions each thesis to `PHASE1_GRADING`.
+
+*Single assignment:*
+- `POST /thesis-reviewers` — Assign one reviewer to one thesis
+- Reviewer must be an active instructor and cannot be the thesis supervisor
+- Thesis must be in `SUBMITTED` status
+
+*Bulk assignment:*
+- `POST /thesis-reviewers/bulk-assign` — Assign one reviewer to multiple theses at once
+- Body: `{ thesisIds: string[], reviewerId: string }`
+- Each thesis is validated independently (partial success allowed)
+- Returns: `{ succeeded: string[], failed: { id: string, reason: string }[] }`
+- Per-thesis validation: must be SUBMITTED, no existing reviewer, reviewer ≠ supervisor
+- UI gate: bulk assign button is only enabled when ALL selected theses have status `SUBMITTED`
+
+*Bulk suggestions:*
+- `GET /thesis-reviewers/bulk-suggestions?thesisIds=id1,id2,...` — Reviewer suggestions for multiple theses
+- Builds the **union** of all supervisor domain IDs across the selected theses
+- Excludes **all** supervisors from the candidate pool (not just one)
+- Ranks candidates by domain match count against the union set (descending), then workload (ascending)
+- Returns the same `ReviewerSuggestion[]` shape as single-thesis suggestions
+
+*Single-thesis suggestions:*
+- `GET /thesis-reviewers/suggestions/:thesisId` — Reviewer suggestions for a single thesis
+- Matches candidate instructor domains against the thesis supervisor's domains
+- Ranks by domain overlap (descending), then current workload (ascending)
+
+**Reviewer Plan Generation (Reviewer-Centric):**
+
+The batch plan algorithm generates an optimal reviewer assignment plan for all unassigned SUBMITTED theses in a period, outputting results **grouped by reviewer** so the admin can immediately see each reviewer's workload.
+
+**API:** `POST /thesis-reviewers/generate-plan` (Admin only)
+- Body: `{ periodId, maxReviewLoad?, balanceWeight? }`
+- `maxReviewLoad`: Maximum reviews per instructor. Default: adaptive `ceil(theses / eligible instructors) + 2`
+- `balanceWeight`: Workload penalty per existing assignment (0-10, default 1). Higher values favor less-loaded instructors.
+
+*Algorithm (scoring matrix + greedy best-match):*
+1. Fetch all SUBMITTED theses without reviewers in the period (use thesis domains; fallback to supervisor domains)
+2. Fetch **all active instructors** with their domains and current review workload (not just supervisors — the entire instructor pool)
+3. Build scoring matrix: `score(instructor, thesis) = (+3 × matching domains) - (balanceWeight × total workload)`. Instructor === supervisor → score = -∞ (hard constraint)
+4. Greedy assignment: sort theses by fewest eligible reviewers first (hardest to assign first). For each thesis, pick the instructor with the highest score who hasn't exceeded `maxReviewLoad`. Tie-break: lower current workload wins
+5. Group output by reviewer (sorted by newAssignments descending)
+6. Theses with no eligible reviewer (all at capacity) go to `unassigned[]` with reason
+
+*Response shape:*
+```json
+{
+  "summary": {
+    "totalTheses": 30,
+    "totalReviewers": 8,
+    "totalInstructors": 15,
+    "averageLoad": 3.75,
+    "maxReviewLoad": 6,
+    "warnings": []
+  },
+  "reviewerGroups": [
+    {
+      "reviewer": { "id": "...", "fullName": "Dr. A", "academicTitle": "TS.", "domains": [...] },
+      "currentWorkload": 1,
+      "newAssignments": 5,
+      "theses": [
+        { "id": "...", "thesisTitle": "CNN-based...", "studentName": "Student A",
+          "supervisor": { "id": "...", "fullName": "Dr. B" },
+          "domainMatchCount": 2, "domains": [...] }
+      ]
+    }
+  ],
+  "unassigned": []
+}
+```
+
+**Apply Plan:** `POST /thesis-reviewers/apply-plan` — Admin applies the reviewed plan (unchanged contract: `{ periodId, assignments: [{thesisId, reviewerId}] }`). Each assignment is validated independently; partial success allowed.
+
+**Admin Thesis Management Page:**
+
+Route: `/admin/thesis-management`
+
+Lists all theses with server-side filtering:
+- Search by student name or thesis title
+- Filter by status (dropdown)
+- Filter by supervisor / instructor (dropdown, `instructorId` query param)
+- Filter by reviewer (dropdown, `reviewerId` query param)
+- Sortable columns, paginated (20 per page)
+- Bulk actions (Mark Submitted, Assign Reviewer, Export CSV) appear in a dedicated row when rows are selected
+
+**API:** `GET /thesis/admin/all` — Query params: `periodId`, `status`, `instructorId`, `reviewerId`, `search`, `page`, `limit`, `sortBy`, `sortOrder`
+
+**Admin Thesis Detail Page:**
+
+Route: `/admin/thesis-management/:id`
+
+Provides a consolidated admin view of a single thesis with:
+- Thesis info (title, students, supervisor, status, dates)
+- Reviewer section (assigned reviewer, or assign/remove actions)
+- Grade summary (Phase 1: supervisor + reviewer scores + average; Phase 2: council grades; final grade)
+
+This replaces the previously separate "Grade Summary" and "Reviewer Assignment" pages, which have been removed.
+
+**Mark as Dropped:**
+- Only the thesis supervisor can mark their IN_PROGRESS thesis as DROPPED
+- Terminal status — no undo, thesis exits the pipeline entirely
 
 ### Period Status
 
@@ -550,6 +736,7 @@ Thesis projects have no slot system — the instructor directly assigns students
 - Browse pre-thesis topics and submit applications
 - View own application status and submit deliverables (pre-thesis)
 - View own thesis, edit contact info, submit deliverables (thesis)
+- View own thesis grades after each grading phase completes (not real-time per-grade)
 - Sign registration form (thesis only)
 - Download registration forms
 
@@ -567,7 +754,10 @@ Thesis projects have no slot system — the instructor directly assigns students
 - View and manage all applications and thesis enrollments
 - Revoke applications and enrollments
 - View and resolve verification discrepancies
+- Mark theses as submitted (bulk) and assign reviewers (single or bulk)
 - Mark theses as completed
+- Create defense councils with domain-based member suggestions
+- View thesis details and grade summaries (via admin thesis detail page)
 
 ---
 
@@ -607,4 +797,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 26, 2026
+**Last Updated**: April 18, 2026

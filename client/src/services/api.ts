@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
 import toast from "react-hot-toast";
+import { sanitizeErrorMessage } from "../utils/formatNotification";
 import {
   PreThesisTopic,
   PreThesisApplication,
@@ -26,6 +27,18 @@ import {
   FilterBatchRequirementsDto,
   CreateManualThesisData,
   StudentContactData,
+  Domain,
+  DomainGroup,
+  InstructorProfile,
+  ThesisReviewer,
+  ReviewerSuggestion,
+  ThesisGradeSummary,
+  DefenseCouncil,
+  PeriodGradeSummaryItem,
+  MyPendingGrades,
+  BulkAssignReviewerResponse,
+  CouncilCriterion,
+  ReviewerPlan,
 } from "../types";
 import type {
   CourseType,
@@ -107,19 +120,18 @@ apiClient.interceptors.response.use(
     } else if (error.response?.status === 404) {
       toast.error("Resource not found.");
     } else if (error.response?.status === 409) {
-      const message =
-        error.response?.data?.message || "Conflict error occurred.";
-      toast.error(message);
+      const raw = error.response?.data?.message || "Conflict error occurred.";
+      toast.error(sanitizeErrorMessage(raw));
     } else if (error.response?.status === 500) {
       toast.error("Server error. Please try again later.");
     } else if (error.code === "ERR_NETWORK") {
       toast.error("Network error. Please check your connection.");
     } else if (error.response?.data?.message) {
       // Show server error message if available
-      const message = Array.isArray(error.response.data.message)
+      const raw = Array.isArray(error.response.data.message)
         ? error.response.data.message.join(", ")
         : error.response.data.message;
-      toast.error(message);
+      toast.error(sanitizeErrorMessage(raw));
     }
     return Promise.reject(error);
   },
@@ -897,9 +909,14 @@ export const thesisService = {
   async getAllTheses(filters?: {
     periodId?: string;
     status?: ThesisStatus;
+    enrollmentStatus?: import("../types").ThesisEnrollmentStatus;
+    instructorId?: string;
+    reviewerId?: string;
     search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<PaginatedResponse<Thesis>> {
     const params = new URLSearchParams();
     if (filters) {
@@ -915,6 +932,20 @@ export const thesisService = {
     return response.data;
   },
 
+  async bulkMarkSubmitted(
+    thesisIds: string[],
+  ): Promise<{ succeeded: string[]; failed: { id: string; reason: string }[] }> {
+    const response = await apiClient.post<{
+      succeeded: string[];
+      failed: { id: string; reason: string }[];
+    }>("/thesis/admin/bulk-submitted", { thesisIds });
+    const count = response.data.succeeded.length;
+    if (count > 0) {
+      toast.success(`${count} thesis(es) marked as submitted.`);
+    }
+    return response.data;
+  },
+
   async markCompleted(thesisId: string): Promise<Thesis> {
     const response = await apiClient.post<Thesis>(
       `/thesis/admin/${thesisId}/complete`,
@@ -923,10 +954,71 @@ export const thesisService = {
     return response.data;
   },
 
+  async markDropped(thesisId: string): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>(
+      `/thesis/instructor/${thesisId}/drop`,
+    );
+    toast.success("Thesis marked as dropped.");
+    return response.data;
+  },
+
   async getStats(periodId: string): Promise<ThesisStats> {
     const response = await apiClient.get<ThesisStats>(
       `/thesis/admin/stats?semesterId=${periodId}`,
     );
+    return response.data;
+  },
+
+  // Admin enrollment verification endpoints
+  async getEnrollmentStats(
+    periodId: string,
+  ): Promise<import("../types").ThesisEnrollmentStats> {
+    const response = await apiClient.get<import("../types").ThesisEnrollmentStats>(
+      "/thesis/admin/enrollment-stats",
+      { params: { periodId } },
+    );
+    return response.data;
+  },
+
+  async verifyEnrollment(
+    thesisId: string,
+    data: {
+      status: import("../types").ThesisEnrollmentStatus;
+      adminComment?: string;
+      creditsVerified?: number;
+    },
+  ): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>(
+      `/thesis/admin/${thesisId}/verify-enrollment`,
+      data,
+    );
+    toast.success("Thesis enrollment verified successfully!");
+    return response.data;
+  },
+
+  async revokeEnrollment(thesisId: string, comment?: string): Promise<Thesis> {
+    const response = await apiClient.post<Thesis>(
+      `/thesis/admin/${thesisId}/revoke-enrollment`,
+      { comment },
+    );
+    toast.success("Thesis enrollment revoked!");
+    return response.data;
+  },
+
+  async bulkRevokeEnrollments(
+    thesisIds: string[],
+    comment?: string,
+  ): Promise<{ revoked: number }> {
+    const response = await apiClient.post<{ revoked: number }>(
+      "/thesis/admin/bulk-revoke-enrollment",
+      { thesisIds, comment },
+    );
+    toast.success(`${response.data.revoked} enrollment(s) revoked.`);
+    return response.data;
+  },
+
+  async lookupStudent(userId: string): Promise<{ id: string; userId: string; fullName: string }> {
+    const response = await apiClient.get(`/thesis/student-lookup/${encodeURIComponent(userId)}`);
     return response.data;
   },
 
@@ -1027,17 +1119,16 @@ export const registrationFormService = {
   async uploadStudentSignature(
     thesisId: string,
     signatureBlob: Blob,
-    studentNumber: 1 | 2 = 1,
   ): Promise<void> {
     const formData = new FormData();
     formData.append(
       "signature",
       signatureBlob,
-      `student${studentNumber}-signature.png`,
+      "student-signature.png",
     );
 
     await apiClient.post(
-      `/thesis-registration-forms/${thesisId}/student${studentNumber}-signature`,
+      `/thesis-registration-forms/${thesisId}/student-signature`,
       formData,
       { headers: { "Content-Type": "multipart/form-data" } },
     );
@@ -1144,10 +1235,9 @@ export const registrationFormService = {
 
   async deleteStudentSignature(
     thesisId: string,
-    studentNumber: 1 | 2 = 1,
   ): Promise<void> {
     await apiClient.delete(
-      `/thesis-registration-forms/${thesisId}/student${studentNumber}-signature`,
+      `/thesis-registration-forms/${thesisId}/student-signature`,
     );
     toast.success("Signature deleted successfully!");
   },
@@ -1446,89 +1536,6 @@ export const verificationDiscrepancyService = {
   },
 };
 
-// Thesis Enrollment APIs (for thesis course verification)
-export const thesisEnrollmentService = {
-  async getAll(
-    filters?: import("../types").ThesisEnrollmentFilters,
-  ): Promise<PaginatedResponse<import("../types").ThesisEnrollment>> {
-    const params = new URLSearchParams();
-    if (filters) {
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== "") {
-          params.append(key, String(value));
-        }
-      });
-    }
-    // Set default pagination
-    if (!params.has("page")) params.append("page", "1");
-    if (!params.has("limit")) params.append("limit", "100");
-
-    const response = await apiClient.get<
-      PaginatedResponse<import("../types").ThesisEnrollment>
-    >(`/thesis-enrollments?${params.toString()}`);
-    return response.data;
-  },
-
-  async getByThesis(
-    thesisId: string,
-  ): Promise<import("../types").ThesisEnrollment[]> {
-    const response = await apiClient.get<import("../types").ThesisEnrollment[]>(
-      `/thesis-enrollments/thesis/${thesisId}`,
-    );
-    return response.data;
-  },
-
-  async verify(
-    id: string,
-    data: {
-      status: import("../types").ThesisEnrollmentStatus;
-      creditsVerified?: number;
-      comment?: string;
-    },
-  ): Promise<import("../types").ThesisEnrollment> {
-    const response = await apiClient.post<import("../types").ThesisEnrollment>(
-      `/thesis-enrollments/${id}/verify`,
-      data,
-    );
-    toast.success("Thesis enrollment verified successfully!");
-    return response.data;
-  },
-
-  async revoke(
-    id: string,
-    comment?: string,
-  ): Promise<import("../types").ThesisEnrollment> {
-    const response = await apiClient.post<import("../types").ThesisEnrollment>(
-      `/thesis-enrollments/${id}/revoke`,
-      { comment },
-    );
-    toast.success("Thesis enrollment revoked!");
-    return response.data;
-  },
-
-  async getStats(
-    periodId: string,
-  ): Promise<import("../types").ThesisEnrollmentStats> {
-    const response = await apiClient.get<import("../types").ThesisEnrollmentStats>(
-      "/thesis-enrollments/stats",
-      { params: { periodId } },
-    );
-    return response.data;
-  },
-
-  async bulkRevoke(
-    ids: string[],
-    comment?: string,
-  ): Promise<{ revoked: number }> {
-    const response = await apiClient.post("/thesis-enrollments/bulk-revoke", {
-      ids,
-      comment,
-    });
-    toast.success(`${response.data.revoked} enrollment(s) revoked.`);
-    return response.data;
-  },
-};
-
 // ============ Notifications ============
 import type { AppNotification } from "../types/notification";
 
@@ -1561,6 +1568,461 @@ export const notificationService = {
 
   async markAllAsRead(): Promise<void> {
     await apiClient.patch("/notifications/read-all");
+  },
+};
+
+// ============ DOMAIN SERVICE ============
+
+export const domainService = {
+  async getAll(params: {
+    includeInactive?: boolean;
+    search?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  } = {}): Promise<PaginatedResponse<Domain>> {
+    const query = new URLSearchParams();
+    if (params.includeInactive) query.set('includeInactive', 'true');
+    if (params.search) query.set('search', params.search);
+    if (params.status) query.set('status', params.status);
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
+    if (params.sortBy) query.set('sortBy', params.sortBy);
+    if (params.sortOrder) query.set('sortOrder', params.sortOrder);
+    const response = await apiClient.get<PaginatedResponse<Domain>>(
+      `/domains?${query.toString()}`
+    );
+    return response.data;
+  },
+
+  async search(query: string): Promise<Domain[]> {
+    const response = await apiClient.get<PaginatedResponse<Domain>>(
+      `/domains?search=${encodeURIComponent(query)}&limit=20`
+    );
+    return response.data.data;
+  },
+
+  async getOne(id: string): Promise<Domain> {
+    const response = await apiClient.get<Domain>(`/domains/${id}`);
+    return response.data;
+  },
+
+  async create(data: { name: string }): Promise<Domain> {
+    const response = await apiClient.post<Domain>("/domains", data);
+    toast.success("Domain created");
+    return response.data;
+  },
+
+  async update(
+    id: string,
+    data: { name?: string; isActive?: boolean }
+  ): Promise<Domain> {
+    const response = await apiClient.patch<Domain>(`/domains/${id}`, data);
+    toast.success("Domain updated");
+    return response.data;
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/domains/${id}`);
+    toast.success("Domain deactivated");
+  },
+
+  async requestDomain(data: { name: string; reason?: string }): Promise<{ message: string }> {
+    const response = await apiClient.post<{ message: string }>("/domains/request", data);
+    toast.success("Domain request submitted to admin");
+    return response.data;
+  },
+};
+
+// ============ DOMAIN GROUP SERVICE ============
+
+export const domainGroupService = {
+  async getAll(params: {
+    search?: string;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<PaginatedResponse<DomainGroup>> {
+    const query = new URLSearchParams();
+    if (params.search) query.set('search', params.search);
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
+    const response = await apiClient.get<PaginatedResponse<DomainGroup>>(
+      `/domain-groups?${query.toString()}`
+    );
+    return response.data;
+  },
+
+  async getOne(id: string): Promise<DomainGroup> {
+    const response = await apiClient.get<DomainGroup>(`/domain-groups/${id}`);
+    return response.data;
+  },
+
+  async create(data: { name: string; description?: string; domainIds?: string[] }): Promise<DomainGroup> {
+    const response = await apiClient.post<DomainGroup>("/domain-groups", data);
+    toast.success("Domain group created");
+    return response.data;
+  },
+
+  async update(id: string, data: { name?: string; description?: string; domainIds?: string[] }): Promise<DomainGroup> {
+    const response = await apiClient.patch<DomainGroup>(`/domain-groups/${id}`, data);
+    toast.success("Domain group updated");
+    return response.data;
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/domain-groups/${id}`);
+    toast.success("Domain group deleted");
+  },
+
+  async addDomains(groupId: string, domainIds: string[]): Promise<DomainGroup> {
+    const response = await apiClient.post<DomainGroup>(`/domain-groups/${groupId}/domains`, { domainIds });
+    toast.success("Domains added to group");
+    return response.data;
+  },
+
+  async removeDomains(groupId: string, domainIds: string[]): Promise<DomainGroup> {
+    const response = await apiClient.delete<DomainGroup>(`/domain-groups/${groupId}/domains`, {
+      data: { domainIds },
+    });
+    toast.success("Domains removed from group");
+    return response.data;
+  },
+};
+
+// ============ INSTRUCTOR SERVICE ============
+
+export const instructorService = {
+  async getAll(periodId?: string, search?: string): Promise<InstructorProfile[]> {
+    const params: Record<string, string> = {};
+    if (periodId) params.periodId = periodId;
+    if (search?.trim()) params.search = search.trim();
+    const response = await apiClient.get<InstructorProfile[]>("/instructors", {
+      params: Object.keys(params).length > 0 ? params : undefined,
+    });
+    return response.data;
+  },
+
+  async getProfile(): Promise<InstructorProfile> {
+    const response = await apiClient.get<InstructorProfile>(
+      "/instructors/profile"
+    );
+    return response.data;
+  },
+
+  async updateProfile(data: {
+    academicTitle?: string;
+    domainIds?: string[];
+  }): Promise<InstructorProfile> {
+    const response = await apiClient.patch<InstructorProfile>(
+      "/instructors/profile",
+      data
+    );
+    toast.success("Profile updated");
+    return response.data;
+  },
+
+  async preRegister(data: {
+    userId: string;
+    fullName: string;
+    email: string;
+    academicTitle?: string;
+  }): Promise<InstructorProfile> {
+    const response = await apiClient.post<InstructorProfile>(
+      "/instructors/pre-register",
+      data
+    );
+    toast.success("Instructor pre-registered");
+    return response.data;
+  },
+
+  async saveSignature(signatureBlob: Blob): Promise<void> {
+    const formData = new FormData();
+    formData.append("signature", signatureBlob, "signature.png");
+    await apiClient.post("/instructors/saved-signature", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
+  async getSavedSignature(): Promise<Blob | null> {
+    try {
+      const response = await apiClient.get("/instructors/saved-signature", {
+        responseType: "blob",
+      });
+      return response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteSavedSignature(): Promise<void> {
+    await apiClient.delete("/instructors/saved-signature");
+  },
+};
+
+// ============ THESIS REVIEWER SERVICE ============
+
+export const thesisReviewerService = {
+  async assign(data: {
+    thesisId: string;
+    reviewerId: string;
+  }): Promise<ThesisReviewer> {
+    const response = await apiClient.post<ThesisReviewer>(
+      "/thesis-reviewers",
+      data
+    );
+    toast.success("Reviewer assigned");
+    return response.data;
+  },
+
+  async remove(thesisId: string): Promise<void> {
+    await apiClient.delete(`/thesis-reviewers/${thesisId}`);
+    toast.success("Reviewer removed");
+  },
+
+  async getReviewer(thesisId: string): Promise<ThesisReviewer | null> {
+    const response = await apiClient.get<ThesisReviewer | null>(
+      `/thesis-reviewers/thesis/${thesisId}`
+    );
+    return response.data;
+  },
+
+  async getSuggestions(thesisId: string): Promise<ReviewerSuggestion[]> {
+    const response = await apiClient.get<ReviewerSuggestion[]>(
+      `/thesis-reviewers/suggestions/${thesisId}`
+    );
+    return response.data;
+  },
+
+  async getWorkload(
+    periodId?: string
+  ): Promise<
+    { reviewer: { id: string; fullName: string }; thesisCount: number }[]
+  > {
+    const params = periodId ? `?periodId=${periodId}` : "";
+    const response = await apiClient.get(`/thesis-reviewers/workload${params}`);
+    return response.data;
+  },
+
+  async bulkAssign(data: {
+    thesisIds: string[];
+    reviewerId: string;
+  }): Promise<BulkAssignReviewerResponse> {
+    const response = await apiClient.post<BulkAssignReviewerResponse>(
+      "/thesis-reviewers/bulk-assign",
+      data
+    );
+    const { succeeded, failed } = response.data;
+    if (succeeded.length > 0) {
+      toast.success(`Reviewer assigned to ${succeeded.length} thesis(es)`);
+    }
+    if (failed.length > 0) {
+      toast.error(`${failed.length} thesis(es) failed assignment`);
+    }
+    return response.data;
+  },
+
+  async getBulkSuggestions(
+    thesisIds: string[]
+  ): Promise<ReviewerSuggestion[]> {
+    const response = await apiClient.get<ReviewerSuggestion[]>(
+      `/thesis-reviewers/bulk-suggestions?thesisIds=${thesisIds.join(",")}`
+    );
+    return response.data;
+  },
+
+  async generatePlan(data: {
+    periodId: string;
+    maxReviewLoad?: number;
+    balanceWeight?: number;
+  }): Promise<ReviewerPlan> {
+    const response = await apiClient.post<ReviewerPlan>(
+      "/thesis-reviewers/generate-plan",
+      data
+    );
+    return response.data;
+  },
+
+  async applyPlan(data: {
+    periodId: string;
+    assignments: { thesisId: string; reviewerId: string }[];
+  }): Promise<BulkAssignReviewerResponse> {
+    const response = await apiClient.post<BulkAssignReviewerResponse>(
+      "/thesis-reviewers/apply-plan",
+      data
+    );
+    const { succeeded, failed } = response.data;
+    if (succeeded.length > 0) {
+      toast.success(
+        `Reviewer plan applied: ${succeeded.length} assignment(s) created`
+      );
+    }
+    if (failed.length > 0) {
+      toast.error(`${failed.length} assignment(s) failed`);
+    }
+    return response.data;
+  },
+};
+
+// ============ THESIS GRADE SERVICE ============
+
+export const thesisGradeService = {
+  async submitSupervisorGrade(data: {
+    thesisId: string;
+    score: number;
+    comment?: string;
+  }): Promise<void> {
+    await apiClient.post("/thesis-grades/supervisor", data);
+    toast.success("Supervisor grade submitted");
+  },
+
+  async submitReviewerGrade(data: {
+    thesisId: string;
+    score: number;
+    comment?: string;
+  }): Promise<void> {
+    await apiClient.post("/thesis-grades/reviewer", data);
+    toast.success("Reviewer grade submitted");
+  },
+
+  async submitCouncilGrade(data: {
+    thesisId: string;
+    criteria: { criterionIndex: number; score: number }[];
+    comment?: string;
+  }): Promise<void> {
+    await apiClient.post("/thesis-grades/council", data);
+    toast.success("Council grade submitted");
+  },
+
+  async getCouncilCriteria(): Promise<CouncilCriterion[]> {
+    const response = await apiClient.get<CouncilCriterion[]>(
+      "/thesis-grades/council-criteria"
+    );
+    return response.data;
+  },
+
+  async getMyPendingGrades(periodId?: string): Promise<MyPendingGrades> {
+    const params = periodId ? `?periodId=${periodId}` : "";
+    const response = await apiClient.get<MyPendingGrades>(
+      `/thesis-grades/my-pending${params}`
+    );
+    return response.data;
+  },
+
+  async getGrades(thesisId: string): Promise<ThesisGradeSummary> {
+    const response = await apiClient.get<ThesisGradeSummary>(
+      `/thesis-grades/thesis/${thesisId}`
+    );
+    return response.data;
+  },
+
+  async getPeriodSummary(
+    periodId: string
+  ): Promise<PeriodGradeSummaryItem[]> {
+    const response = await apiClient.get<PeriodGradeSummaryItem[]>(
+      `/thesis-grades/period-summary?periodId=${periodId}`
+    );
+    return response.data;
+  },
+};
+
+// ============ DEFENSE COUNCIL SERVICE ============
+
+export const defenseCouncilService = {
+  async create(data: {
+    periodId: string;
+    name: string;
+    members: { userId: string; role: string; position: number }[];
+  }): Promise<DefenseCouncil> {
+    const response = await apiClient.post<DefenseCouncil>(
+      "/defense-councils",
+      data
+    );
+    toast.success("Defense council created");
+    return response.data;
+  },
+
+  async getByPeriod(periodId: string): Promise<DefenseCouncil[]> {
+    const response = await apiClient.get<DefenseCouncil[]>(
+      `/defense-councils?periodId=${periodId}`
+    );
+    return response.data;
+  },
+
+  async getOne(id: string): Promise<DefenseCouncil> {
+    const response = await apiClient.get<DefenseCouncil>(
+      `/defense-councils/${id}`
+    );
+    return response.data;
+  },
+
+  async assignTheses(
+    councilId: string,
+    thesisIds: string[]
+  ): Promise<void> {
+    await apiClient.post(`/defense-councils/${councilId}/assign-theses`, {
+      thesisIds,
+    });
+    toast.success("Theses assigned to council");
+  },
+
+  async removeThesis(councilId: string, thesisId: string): Promise<void> {
+    await apiClient.delete(
+      `/defense-councils/${councilId}/theses/${thesisId}`
+    );
+    toast.success("Thesis removed from council");
+  },
+
+  async remove(councilId: string): Promise<void> {
+    await apiClient.delete(`/defense-councils/${councilId}`);
+    toast.success("Council deleted");
+  },
+
+  async getSuggestions(
+    periodId: string
+  ): Promise<import("../types").CouncilMemberSuggestion[]> {
+    const response = await apiClient.get<
+      import("../types").CouncilMemberSuggestion[]
+    >(`/defense-councils/suggestions?periodId=${periodId}`);
+    return response.data;
+  },
+
+  async getGenerationOverview(
+    periodId: string
+  ): Promise<import("../types").GenerationOverview> {
+    const response = await apiClient.get<
+      import("../types").GenerationOverview
+    >(`/defense-councils/generation-overview?periodId=${periodId}`);
+    return response.data;
+  },
+
+  async generateDraft(data: {
+    periodId: string;
+    maxThesesPerCouncil?: number;
+    councilSize?: number;
+  }): Promise<import("../types").DraftCouncil[]> {
+    const response = await apiClient.post<import("../types").DraftCouncil[]>(
+      "/defense-councils/generate",
+      data
+    );
+    return response.data;
+  },
+
+  async bulkCreate(data: {
+    periodId: string;
+    councils: {
+      name: string;
+      members: { userId: string; role: string; position: number }[];
+      thesisIds: string[];
+    }[];
+  }): Promise<import("../types").DefenseCouncil[]> {
+    const response = await apiClient.post<import("../types").DefenseCouncil[]>(
+      "/defense-councils/bulk-create",
+      data
+    );
+    toast.success(`${data.councils.length} councils created successfully`);
+    return response.data;
   },
 };
 

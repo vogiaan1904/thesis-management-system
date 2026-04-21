@@ -76,7 +76,8 @@ export const useUpdateEnrollmentCredits = () => {
       courseEnrollmentService.updateCredits(enrollmentId, credits),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
-      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollment-stats'] });
       queryClient.invalidateQueries({ queryKey: ['all-applications'] });
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
     },
@@ -109,7 +110,8 @@ export const useBulkUpdateCredits = () => {
       courseEnrollmentService.bulkUpdateCredits(ids, credits),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
-      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollment-stats'] });
       queryClient.invalidateQueries({ queryKey: ['all-applications'] });
       queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
     },
