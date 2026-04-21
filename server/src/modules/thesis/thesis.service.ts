@@ -5,6 +5,7 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
+import type { Express } from 'express';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
@@ -28,11 +29,9 @@ import {
   ThesisStatus,
   SubmissionType,
   ThesisEnrollmentStatus,
-  GradeType,
   UserRole,
   Prisma,
 } from '@prisma/client';
-import { parseStudentId } from '../../shared/utils/student-id-parser';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
 const studentSelect = {

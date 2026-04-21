@@ -9,6 +9,7 @@ import { parseStudentId } from '../../shared/utils/student-id-parser';
 
 @ValidatorConstraint({ async: false })
 export class IsStudentIdConstraint implements ValidatorConstraintInterface {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   validate(studentId: any, args: ValidationArguments): boolean {
     if (typeof studentId !== 'string') {
       return false;

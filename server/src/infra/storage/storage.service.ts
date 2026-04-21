@@ -31,6 +31,7 @@ export class StorageService implements OnModuleInit {
    * Create all required buckets on startup
    */
   private async createBucketsIfNotExist() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     for (const [name, bucketName] of Object.entries(this.BUCKETS)) {
       try {
         const exists = await this.client.bucketExists(bucketName);

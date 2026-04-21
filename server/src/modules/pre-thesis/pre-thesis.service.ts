@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Express } from 'express';
 import { Prisma, SubmissionType } from '@prisma/client';
 import { unlinkSync } from 'fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';

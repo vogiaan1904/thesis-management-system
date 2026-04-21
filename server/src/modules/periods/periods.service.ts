@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { CreatePeriodDto, UpdatePeriodDto, PeriodStatus } from './dto';
+import { CreatePeriodDto, UpdatePeriodDto } from './dto';
 import { Prisma, PeriodStatus as PrismaPeriodStatus } from '@prisma/client';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { PeriodTransitionedEvent } from '../notifications/notification-events';

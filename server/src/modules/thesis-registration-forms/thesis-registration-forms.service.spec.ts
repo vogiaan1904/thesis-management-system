@@ -1,3 +1,5 @@
+import type { Express } from 'express';
+
 jest.mock('minio', () => ({
   Client: jest.fn().mockImplementation(() => ({})),
 }));

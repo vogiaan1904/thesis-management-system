@@ -55,13 +55,10 @@ export class PreThesisTopicsService {
     instructorId: string,
     createPreThesisTopicDto: CreatePreThesisTopicDto,
   ) {
-    const {
-      periodId,
-      semester: providedSemester,
-      extraInstructors,
-      domainIds,
-      ...restDto
-    } = createPreThesisTopicDto;
+    const { periodId, semester, extraInstructors, domainIds, ...restDto } =
+      createPreThesisTopicDto;
+
+    void semester;
 
     // Validate that the semester exists
     const semesterRecord = await this.prisma.period.findUnique({

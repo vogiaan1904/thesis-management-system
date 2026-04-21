@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Express } from 'express';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   BadRequestException,

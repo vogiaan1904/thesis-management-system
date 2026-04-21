@@ -9,7 +9,6 @@ import {
   Min,
   Max,
   ValidateNested,
-  IsBoolean,
   ArrayUnique,
 } from 'class-validator';
 import { Type } from 'class-transformer';

@@ -51,7 +51,8 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive');
     }
 
-    const { password: _, ...result } = user;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password: _pwd, ...result } = user;
     return result;
   }
 
@@ -267,7 +268,8 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive');
     }
 
-    const { password: _, ...result } = user;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password: _pwd, ...result } = user;
     return result;
   }
 }
