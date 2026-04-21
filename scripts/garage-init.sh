@@ -65,27 +65,21 @@ fi
 
 # ── Access Key ──────────────────────────────────────────────────────────────
 
-echo "[garage-init] Checking access key..."
-KEY_CHECK=$(curl -s -o /dev/null -w "%{http_code}" \
+echo "[garage-init] Importing access key (idempotent)..."
+IMPORT_RESP=$(curl -s -w "\n%{http_code}" -X POST \
   -H "Authorization: Bearer ${ADMIN_TOKEN}" \
-  "${ADMIN_URL}/v2/GetKey?id=${ACCESS_KEY}" 2>/dev/null) || KEY_CHECK=0
-
-if [ "$KEY_CHECK" = "200" ]; then
+  -H "Content-Type: application/json" \
+  "${ADMIN_URL}/v2/ImportKey" \
+  -d "{\"accessKeyId\":\"${ACCESS_KEY}\",\"secretAccessKey\":\"${SECRET_KEY}\",\"name\":\"tms-key\"}")
+IMPORT_STATUS=$(echo "$IMPORT_RESP" | tail -1)
+if [ "$IMPORT_STATUS" = "200" ]; then
+  echo "[garage-init] Access key imported."
+elif [ "$IMPORT_STATUS" = "409" ]; then
   echo "[garage-init] Access key already exists, skipping."
 else
-  echo "[garage-init] Importing access key..."
-  IMPORT_RESP=$(curl -s -w "\n%{http_code}" -X POST \
-    -H "Authorization: Bearer ${ADMIN_TOKEN}" \
-    -H "Content-Type: application/json" \
-    "${ADMIN_URL}/v2/ImportKey" \
-    -d "{\"accessKeyId\":\"${ACCESS_KEY}\",\"secretAccessKey\":\"${SECRET_KEY}\",\"name\":\"tms-key\"}")
-  IMPORT_STATUS=$(echo "$IMPORT_RESP" | tail -1)
-  if [ "$IMPORT_STATUS" != "200" ]; then
-    echo "[garage-init] ERROR: key import failed (HTTP ${IMPORT_STATUS})"
-    echo "$IMPORT_RESP" | head -1
-    exit 1
-  fi
-  echo "[garage-init] Access key imported."
+  echo "[garage-init] ERROR: key import failed (HTTP ${IMPORT_STATUS})"
+  echo "$IMPORT_RESP" | head -1
+  exit 1
 fi
 
 # ── Buckets ─────────────────────────────────────────────────────────────────
