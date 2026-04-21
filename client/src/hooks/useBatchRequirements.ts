@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { batchRequirementService } from "../services/api";
 import {
-  FilterBatchRequirementsDto,
-  BatchRequirementLookupDto,
   CreateBatchRequirementDto,
+  FilterBatchRequirementsDto,
   UpdateBatchRequirementDto,
 } from "../types";
 
@@ -21,33 +20,7 @@ export function useBatchRequirements(filters?: FilterBatchRequirementsDto) {
 }
 
 /**
- * Hook to fetch a single batch requirement by ID
- */
-export function useBatchRequirement(id: string) {
-  return useQuery({
-    queryKey: ["batch-requirement", id],
-    queryFn: async () => {
-      return await batchRequirementService.getById(id);
-    },
-    enabled: !!id,
-  });
-}
-
-/**
- * Hook to lookup batch requirement by batch year, major, and program
- */
-export function useBatchRequirementLookup(params: BatchRequirementLookupDto) {
-  return useQuery({
-    queryKey: ["batch-requirement-lookup", params],
-    queryFn: async () => {
-      return await batchRequirementService.lookup(params);
-    },
-    enabled: !!(params.batchYear && params.major),
-  });
-}
-
-/**
- * Hook to create a new batch requirement
+ * Hook to create a single batch requirement
  */
 export function useCreateBatchRequirement() {
   const queryClient = useQueryClient();
@@ -55,6 +28,22 @@ export function useCreateBatchRequirement() {
   return useMutation({
     mutationFn: async (data: CreateBatchRequirementDto) => {
       return await batchRequirementService.create(data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["batch-requirements"] });
+    },
+  });
+}
+
+/**
+ * Hook to create batch requirements for all majors at once
+ */
+export function useCreateBatchYear() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (batchYear: number) => {
+      return await batchRequirementService.createBatch(batchYear);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["batch-requirements"] });
@@ -80,7 +69,6 @@ export function useUpdateBatchRequirement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["batch-requirements"] });
-      queryClient.invalidateQueries({ queryKey: ["batch-requirement"] });
     },
   });
 }
@@ -94,6 +82,22 @@ export function useDeleteBatchRequirement() {
   return useMutation({
     mutationFn: async (id: string) => {
       return await batchRequirementService.delete(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["batch-requirements"] });
+    },
+  });
+}
+
+/**
+ * Hook to delete all requirements for a batch year
+ */
+export function useDeleteBatchYear() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (batchYear: number) => {
+      return await batchRequirementService.deleteBatch(batchYear);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["batch-requirements"] });

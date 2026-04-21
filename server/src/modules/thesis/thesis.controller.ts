@@ -43,7 +43,7 @@ const multerConfig = {
       callback(null, `${uniqueSuffix}${extname(file.originalname)}`);
     },
   }),
-  fileFilter: (req: any, file: any, callback: any) => {
+  fileFilter: (req: Express.Request, file: Express.Multer.File, callback: (error: Error | null, acceptFile: boolean) => void) => {
     // Only allow PDF and DOCX
     const allowedMimes = [
       'application/pdf',
@@ -101,7 +101,6 @@ export class ThesisController {
       properties: {
         file: { type: 'string', format: 'binary' },
         type: { type: 'string', enum: ['REPORT', 'REPOSITORY'] },
-        phase: { type: 'integer', enum: [1, 2] },
         repositoryUrl: { type: 'string' },
         repositoryName: { type: 'string' },
         description: { type: 'string' },
@@ -121,11 +120,8 @@ export class ThesisController {
   @Get(':id/submissions')
   @ApiOperation({ summary: 'Get all submissions for a thesis' })
   @ApiResponse({ status: 200, description: 'Returns list of submissions' })
-  async getSubmissions(
-    @Param('id', ParseUUIDPipe) thesisId: string,
-    @Query('phase') phase?: number,
-  ) {
-    return this.thesisService.getSubmissions(thesisId, phase);
+  async getSubmissions(@Param('id', ParseUUIDPipe) thesisId: string) {
+    return this.thesisService.getSubmissions(thesisId);
   }
 
   @Delete(':id/submissions/:submissionId')

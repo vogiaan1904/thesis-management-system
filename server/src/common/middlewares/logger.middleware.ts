@@ -21,7 +21,7 @@ export class LoggerMiddleware implements NestMiddleware {
       const responseSize =
         parseInt(res.get('content-length') || '0', 10) || 0;
 
-      const user = (req as any).user;
+      const user = (req as Request & { user?: { userId?: string; role?: string } }).user;
 
       const msg = `${req.method} ${req.originalUrl} ${res.statusCode} - ${responseTimeMs}ms - ${responseSize}B`;
 

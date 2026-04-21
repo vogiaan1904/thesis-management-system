@@ -45,6 +45,16 @@ export type DiscrepancyType =
 export type DiscrepancyStatus = 'PENDING' | 'RESOLVED' | 'IGNORED';
 
 /**
+ * Action taken when resolving a discrepancy
+ */
+export type DiscrepancyAction =
+  | 'RESOLVE'              // Simple resolve with note (Type A)
+  | 'IGNORE'               // Mark as not important (Type A)
+  | 'REMOVE_APPLICATION'   // Revoke linked application/enrollment (Type B)
+  | 'GRANT_EXEMPTION'      // Revert linked entity to pre-verification status (Type B)
+  | 'AWAITING_STUDENT';    // Admin contacted student, waiting for action (Type B)
+
+/**
  * Verification discrepancy tracking
  */
 export interface VerificationDiscrepancy {
@@ -57,6 +67,7 @@ export interface VerificationDiscrepancy {
   studentName: string;
   relatedEntityId?: string; // Registration ID or Thesis ID
   status: DiscrepancyStatus;
+  action?: DiscrepancyAction;
   resolution?: string;
   resolvedBy?: string;
   resolvedAt?: string;

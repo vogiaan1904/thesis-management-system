@@ -13,6 +13,7 @@ interface DropdownProps {
   placeholder?: string;
   className?: string;
   minWidth?: string;
+  disabled?: boolean;
 }
 
 export default function Dropdown({
@@ -22,6 +23,7 @@ export default function Dropdown({
   placeholder = 'Select...',
   className = '',
   minWidth = '200px',
+  disabled = false,
 }: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -48,8 +50,13 @@ export default function Dropdown({
     <div ref={ref} className={`relative ${className}`} style={{ minWidth }}>
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-4 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        disabled={disabled}
+        className={`w-full flex items-center justify-between px-4 py-1.5 text-sm border rounded-lg transition-colors ${
+          disabled
+            ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
+            : 'bg-white border-gray-300 hover:bg-gray-50'
+        }`}
       >
         <span className={`truncate ${selectedOption ? 'text-gray-900' : 'text-gray-500'}`}>
           {displayLabel}
@@ -75,7 +82,7 @@ export default function Dropdown({
             >
               <span className="text-gray-900 truncate">{option.label}</span>
               {value === option.value && (
-                <Check className="h-4 w-4 text-green-600 flex-shrink-0 ml-2" strokeWidth={1.5} />
+                <Check className="h-4 w-4 text-[#7C2946] flex-shrink-0 ml-2" strokeWidth={1.5} />
               )}
             </button>
           ))}

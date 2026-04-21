@@ -42,10 +42,9 @@ export type RegistrationStatus =
   | "ADMIN_REVOKED"
   | "PENDING_CREDIT_UPDATE";
 
-// Topic Types (matching server enums)
-export type TopicType = "DCLV" | "DACN" | "DAMHKTMT" | "LVTN" | "DATN";
+// Topic Types (matching server enums — Prisma schema)
+export type TopicType = "THESIS" | "CAPSTONE";
 export type TopicStatus = "ACTIVE" | "INACTIVE" | "FULL";
-export type ProgramType = "CQ" | "CN" | "B2" | "SN" | "VLVH" | "TX";
 
 // Period Types (Thesis Period)
 export type PeriodStatus =
@@ -63,6 +62,7 @@ export interface Period {
   code: string;
   name: string;
   academicYear: string;
+  semester?: number | null;
   status: PeriodStatus;
   planningStartDate?: string | Date | null;
   planningEndDate?: string | Date | null;
@@ -70,13 +70,13 @@ export interface Period {
   registrationEndDate?: string | Date | null;
   reviewDeadline?: string | Date | null;
   verificationDate?: string | Date | null;
-  // Thesis execution deadlines
-  phase1Deadline?: string | Date | null;
-  phase2Deadline?: string | Date | null;
+  // Thesis execution deadline
+  submissionDeadline?: string | Date | null;
   maxApplicationsPerStudent: number;
+  autoTransition: boolean;
   isCurrent: boolean;
   _count?: {
-    topics: number;
+    preThesisTopics: number;
     verificationBatches: number;
   };
   createdAt: string | Date;
@@ -85,9 +85,37 @@ export interface Period {
 // Alias for backward compatibility
 export type Semester = Period;
 
+export interface PeriodStats {
+  topics: {
+    total: number;
+    active: number;
+    full: number;
+    inactive: number;
+  };
+  applications: {
+    total: number;
+    pending: number;
+    accepted: number;
+    denied: number;
+    verified: number;
+    invalidCredits: number;
+    notEnrolled: number;
+    pendingCreditUpdate: number;
+    revoked: number;
+  };
+  enrollments: {
+    total: number;
+    pendingVerification: number;
+    verified: number;
+    invalidCredits: number;
+    notEnrolled: number;
+    pendingCreditUpdate: number;
+    revoked: number;
+  };
+}
+
 export interface PeriodFormData {
-  code: string;
-  name: string;
+  semester: number;
   academicYear: string;
   planningStartDate?: string;
   planningEndDate?: string;
@@ -95,9 +123,9 @@ export interface PeriodFormData {
   registrationEndDate?: string;
   reviewDeadline?: string;
   verificationDate?: string;
-  phase1Deadline?: string;
-  phase2Deadline?: string;
+  submissionDeadline?: string;
   maxApplicationsPerStudent?: number;
+  autoTransition?: boolean;
 }
 // Alias for backward compatibility
 export type SemesterFormData = PeriodFormData;
@@ -113,7 +141,6 @@ export interface TopicTemplate {
   prerequisites?: string | null;
   references?: TopicReference[] | null;
   extraInstructors?: ExtraInstructor[] | null;
-  programTypes: string[];
   defaultMaxStudents: number;
   isActive: boolean;
   instructorId: string;
@@ -140,7 +167,6 @@ export interface TopicTemplateFormData {
   prerequisites?: string;
   references?: TopicReference[];
   extraInstructors?: ExtraInstructor[];
-  programTypes: string[];
   defaultMaxStudents: number;
 }
 
@@ -183,7 +209,6 @@ export interface PreThesisTopic {
   phase2Requirements?: string | null;
   maxStudents: number;
   currentStudents: number;
-  programTypes: string[];
   prerequisites?: string | null;
   references?: TopicReference[] | null;
   extraInstructors?: ExtraInstructor[] | null;
@@ -227,9 +252,8 @@ export interface PaginatedResponse<T> {
 // Pre-Thesis Submission Types
 export interface PreThesisSubmission {
   id: string;
-  applicationId: string;
+  preThesisId: string;
   type: SubmissionType;
-  phase: 1 | 2;
 
   // For REPORT type
   fileName?: string | null;
@@ -248,11 +272,45 @@ export interface PreThesisSubmission {
 // Pre-Thesis Submission form data
 export interface PreThesisSubmissionFormData {
   type: SubmissionType;
-  phase: 1 | 2;
   file?: File;
   repositoryUrl?: string;
   repositoryName?: string;
   description?: string;
+}
+
+// Pre-Thesis record (created when application is verified)
+export interface PreThesis {
+  id: string;
+  periodId: string;
+  period?: Period;
+  studentId: string;
+  student?: {
+    id: string;
+    userId: string;
+    fullName: string;
+    email: string;
+    program?: string | null;
+    major?: string | null;
+  };
+  topicId: string;
+  topic?: {
+    id: string;
+    topicCode?: string;
+    title: string;
+    description?: string;
+    instructor?: {
+      id: string;
+      userId?: string;
+      fullName: string;
+      email: string;
+    };
+    period?: Period;
+  };
+  applicationId: string;
+  status: 'IN_PROGRESS';
+  submissions?: PreThesisSubmission[];
+  createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 // Pre-Thesis Application Types (matching server response)
@@ -300,8 +358,8 @@ export interface PreThesisApplication {
   periodId: string;
   period?: Period;
 
-  // Submissions relation
-  submissions?: PreThesisSubmission[];
+  // Pre-thesis relation (created on verification)
+  preThesis?: { id: string } | null;
 
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -357,7 +415,7 @@ export interface ApplicationFormData {
 }
 
 export interface TopicFormData {
-  topicCode: string;
+  topicCode?: string; // Optional — auto-generated by backend
   periodId: string; // Required: UUID of the Period entity
   semester?: string; // Optional: legacy field (auto-populated from Period.code)
   topicType: TopicType;
@@ -368,18 +426,13 @@ export interface TopicFormData {
   references?: TopicReference[];
   extraInstructors?: ExtraInstructor[];
   prerequisites?: string;
-  programTypes: string[];
   maxStudents: number;
 }
 
 // ============ THESIS EXECUTION TYPES ============
 
 // Thesis Status
-export type ThesisStatus =
-  | "IN_PROGRESS"
-  | "PHASE1_SUBMITTED"
-  | "PHASE2_SUBMITTED"
-  | "COMPLETED";
+export type ThesisStatus = "IN_PROGRESS" | "COMPLETED";
 export type SubmissionType = "REPORT" | "REPOSITORY";
 
 // Thesis entity
@@ -434,8 +487,6 @@ export interface Thesis {
   period?: Period;
   instructor?: User;
 
-  phase1SubmittedAt?: string | Date | null;
-  phase2SubmittedAt?: string | Date | null;
   completedAt?: string | Date | null;
 
   createdAt: string | Date;
@@ -472,8 +523,7 @@ export interface ThesisRegistration {
       code: string;
       name: string;
       status: PeriodStatus;
-      phase1Deadline?: string | Date | null;
-      phase2Deadline?: string | Date | null;
+      submissionDeadline?: string | Date | null;
     };
   };
 }
@@ -482,7 +532,6 @@ export interface ThesisRegistration {
 export interface ThesisSubmission {
   id: string;
   type: SubmissionType;
-  phase: 1 | 2;
 
   // For REPORT type
   fileName?: string | null;
@@ -501,7 +550,6 @@ export interface ThesisSubmission {
 // Submission form data
 export interface SubmissionFormData {
   type: SubmissionType;
-  phase: 1 | 2;
   file?: File;
   repositoryUrl?: string;
   repositoryName?: string;
@@ -550,8 +598,6 @@ export interface UpdateThesisInfoData {
 export interface ThesisStats {
   total: number;
   inProgress: number;
-  phase1Submitted: number;
-  phase2Submitted: number;
   completed: number;
 }
 
@@ -570,19 +616,7 @@ export interface BatchRequirement {
   updatedAt: Date;
 }
 
-export interface CreateBatchRequirementDto {
-  batchYear: number;
-  major: string;
-  totalRequiredCredits: number;
-  thesisCourseCredits?: number;
-  minimumPercentage?: number;
-  curriculumVersion?: string;
-  notes?: string;
-}
-
 export interface UpdateBatchRequirementDto {
-  batchYear?: number;
-  major?: string;
   totalRequiredCredits?: number;
   thesisCourseCredits?: number;
   minimumPercentage?: number;
@@ -590,9 +624,14 @@ export interface UpdateBatchRequirementDto {
   notes?: string;
 }
 
-export interface BatchRequirementLookupDto {
+export interface CreateBatchRequirementDto {
   batchYear: number;
   major: string;
+  totalRequiredCredits?: number;
+  thesisCourseCredits?: number;
+  minimumPercentage?: number;
+  curriculumVersion?: string;
+  notes?: string;
 }
 
 export interface FilterBatchRequirementsDto {
@@ -659,8 +698,11 @@ export interface ThesisEnrollment {
 export interface ThesisEnrollmentFilters {
   periodId?: string;
   status?: ThesisEnrollmentStatus;
+  search?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }
 
 // Thesis Enrollment Statistics
@@ -671,4 +713,16 @@ export interface ThesisEnrollmentStats {
   notEnrolled: number;
   invalidCredits: number;
   revoked: number;
+}
+
+export interface PreThesisApplicationStats {
+  total: number;
+  pendingReview: number;
+  accepted: number;
+  denied: number;
+  verified: number;
+  invalidCredits: number;
+  notEnrolled: number;
+  revoked: number;
+  pendingCreditUpdate: number;
 }

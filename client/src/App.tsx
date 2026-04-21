@@ -9,6 +9,7 @@ import Layout from "./components/common/Layout";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
 import MyPreThesis from "./pages/student/MyPreThesis";
+import MyPreThesisDetail from "./pages/student/MyPreThesisDetail";
 import BrowsePreThesisTopics from "./pages/student/BrowsePreThesisTopics";
 import MyThesis from "./pages/student/MyThesis";
 import PreThesisDetail from "./pages/student/PreThesisDetail";
@@ -17,8 +18,11 @@ import InstructorApplications from "./pages/instructor/InstructorApplications";
 import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
 import InstructorPreThesisStudents from "./pages/instructor/InstructorPreThesisStudents";
 import InstructorTopics from "./pages/instructor/InstructorTopics";
+import CreateTopic from "./pages/instructor/CreateTopic";
 import MyTopics from "./pages/instructor/MyTopics";
 import CreateThesis from "./pages/instructor/CreateThesis";
+import InstructorPreThesisDetail from "./pages/instructor/InstructorPreThesisDetail";
+import InstructorThesisDetail from "./pages/instructor/InstructorThesisDetail";
 import PreThesisApplications from "./pages/admin/PreThesisApplications";
 import ThesisEnrollments from "./pages/admin/ThesisEnrollments";
 import SemesterManagement from "./pages/admin/SemesterManagement";
@@ -95,6 +99,16 @@ function AppRoutes() {
           <ProtectedRoute allowedRoles={["student"]}>
             <Layout>
               <BrowsePreThesisTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/my-pre-thesis"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <Layout>
+              <MyPreThesisDetail />
             </Layout>
           </ProtectedRoute>
         }
@@ -177,11 +191,41 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/instructor/topics/create"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <CreateTopic />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/instructor/templates"
         element={
           <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <MyTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/pre-thesis/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorPreThesisDetail />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/thesis/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorThesisDetail />
             </Layout>
           </ProtectedRoute>
         }
@@ -308,6 +352,9 @@ function App() {
               <Toaster
                 position="top-right"
                 gutter={8}
+                containerStyle={{
+                  top: 70, // 56px navbar + 14px gap — prevents overlap with navbar
+                }}
                 toastOptions={{
                   duration: 4000,
                   style: {
@@ -318,11 +365,15 @@ function App() {
                     padding: "10px 14px",
                     borderRadius: "8px",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.08)",
-                    maxWidth: "360px",
+                    maxWidth: "340px",
                     lineHeight: "1.45",
+                    borderLeft: "3px solid transparent",
                   },
                   success: {
                     duration: 3000,
+                    style: {
+                      borderLeftColor: "#16a34a",
+                    },
                     iconTheme: {
                       primary: "#16a34a",
                       secondary: "#ffffff",
@@ -330,6 +381,9 @@ function App() {
                   },
                   error: {
                     duration: 5000,
+                    style: {
+                      borderLeftColor: "#7C2946",
+                    },
                     iconTheme: {
                       primary: "#7C2946",
                       secondary: "#ffffff",

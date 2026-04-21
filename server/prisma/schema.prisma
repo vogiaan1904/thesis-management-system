@@ -18,8 +18,8 @@ enum UserRole {
 }
 
 enum TopicType {
-  LVTN
-  DATN
+  THESIS
+  CAPSTONE
 }
 
 enum TopicStatus {
@@ -40,10 +40,13 @@ enum PeriodStatus {
 
 // Thesis execution status
 enum ThesisStatus {
-  IN_PROGRESS // Thesis work started, no submissions yet
-  PHASE1_SUBMITTED // Preliminary report submitted
-  PHASE2_SUBMITTED // Final report submitted
+  IN_PROGRESS // Thesis work started
   COMPLETED // All requirements met, thesis finished
+}
+
+// Pre-thesis execution status
+enum PreThesisStatus {
+  IN_PROGRESS // Pre-thesis work started after verification
 }
 
 // Thesis submission type
@@ -77,6 +80,68 @@ enum DiscrepancyStatus {
   PENDING // Awaiting admin review
   RESOLVED // Admin resolved with notes
   IGNORED // Admin marked as not important
+}
+
+// Action taken when resolving a discrepancy
+enum DiscrepancyAction {
+  RESOLVE              // Simple resolve with note (Type A default)
+  IGNORE               // Mark as not important (Type A)
+  REMOVE_APPLICATION   // Revoke linked application/enrollment (Type B)
+  GRANT_EXEMPTION      // Revert linked entity to pre-verification status (Type B)
+  AWAITING_STUDENT     // Admin contacted student, waiting for action (Type B)
+}
+
+// ============ NOTIFICATION ENUMS ============
+
+enum NotificationType {
+  // Pre-thesis workflow
+  NEW_APPLICATION              // Student applied to topic
+  APPLICATION_ACCEPTED         // Instructor accepted application
+  APPLICATION_DENIED           // Instructor denied application
+  APPLICATION_REVOKED          // Admin revoked application
+
+  // Verification
+  VERIFICATION_VERIFIED        // Student verified
+  VERIFICATION_INVALID_CREDITS // Invalid credits
+  VERIFICATION_NOT_ENROLLED    // Not enrolled in EDUSoft
+  VERIFICATION_PENDING_CREDIT  // Pending credit update
+
+  // Thesis workflow
+  THESIS_CREATED               // Instructor created thesis, notify students
+  THESIS_COMPLETED             // Thesis marked completed
+
+  // Submissions
+  DELIVERABLE_SUBMITTED        // Student submitted deliverable
+
+  // Signatures
+  SIGNATURE_UPLOADED           // Someone signed the registration form
+  ALL_SIGNATURES_COMPLETE      // All parties have signed
+  SIGNATURE_DELETED            // Signature deleted for re-signing
+
+  // Period lifecycle
+  PERIOD_REGISTRATION_OPEN     // Registration period opened
+  PERIOD_REVIEW_STARTED        // Review phase started
+  PERIOD_VERIFICATION_STARTED  // Verification phase started
+  PERIOD_EXECUTION_STARTED     // Execution phase started
+  AUTO_TRANSITION_BLOCKED      // Cron auto-transition failed due to unmet prerequisites
+
+  // Admin
+  BATCH_PROCESSING_COMPLETE    // EDUSoft batch finished
+  DISCREPANCY_DETECTED         // Verification discrepancy found
+
+  // Enrollment
+  ENROLLMENT_REVOKED           // Thesis enrollment revoked
+  MANUAL_CREDIT_UPDATE         // Admin updated credits manually
+
+  // Additional
+  APPLICATION_WITHDRAWN        // Student withdrew their application
+  THESIS_INFO_UPDATED          // Thesis information updated by a member
+}
+
+enum NotificationPriority {
+  HIGH
+  MEDIUM
+  LOW
 }
 
 // ============ NEW ENUMS FOR SEPARATION ============
@@ -125,6 +190,7 @@ model User {
   preThesisTopics         PreThesisTopic[]         @relation("InstructorPreThesisTopics")
   preThesisTopicTemplates PreThesisTopicTemplate[] @relation("InstructorPreThesisTemplates")
   preThesisApplications   PreThesisApplication[]   @relation("StudentPreThesisApplications")
+  preTheses               PreThesis[]              @relation("StudentPreTheses")
 
   // THESIS RELATIONS
   thesesAsInstructor Thesis[]           @relation("InstructorTheses")
@@ -135,6 +201,9 @@ model User {
   // COURSE ENROLLMENT RELATIONS
   uploadedEnrollmentBatches EnrollmentBatch[]
   resolvedDiscrepancies     VerificationDiscrepancy[]
+
+  // NOTIFICATION RELATIONS
+  notifications Notification[] @relation("UserNotifications")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -147,6 +216,7 @@ model Period {
   code         String       @unique // "HK12526", "HK22526"
   name         String // "Semester 1"
   academicYear String // "2025-2026"
+  semester     Int? // 1 or 2 (nullable for legacy periods)
   status       PeriodStatus @default(PLANNING)
 
   // Period Configuration
@@ -157,17 +227,18 @@ model Period {
   reviewDeadline        DateTime?
   verificationDate      DateTime?
 
-  // Thesis execution deadlines
-  phase1Deadline DateTime? // Preliminary report deadline
-  phase2Deadline DateTime? // Final report deadline
+  // Thesis execution deadline
+  submissionDeadline DateTime? // Optional submission deadline
 
   // Settings
   maxApplicationsPerStudent Int     @default(3)
   isCurrent                 Boolean @default(false) // Only one period can be current at a time
+  autoTransition            Boolean @default(true) // Cron auto-transitions when phase dates expire
 
   // PRE-THESIS RELATIONS
   preThesisTopics       PreThesisTopic[]
   preThesisApplications PreThesisApplication[]
+  preTheses             PreThesis[]
 
   // THESIS RELATIONS
   theses            Thesis[]
@@ -199,7 +270,6 @@ model PreThesisTopicTemplate {
   prerequisites      String?   @db.Text
   references         Json? // Array of { text: string; url?: string }
   extraInstructors   Json? // Array of { name, title, email, phone, company, position, university, department, specialization }
-  programTypes       String[]
   defaultMaxStudents Int       @default(1)
   isActive           Boolean   @default(true)
 
@@ -226,7 +296,6 @@ model PreThesisTopic {
   phase2Requirements String?     @db.Text
   maxStudents        Int         @default(1)
   currentStudents    Int         @default(0)
-  programTypes       String[]
   prerequisites      String?     @db.Text
   references         Json? // Array of { text: string; url?: string }
   extraInstructors   Json? // Array of instructor objects
@@ -240,8 +309,9 @@ model PreThesisTopic {
   instructorId String
   instructor   User   @relation("InstructorPreThesisTopics", fields: [instructorId], references: [id])
 
-  // Applications
+  // Applications & Pre-Theses
   applications PreThesisApplication[]
+  preTheses    PreThesis[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -279,8 +349,8 @@ model PreThesisApplication {
   creditsClaimed  Int?
   creditsVerified Int?
 
-  // Submissions relation
-  submissions PreThesisSubmission[]
+  // Pre-thesis relation (created on verification)
+  preThesis PreThesis?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -294,14 +364,41 @@ model PreThesisApplication {
   @@map("pre_thesis_applications")
 }
 
-// Pre-thesis submission (reports/documents for pre-thesis course)
-model PreThesisSubmission {
-  id            String         @id @default(uuid())
-  applicationId String
+// Pre-thesis record (created when application is verified)
+model PreThesis {
+  id            String          @id @default(uuid())
+  periodId      String
+  period        Period          @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User            @relation("StudentPreTheses", fields: [studentId], references: [id])
+  topicId       String
+  topic         PreThesisTopic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  applicationId String          @unique
   application   PreThesisApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
-  type  SubmissionType // REPORT or REPOSITORY
-  phase Int // 1 = Phase 1 (Preliminary), 2 = Phase 2 (Final)
+  status PreThesisStatus @default(IN_PROGRESS)
+
+  // Submissions
+  submissions PreThesisSubmission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([periodId, studentId])
+  @@index([studentId])
+  @@index([periodId])
+  @@index([topicId])
+  @@index([periodId, status])
+  @@map("pre_theses")
+}
+
+// Pre-thesis submission (reports/documents for pre-thesis course)
+model PreThesisSubmission {
+  id          String    @id @default(uuid())
+  preThesisId String
+  preThesis   PreThesis @relation(fields: [preThesisId], references: [id], onDelete: Cascade)
+
+  type SubmissionType // REPORT or REPOSITORY
 
   // For REPORT type
   fileName String? // Original filename
@@ -318,8 +415,7 @@ model PreThesisSubmission {
 
   submittedAt DateTime @default(now())
 
-  @@index([applicationId])
-  @@index([phase])
+  @@index([preThesisId])
   @@map("pre_thesis_submissions")
 }
 
@@ -391,10 +487,8 @@ model Thesis {
   enrollments ThesisEnrollment[] // Enrollment records for verification
   submissions ThesisSubmission[]
 
-  // Phase timestamps
-  phase1SubmittedAt DateTime?
-  phase2SubmittedAt DateTime?
-  completedAt       DateTime?
+  // Completion timestamp
+  completedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -441,9 +535,8 @@ model ThesisEnrollment {
 }
 
 model ThesisSubmission {
-  id    String         @id @default(uuid())
-  type  SubmissionType
-  phase Int // 1 = Phase 1 (Preliminary), 2 = Phase 2 (Final)
+  id   String         @id @default(uuid())
+  type SubmissionType
 
   // For REPORT type
   fileName String? // Original filename
@@ -465,7 +558,6 @@ model ThesisSubmission {
   submittedAt DateTime @default(now())
 
   @@index([thesisId])
-  @@index([phase])
   @@map("thesis_submissions")
 }
 
@@ -485,7 +577,7 @@ model CourseEnrollment {
   batch       EnrollmentBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   createdAt   DateTime        @default(now())
 
-  @@index([periodId, courseType])
+  @@unique([periodId, courseType, studentId])
   @@index([studentId])
   @@index([batchId])
   @@map("course_enrollments")
@@ -524,6 +616,7 @@ model VerificationDiscrepancy {
   studentName     String
   relatedEntityId String? // Application ID or Enrollment ID
   status          DiscrepancyStatus @default(PENDING)
+  action          DiscrepancyAction?
   resolution      String?           @db.Text
   resolvedBy      String?
   resolver        User?             @relation(fields: [resolvedBy], references: [id])
@@ -557,6 +650,29 @@ model BatchCreditRequirement {
   @@index([batchYear])
   @@index([major])
   @@map("batch_credit_requirements")
+}
+
+// ============ NOTIFICATION MODEL ============
+
+model Notification {
+  id         String               @id @default(uuid())
+  userId     String
+  user       User                 @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  priority   NotificationPriority @default(MEDIUM)
+  title      String
+  message    String               @db.Text
+  isRead     Boolean              @default(false)
+  readAt     DateTime?
+  entityId   String?              // ID of related entity (application, thesis, period, etc.)
+  entityType String?              // "pre-thesis-application", "thesis", "period", etc.
+  metadata   Json?                // Additional context data
+  createdAt  DateTime             @default(now())
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@index([type])
+  @@map("notifications")
 }
 
 // ============ LEGACY MODELS (keep for backwards compatibility) ============

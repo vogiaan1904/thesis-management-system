@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import Modal from './Modal';
 import Button from './Button';
-import { AlertTriangle, Trash2, Info } from 'lucide-react';
+import { AlertTriangle, Trash2, Info, CheckCircle } from 'lucide-react';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -9,9 +9,10 @@ interface ConfirmModalProps {
   onConfirm: () => void;
   title: string;
   message: string | ReactNode;
+  details?: ReactNode;
   confirmText?: string;
   cancelText?: string;
-  variant?: 'danger' | 'warning' | 'info';
+  variant?: 'danger' | 'warning' | 'info' | 'confirm';
   isLoading?: boolean;
 }
 
@@ -21,6 +22,7 @@ export default function ConfirmModal({
   onConfirm,
   title,
   message,
+  details,
   confirmText = 'Confirm',
   cancelText = 'Cancel',
   variant = 'danger',
@@ -29,23 +31,26 @@ export default function ConfirmModal({
   const variantConfig = {
     danger: {
       icon: Trash2,
-      bgColor: 'bg-[#7C2946]/10',
-      borderColor: 'border-[#7C2946]/20',
       iconColor: 'text-[#7C2946]',
+      iconBg: 'bg-[#7C2946]/5',
       buttonVariant: 'danger' as const,
     },
     warning: {
       icon: AlertTriangle,
-      bgColor: 'bg-amber-50',
-      borderColor: 'border-amber-200',
-      iconColor: 'text-amber-600',
+      iconColor: 'text-[#7C2946]',
+      iconBg: 'bg-[#7C2946]/5',
       buttonVariant: 'primary' as const,
     },
     info: {
       icon: Info,
-      bgColor: 'bg-blue-50',
-      borderColor: 'border-blue-200',
-      iconColor: 'text-blue-600',
+      iconColor: 'text-gray-400',
+      iconBg: 'bg-gray-50',
+      buttonVariant: 'primary' as const,
+    },
+    confirm: {
+      icon: CheckCircle,
+      iconColor: 'text-[#7C2946]',
+      iconBg: 'bg-[#7C2946]/5',
       buttonVariant: 'primary' as const,
     },
   };
@@ -56,12 +61,25 @@ export default function ConfirmModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
       <div className="space-y-4">
-        <div className={`${config.bgColor} ${config.borderColor} border rounded-lg p-4 flex items-start space-x-3`}>
-          <IconComponent className={`h-5 w-5 ${config.iconColor} flex-shrink-0 mt-0.5`} />
-          <div className="text-sm text-gray-700">{message}</div>
+        {/* Primary message with icon */}
+        <div className="flex items-start gap-3">
+          <div className={`${config.iconBg} rounded-lg p-2 flex-shrink-0`}>
+            <IconComponent className={`h-5 w-5 ${config.iconColor}`} strokeWidth={1.5} />
+          </div>
+          <div className="text-sm text-gray-600 pt-1.5">{message}</div>
         </div>
 
-        <div className="flex justify-end space-x-3 pt-2">
+        {/* Optional details section */}
+        {details && (
+          <div className="rounded-lg border border-gray-200 overflow-hidden">
+            <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Details</p>
+            </div>
+            <div className="px-4 py-3 text-sm text-gray-600">{details}</div>
+          </div>
+        )}
+
+        <div className="flex justify-end space-x-3 pt-2 border-t border-gray-100">
           <Button
             variant="outline"
             onClick={onClose}

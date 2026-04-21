@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { periodService } from '../services/api';
+import type { Period, PeriodStats } from '../types';
 
 interface PaginationParams {
   page?: number;
@@ -83,7 +84,7 @@ export const useAllPeriods = () => {
  * Uses React Query for caching - good for on-demand stats loading
  */
 export const usePeriodStats = (periodId: string | undefined) => {
-  return useQuery({
+  return useQuery<{ period: Period; stats: PeriodStats } | null>({
     queryKey: ['period', periodId, 'stats'],
     queryFn: async () => {
       if (!periodId) return null;

@@ -1,5 +1,7 @@
-import { IsString, IsOptional, IsArray, IsNotEmpty, ValidateIf } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsNotEmpty, ValidateIf, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { IsStudentId } from '../../../common/validators/is-student-id.validator';
+import { ExtraInstructorDto } from '../../pre-thesis-topics/dto/extra-instructor.dto';
 
 export class CreateThesisDto {
   @IsString()
@@ -39,5 +41,7 @@ export class CreateThesisDto {
 
   @IsArray()
   @IsOptional()
-  extraInstructors?: any[];
+  @ValidateNested({ each: true })
+  @Type(() => ExtraInstructorDto)
+  extraInstructors?: ExtraInstructorDto[];
 }

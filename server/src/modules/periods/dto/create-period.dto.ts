@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsDateString,
+  IsBoolean,
   IsInt,
   Min,
   Max,
@@ -12,23 +13,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreatePeriodDto {
   @ApiProperty({
-    description: 'Period code (e.g., HK12526, HK12526)',
-    example: 'HK12526',
+    description: 'Semester number (1 or 2)',
+    example: 1,
   })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/^HK\d{5}$/, {
-    message: 'Code must be in format HKxxxxx (e.g., HK12526)',
-  })
-  code: string;
-
-  @ApiProperty({
-    description: 'Period name',
-    example: 'Semester 1',
-  })
-  @IsString()
-  @IsNotEmpty()
-  name: string;
+  @IsInt()
+  @Min(1)
+  @Max(2)
+  semester: number;
 
   @ApiProperty({
     description: 'Academic year',
@@ -90,20 +81,12 @@ export class CreatePeriodDto {
   verificationDate?: string;
 
   @ApiPropertyOptional({
-    description: 'Phase 1 (Preliminary Report) deadline',
-    example: '2025-04-15T23:59:59.000Z',
-  })
-  @IsOptional()
-  @IsDateString()
-  phase1Deadline?: string;
-
-  @ApiPropertyOptional({
-    description: 'Phase 2 (Final Report) deadline',
+    description: 'Optional submission deadline',
     example: '2025-06-15T23:59:59.000Z',
   })
   @IsOptional()
   @IsDateString()
-  phase2Deadline?: string;
+  submissionDeadline?: string;
 
   @ApiPropertyOptional({
     description: 'Maximum applications per student for this period',
@@ -115,4 +98,23 @@ export class CreatePeriodDto {
   @Min(1)
   @Max(10)
   maxApplicationsPerStudent?: number;
+
+  @ApiPropertyOptional({
+    description: 'Enable automatic status transitions when dates pass',
+    example: true,
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  autoTransition?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Skip batch credit requirements coverage check (use with caution)',
+    example: false,
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  force?: boolean;
 }

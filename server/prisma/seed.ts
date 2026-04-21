@@ -87,7 +87,7 @@ async function main() {
       password: studentPassword,
       role: UserRole.STUDENT,
       major: 'Information Technology',
-      program: 'CN',
+      program: 'IU',
       authProvider: 'local',
     },
   });
@@ -102,7 +102,7 @@ async function main() {
       password: studentPassword,
       role: UserRole.STUDENT,
       major: 'Information Technology',
-      program: 'CQ',
+      program: 'IU',
       authProvider: 'local',
     },
   });
@@ -116,13 +116,43 @@ async function main() {
       email: 'student4@student.hcmiu.edu.vn',
       password: studentPassword,
       role: UserRole.STUDENT,
-      major: 'Computer Science',
-      program: 'CN',
+      major: 'Information Technology',
+      program: 'IU',
       authProvider: 'local',
     },
   });
 
-  console.log('[SEED] Created 6 users (1 Admin, 2 Instructors, 3 Students)');
+  const student5 = await prisma.user.upsert({
+    where: { email: 'student5@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITITIU21005',
+      fullName: 'Tran Minh Duc',
+      email: 'student5@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Information Technology',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  const student6 = await prisma.user.upsert({
+    where: { email: 'student6@student.hcmiu.edu.vn' },
+    update: {},
+    create: {
+      userId: 'ITCSIU22930',
+      fullName: 'Nguyen Hoang Nam',
+      email: 'student6@student.hcmiu.edu.vn',
+      password: studentPassword,
+      role: UserRole.STUDENT,
+      major: 'Computer Science',
+      program: 'IU',
+      authProvider: 'local',
+    },
+  });
+
+  console.log('[SEED] Created 8 users (1 Admin, 2 Instructors, 5 Students)');
 
   // ============ PERIODS ============
   console.log('[SEED] Creating periods...');
@@ -151,12 +181,8 @@ async function main() {
     const verificationDate = new Date(reviewDeadline);
     verificationDate.setDate(reviewDeadline.getDate() + 8);
 
-    const phase1Deadline = new Date(verificationDate);
-    phase1Deadline.setMonth(verificationDate.getMonth() + 2);
-
-    const phase2Deadline = new Date(phase1Deadline);
-    phase2Deadline.setMonth(phase1Deadline.getMonth() + 1);
-    phase2Deadline.setDate(phase2Deadline.getDate() + 15);
+    const submissionDeadline = new Date(verificationDate);
+    submissionDeadline.setMonth(verificationDate.getMonth() + 3);
 
     return {
       planningStart,
@@ -165,8 +191,7 @@ async function main() {
       regEnd,
       reviewDeadline,
       verificationDate,
-      phase1Deadline,
-      phase2Deadline,
+      submissionDeadline,
     };
   }
 
@@ -180,6 +205,7 @@ async function main() {
     create: {
       code: 'HK12324',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2023-2024',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates231.planningStart,
@@ -188,8 +214,7 @@ async function main() {
       registrationEndDate: dates231.regEnd,
       reviewDeadline: dates231.reviewDeadline,
       verificationDate: dates231.verificationDate,
-      phase1Deadline: dates231.phase1Deadline,
-      phase2Deadline: dates231.phase2Deadline,
+      submissionDeadline: dates231.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -203,6 +228,7 @@ async function main() {
     create: {
       code: 'HK22324',
       name: 'Semester 2',
+      semester: 2,
       academicYear: '2023-2024',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates232.planningStart,
@@ -211,8 +237,7 @@ async function main() {
       registrationEndDate: dates232.regEnd,
       reviewDeadline: dates232.reviewDeadline,
       verificationDate: dates232.verificationDate,
-      phase1Deadline: dates232.phase1Deadline,
-      phase2Deadline: dates232.phase2Deadline,
+      submissionDeadline: dates232.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -226,6 +251,7 @@ async function main() {
     create: {
       code: 'HK12425',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2024-2025',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates241.planningStart,
@@ -234,8 +260,7 @@ async function main() {
       registrationEndDate: dates241.regEnd,
       reviewDeadline: dates241.reviewDeadline,
       verificationDate: dates241.verificationDate,
-      phase1Deadline: dates241.phase1Deadline,
-      phase2Deadline: dates241.phase2Deadline,
+      submissionDeadline: dates241.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -249,6 +274,7 @@ async function main() {
     create: {
       code: 'HK22425',
       name: 'Semester 2',
+      semester: 2,
       academicYear: '2024-2025',
       status: PeriodStatus.EXECUTION,
       planningStartDate: dates242.planningStart,
@@ -257,8 +283,7 @@ async function main() {
       registrationEndDate: dates242.regEnd,
       reviewDeadline: dates242.reviewDeadline,
       verificationDate: dates242.verificationDate,
-      phase1Deadline: dates242.phase1Deadline,
-      phase2Deadline: dates242.phase2Deadline,
+      submissionDeadline: dates242.submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -287,12 +312,8 @@ async function main() {
   const hk12526_verificationDate = new Date(hk12526_reviewDeadline);
   hk12526_verificationDate.setDate(hk12526_reviewDeadline.getDate() + 8);
 
-  const hk12526_phase1Deadline = new Date(hk12526_verificationDate);
-  hk12526_phase1Deadline.setMonth(hk12526_verificationDate.getMonth() + 2);
-
-  const hk12526_phase2Deadline = new Date(hk12526_phase1Deadline);
-  hk12526_phase2Deadline.setMonth(hk12526_phase1Deadline.getMonth() + 1);
-  hk12526_phase2Deadline.setDate(hk12526_phase2Deadline.getDate() + 15);
+  const hk12526_submissionDeadline = new Date(hk12526_verificationDate);
+  hk12526_submissionDeadline.setMonth(hk12526_verificationDate.getMonth() + 3);
 
   const period251 = await prisma.period.upsert({
     where: { code: 'HK12526' },
@@ -300,6 +321,7 @@ async function main() {
     create: {
       code: 'HK12526',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2025-2026',
       status: PeriodStatus.EXECUTION,
       planningStartDate: hk12526_planningStart,
@@ -308,8 +330,7 @@ async function main() {
       registrationEndDate: hk12526_regEnd,
       reviewDeadline: hk12526_reviewDeadline,
       verificationDate: hk12526_verificationDate,
-      phase1Deadline: hk12526_phase1Deadline,
-      phase2Deadline: hk12526_phase2Deadline,
+      submissionDeadline: hk12526_submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: false,
     },
@@ -334,14 +355,11 @@ async function main() {
   const HK22526_verificationDate = new Date(now);
   HK22526_verificationDate.setDate(now.getDate() + 21); // In 21 days
 
-  const HK22526_phase1Deadline = new Date(now);
-  HK22526_phase1Deadline.setDate(now.getDate() + 60); // In 2 months
-
-  const HK22526_phase2Deadline = new Date(now);
-  HK22526_phase2Deadline.setDate(now.getDate() + 120); // In 4 months
+  const HK22526_submissionDeadline = new Date(now);
+  HK22526_submissionDeadline.setDate(now.getDate() + 90); // In 3 months
 
   const period252 = await prisma.period.upsert({
-    where: { code: 'HK22525' },
+    where: { code: 'HK22526' },
     update: {
       status: PeriodStatus.REGISTRATION,
       registrationStartDate: HK22526_regStart,
@@ -349,8 +367,9 @@ async function main() {
       isCurrent: true,
     },
     create: {
-      code: 'HK22525',
+      code: 'HK22526',
       name: 'Semester 2',
+      semester: 2,
       academicYear: '2025-2026',
       status: PeriodStatus.REGISTRATION,
       planningStartDate: HK22526_planningStart,
@@ -359,8 +378,7 @@ async function main() {
       registrationEndDate: HK22526_regEnd,
       reviewDeadline: HK22526_reviewDeadline,
       verificationDate: HK22526_verificationDate,
-      phase1Deadline: HK22526_phase1Deadline,
-      phase2Deadline: HK22526_phase2Deadline,
+      submissionDeadline: HK22526_submissionDeadline,
       maxApplicationsPerStudent: 3,
       isCurrent: true,
     },
@@ -387,6 +405,7 @@ async function main() {
     create: {
       code: 'HK12627',
       name: 'Semester 1',
+      semester: 1,
       academicYear: '2026-2027',
       status: PeriodStatus.PLANNING,
       planningStartDate: hk261_planningStart,
@@ -399,7 +418,7 @@ async function main() {
   });
 
   console.log(
-    '[SEED] Created 7 periods (4 historical EXECUTION, 1 current REGISTRATION, 2 future PLANNING)',
+    '[SEED] Created 6 periods (4 historical EXECUTION, 1 current REGISTRATION, 1 future PLANNING)',
   );
 
   // ============ PRE-THESIS TOPIC TEMPLATES ============
@@ -412,13 +431,13 @@ async function main() {
       id: 'template-ml-research',
       title: 'Machine Learning Research and Application in Data Analysis',
       description:
-        'Nghiên cứu các thuật toán Machine Learning tiên tiến và ứng dụng vào bài toán phân tích dữ liệu thực tế. Sinh viên sẽ được hướng dẫn từ lý thuyết đến thực hành với các bộ dữ liệu thực tế.',
-      topicType: TopicType.LVTN,
+        'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems. Students will be guided from theory to practice with real datasets.',
+      topicType: TopicType.THESIS,
       phase1Requirements:
-        '- Báo cáo tổng quan về các thuật toán ML\n- Phân tích và lựa chọn bộ dữ liệu\n- Thiết kế giải pháp đề xuất',
+        '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
       phase2Requirements:
-        '- Triển khai mô hình ML\n- Đánh giá và so sánh kết quả\n- Báo cáo hoàn chỉnh và trình bày',
-      prerequisites: 'Hoàn thành môn Machine Learning, có kiến thức Python',
+        '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
+      prerequisites: 'Completed Machine Learning course, Python knowledge',
       references: [
         {
           text: 'Hands-On Machine Learning with Scikit-Learn',
@@ -429,7 +448,6 @@ async function main() {
           url: 'https://www.tensorflow.org/tutorials',
         },
       ],
-      programTypes: ['CQ', 'CN'],
       defaultMaxStudents: 2,
       instructorId: instructor1.id,
     },
@@ -442,18 +460,17 @@ async function main() {
       id: 'template-web-system',
       title: 'Enterprise Web Management System Development',
       description:
-        'Thiết kế và phát triển hệ thống web quản lý doanh nghiệp với các tính năng: quản lý nhân sự, quản lý dự án, báo cáo thống kê. Sử dụng công nghệ React/NestJS/PostgreSQL.',
-      topicType: TopicType.DATN,
+        'Design and develop an enterprise web management system with features: HR management, project management, and statistical reporting. Using React/NestJS/PostgreSQL stack.',
+      topicType: TopicType.CAPSTONE,
       phase1Requirements:
-        '- Phân tích yêu cầu hệ thống\n- Thiết kế database schema\n- Wireframe giao diện người dùng',
+        '- System requirements analysis\n- Database schema design\n- User interface wireframes',
       phase2Requirements:
-        '- Triển khai đầy đủ chức năng\n- Testing và fix bugs\n- Deploy và documentation',
-      prerequisites: 'Hoàn thành môn Web Development, Database',
+        '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
+      prerequisites: 'Completed Web Development and Database courses',
       references: [
         { text: 'NestJS Documentation', url: 'https://docs.nestjs.com' },
         { text: 'React Documentation', url: 'https://react.dev' },
       ],
-      programTypes: ['CQ', 'CN', 'B2'],
       defaultMaxStudents: 3,
       instructorId: instructor1.id,
     },
@@ -466,13 +483,13 @@ async function main() {
       id: 'template-iot-system',
       title: 'Smart Environmental Monitoring IoT System',
       description:
-        'Thiết kế và triển khai hệ thống IoT để giám sát các thông số môi trường như nhiệt độ, độ ẩm, chất lượng không khí. Sử dụng ESP32, MQTT, và dashboard realtime.',
-      topicType: TopicType.DATN,
+        'Design and deploy an IoT system to monitor environmental parameters such as temperature, humidity, and air quality. Using ESP32, MQTT, and real-time dashboard.',
+      topicType: TopicType.CAPSTONE,
       phase1Requirements:
-        '- Thiết kế kiến trúc hệ thống\n- Lựa chọn cảm biến và thiết bị\n- Prototype ban đầu',
+        '- System architecture design\n- Sensor and device selection\n- Initial prototype',
       phase2Requirements:
-        '- Lắp đặt hệ thống hoàn chỉnh\n- Phát triển dashboard giám sát\n- Testing và calibration',
-      prerequisites: 'Hoàn thành môn IoT, Embedded Systems',
+        '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
+      prerequisites: 'Completed IoT and Embedded Systems courses',
       references: [
         {
           text: 'ESP32 Programming Guide',
@@ -483,7 +500,6 @@ async function main() {
           url: 'https://www.hivemq.com/mqtt-essentials/',
         },
       ],
-      programTypes: ['CQ', 'CN'],
       defaultMaxStudents: 2,
       instructorId: instructor1.id,
     },
@@ -496,14 +512,14 @@ async function main() {
       id: 'template-mobile-app',
       title: 'Cross-Platform Mobile Application Development',
       description:
-        'Xây dựng ứng dụng di động chạy trên cả iOS và Android sử dụng React Native hoặc Flutter. Tích hợp backend API và các tính năng như push notification, authentication.',
-      topicType: TopicType.LVTN,
+        'Build a mobile application running on both iOS and Android using React Native or Flutter. Integrate backend API and features like push notifications, authentication.',
+      topicType: TopicType.THESIS,
       phase1Requirements:
-        '- Phân tích yêu cầu và thiết kế UI/UX\n- Thiết kế API backend\n- Setup development environment',
+        '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
       phase2Requirements:
-        '- Phát triển app hoàn chỉnh\n- Testing trên devices thật\n- Publish lên store (nếu có)',
+        '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
       prerequisites:
-        'Hoàn thành môn Mobile Development, có kiến thức React/Flutter',
+        'Completed Mobile Development course, React/Flutter knowledge',
       references: [
         {
           text: 'React Native Documentation',
@@ -511,7 +527,6 @@ async function main() {
         },
         { text: 'Flutter Documentation', url: 'https://docs.flutter.dev' },
       ],
-      programTypes: ['CQ', 'CN', 'B2'],
       defaultMaxStudents: 2,
       instructorId: instructor1.id,
     },
@@ -524,20 +539,19 @@ async function main() {
       id: 'template-ai-healthcare',
       title: 'AI Application in Medical Diagnosis',
       description:
-        'Nghiên cứu và phát triển hệ thống AI hỗ trợ chẩn đoán bệnh từ hình ảnh y tế (X-ray, CT scan). Sử dụng deep learning và computer vision.',
-      topicType: TopicType.LVTN,
+        'Research and develop an AI system to assist medical diagnosis from medical images (X-ray, CT scan). Using deep learning and computer vision.',
+      topicType: TopicType.THESIS,
       phase1Requirements:
-        '- Nghiên cứu các mô hình deep learning cho medical imaging\n- Thu thập và xử lý dataset\n- Thiết kế kiến trúc mô hình',
+        '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
       phase2Requirements:
-        '- Training và fine-tuning model\n- Đánh giá hiệu suất\n- Xây dựng demo application',
-      prerequisites: 'Hoàn thành môn Deep Learning, Computer Vision',
+        '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
+      prerequisites: 'Completed Deep Learning and Computer Vision courses',
       references: [
         {
           text: 'PyTorch Medical Imaging',
           url: 'https://pytorch.org/vision/stable/index.html',
         },
       ],
-      programTypes: ['CQ'],
       defaultMaxStudents: 1,
       instructorId: instructor2.id,
     },
@@ -550,13 +564,13 @@ async function main() {
 
   // Topic derived from template 1 (ML Research) - Available for ITCSIU22999 to apply via OAuth
   const topic1 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-LVTN-001' },
+    where: { topicCode: 'S22526T001' },
     update: {},
     create: {
-      topicCode: 'HK22526-LVTN-001',
+      topicCode: 'S22526T001',
       periodId: period252.id,
       templateId: template1.id,
-      topicType: TopicType.LVTN,
+      topicType: TopicType.THESIS,
       title: 'Machine Learning Research and Application in Data Analysis',
       description: template1.description,
       phase1Requirements: template1.phase1Requirements,
@@ -565,20 +579,19 @@ async function main() {
       references: template1.references as any,
       maxStudents: 2,
       currentStudents: 0,
-      programTypes: ['CQ', 'CN'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic2 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-DATN-001' },
+    where: { topicCode: 'S22526C001' },
     update: {},
     create: {
-      topicCode: 'HK22526-DATN-001',
+      topicCode: 'S22526C001',
       periodId: period252.id,
       templateId: template2.id,
-      topicType: TopicType.DATN,
+      topicType: TopicType.CAPSTONE,
       title: 'Enterprise Web Management System Development',
       description: template2.description,
       phase1Requirements: template2.phase1Requirements,
@@ -587,20 +600,19 @@ async function main() {
       references: template2.references as any,
       maxStudents: 3,
       currentStudents: 1, // Student4 accepted
-      programTypes: ['CQ', 'CN', 'B2'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic3 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-DACN-001' },
+    where: { topicCode: 'S22526C002' },
     update: {},
     create: {
-      topicCode: 'HK22526-DACN-001',
+      topicCode: 'S22526C002',
       periodId: period252.id,
       templateId: template3.id,
-      topicType: TopicType.DATN,
+      topicType: TopicType.CAPSTONE,
       title: 'Smart Environmental Monitoring IoT System',
       description: template3.description,
       phase1Requirements: template3.phase1Requirements,
@@ -609,20 +621,19 @@ async function main() {
       references: template3.references as any,
       maxStudents: 2,
       currentStudents: 0,
-      programTypes: ['CQ', 'CN'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic4 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-DCLV-001' },
+    where: { topicCode: 'S22526T002' },
     update: {},
     create: {
-      topicCode: 'HK22526-DCLV-001',
+      topicCode: 'S22526T002',
       periodId: period252.id,
       templateId: template4.id,
-      topicType: TopicType.LVTN,
+      topicType: TopicType.THESIS,
       title: 'Cross-Platform Mobile Application Development',
       description: template4.description,
       phase1Requirements: template4.phase1Requirements,
@@ -631,20 +642,19 @@ async function main() {
       references: template4.references as any,
       maxStudents: 2,
       currentStudents: 0,
-      programTypes: ['CQ', 'CN', 'B2'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor1.id,
     },
   });
 
   const topic5 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-LVTN-002' },
+    where: { topicCode: 'HK22526-THESIS-003' },
     update: {},
     create: {
-      topicCode: 'HK22526-LVTN-002',
+      topicCode: 'HK22526-THESIS-003',
       periodId: period252.id,
       templateId: template5.id,
-      topicType: TopicType.LVTN,
+      topicType: TopicType.THESIS,
       title: 'AI Application in Medical Diagnosis',
       description: template5.description,
       phase1Requirements: template5.phase1Requirements,
@@ -653,7 +663,6 @@ async function main() {
       references: template5.references as any,
       maxStudents: 1,
       currentStudents: 0,
-      programTypes: ['CQ'],
       status: TopicStatus.ACTIVE,
       instructorId: instructor2.id,
     },
@@ -670,7 +679,8 @@ async function main() {
   // - Student3 (ITITIU21003): HK22526 topic3 (PENDING), HK22526 topic5 (DENIED)
   // - Student4 (ITITIU21004): HK22526 topic2 (ACCEPTED)
 
-  // Student4 applies to topic2 (HK22526) and gets accepted
+  // Student4 applies to topic2 (HK22526) and gets accepted by instructor
+  // Note: Can't be VERIFIED yet — EDUSoft upload only happens during REVIEW/VERIFICATION phases
   const app1 = await prisma.preThesisApplication.upsert({
     where: {
       studentId_topicId: { studentId: student4.id, topicId: topic2.id },
@@ -725,6 +735,11 @@ async function main() {
 
   console.log('[SEED] Created 3 pre-thesis applications');
 
+  // ============ PRE-THESES ============
+  // Note: No pre-theses seeded — PreThesis is auto-created only when application
+  // reaches VERIFIED status during EDUSoft verification (REVIEW/VERIFICATION phase).
+  // Period HK22526 is still in REGISTRATION, so no applications can be verified yet.
+
   // ============ THESES ============
   console.log('[SEED] Creating theses...');
 
@@ -746,14 +761,69 @@ async function main() {
       thesisTitle: 'Hệ thống quản lý đăng ký đề tài luận văn',
       goals:
         'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
+      agreedRequirements:
+        'Phase 1: Phân tích yêu cầu, thiết kế hệ thống, wireframe UI\nPhase 2: Phát triển đầy đủ, kiểm thử, triển khai và tài liệu',
       status: ThesisStatus.COMPLETED,
-      phase1SubmittedAt: new Date('2024-11-10'),
-      phase2SubmittedAt: new Date('2024-12-20'),
       completedAt: new Date('2024-12-28'),
     },
   });
 
-  console.log('[SEED] Created 1 thesis');
+  // Thesis 2: student3 solo project in current period (HK22526)
+  const thesis2 = await prisma.thesis.upsert({
+    where: {
+      periodId_student1Id: {
+        periodId: period252.id,
+        student1Id: student3.id,
+      },
+    },
+    update: {},
+    create: {
+      periodId: period252.id,
+      instructorId: instructor1.id,
+      student1Id: student3.id,
+      student1UserId: student3.userId,
+      student1Name: student3.fullName,
+      thesisTitle:
+        'Blockchain-based Document Verification System for Academic Credentials',
+      goals:
+        'Thiết kế và xây dựng hệ thống xác minh văn bằng sử dụng công nghệ Blockchain, đảm bảo tính minh bạch và chống giả mạo.',
+      agreedRequirements:
+        'Phase 1: Research blockchain platforms, design smart contracts, prototype\nPhase 2: Full implementation, testing, deployment on testnet',
+      status: ThesisStatus.IN_PROGRESS,
+    },
+  });
+
+  // Thesis 3: student4 + student5 team project in current period (HK22526)
+  const thesis3 = await prisma.thesis.upsert({
+    where: {
+      periodId_student1Id: {
+        periodId: period252.id,
+        student1Id: student4.id,
+      },
+    },
+    update: {},
+    create: {
+      periodId: period252.id,
+      instructorId: instructor1.id,
+      student1Id: student4.id,
+      student1UserId: student4.userId,
+      student1Name: student4.fullName,
+      student2Id: student5.id,
+      student2UserId: student5.userId,
+      student2Name: student5.fullName,
+      thesisTitle:
+        'AI-Powered Campus Navigation and Event Recommendation System',
+      goals:
+        'Phát triển ứng dụng mobile sử dụng AI để hỗ trợ sinh viên tìm đường trong khuôn viên trường và gợi ý sự kiện phù hợp.',
+      agreedRequirements:
+        'Phase 1: Campus mapping, AI model for recommendation, UI/UX design\nPhase 2: Full mobile app, backend API, integration testing',
+      status: ThesisStatus.IN_PROGRESS,
+    },
+  });
+
+  console.log(
+    '[SEED] Created 3 theses (1 completed in HK12526, 2 in-progress in HK22526)',
+  );
 
   // ============ THESIS ENROLLMENTS ============
   console.log('[SEED] Creating thesis enrollments...');
@@ -778,7 +848,99 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 1 thesis enrollment');
+  // Enrollment for thesis2 - student3 (pending verification)
+  const enrollment2 = await prisma.thesisEnrollment.upsert({
+    where: {
+      studentId_thesisId: {
+        studentId: student3.id,
+        thesisId: thesis2.id,
+      },
+    },
+    update: {},
+    create: {
+      studentId: student3.id,
+      thesisId: thesis2.id,
+      periodId: period252.id,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+    },
+  });
+
+  // Enrollment for thesis3 - student4 (pending verification)
+  const enrollment3 = await prisma.thesisEnrollment.upsert({
+    where: {
+      studentId_thesisId: {
+        studentId: student4.id,
+        thesisId: thesis3.id,
+      },
+    },
+    update: {},
+    create: {
+      studentId: student4.id,
+      thesisId: thesis3.id,
+      periodId: period252.id,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+    },
+  });
+
+  // Enrollment for thesis3 - student5 (pending verification)
+  const enrollment4 = await prisma.thesisEnrollment.upsert({
+    where: {
+      studentId_thesisId: {
+        studentId: student5.id,
+        thesisId: thesis3.id,
+      },
+    },
+    update: {},
+    create: {
+      studentId: student5.id,
+      thesisId: thesis3.id,
+      periodId: period252.id,
+      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+    },
+  });
+
+  console.log('[SEED] Created 4 thesis enrollments (1 verified, 3 pending)');
+
+  // ============ THESIS REGISTRATION FORMS ============
+  console.log('[SEED] Creating thesis registration forms...');
+
+  // Thesis1 is COMPLETED (solo project) — requires student1 + instructor signatures
+  await prisma.thesisTopicRegistrationForm.upsert({
+    where: { thesisId: thesis1.id },
+    update: {},
+    create: {
+      thesisId: thesis1.id,
+      student1SignaturePath: `${thesis1.id}/signatures/student1-signature.png`,
+      student1SignedAt: new Date('2024-10-15'),
+      instructorSignaturePath: `${thesis1.id}/signatures/instructor-signature.png`,
+      instructorSignedAt: new Date('2024-10-18'),
+      allSigned: true,
+    },
+  });
+
+  // Thesis2 (solo, in-progress) — no signatures yet
+  await prisma.thesisTopicRegistrationForm.upsert({
+    where: { thesisId: thesis2.id },
+    update: {},
+    create: {
+      thesisId: thesis2.id,
+      allSigned: false,
+    },
+  });
+
+  // Thesis3 (team, in-progress) — no signatures yet
+  await prisma.thesisTopicRegistrationForm.upsert({
+    where: { thesisId: thesis3.id },
+    update: {},
+    create: {
+      thesisId: thesis3.id,
+      allSigned: false,
+    },
+  });
+
+  console.log(
+    '[SEED] Created 3 thesis registration forms (1 fully signed, 2 pending)',
+  );
 
   // ============ THESIS SUBMISSIONS ============
   console.log('[SEED] Creating thesis submissions...');
@@ -794,7 +956,6 @@ async function main() {
       {
         thesisId: thesis1.id,
         type: SubmissionType.REPORT,
-        phase: 1,
         fileName: 'BaoCao_GiaiDoan1.pdf',
         filePath: '/uploads/thesis/baocao-gd1.pdf',
         fileSize: 2500000,
@@ -806,7 +967,6 @@ async function main() {
       {
         thesisId: thesis1.id,
         type: SubmissionType.REPOSITORY,
-        phase: 1,
         repositoryUrl: 'https://github.com/student2/thesis-management-system',
         repositoryName: 'Thesis Management System',
         description: 'Source code của hệ thống',
@@ -815,7 +975,6 @@ async function main() {
       {
         thesisId: thesis1.id,
         type: SubmissionType.REPORT,
-        phase: 2,
         fileName: 'BaoCao_CuoiKy.pdf',
         filePath: '/uploads/thesis/baocao-final.pdf',
         fileSize: 5000000,
@@ -831,12 +990,24 @@ async function main() {
   // ============ BATCH CREDIT REQUIREMENTS ============
   console.log('[SEED] Creating batch credit requirements...');
 
+  // Business rule: For academic year Y1-Y2, batch requirements must exist for all
+  // [Y1-7 ... Y1-2] batch years × 5 majors (CE, CS, DS, IT, NE) = 30 pairs.
+  // For 2025-2026: batches 2018, 2019, 2020, 2021, 2022, 2023 × 5 majors.
+  // For 2026-2027 (planning): batches 2019, 2020, 2021, 2022, 2023, 2024 × 5 majors.
   const batchRequirements = [
-    // 2018 Batch
+    // 2018 Batch (Curriculum 2018)
     {
       batchYear: 2018,
       major: 'IT',
       totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+    {
+      batchYear: 2018,
+      major: 'CS',
+      totalRequiredCredits: 126,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
       curriculumVersion: 'Curriculum 2018',
@@ -849,20 +1020,36 @@ async function main() {
       minimumPercentage: 0.9,
       curriculumVersion: 'Curriculum 2018',
     },
+    {
+      batchYear: 2018,
+      major: 'CE',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
+    {
+      batchYear: 2018,
+      major: 'NE',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2018',
+    },
 
-    // 2019 Batch
+    // 2019 Batch (Curriculum 2019)
     {
       batchYear: 2019,
-      major: 'CS',
-      totalRequiredCredits: 126,
+      major: 'IT',
+      totalRequiredCredits: 120,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
       curriculumVersion: 'Curriculum 2019',
     },
     {
       batchYear: 2019,
-      major: 'CE',
-      totalRequiredCredits: 125,
+      major: 'CS',
+      totalRequiredCredits: 126,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
       curriculumVersion: 'Curriculum 2019',
@@ -875,20 +1062,70 @@ async function main() {
       minimumPercentage: 0.9,
       curriculumVersion: 'Curriculum 2019',
     },
-
-    // 2021 Batch
     {
-      batchYear: 2021,
+      batchYear: 2019,
+      major: 'CE',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2019',
+    },
+    {
+      batchYear: 2019,
       major: 'NE',
       totalRequiredCredits: 126,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
+      curriculumVersion: 'Curriculum 2019',
+    },
+
+    // 2020 Batch (Curriculum 2020)
+    {
+      batchYear: 2020,
+      major: 'IT',
+      totalRequiredCredits: 120,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
     },
     {
-      batchYear: 2021,
+      batchYear: 2020,
+      major: 'CS',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+    {
+      batchYear: 2020,
+      major: 'DS',
+      totalRequiredCredits: 112,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+    {
+      batchYear: 2020,
       major: 'CE',
       totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+    {
+      batchYear: 2020,
+      major: 'NE',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2020',
+    },
+
+    // 2021 Batch (Curriculum 2021)
+    {
+      batchYear: 2021,
+      major: 'IT',
+      totalRequiredCredits: 120,
       thesisCourseCredits: 10,
       minimumPercentage: 0.9,
       curriculumVersion: 'Curriculum 2021',
@@ -909,6 +1146,148 @@ async function main() {
       minimumPercentage: 0.9,
       curriculumVersion: 'Curriculum 2021',
     },
+    {
+      batchYear: 2021,
+      major: 'CE',
+      totalRequiredCredits: 125,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+    {
+      batchYear: 2021,
+      major: 'NE',
+      totalRequiredCredits: 126,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2021',
+    },
+
+    // 2022 Batch (Curriculum 2022)
+    {
+      batchYear: 2022,
+      major: 'IT',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'CS',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'DS',
+      totalRequiredCredits: 111,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'CE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2022,
+      major: 'NE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+
+    // 2023 Batch (Curriculum 2022)
+    {
+      batchYear: 2023,
+      major: 'IT',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'CS',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'DS',
+      totalRequiredCredits: 111,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'CE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2023,
+      major: 'NE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+
+    // 2024 Batch (Curriculum 2022) — needed for 2026-2027 planning period
+    {
+      batchYear: 2024,
+      major: 'IT',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'CS',
+      totalRequiredCredits: 122,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'DS',
+      totalRequiredCredits: 111,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'CE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
+    {
+      batchYear: 2024,
+      major: 'NE',
+      totalRequiredCredits: 127,
+      thesisCourseCredits: 10,
+      minimumPercentage: 0.9,
+      curriculumVersion: 'Curriculum 2022',
+    },
   ];
 
   for (const requirement of batchRequirements) {
@@ -928,7 +1307,7 @@ async function main() {
   }
 
   console.log(
-    `[SEED] Created ${batchRequirements.length} batch credit requirements`,
+    `[SEED] Created ${batchRequirements.length} batch credit requirements (batches 2018–2024 × 5 majors)`,
   );
 
   console.log('[SEED] Database seeded successfully');
@@ -939,6 +1318,8 @@ async function main() {
   console.log('  - Student: student2@student.hcmiu.edu.vn (student123)');
   console.log('  - Student: student3@student.hcmiu.edu.vn (student123)');
   console.log('  - Student: student4@student.hcmiu.edu.vn (student123)');
+  console.log('  - Student: student5@student.hcmiu.edu.vn (student123)');
+  console.log('  - Student: student6@student.hcmiu.edu.vn (student123)');
   console.log('');
 }
 

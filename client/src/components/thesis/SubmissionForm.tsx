@@ -1,18 +1,17 @@
 import { useState, useRef } from 'react';
-import { Upload, Github, X, FileText, Loader2 } from 'lucide-react';
+import { Upload, Github, X, FileText } from 'lucide-react';
 import { SubmissionType } from '../../types';
 import { useUploadReport, useAddRepository } from '../../hooks/useThesis';
+import Button from '../common/Button';
 
 interface SubmissionFormProps {
   thesisId: string;
-  phase: 1 | 2;
   onSuccess?: () => void;
   disabled?: boolean;
 }
 
 export default function SubmissionForm({
   thesisId,
-  phase,
   onSuccess,
   disabled = false,
 }: SubmissionFormProps) {
@@ -59,13 +58,11 @@ export default function SubmissionForm({
         await uploadReport.mutateAsync({
           thesisId,
           file,
-          phase,
           description: description || undefined,
         });
       } else if (type === 'REPOSITORY' && repoUrl) {
         await addRepository.mutateAsync({
           thesisId,
-          phase,
           repositoryUrl: repoUrl,
           repositoryName: repoName || undefined,
           description: description || undefined,
@@ -226,7 +223,7 @@ export default function SubmissionForm({
       </div>
 
       {/* Submit button */}
-      <button
+      <Button
         type="submit"
         disabled={
           disabled ||
@@ -234,17 +231,10 @@ export default function SubmissionForm({
           (type === 'REPORT' && !file) ||
           (type === 'REPOSITORY' && !repoUrl)
         }
-        className="w-full px-4 py-2.5 bg-[#7C2946] text-white rounded-lg font-medium hover:bg-[#6a2039] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+        isLoading={isLoading}
       >
-        {isLoading ? (
-          <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Submitting...
-          </>
-        ) : (
-          'Submit'
-        )}
-      </button>
+        Submit
+      </Button>
     </form>
   );
 }

@@ -7,11 +7,39 @@ import {
 import Docxtemplater from 'docxtemplater';
 import * as fs from 'fs';
 import PizZip from 'pizzip';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MinioService } from '../../infra/minio/minio.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type {
+  SignatureUploadedEvent,
+  AllSignaturesCompleteEvent,
+  SignatureDeletedEvent,
+} from '../notifications/notification-events';
 
 // CommonJS import for docxtemplater-image-module-free
 const ImageModule = require('docxtemplater-image-module-free');
+
+interface ThesisDocxData {
+  student1UserId: string;
+  student1Name: string;
+  student1PersonalEmail?: string | null;
+  student1Phone?: string | null;
+  student1Id: string;
+  student1?: { email?: string; major?: string | null; program?: string | null } | null;
+  student2Id?: string | null;
+  student2UserId?: string | null;
+  student2Name?: string | null;
+  student2PersonalEmail?: string | null;
+  student2Phone?: string | null;
+  student2?: { email?: string; major?: string | null; program?: string | null } | null;
+  thesisTitle: string;
+  goals: string;
+  agreedRequirements?: string | null;
+  notes?: string | null;
+  instructor?: { fullName?: string; email?: string } | null;
+  period?: { code?: string; name?: string; academicYear?: string } | null;
+}
 
 @Injectable()
 export class ThesisTopicRegistrationFormsService {
@@ -22,6 +50,7 @@ export class ThesisTopicRegistrationFormsService {
   constructor(
     private prisma: PrismaService,
     private minioService: MinioService,
+    private eventEmitter: EventEmitter2,
   ) {
     // Load template into memory on startup (saves 5ms per request)
     this.loadTemplate();
@@ -95,7 +124,20 @@ export class ThesisTopicRegistrationFormsService {
     });
 
     // Check if all required signatures are complete
-    await this.updateAllSignedStatus(thesisId);
+    const allSigned = await this.updateAllSignedStatus(thesisId);
+
+    // Emit signature notification
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_UPLOADED, {
+      thesisId,
+      thesisTitle: thesis.thesisTitle,
+      signerId: userId,
+      signerRole: 'student1',
+      signerName: thesis.student1Name,
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+      allSigned,
+    } as SignatureUploadedEvent);
 
     return form;
   }
@@ -162,7 +204,20 @@ export class ThesisTopicRegistrationFormsService {
     });
 
     // Check if all required signatures are complete
-    await this.updateAllSignedStatus(thesisId);
+    const allSigned = await this.updateAllSignedStatus(thesisId);
+
+    // Emit signature notification
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_UPLOADED, {
+      thesisId,
+      thesisTitle: thesis.thesisTitle,
+      signerId: userId,
+      signerRole: 'student2',
+      signerName: thesis.student2Name,
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+      allSigned,
+    } as SignatureUploadedEvent);
 
     return form;
   }
@@ -221,7 +276,25 @@ export class ThesisTopicRegistrationFormsService {
     });
 
     // Check if all required signatures are complete
-    await this.updateAllSignedStatus(thesisId);
+    const allSigned = await this.updateAllSignedStatus(thesisId);
+
+    // Emit signature notification
+    // Need instructor name — fetch it
+    const instructor = await this.prisma.user.findUnique({
+      where: { id: instructorId },
+      select: { fullName: true },
+    });
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_UPLOADED, {
+      thesisId,
+      thesisTitle: thesis.thesisTitle,
+      signerId: instructorId,
+      signerRole: 'instructor',
+      signerName: instructor?.fullName || 'Instructor',
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+      allSigned,
+    } as SignatureUploadedEvent);
 
     return form;
   }
@@ -231,13 +304,13 @@ export class ThesisTopicRegistrationFormsService {
    * - If thesis has 2 students: all 3 signatures required
    * - If thesis has 1 student: student1 + instructor required
    */
-  private async updateAllSignedStatus(thesisId: string): Promise<void> {
+  private async updateAllSignedStatus(thesisId: string): Promise<boolean> {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: { thesisTopicRegistrationForm: true },
     });
 
-    if (!thesis?.thesisTopicRegistrationForm) return;
+    if (!thesis?.thesisTopicRegistrationForm) return false;
 
     const form = thesis.thesisTopicRegistrationForm;
     const hasStudent1Signature = !!form.student1SignaturePath;
@@ -259,6 +332,19 @@ export class ThesisTopicRegistrationFormsService {
       where: { thesisId },
       data: { allSigned },
     });
+
+    // Emit ALL_SIGNATURES_COMPLETE if just became all signed
+    if (allSigned) {
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.ALL_SIGNATURES_COMPLETE, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as AllSignaturesCompleteEvent);
+    }
+
+    return allSigned;
   }
 
   /**
@@ -450,11 +536,15 @@ export class ThesisTopicRegistrationFormsService {
     }
 
     if (thesis.thesisTopicRegistrationForm?.student1SignaturePath) {
-      // Delete from MinIO
-      await this.minioService.deleteFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
-        thesis.thesisTopicRegistrationForm.student1SignaturePath,
-      );
+      // Delete from MinIO (best-effort — don't block DB update if MinIO is down)
+      try {
+        await this.minioService.deleteFile(
+          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+          thesis.thesisTopicRegistrationForm.student1SignaturePath,
+        );
+      } catch (error) {
+        console.warn('Failed to delete student1 signature from MinIO:', error.message);
+      }
 
       // Update database
       await this.prisma.thesisTopicRegistrationForm.update({
@@ -465,6 +555,16 @@ export class ThesisTopicRegistrationFormsService {
           allSigned: false,
         },
       });
+
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_DELETED, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        deletedByName: thesis.student1Name,
+        deletedRole: 'student1',
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as SignatureDeletedEvent);
     }
   }
 
@@ -489,11 +589,15 @@ export class ThesisTopicRegistrationFormsService {
     }
 
     if (thesis.thesisTopicRegistrationForm?.student2SignaturePath) {
-      // Delete from MinIO
-      await this.minioService.deleteFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
-        thesis.thesisTopicRegistrationForm.student2SignaturePath,
-      );
+      // Delete from MinIO (best-effort — don't block DB update if MinIO is down)
+      try {
+        await this.minioService.deleteFile(
+          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+          thesis.thesisTopicRegistrationForm.student2SignaturePath,
+        );
+      } catch (error) {
+        console.warn('Failed to delete student2 signature from MinIO:', error.message);
+      }
 
       // Update database
       await this.prisma.thesisTopicRegistrationForm.update({
@@ -504,6 +608,16 @@ export class ThesisTopicRegistrationFormsService {
           allSigned: false,
         },
       });
+
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_DELETED, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        deletedByName: thesis.student2Name,
+        deletedRole: 'student2',
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as SignatureDeletedEvent);
     }
   }
 
@@ -528,11 +642,15 @@ export class ThesisTopicRegistrationFormsService {
     }
 
     if (thesis.thesisTopicRegistrationForm?.instructorSignaturePath) {
-      // Delete from MinIO
-      await this.minioService.deleteFile(
-        this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
-        thesis.thesisTopicRegistrationForm.instructorSignaturePath,
-      );
+      // Delete from MinIO (best-effort — don't block DB update if MinIO is down)
+      try {
+        await this.minioService.deleteFile(
+          this.minioService.BUCKETS.THESIS_REGISTRATION_FORMS,
+          thesis.thesisTopicRegistrationForm.instructorSignaturePath,
+        );
+      } catch (error) {
+        console.warn('Failed to delete instructor signature from MinIO:', error.message);
+      }
 
       // Update database
       await this.prisma.thesisTopicRegistrationForm.update({
@@ -543,6 +661,20 @@ export class ThesisTopicRegistrationFormsService {
           allSigned: false,
         },
       });
+
+      const instructor = await this.prisma.user.findUnique({
+        where: { id: instructorId },
+        select: { fullName: true },
+      });
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.SIGNATURE_DELETED, {
+        thesisId,
+        thesisTitle: thesis.thesisTitle,
+        deletedByName: instructor?.fullName || 'Instructor',
+        deletedRole: 'instructor',
+        student1Id: thesis.student1Id,
+        student2Id: thesis.student2Id,
+        instructorId: thesis.instructorId,
+      } as SignatureDeletedEvent);
     }
   }
 
@@ -550,7 +682,7 @@ export class ThesisTopicRegistrationFormsService {
    * Core: Generate DOCX with optional signatures
    */
   private async generateDocx(
-    thesis: any,
+    thesis: ThesisDocxData,
     student1SignatureBuffer: Buffer | null,
     student2SignatureBuffer: Buffer | null,
     instructorSignatureBuffer: Buffer | null,
@@ -563,7 +695,7 @@ export class ThesisTopicRegistrationFormsService {
       this.templateBuffer || fs.readFileSync(this.templatePath);
 
     // Prepare data for template
-    const templateData: any = {
+    const templateData: Record<string, string | boolean> = {
       // Student 1 info
       student1Id: thesis.student1UserId,
       student1Name: thesis.student1Name,

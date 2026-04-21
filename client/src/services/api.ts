@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import {
   PreThesisTopic,
   PreThesisApplication,
+  PreThesis,
   PreThesisSubmission,
   PreThesisSubmissionFormData,
   RegistrationStatus,
@@ -11,6 +12,7 @@ import {
   DashboardStats,
   PaginatedResponse,
   Period,
+  PeriodStats,
   PeriodFormData,
   TopicTemplate,
   TopicTemplateFormData,
@@ -22,7 +24,6 @@ import {
   CreateBatchRequirementDto,
   UpdateBatchRequirementDto,
   FilterBatchRequirementsDto,
-  BatchRequirementLookupDto,
   CreateManualThesisData,
   StudentContactData,
 } from "../types";
@@ -33,6 +34,7 @@ import type {
   VerificationDiscrepancy,
   DiscrepancyType,
   DiscrepancyStatus,
+  DiscrepancyAction,
   DiscrepancyStatistics,
   EnrollmentPaginatedResponse,
 } from "../types/enrollment";
@@ -215,8 +217,8 @@ export const periodService = {
     return response.data;
   },
 
-  async getStats(id: string): Promise<any> {
-    const response = await apiClient.get(`/periods/${id}/stats`);
+  async getStats(id: string): Promise<{ period: Period; stats: PeriodStats }> {
+    const response = await apiClient.get<{ period: Period; stats: PeriodStats }>(`/periods/${id}/stats`);
     return response.data;
   },
 
@@ -344,7 +346,6 @@ export const topicService = {
     semester?: string;
     periodId?: string;
     topicType?: string;
-    programType?: string;
     search?: string;
     status?: string;
     page?: number;
@@ -413,6 +414,15 @@ export const topicService = {
 // Pre-Thesis Application APIs
 export const applicationService = {
   /**
+   * Get application statistics for a period (Admin only)
+   * GET /pre-thesis-applications/stats
+   */
+  async getStats(periodId: string) {
+    const response = await apiClient.get(`/pre-thesis-applications/stats?periodId=${periodId}`);
+    return response.data;
+  },
+
+  /**
    * Get all applications (Admin only)
    * GET /pre-thesis-applications
    */
@@ -420,8 +430,11 @@ export const applicationService = {
     status?: string;
     topicId?: string;
     periodId?: string;
+    search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<PaginatedResponse<PreThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
@@ -460,8 +473,11 @@ export const applicationService = {
   async getInstructorApplications(filters?: {
     status?: string;
     periodId?: string;
+    search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<PaginatedResponse<PreThesisApplication>> {
     const params = new URLSearchParams();
     if (filters) {
@@ -504,25 +520,6 @@ export const applicationService = {
       limit: 100,
     });
     return response.data;
-  },
-
-  /**
-   * Get instructor's pre-thesis students (accepted/verified with submissions)
-   * GET /pre-thesis-applications/instructor/students
-   */
-  async getInstructorPreThesisStudents(
-    periodId?: string,
-  ): Promise<PreThesisApplication[]> {
-    const params = new URLSearchParams();
-    if (periodId) {
-      params.append("periodId", periodId);
-    }
-    params.append("limit", "100");
-
-    const response = await apiClient.get<
-      PaginatedResponse<PreThesisApplication>
-    >(`/pre-thesis-applications/instructor/students?${params.toString()}`);
-    return response.data.data;
   },
 
   /**
@@ -577,6 +574,29 @@ export const applicationService = {
   },
 
   /**
+   * Bulk review applications (Instructor)
+   * POST /pre-thesis-applications/bulk-review
+   */
+  async bulkReview(
+    applicationIds: string[],
+    decision: 'ACCEPT' | 'REJECT',
+    comment?: string,
+  ): Promise<{ succeeded: string[]; failed: { id: string; reason: string }[] }> {
+    const response = await apiClient.post<{ succeeded: string[]; failed: { id: string; reason: string }[] }>(
+      `/pre-thesis-applications/bulk-review`,
+      { applicationIds, decision, comment },
+    );
+    const { succeeded, failed } = response.data;
+    if (succeeded.length > 0) {
+      toast.success(`${succeeded.length} application${succeeded.length !== 1 ? 's' : ''} ${decision === 'ACCEPT' ? 'accepted' : 'denied'}`);
+    }
+    if (failed.length > 0) {
+      toast.error(`${failed.length} application${failed.length !== 1 ? 's' : ''} failed`);
+    }
+    return response.data;
+  },
+
+  /**
    * Revoke an application (Admin)
    * POST /pre-thesis-applications/:id/revoke
    */
@@ -618,17 +638,33 @@ export const applicationService = {
     return response.data;
   },
 
-  /**
-   * Submit a pre-thesis deliverable (report or repository)
-   * POST /pre-thesis-applications/:id/submissions
-   */
+};
+
+// Pre-Thesis APIs (verified pre-thesis records with submissions)
+export const preThesisService = {
+  async getMyPreThesis(periodId?: string): Promise<PreThesis | null> {
+    try {
+      const params = periodId ? `?periodId=${periodId}` : "";
+      const response = await apiClient.get<PreThesis>(
+        `/pre-thesis/my${params}`,
+      );
+      return response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getById(id: string): Promise<PreThesis> {
+    const response = await apiClient.get<PreThesis>(`/pre-thesis/${id}`);
+    return response.data;
+  },
+
   async submitDeliverable(
-    applicationId: string,
+    preThesisId: string,
     data: PreThesisSubmissionFormData,
   ): Promise<PreThesisSubmission> {
     const formData = new FormData();
     formData.append("type", data.type);
-    formData.append("phase", String(data.phase));
 
     if (data.type === "REPORT" && data.file) {
       formData.append("file", data.file);
@@ -646,7 +682,7 @@ export const applicationService = {
     }
 
     const response = await apiClient.post<PreThesisSubmission>(
-      `/pre-thesis-applications/${applicationId}/submissions`,
+      `/pre-thesis/${preThesisId}/submissions`,
       formData,
       {
         headers: {
@@ -658,48 +694,40 @@ export const applicationService = {
     return response.data;
   },
 
-  /**
-   * Get all submissions for an application
-   * GET /pre-thesis-applications/:id/submissions
-   */
-  async getSubmissions(
-    applicationId: string,
-    phase?: number,
-  ): Promise<PreThesisSubmission[]> {
-    const params = phase ? `?phase=${phase}` : "";
+  async getSubmissions(preThesisId: string): Promise<PreThesisSubmission[]> {
     const response = await apiClient.get<PreThesisSubmission[]>(
-      `/pre-thesis-applications/${applicationId}/submissions${params}`,
+      `/pre-thesis/${preThesisId}/submissions`,
     );
     return response.data;
   },
 
-  /**
-   * Delete a submission
-   * DELETE /pre-thesis-applications/:id/submissions/:submissionId
-   */
   async deleteSubmission(
-    applicationId: string,
+    preThesisId: string,
     submissionId: string,
   ): Promise<void> {
     await apiClient.delete(
-      `/pre-thesis-applications/${applicationId}/submissions/${submissionId}`,
+      `/pre-thesis/${preThesisId}/submissions/${submissionId}`,
     );
     toast.success("Submission deleted successfully!");
   },
 
-  /**
-   * Download a submission file
-   * GET /pre-thesis-applications/files/:submissionId
-   */
-  async downloadSubmissionFile(submissionId: string): Promise<Blob> {
+  async downloadFile(submissionId: string): Promise<Blob> {
     const response = await axios.get(
-      `${API_BASE_URL}/pre-thesis-applications/files/${submissionId}`,
+      `${API_BASE_URL}/pre-thesis/files/${submissionId}`,
       {
         responseType: "blob",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
         },
       },
+    );
+    return response.data;
+  },
+
+  async getInstructorPreTheses(periodId?: string): Promise<PreThesis[]> {
+    const params = periodId ? `?periodId=${periodId}` : "";
+    const response = await apiClient.get<PreThesis[]>(
+      `/pre-thesis/instructor/students${params}`,
     );
     return response.data;
   },
@@ -761,12 +789,11 @@ export const thesisService = {
 
   async uploadReport(
     thesisId: string,
-    data: { file: File; phase: 1 | 2; description?: string },
+    data: { file: File; description?: string },
   ): Promise<ThesisSubmission> {
     const formData = new FormData();
     formData.append("file", data.file);
     formData.append("type", "REPORT");
-    formData.append("phase", String(data.phase));
     if (data.description) {
       formData.append("description", data.description);
     }
@@ -787,7 +814,6 @@ export const thesisService = {
   async addRepository(
     thesisId: string,
     data: {
-      phase: 1 | 2;
       repositoryUrl: string;
       repositoryName?: string;
       description?: string;
@@ -797,7 +823,6 @@ export const thesisService = {
       `/thesis/${thesisId}/submit`,
       {
         type: "REPOSITORY",
-        phase: data.phase,
         repositoryUrl: data.repositoryUrl,
         repositoryName: data.repositoryName,
         description: data.description,
@@ -809,11 +834,9 @@ export const thesisService = {
 
   async getSubmissions(
     thesisId: string,
-    phase?: number,
   ): Promise<ThesisSubmission[]> {
-    const params = phase ? `?phase=${phase}` : "";
     const response = await apiClient.get<ThesisSubmission[]>(
-      `/thesis/${thesisId}/submissions${params}`,
+      `/thesis/${thesisId}/submissions`,
     );
     return response.data;
   },
@@ -1149,29 +1172,25 @@ export const batchRequirementService = {
     return response.data;
   },
 
-  async getById(id: string): Promise<BatchRequirement> {
-    const response = await apiClient.get<BatchRequirement>(
-      `/batch-requirements/${id}`,
-    );
-    return response.data;
-  },
-
-  async lookup(
-    params: BatchRequirementLookupDto,
-  ): Promise<BatchRequirement | null> {
-    const response = await apiClient.get<BatchRequirement | null>(
-      "/batch-requirements/lookup",
-      { params },
-    );
-    return response.data;
-  },
-
   async create(data: CreateBatchRequirementDto): Promise<BatchRequirement> {
     const response = await apiClient.post<BatchRequirement>(
       "/batch-requirements",
       data,
     );
-    toast.success("Batch requirement created successfully!");
+    toast.success(
+      `Credit requirement created for ${data.major} batch ${data.batchYear}`,
+    );
+    return response.data;
+  },
+
+  async createBatch(batchYear: number): Promise<BatchRequirement[]> {
+    const response = await apiClient.post<BatchRequirement[]>(
+      "/batch-requirements/batch",
+      { batchYear },
+    );
+    toast.success(
+      `Batch requirements created for all majors (Batch ${batchYear})`,
+    );
     return response.data;
   },
 
@@ -1190,6 +1209,13 @@ export const batchRequirementService = {
   async delete(id: string): Promise<void> {
     await apiClient.delete(`/batch-requirements/${id}`);
     toast.success("Batch requirement deleted successfully!");
+  },
+
+  async deleteBatch(batchYear: number): Promise<void> {
+    await apiClient.delete(`/batch-requirements/batch/${batchYear}`);
+    toast.success(
+      `All requirements for Batch ${batchYear} deleted successfully!`,
+    );
   },
 };
 
@@ -1238,16 +1264,49 @@ export const courseEnrollmentService = {
     batchId?: string,
     page?: number,
     limit?: number,
+    search?: string,
+    sortBy?: string,
+    sortOrder?: 'asc' | 'desc',
+    creditsFilter?: 'all' | 'no_credits' | 'has_credits',
   ): Promise<EnrollmentPaginatedResponse<CourseEnrollment>> {
     const response = await apiClient.get<EnrollmentPaginatedResponse<CourseEnrollment>>(
       "/course-enrollments",
       {
-        params: { periodId, courseType, batchId, page, limit },
+        params: {
+          periodId,
+          courseType,
+          batchId,
+          page,
+          limit,
+          search: search || undefined,
+          sortBy: sortBy || undefined,
+          sortOrder: sortOrder || undefined,
+          creditsFilter: creditsFilter && creditsFilter !== 'all' ? creditsFilter : undefined,
+        },
       },
     );
     return response.data;
   },
 
+  async bulkDelete(ids: string[]): Promise<{ deleted: number }> {
+    const response = await apiClient.delete("/course-enrollments/bulk", {
+      data: { ids },
+    });
+    toast.success(`${response.data.deleted} enrollment(s) deleted.`);
+    return response.data;
+  },
+
+  async bulkUpdateCredits(
+    ids: string[],
+    credits: number,
+  ): Promise<{ updated: number; reverified: number }> {
+    const response = await apiClient.patch("/course-enrollments/bulk-credits", {
+      ids,
+      credits,
+    });
+    toast.success(`Credits updated for ${response.data.updated} enrollment(s).`);
+    return response.data;
+  },
 
   async updateCredits(
     enrollmentId: string,
@@ -1269,8 +1328,11 @@ export const verificationDiscrepancyService = {
     courseType?: CourseType;
     status?: DiscrepancyStatus;
     discrepancyType?: DiscrepancyType;
+    search?: string;
     page?: number;
     limit?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<EnrollmentPaginatedResponse<VerificationDiscrepancy>> {
     const response = await apiClient.get<EnrollmentPaginatedResponse<VerificationDiscrepancy>>(
       "/verification-discrepancies",
@@ -1303,11 +1365,83 @@ export const verificationDiscrepancyService = {
     return response.data;
   },
 
+  async resolveWithAction(
+    id: string,
+    action: DiscrepancyAction,
+    resolution: string,
+  ): Promise<VerificationDiscrepancy> {
+    const response = await apiClient.put<VerificationDiscrepancy>(
+      `/verification-discrepancies/${id}/resolve`,
+      { resolution, action },
+    );
+    const messages: Record<DiscrepancyAction, string> = {
+      RESOLVE: "Discrepancy resolved successfully!",
+      IGNORE: "Discrepancy ignored!",
+      REMOVE_APPLICATION: "Application revoked and discrepancy resolved.",
+      GRANT_EXEMPTION: "Exemption granted and discrepancy resolved.",
+      AWAITING_STUDENT: "Note saved. Awaiting student action.",
+    };
+    toast.success(messages[action]);
+    return response.data;
+  },
+
+  async addNote(
+    id: string,
+    note: string,
+  ): Promise<VerificationDiscrepancy> {
+    const response = await apiClient.put<VerificationDiscrepancy>(
+      `/verification-discrepancies/${id}/add-note`,
+      { note },
+    );
+    toast.success("Note saved. Awaiting student action.");
+    return response.data;
+  },
+
   async ignore(id: string): Promise<VerificationDiscrepancy> {
     const response = await apiClient.put<VerificationDiscrepancy>(
       `/verification-discrepancies/${id}/ignore`,
     );
     toast.success("Discrepancy ignored!");
+    return response.data;
+  },
+
+  async bulkResolve(
+    ids: string[],
+    resolution: string,
+  ): Promise<{ resolved: number }> {
+    const response = await apiClient.post("/verification-discrepancies/bulk-resolve", {
+      ids,
+      resolution,
+    });
+    toast.success(`${response.data.resolved} discrepancy(ies) resolved.`);
+    return response.data;
+  },
+
+  async bulkIgnore(ids: string[]): Promise<{ ignored: number }> {
+    const response = await apiClient.post("/verification-discrepancies/bulk-ignore", {
+      ids,
+    });
+    toast.success(`${response.data.ignored} discrepancy(ies) ignored.`);
+    return response.data;
+  },
+
+  async bulkAction(
+    ids: string[],
+    action: DiscrepancyAction,
+    resolution?: string,
+  ): Promise<{ count: number }> {
+    const response = await apiClient.post<{ count: number }>(
+      "/verification-discrepancies/bulk-action",
+      { ids, action, resolution },
+    );
+    const messages: Record<DiscrepancyAction, string> = {
+      RESOLVE: `${response.data.count} discrepancy(ies) resolved.`,
+      IGNORE: `${response.data.count} discrepancy(ies) ignored.`,
+      REMOVE_APPLICATION: `${response.data.count} application(s) revoked.`,
+      GRANT_EXEMPTION: `${response.data.count} exemption(s) granted.`,
+      AWAITING_STUDENT: `Note added to ${response.data.count} discrepancy(ies).`,
+    };
+    toast.success(messages[action]);
     return response.data;
   },
 };
@@ -1370,6 +1504,63 @@ export const thesisEnrollmentService = {
     );
     toast.success("Thesis enrollment revoked!");
     return response.data;
+  },
+
+  async getStats(
+    periodId: string,
+  ): Promise<import("../types").ThesisEnrollmentStats> {
+    const response = await apiClient.get<import("../types").ThesisEnrollmentStats>(
+      "/thesis-enrollments/stats",
+      { params: { periodId } },
+    );
+    return response.data;
+  },
+
+  async bulkRevoke(
+    ids: string[],
+    comment?: string,
+  ): Promise<{ revoked: number }> {
+    const response = await apiClient.post("/thesis-enrollments/bulk-revoke", {
+      ids,
+      comment,
+    });
+    toast.success(`${response.data.revoked} enrollment(s) revoked.`);
+    return response.data;
+  },
+};
+
+// ============ Notifications ============
+import type { AppNotification } from "../types/notification";
+
+export const notificationService = {
+  async getNotifications(filters?: {
+    page?: number;
+    limit?: number;
+    unreadOnly?: boolean;
+  }): Promise<PaginatedResponse<AppNotification>> {
+    const params = new URLSearchParams();
+    if (filters?.page) params.append("page", String(filters.page));
+    if (filters?.limit) params.append("limit", String(filters.limit));
+    if (filters?.unreadOnly) params.append("unreadOnly", "true");
+    const response = await apiClient.get<PaginatedResponse<AppNotification>>(
+      `/notifications?${params.toString()}`
+    );
+    return response.data;
+  },
+
+  async getUnreadCount(): Promise<number> {
+    const response = await apiClient.get<{ count: number }>(
+      "/notifications/unread-count"
+    );
+    return response.data.count;
+  },
+
+  async markAsRead(id: string): Promise<void> {
+    await apiClient.patch(`/notifications/${id}/read`);
+  },
+
+  async markAllAsRead(): Promise<void> {
+    await apiClient.patch("/notifications/read-all");
   },
 };
 

@@ -7,8 +7,6 @@ interface ThesisProgressCardProps {
 
 const statusSteps: { status: ThesisStatus; label: string; description: string }[] = [
   { status: 'IN_PROGRESS', label: 'In Progress', description: 'Working on thesis' },
-  { status: 'PHASE1_SUBMITTED', label: 'Phase 1', description: 'Preliminary report submitted' },
-  { status: 'PHASE2_SUBMITTED', label: 'Phase 2', description: 'Final report submitted' },
   { status: 'COMPLETED', label: 'Completed', description: 'Thesis finished' },
 ];
 
@@ -79,38 +77,17 @@ export default function ThesisProgressCard({ thesis }: ThesisProgressCardProps) 
         </div>
       </div>
 
-      {/* Phase Timestamps */}
-      {(thesis.phase1SubmittedAt || thesis.phase2SubmittedAt || thesis.completedAt) && (
+      {/* Completion Timestamp */}
+      {thesis.completedAt && (
         <div className="mt-6 pt-4 border-t border-gray-100">
-          <div className="grid grid-cols-3 gap-4 text-sm">
-            {thesis.phase1SubmittedAt && (
-              <div>
-                <p className="text-gray-500">Phase 1 Submitted</p>
-                <p className="font-medium text-gray-900">
-                  {new Date(thesis.phase1SubmittedAt).toLocaleDateString()}
-                </p>
-              </div>
-            )}
-            {thesis.phase2SubmittedAt && (
-              <div>
-                <p className="text-gray-500">Phase 2 Submitted</p>
-                <p className="font-medium text-gray-900">
-                  {new Date(thesis.phase2SubmittedAt).toLocaleDateString()}
-                </p>
-              </div>
-            )}
-            {thesis.completedAt && (
-              <div>
-                <p className="text-gray-500">Completed</p>
-                <p className="font-medium text-gray-900">
-                  {new Date(thesis.completedAt).toLocaleDateString()}
-                </p>
-              </div>
-            )}
+          <div className="text-sm">
+            <p className="text-gray-500">Completed</p>
+            <p className="font-medium text-gray-900">
+              {new Date(thesis.completedAt).toLocaleDateString()}
+            </p>
           </div>
         </div>
       )}
     </div>
   );
 }
-

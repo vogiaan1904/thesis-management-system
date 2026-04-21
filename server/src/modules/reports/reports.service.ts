@@ -16,10 +16,9 @@ export class ReportsService {
       totalTopics,
       activeTopics,
       fullTopics,
-      totalRegistrations,
-      pendingRegistrations,
-      acceptedRegistrations,
-      verifiedRegistrations,
+      totalTheses,
+      inProgressTheses,
+      completedTheses,
       totalStudents,
       totalInstructors,
     ] = await Promise.all([
@@ -30,12 +29,6 @@ export class ReportsService {
       this.prisma.preThesisTopic.count({ where: { status: TopicStatus.FULL } }),
       this.prisma.thesis.count(),
       this.prisma.thesis.count({ where: { status: ThesisStatus.IN_PROGRESS } }),
-      this.prisma.thesis.count({
-        where: { status: ThesisStatus.PHASE1_SUBMITTED },
-      }),
-      this.prisma.thesis.count({
-        where: { status: ThesisStatus.PHASE2_SUBMITTED },
-      }),
       this.prisma.thesis.count({ where: { status: ThesisStatus.COMPLETED } }),
       this.prisma.user.count({ where: { role: 'STUDENT' } }),
       this.prisma.user.count({ where: { role: 'INSTRUCTOR' } }),
@@ -47,11 +40,10 @@ export class ReportsService {
         active: activeTopics,
         full: fullTopics,
       },
-      registrations: {
-        total: totalRegistrations,
-        pending: pendingRegistrations,
-        accepted: acceptedRegistrations,
-        verified: verifiedRegistrations,
+      theses: {
+        total: totalTheses,
+        inProgress: inProgressTheses,
+        completed: completedTheses,
       },
       users: {
         students: totalStudents,

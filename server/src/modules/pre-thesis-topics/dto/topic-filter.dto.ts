@@ -44,11 +44,4 @@ export class PreThesisTopicFilterDto extends PaginationDto {
   @IsString()
   search?: string;
 
-  @ApiPropertyOptional({
-    description: 'Filter by program type',
-    example: 'CQ',
-  })
-  @IsOptional()
-  @IsString()
-  programType?: string;
 }
