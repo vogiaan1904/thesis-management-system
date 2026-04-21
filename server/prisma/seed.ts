@@ -981,8 +981,183 @@ async function main() {
   }
   console.log('[SEED]   HK22526: 5 topics with domains (no student data)');
 
-  // ============ HK12627 (NEXT) — PLANNING, no data ============
-  console.log('[SEED]   HK12627: period shell only (PLANNING)');
+  // ============ HK12627 (NEXT) — PLANNING ============
+  console.log('[SEED] Seeding HK12627 (planning period) topics...');
+
+  const period3 = await prisma.period.findUnique({ where: { code: 'HK12627' } });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T001' },
+    update: {},
+    create: {
+      topicCode: 'S12627T001',
+      periodId: period3!.id,
+      templateId: template1.id,
+      topicType: TopicType.THESIS,
+      title: 'Federated Learning for Privacy-Preserving Data Analysis',
+      description: 'Research and implement a federated learning framework that enables collaborative model training without sharing raw data, addressing privacy concerns in distributed data environments.',
+      phase1Requirements: '- Literature review of federated learning frameworks\n- Privacy threat modeling\n- Proposed architecture design and baseline experiments',
+      phase2Requirements: '- Framework implementation with differential privacy\n- Evaluation against centralized baselines\n- Final report and presentation',
+      prerequisites: 'Completed Machine Learning and Distributed Systems courses, Python knowledge',
+      references: [
+        { text: 'Federated Learning: Challenges, Methods, and Future Directions', url: 'https://arxiv.org/abs/1908.07873' },
+        { text: 'PySyft Documentation', url: 'https://github.com/OpenMined/PySyft' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst21.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T002' },
+    update: {},
+    create: {
+      topicCode: 'S12627T002',
+      periodId: period3!.id,
+      templateId: template5.id,
+      topicType: TopicType.THESIS,
+      title: 'Large Language Model Fine-Tuning for Vietnamese Legal Document Understanding',
+      description: 'Fine-tune a pre-trained large language model to understand and extract structured information from Vietnamese legal and administrative documents.',
+      phase1Requirements: '- Survey of LLM fine-tuning methods (LoRA, QLoRA, etc.)\n- Dataset collection and annotation strategy\n- Baseline model evaluation',
+      phase2Requirements: '- Fine-tuning pipeline implementation\n- Benchmark evaluation on legal NLP tasks\n- Demo interface and final report',
+      prerequisites: 'Completed NLP and Deep Learning courses, familiarity with Hugging Face Transformers',
+      references: [
+        { text: 'LoRA: Low-Rank Adaptation of Large Language Models', url: 'https://arxiv.org/abs/2106.09685' },
+        { text: 'Hugging Face Transformers Documentation', url: 'https://huggingface.co/docs/transformers' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst5.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T003' },
+    update: {},
+    create: {
+      topicCode: 'S12627T003',
+      periodId: period3!.id,
+      templateId: template5.id,
+      topicType: TopicType.THESIS,
+      title: 'Real-Time Object Detection and Tracking for Smart Traffic Management',
+      description: 'Develop a real-time computer vision system for detecting and tracking vehicles and pedestrians at urban intersections to support adaptive traffic signal control.',
+      phase1Requirements: '- Survey of YOLO and tracking algorithms (ByteTrack, DeepSORT)\n- Dataset preparation from traffic cameras\n- Initial detection model benchmarking',
+      phase2Requirements: '- Full detection + tracking pipeline implementation\n- Edge deployment optimization (TensorRT/ONNX)\n- Performance evaluation and final report',
+      prerequisites: 'Completed Computer Vision and Deep Learning courses, Python and OpenCV knowledge',
+      references: [
+        { text: 'YOLOv8 Documentation', url: 'https://docs.ultralytics.com' },
+        { text: 'ByteTrack: Multi-Object Tracking by Associating Every Detection Box', url: 'https://arxiv.org/abs/2110.06864' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst6.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627C001' },
+    update: {},
+    create: {
+      topicCode: 'S12627C001',
+      periodId: period3!.id,
+      templateId: template2.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Blockchain-Based Academic Credential Verification Platform',
+      description: 'Design and build a decentralized platform that issues and verifies academic credentials (diplomas, transcripts) using blockchain smart contracts, eliminating certificate fraud.',
+      phase1Requirements: '- Requirements analysis and smart contract design\n- Technology stack selection (Ethereum/Solana, IPFS)\n- Prototype smart contract and wallet integration',
+      phase2Requirements: '- Full platform implementation (issuing, verification UI, API)\n- Security audit and gas optimization\n- Deployment and documentation',
+      prerequisites: 'Completed Blockchain and Web Development courses, basic Solidity knowledge',
+      references: [
+        { text: 'Ethereum Smart Contract Best Practices', url: 'https://consensys.github.io/smart-contract-best-practices/' },
+        { text: 'IPFS Documentation', url: 'https://docs.ipfs.tech' },
+      ],
+      maxStudents: 3,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst20.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627C002' },
+    update: {},
+    create: {
+      topicCode: 'S12627C002',
+      periodId: period3!.id,
+      templateId: template3.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Edge AI-Powered Smart Home Energy Management System',
+      description: 'Build an IoT system that uses on-device ML inference to predict household energy consumption patterns and automatically optimize appliance scheduling to reduce electricity costs.',
+      phase1Requirements: '- System architecture design (sensors, edge device, cloud dashboard)\n- Energy dataset collection and ML model selection\n- Hardware prototype',
+      phase2Requirements: '- Edge model deployment (TFLite/ONNX on Raspberry Pi)\n- Automation rules engine implementation\n- Real-world testing and final report',
+      prerequisites: 'Completed IoT and Embedded Systems courses, basic ML knowledge',
+      references: [
+        { text: 'TensorFlow Lite for Microcontrollers', url: 'https://www.tensorflow.org/lite/microcontrollers' },
+        { text: 'Home Assistant Developer Documentation', url: 'https://developers.home-assistant.io' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst7.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T004' },
+    update: {},
+    create: {
+      topicCode: 'S12627T004',
+      periodId: period3!.id,
+      templateId: template4.id,
+      topicType: TopicType.THESIS,
+      title: 'Explainable AI for Clinical Decision Support in Oncology',
+      description: 'Develop and evaluate explainable machine learning models that assist oncologists in predicting treatment outcomes, with a focus on interpretability and clinical trustworthiness.',
+      phase1Requirements: '- Literature review of XAI methods (SHAP, LIME, attention mechanisms)\n- Clinical dataset acquisition and preprocessing\n- Baseline model training',
+      phase2Requirements: '- XAI model implementation and explanation generation\n- Clinical validation with domain expert feedback\n- Final report and presentation',
+      prerequisites: 'Completed Machine Learning and Biomedical Informatics courses',
+      references: [
+        { text: 'SHAP: A Unified Approach to Explaining Machine Learning Model Predictions', url: 'https://shap.readthedocs.io' },
+        { text: 'Interpretable Machine Learning (Molnar)', url: 'https://christophm.github.io/interpretable-ml-book/' },
+      ],
+      maxStudents: 1,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst15.id,
+    },
+  });
+
+  // Assign domains to HK12627 topics
+  const hk12627TopicDomains = [
+    // S12627T001 (Federated Learning) → Federated Learning, Machine Learning, Distributed Systems, Privacy Engineering
+    { topicCode: 'S12627T001', domainIds: [domains['Federated Learning'], domains['Machine Learning'], domains['Distributed Systems'], domains['Privacy Engineering']] },
+    // S12627T002 (LLM Fine-Tuning) → Large Language Models, Natural Language Processing, Deep Learning
+    { topicCode: 'S12627T002', domainIds: [domains['Large Language Models'], domains['Natural Language Processing'], domains['Deep Learning']] },
+    // S12627T003 (Traffic Detection) → Computer Vision, Object Detection, Deep Learning
+    { topicCode: 'S12627T003', domainIds: [domains['Computer Vision'], domains['Object Detection'], domains['Deep Learning']] },
+    // S12627C001 (Blockchain Credentials) → Blockchain, Smart Contracts, Decentralized Applications, Web Security
+    { topicCode: 'S12627C001', domainIds: [domains['Blockchain'], domains['Smart Contracts'], domains['Decentralized Applications'], domains['Web Security']] },
+    // S12627C002 (Smart Home Energy) → Internet of Things, Edge Computing, Machine Learning, Embedded Systems
+    { topicCode: 'S12627C002', domainIds: [domains['Internet of Things'], domains['Edge Computing'], domains['Machine Learning'], domains['Embedded Systems']] },
+    // S12627T004 (XAI Oncology) → Explainable AI, Machine Learning, Health Informatics, Clinical Decision Support
+    { topicCode: 'S12627T004', domainIds: [domains['Explainable AI'], domains['Machine Learning'], domains['Health Informatics'], domains['Clinical Decision Support']] },
+  ];
+  for (const entry of hk12627TopicDomains) {
+    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    if (topic) {
+      for (const domainId of entry.domainIds) {
+        await prisma.preThesisTopicDomain.upsert({
+          where: { topicId_domainId: { topicId: topic.id, domainId } },
+          update: {},
+          create: { topicId: topic.id, domainId },
+        });
+      }
+    }
+  }
+  console.log('[SEED]   HK12627: 6 topics with domains (planning period)');
 
   // ============ BATCH CREDIT REQUIREMENTS ============
   // Coverage rule: for academic year Y1-Y2, need [Y1-7..Y1-2] × 5 majors.
@@ -1053,7 +1228,7 @@ async function main() {
   console.log('');
   console.log('[SEED] HK12526 (last): 4 topics');
   console.log('[SEED] HK22526 (current): 5 topics');
-  console.log('[SEED] HK12627 (next): period shell only (PLANNING)');
+  console.log('[SEED] HK12627 (next): 6 topics (PLANNING — 4 THESIS, 2 CAPSTONE)');
   console.log('');
   console.log('[SEED] 1 demo student: student@student.hcmiu.edu.vn / student123');
   console.log('[SEED] Bulk students are seeded separately via SQL (prisma/sql/).');
