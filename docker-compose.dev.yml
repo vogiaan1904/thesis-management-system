@@ -74,6 +74,58 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  # ============================================
+  # APPLICATION SERVICES
+  # ============================================
+
+  # NestJS Backend
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: tms-server
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./server/.env
+    environment:
+      # Override localhost references with Docker service names
+      DATABASE_URL: postgresql://root:root@postgres:5432/tms?schema=public
+      REDIS_HOST: redis
+      STORAGE_ENDPOINT: garage
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      garage-init:
+        condition: service_completed_successfully
+    networks:
+      - tms-network
+    restart: unless-stopped
+
+  # React + Vite Frontend
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    container_name: tms-client
+    ports:
+      - "5173:5173"
+    env_file:
+      - ./client/.env
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    depends_on:
+      - server
+    networks:
+      - tms-network
+    restart: unless-stopped
+
   # One-shot init container: sets up single-node layout, access key, and buckets
   garage-init:
     image: alpine:3.20
@@ -81,17 +133,14 @@ services:
     depends_on:
       garage:
         condition: service_healthy
+    env_file:
+      - ./server/.env
     environment:
+      # Garage admin — not in server/.env, Docker-network-specific
       GARAGE_ADMIN_URL: http://garage:3903
       GARAGE_ADMIN_TOKEN: garage-admin-token
       GARAGE_CONTAINER_NAME: tms-garage
-      STORAGE_ACCESS_KEY: GKb69252a3b0643e8bd08d4cd4
-      STORAGE_SECRET_KEY: 9115be9c9e4994306a4176543b0db461f4eb04c5c8a388676d1b57392d0f4e93
-      STORAGE_BUCKET_THESIS_REGISTRATION_FORMS: thesis-registration-forms
-      STORAGE_BUCKET_TRANSCRIPTS: thesis-transcripts
-      STORAGE_BUCKET_REPORTS: thesis-reports
-      STORAGE_BUCKET_VERIFICATION_FILES: verification-files
-      STORAGE_BUCKET_ENROLLMENT_FILES: enrollment-files
+      STORAGE_ENDPOINT: garage
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./scripts/garage-init.sh:/garage-init.sh:ro
