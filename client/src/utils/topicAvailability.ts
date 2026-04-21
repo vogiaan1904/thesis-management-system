@@ -13,7 +13,7 @@
  * an "effectiveStatus" field that combines both statuses.
  */
 
-import { ThesisTopic, Semester } from '../types';
+import { PreThesisTopic, Semester } from '../types';
 
 export type EffectiveTopicStatus = 'AVAILABLE' | 'FULL' | 'INACTIVE' | 'SEMESTER_CLOSED';
 
@@ -65,7 +65,7 @@ export function isSemesterActive(semester: Semester | null): boolean {
  * This is the single source of truth for topic availability across the entire app
  */
 export function getTopicAvailability(
-  topic: ThesisTopic,
+  topic: PreThesisTopic,
   semester: Semester | null,
   isRegistrationOpen: boolean
 ): TopicAvailability {

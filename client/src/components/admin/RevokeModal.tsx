@@ -48,7 +48,7 @@ export default function RevokeModal({
     return (
       <Modal isOpen={isOpen} onClose={onClose} title="Revocation Complete">
         <div className="text-center py-6">
-          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg
               className="w-8 h-8 text-gray-600"
               fill="none"

@@ -52,7 +52,7 @@ export default function Dropdown({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`w-full flex items-center justify-between px-4 py-1.5 text-sm border rounded-lg transition-colors ${
+        className={`w-full flex items-center justify-between px-3 py-2 text-sm border rounded-md transition-colors ${
           disabled
             ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
             : 'bg-white border-gray-300 hover:bg-gray-50'

@@ -135,50 +135,28 @@ export default function SemesterSelector({
       <button
         key={semester.id}
         onClick={() => handleSelect(semester)}
-        className={`group w-full px-3 py-2.5 text-left transition-all duration-150 rounded-lg mx-auto ${
-          isSelected
-            ? 'bg-[#7C2946]/5'
-            : 'hover:bg-gray-50'
+        className={`w-full px-3 py-2 text-left rounded-md transition-colors ${
+          isSelected ? 'bg-[#7C2946]/5' : 'hover:bg-gray-50'
         }`}
       >
-        <div className="flex items-center gap-3">
-          {/* Selected indicator */}
-          <div className={`w-1 self-stretch rounded-full flex-shrink-0 transition-colors ${
-            isSelected ? 'bg-[#7C2946]' : 'bg-transparent group-hover:bg-gray-200'
-          }`} />
-
-          {/* Semester info */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className={`text-sm font-semibold ${
-                isSelected ? 'text-[#7C2946]' : 'text-gray-900'
-              }`}>
-                {semester.code}
-              </span>
-              {semester.isCurrent && (
-                <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-[#7C2946] text-white rounded">
-                  Active
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-gray-500 mt-0.5">
-              {semester.name} · {semester.academicYear}
-            </p>
-          </div>
-
-          {/* Status + check */}
-          <div className="flex items-center gap-2.5 flex-shrink-0">
-            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded-md ${getPeriodStatusColor(semester.status)}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${getPeriodStatusDot(semester.status)}`} />
-              {getPeriodStatusLabel(semester.status)}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className={`text-sm font-medium truncate ${
+              isSelected ? 'text-[#7C2946]' : 'text-gray-900'
+            }`}>
+              {semester.code}
             </span>
-            <div className="w-4">
-              {isSelected && (
-                <Check className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={2} />
-              )}
-            </div>
+            {semester.isCurrent && (
+              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${getPeriodStatusDot(semester.status)}`} />
+            )}
           </div>
+          {isSelected && (
+            <Check className="h-3.5 w-3.5 text-[#7C2946] flex-shrink-0" strokeWidth={2} />
+          )}
         </div>
+        <p className="text-xs text-gray-400 mt-0.5">
+          {semester.name} · {semester.academicYear} · {getPeriodStatusLabel(semester.status)}
+        </p>
       </button>
     );
   };
@@ -189,7 +167,7 @@ export default function SemesterSelector({
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center space-x-2 px-3 py-1.5 text-sm rounded-lg transition-colors ${
           isNavbar
-            ? 'bg-white hover:bg-gray-50 shadow-sm'
+            ? 'bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50'
             : 'bg-white border border-gray-300 hover:bg-gray-50'
         }`}
       >
@@ -199,7 +177,7 @@ export default function SemesterSelector({
         </span>
         {currentPeriod && (
           <span
-            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
+            className={`px-2 py-0.5 text-xs rounded-md font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
           >
             {getPeriodStatusLabel(currentPeriod.status)}
           </span>
@@ -213,34 +191,23 @@ export default function SemesterSelector({
       </button>
 
       {isOpen && (
-        <div className={`absolute top-full mt-2 w-80 bg-white rounded-xl shadow-xl z-50 border border-gray-200/80 overflow-hidden ${
+        <div className={`absolute top-full mt-2 w-64 bg-white rounded-lg shadow-lg z-50 border border-gray-200 overflow-hidden ${
           dropdownAlign === 'right' ? 'right-0' : 'left-0'
         }`}>
           {/* Header */}
-          <div className="px-4 py-2.5 border-b border-gray-100">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Switch Period</p>
+          <div className="px-3 py-2 border-b border-gray-100">
+            <p className="text-xs font-medium text-gray-400">Periods</p>
           </div>
 
-          {/* Scrollable list */}
-          <div className="max-h-80 overflow-y-auto p-1.5">
-            {/* Active period section */}
-            {activeSemesters.length > 0 && (
-              <div>
-                {activeSemesters.map(renderSemesterItem)}
-              </div>
-            )}
+          {/* List */}
+          <div className="max-h-72 overflow-y-auto p-1">
+            {activeSemesters.map(renderSemesterItem)}
 
-            {/* Divider between active and other periods */}
             {activeSemesters.length > 0 && otherSemesters.length > 0 && (
-              <div className="my-1 mx-3 border-t border-gray-100" />
+              <div className="my-1 mx-2 border-t border-gray-100" />
             )}
 
-            {/* Other periods */}
-            {otherSemesters.length > 0 && (
-              <div>
-                {otherSemesters.map(renderSemesterItem)}
-              </div>
-            )}
+            {otherSemesters.map(renderSemesterItem)}
           </div>
         </div>
       )}

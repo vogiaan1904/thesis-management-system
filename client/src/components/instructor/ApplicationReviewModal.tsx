@@ -4,7 +4,7 @@ import { ThesisApplication } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import StatusBadge from '../common/StatusBadge';
-import { AlertCircle, Mail, CheckCircle, XCircle, User, BookOpen, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 
 interface ApplicationReviewModalProps {
   isOpen: boolean;
@@ -47,22 +47,22 @@ export default function ApplicationReviewModal({
   if (success) {
     return (
       <Modal isOpen={isOpen} onClose={onClose} title="Decision Recorded">
-        <div className="text-center py-8 px-4">
+        <div className="text-center py-6 px-4">
           <div
-            className={`w-20 h-20 ${
+            className={`w-14 h-14 ${
               success === 'accepted' ? 'bg-[#7C2946]/10' : 'bg-gray-100'
-            } rounded-full flex items-center justify-center mx-auto mb-4`}
+            } rounded-full flex items-center justify-center mx-auto mb-3`}
           >
             {success === 'accepted' ? (
-              <CheckCircle className="w-10 h-10 text-[#7C2946]" strokeWidth={1.5} />
+              <CheckCircle className="w-7 h-7 text-[#7C2946]" strokeWidth={1.5} />
             ) : (
-              <XCircle className="w-10 h-10 text-gray-600" strokeWidth={1.5} />
+              <XCircle className="w-7 h-7 text-gray-500" strokeWidth={1.5} />
             )}
           </div>
-          <h3 className="text-xl font-semibold text-gray-900 mb-3">
+          <h3 className="text-base font-semibold text-gray-900 mb-1.5">
             Application {success === 'accepted' ? 'Accepted' : 'Denied'}
           </h3>
-          <p className="text-gray-600 max-w-md mx-auto">
+          <p className="text-sm text-gray-500 max-w-sm mx-auto">
             {success === 'accepted'
               ? `${application.student?.fullName} has been accepted for the topic. A slot has been reserved.`
               : `${application.student?.fullName} has been notified of the denial.`}
@@ -79,87 +79,77 @@ export default function ApplicationReviewModal({
       title={isPending ? 'Review Application' : 'Application Details'}
       size="4xl"
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start space-x-3">
-            <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start space-x-2">
+            <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
             <p className="text-red-800 text-sm">{error}</p>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left Column - Student & Topic Information */}
-          <div className="space-y-5">
-            {/* Student Information */}
+          {/* Left Column — Student & Topic */}
+          <div className="space-y-4">
+            {/* Student Info */}
             <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <User className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
-                <h4 className="text-base font-semibold text-gray-900">
-                  Student Information
-                </h4>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-                <div>
-                  <p className="text-xs text-gray-600 mb-1">Full Name</p>
-                  <p className="font-medium text-gray-900">{application.student?.fullName}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-xs text-gray-600 mb-1">Student ID</p>
-                    <p className="text-sm font-medium text-gray-900">{application.student?.userId}</p>
+              <h4 className="text-xs font-medium text-gray-500 mb-2.5">
+                Student Information
+              </h4>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <p className="text-sm font-medium text-gray-900">{application.student?.fullName}</p>
+                <div className="mt-2.5 space-y-1.5 text-sm">
+                  <div className="flex">
+                    <span className="text-gray-500 w-24 flex-shrink-0">Student ID</span>
+                    <span className="font-medium text-gray-900">{application.student?.userId}</span>
                   </div>
                   {application.student?.program && (
-                    <div>
-                      <p className="text-xs text-gray-600 mb-1">Program</p>
-                      <p className="text-sm font-medium text-gray-900">{application.student.program}</p>
+                    <div className="flex">
+                      <span className="text-gray-500 w-24 flex-shrink-0">Program</span>
+                      <span className="font-medium text-gray-900">{application.student.program}</span>
                     </div>
                   )}
-                </div>
-                <div className="pt-2 border-t border-gray-200">
-                  <p className="text-xs text-gray-600 mb-1.5">Email</p>
-                  <a
-                    href={`mailto:${application.student?.email}`}
-                    className="text-sm font-medium text-[#7C2946] hover:text-[#631d38] hover:underline inline-flex items-center space-x-1.5"
-                  >
-                    <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    <span>{application.student?.email}</span>
-                  </a>
+                  <div className="flex">
+                    <span className="text-gray-500 w-24 flex-shrink-0">Email</span>
+                    <a
+                      href={`mailto:${application.student?.email}`}
+                      className="font-medium text-[#7C2946] hover:text-[#631d38] hover:underline"
+                    >
+                      {application.student?.email}
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Topic Information */}
+            {/* Topic */}
             <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <BookOpen className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
-                <h4 className="text-base font-semibold text-gray-900">Topic</h4>
-              </div>
-              <div className="bg-[#7C2946]/5 border border-[#7C2946]/10 rounded-lg p-4">
-                <p className="font-medium text-gray-900 leading-snug">{application.topic?.title}</p>
+              <h4 className="text-xs font-medium text-gray-500 mb-2.5">Topic</h4>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <p className="text-sm font-medium text-gray-900 leading-snug">{application.topic?.title}</p>
                 {application.topic?.topicCode && (
-                  <p className="text-xs text-gray-600 mt-2">{application.topic.topicCode}</p>
+                  <p className="text-xs text-gray-500 mt-1.5">{application.topic.topicCode}</p>
                 )}
               </div>
             </div>
 
-            {/* Credit Information */}
-            {(application.creditsClaimed || application.creditsVerified) && (
+            {/* Credits */}
+            {(application.creditsClaimed != null || application.creditsVerified != null) && (
               <div>
-                <h4 className="text-base font-semibold text-gray-900 mb-3">
+                <h4 className="text-xs font-medium text-gray-500 mb-2.5">
                   Credit Information
                 </h4>
                 <div className="bg-gray-50 rounded-lg p-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    {application.creditsClaimed && (
-                      <div>
-                        <p className="text-xs text-gray-600 mb-1">Credits Claimed</p>
-                        <p className="text-lg font-semibold text-gray-900">{application.creditsClaimed}</p>
+                  <div className="space-y-1.5 text-sm">
+                    {application.creditsClaimed != null && (
+                      <div className="flex">
+                        <span className="text-gray-500 w-24 flex-shrink-0">Claimed</span>
+                        <span className="font-medium text-gray-900">{application.creditsClaimed}</span>
                       </div>
                     )}
-                    {application.creditsVerified && (
-                      <div>
-                        <p className="text-xs text-gray-600 mb-1">Credits Verified</p>
-                        <p className="text-lg font-semibold text-gray-900">{application.creditsVerified}</p>
+                    {application.creditsVerified != null && (
+                      <div className="flex">
+                        <span className="text-gray-500 w-24 flex-shrink-0">Verified</span>
+                        <span className="font-medium text-gray-900">{application.creditsVerified}</span>
                       </div>
                     )}
                   </div>
@@ -168,75 +158,66 @@ export default function ApplicationReviewModal({
             )}
           </div>
 
-          {/* Right Column - Motivation Letter & Status */}
-          <div className="space-y-5">
-            {/* Status Badge (non-pending only) */}
+          {/* Right Column — Status, Motivation, Feedback */}
+          <div className="space-y-4">
+            {/* Status (non-pending) */}
             {!isPending && (
               <div>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Status</h4>
+                <h4 className="text-xs font-medium text-gray-500 mb-2">Status</h4>
                 <StatusBadge status={application.status} />
               </div>
             )}
 
             {/* Motivation Letter */}
-            {application.motivationLetter ? (
-              <div>
-                <div className="flex items-center space-x-2 mb-3">
-                  <FileText className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
-                  <h4 className="text-base font-semibold text-gray-900">
-                    Motivation Letter
-                  </h4>
-                </div>
-                <div className="bg-white border border-gray-200 rounded-lg p-4 max-h-96 overflow-y-auto">
-                  <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">
+            <div>
+              <h4 className="text-xs font-medium text-gray-500 mb-2.5">
+                Motivation Letter
+              </h4>
+              {application.motivationLetter ? (
+                <div className="bg-gray-50 rounded-lg p-4 max-h-72 overflow-y-auto">
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
                     {application.motivationLetter}
                   </p>
                 </div>
-              </div>
-            ) : (
-              <div>
-                <div className="flex items-center space-x-2 mb-3">
-                  <FileText className="h-4 w-4 text-[#7C2946]" strokeWidth={1.5} />
-                  <h4 className="text-base font-semibold text-gray-900">
-                    Motivation Letter
-                  </h4>
-                </div>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
-                  <p className="text-sm text-gray-500 italic">No motivation letter provided</p>
-                </div>
-              </div>
-            )}
+              ) : (
+                <p className="text-sm text-gray-400 italic">Not provided</p>
+              )}
+            </div>
 
-            {/* Existing Instructor Comment (non-pending only) */}
+            {/* Instructor Feedback (non-pending) */}
             {!isPending && application.instructorComment && (
               <div>
-                <h4 className="text-base font-semibold text-gray-900 mb-3">Instructor Feedback</h4>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                  <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">
+                <h4 className="text-xs font-medium text-gray-500 mb-2.5">
+                  Instructor Feedback
+                </h4>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
                     {application.instructorComment}
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Existing Admin Comment (non-pending only) */}
+            {/* Admin Comment (non-pending) */}
             {!isPending && application.adminComment && (
               <div>
-                <h4 className="text-base font-semibold text-gray-900 mb-3">Admin Comment</h4>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                  <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">
+                <h4 className="text-xs font-medium text-gray-500 mb-2.5">
+                  Admin Comment
+                </h4>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
                     {application.adminComment}
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Feedback textarea (pending only) */}
+            {/* Feedback textarea (pending) */}
             {isPending && (
               <div>
                 <label
                   htmlFor="notes"
-                  className="block text-base font-semibold text-gray-900 mb-3"
+                  className="block text-xs font-medium text-gray-500 mb-2.5"
                 >
                   Feedback for Student
                 </label>
@@ -244,11 +225,11 @@ export default function ApplicationReviewModal({
                   id="notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  rows={6}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] transition-shadow text-sm resize-none"
+                  rows={5}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] transition-shadow text-sm resize-none"
                   placeholder="Provide feedback or comments for the student (optional)..."
                 />
-                <p className="text-xs text-gray-500 mt-2">
+                <p className="text-xs text-gray-400 mt-1.5">
                   This feedback will be visible to the student along with your decision.
                 </p>
               </div>
@@ -256,9 +237,9 @@ export default function ApplicationReviewModal({
           </div>
         </div>
 
-        {/* Action Buttons - Fixed at bottom (only shown when pending) */}
+        {/* Action Buttons (pending only) */}
         {isPending && (
-          <div className="flex items-center justify-end space-x-3 pt-6 border-t border-gray-200">
+          <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-100">
             <Button
               variant="outline"
               onClick={() => handleDecision('deny')}
@@ -266,7 +247,6 @@ export default function ApplicationReviewModal({
               disabled={loading}
               className="border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
             >
-              <XCircle className="h-4 w-4 mr-2" strokeWidth={1.5} />
               Deny Application
             </Button>
             <Button
@@ -275,7 +255,6 @@ export default function ApplicationReviewModal({
               isLoading={loading && success === null}
               disabled={loading}
             >
-              <CheckCircle className="h-4 w-4 mr-2" strokeWidth={1.5} />
               Accept Application
             </Button>
           </div>

@@ -19,7 +19,6 @@ import type {
 
 import { Download, Search, X } from 'lucide-react';
 import DiscrepanciesTable from '../../components/admin/DiscrepanciesTable';
-import DiscrepancyStatistics from '../../components/admin/DiscrepancyStatistics';
 import CourseTypeSelector from '../../components/common/CourseTypeSelector';
 import PageHeader from '../../components/common/PageHeader';
 import Modal from '../../components/common/Modal';
@@ -30,18 +29,16 @@ import { exportFromServer } from '../../utils/export';
 const PAGE_LIMIT = 20;
 const SEARCH_DEBOUNCE_MS = 400;
 
-type StatFilterKey = 'total' | 'typeA' | 'typeB' | 'resolved' | 'ignored';
 
 export default function VerificationDiscrepancies() {
   const { currentPeriod } = usePeriod();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSearch = searchParams.get('search') || '';
   const [courseType, setCourseType] = useState<CourseType>('PRE_THESIS');
-  const [statusFilter, setStatusFilter] = useState<DiscrepancyStatus | undefined>(undefined);
-  const [typeFilter, setTypeFilter] = useState<DiscrepancyType | undefined>(undefined);
+  const [statusFilter] = useState<DiscrepancyStatus | undefined>(undefined);
+  const [typeFilter] = useState<DiscrepancyType | undefined>(undefined);
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
-  const [activeStatFilter, setActiveStatFilter] = useState<StatFilterKey>('total');
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 
@@ -95,30 +92,6 @@ export default function VerificationDiscrepancies() {
     await ignoreMutation.mutateAsync(id);
   };
 
-  const handleStatFilterChange = (discrepancyType?: DiscrepancyType, status?: DiscrepancyStatus) => {
-    table.onPageChange(1);
-    if (discrepancyType === undefined && status === undefined) {
-      setActiveStatFilter('total');
-      setTypeFilter(undefined);
-      setStatusFilter(undefined);
-    } else if (discrepancyType === 'STUDENT_IN_EDUSOFT_NOT_TMS') {
-      setActiveStatFilter('typeA');
-      setTypeFilter('STUDENT_IN_EDUSOFT_NOT_TMS');
-      setStatusFilter(undefined);
-    } else if (discrepancyType === 'STUDENT_IN_TMS_NOT_EDUSOFT') {
-      setActiveStatFilter('typeB');
-      setTypeFilter('STUDENT_IN_TMS_NOT_EDUSOFT');
-      setStatusFilter(undefined);
-    } else if (status === 'RESOLVED') {
-      setActiveStatFilter('resolved');
-      setStatusFilter('RESOLVED');
-      setTypeFilter(undefined);
-    } else if (status === 'IGNORED') {
-      setActiveStatFilter('ignored');
-      setStatusFilter('IGNORED');
-      setTypeFilter(undefined);
-    }
-  };
 
   const handleCourseTypeChange = (ct: CourseType) => {
     setCourseType(ct);
@@ -204,21 +177,28 @@ export default function VerificationDiscrepancies() {
     <div className="space-y-4">
       <PageHeader title="Discrepancies" />
 
-      {/* Statistics Cards */}
-      {statistics && (
-        <DiscrepancyStatistics
-          statistics={statistics}
-          activeFilter={activeStatFilter}
-          onFilterChange={handleStatFilterChange}
-        />
-      )}
-
       {/* Tabs + Search & Action Bar */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="px-4 pt-3">
           <CourseTypeSelector value={courseType} onChange={handleCourseTypeChange} />
         </div>
         <div className="px-4 py-3">
+          {/* Summary strip */}
+          {statistics && (
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 pb-2 border-b border-gray-100 mb-3">
+              <span className="tabular-nums font-medium text-gray-700">{statistics.total}</span>
+              <span>total</span>
+              <span className="text-gray-300">&middot;</span>
+              <span className="tabular-nums font-medium text-gray-700">{statistics.typeA}</span>
+              <span>EDUSoft not in TMS</span>
+              <span className="text-gray-300">&middot;</span>
+              <span className="tabular-nums font-medium text-gray-700">{statistics.typeB}</span>
+              <span>TMS not in EDUSoft</span>
+              <span className="text-gray-300">&middot;</span>
+              <span className="tabular-nums font-medium text-gray-700">{statistics.pending}</span>
+              <span>pending</span>
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <div className="relative w-72">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
@@ -227,65 +207,84 @@ export default function VerificationDiscrepancies() {
                 placeholder="Search by ID or name..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+                className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
               />
             </div>
             <div className="flex items-center gap-2 ml-auto">
-              {table.selectedIds.size > 0 && (
-                <>
-                  <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
-                  <button
-                    onClick={table.clearSelection}
-                    className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                  >
-                    <X className="h-3 w-3" strokeWidth={1.5} />
-                  </button>
-                  <span className="text-gray-200">|</span>
-                  {allTypeA && (
-                    <>
-                      <button
-                        onClick={() => openBulkActionModal('RESOLVE')}
-                        className="text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                      >
-                        Resolve
-                      </button>
-                      <button
-                        onClick={handleBulkIgnore}
-                        disabled={bulkIgnoreMutation.isPending}
-                        className="text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50"
-                      >
-                        Ignore
-                      </button>
-                    </>
-                  )}
-                  {allTypeB && (
-                    <>
-                      <button
-                        onClick={() => openBulkActionModal('REMOVE_APPLICATION')}
-                        className="text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                      >
-                        Remove
-                      </button>
-                      <button
-                        onClick={() => openBulkActionModal('GRANT_EXEMPTION')}
-                        className="text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                      >
-                        Exempt
-                      </button>
-                      <button
-                        onClick={() => openBulkActionModal('AWAITING_STUDENT')}
-                        className="text-xs font-medium text-gray-700 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
-                      >
-                        Awaiting
-                      </button>
-                    </>
-                  )}
-                  {!allTypeA && !allTypeB && (
-                    <span className="text-xs text-gray-400 italic">Select same type</span>
-                  )}
-                  <span className="text-gray-200">|</span>
-                </>
+              <span className={`text-xs tabular-nums ${table.selectedIds.size > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+                {table.selectedIds.size} selected
+              </span>
+              <button
+                onClick={table.clearSelection}
+                disabled={table.selectedIds.size === 0}
+                className={`p-1 rounded-md transition-colors ${
+                  table.selectedIds.size > 0
+                    ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                <X className="h-3 w-3" strokeWidth={1.5} />
+              </button>
+              <span className="text-gray-200">|</span>
+              <button
+                onClick={() => openBulkActionModal('RESOLVE')}
+                disabled={!allTypeA}
+                className={`text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                  allTypeA
+                    ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                Resolve
+              </button>
+              <button
+                onClick={handleBulkIgnore}
+                disabled={!allTypeA || bulkIgnoreMutation.isPending}
+                className={`text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                  allTypeA
+                    ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 disabled:opacity-50'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                Ignore
+              </button>
+              <button
+                onClick={() => openBulkActionModal('REMOVE_APPLICATION')}
+                disabled={!allTypeB}
+                className={`text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                  allTypeB
+                    ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                Remove
+              </button>
+              <button
+                onClick={() => openBulkActionModal('GRANT_EXEMPTION')}
+                disabled={!allTypeB}
+                className={`text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                  allTypeB
+                    ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                Exempt
+              </button>
+              <button
+                onClick={() => openBulkActionModal('AWAITING_STUDENT')}
+                disabled={!allTypeB}
+                className={`text-xs font-medium px-2 py-1.5 rounded-md transition-colors ${
+                  allTypeB
+                    ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                Awaiting
+              </button>
+              {table.selectedIds.size > 0 && !allTypeA && !allTypeB && (
+                <span className="text-xs text-gray-400 italic">Select same type</span>
               )}
+              <span className="text-gray-200">|</span>
               <button
                 onClick={handleExport}
                 disabled={table.selectedIds.size === 0}

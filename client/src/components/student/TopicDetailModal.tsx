@@ -3,7 +3,7 @@ import Button from '../common/Button';
 import { PreThesisTopic } from '../../types';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { getTopicAvailability } from '../../utils/topicAvailability';
-import { Mail } from 'lucide-react';
+import { Mail, Globe } from 'lucide-react';
 
 interface TopicDetailModalProps {
   isOpen: boolean;
@@ -33,37 +33,37 @@ export default function TopicDetailModal({
         {/* Header Section */}
         <div className="border-b pb-4">
           <div className="flex items-center flex-wrap gap-2 mb-3">
-            <span className="px-2.5 py-0.5 bg-[#7C2946] text-white text-xs font-medium rounded-full">
+            <span className="px-2.5 py-0.5 bg-[#7C2946] text-white text-xs font-medium rounded-md">
               {topic.topicCode}
             </span>
-            <span className="px-2.5 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs font-medium rounded-full">
+            <span className="px-2.5 py-0.5 bg-[#7C2946]/10 text-[#7C2946] text-xs font-medium rounded-md">
               {topic.topicType}
             </span>
             {topic.semester && (
-              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-md">
                 {topic.semester}
               </span>
             )}
-            <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
+            <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded-md">
               {availableSlots}/{topic.maxStudents} slots
             </span>
             {availability.effectiveStatus === 'AVAILABLE' && (
-              <span className="px-2.5 py-0.5 bg-green-100 text-green-800 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-green-100 text-green-800 text-xs font-medium rounded-md">
                 Available
               </span>
             )}
             {availability.effectiveStatus === 'FULL' && (
-              <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded-md">
                 Full
               </span>
             )}
             {availability.effectiveStatus === 'SEMESTER_CLOSED' && (
-              <span className="px-2.5 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-md">
                 Closed
               </span>
             )}
             {availability.effectiveStatus === 'INACTIVE' && (
-              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
+              <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-md">
                 Inactive
               </span>
             )}
@@ -185,6 +185,23 @@ export default function TopicDetailModal({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Research Domains */}
+        {topic.domains && topic.domains.length > 0 && (
+          <div>
+            <h3 className="text-xs text-gray-600 uppercase tracking-wide mb-2">
+              Research Domains
+            </h3>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Globe className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+              {topic.domains.map((d) => (
+                <span key={d.id} className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-gray-100 text-gray-700">
+                  {d.name}
+                </span>
+              ))}
             </div>
           </div>
         )}

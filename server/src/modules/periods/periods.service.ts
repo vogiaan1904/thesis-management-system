@@ -298,7 +298,7 @@ export class PeriodsService {
           where: { periodId: { in: periodIds } },
           _count: true,
         }),
-        this.prisma.thesisEnrollment.groupBy({
+        this.prisma.thesis.groupBy({
           by: ['periodId'],
           where: { periodId: { in: periodIds } },
           _count: true,
@@ -336,7 +336,7 @@ export class PeriodsService {
   }
 
   async findCurrent() {
-    return this.prisma.period.findFirst({
+    const period = await this.prisma.period.findFirst({
       where: { isCurrent: true },
       include: {
         _count: {
@@ -347,6 +347,85 @@ export class PeriodsService {
         },
       },
     });
+
+    if (!period) return null;
+
+    const [topicStats, applicationStats, enrollmentStats, thesisStats] =
+      await Promise.all([
+        this.prisma.preThesisTopic.groupBy({
+          by: ['status'],
+          where: { periodId: period.id },
+          _count: { status: true },
+        }),
+        this.prisma.preThesisApplication.groupBy({
+          by: ['status'],
+          where: { periodId: period.id },
+          _count: { status: true },
+        }),
+        this.prisma.thesis.groupBy({
+          by: ['enrollmentStatus'],
+          where: { periodId: period.id },
+          _count: { enrollmentStatus: true },
+        }),
+        this.prisma.thesis.groupBy({
+          by: ['status'],
+          where: { periodId: period.id },
+          _count: { status: true },
+        }),
+      ]);
+
+    const sumStatusCounts = (
+      rows: { _count: { status: number } }[],
+    ): number => rows.reduce((sum, r) => sum + r._count.status, 0);
+
+    const findStatusCount = (
+      rows: { status: string; _count: { status: number } }[],
+      status: string,
+    ): number => rows.find((r) => r.status === status)?._count.status || 0;
+
+    const sumEnrollmentCounts = (
+      rows: { _count: { enrollmentStatus: number } }[],
+    ): number =>
+      rows.reduce((sum, r) => sum + r._count.enrollmentStatus, 0);
+
+    const findEnrollmentCount = (
+      rows: {
+        enrollmentStatus: string;
+        _count: { enrollmentStatus: number };
+      }[],
+      status: string,
+    ): number =>
+      rows.find((r) => r.enrollmentStatus === status)?._count
+        .enrollmentStatus || 0;
+
+    return {
+      ...period,
+      stats: {
+        topics: {
+          total: sumStatusCounts(topicStats),
+          active: findStatusCount(topicStats, 'ACTIVE'),
+          full: findStatusCount(topicStats, 'FULL'),
+        },
+        applications: {
+          total: sumStatusCounts(applicationStats),
+          pending: findStatusCount(
+            applicationStats,
+            'PENDING_INSTRUCTOR_REVIEW',
+          ),
+          verified: findStatusCount(applicationStats, 'VERIFIED'),
+        },
+        thesisEnrollments: {
+          total: sumEnrollmentCounts(enrollmentStats),
+          verified: findEnrollmentCount(enrollmentStats, 'VERIFIED'),
+          pending: findEnrollmentCount(enrollmentStats, 'PENDING_VERIFICATION'),
+        },
+        theses: {
+          total: sumStatusCounts(thesisStats),
+          inProgress: findStatusCount(thesisStats, 'IN_PROGRESS'),
+          completed: findStatusCount(thesisStats, 'COMPLETED'),
+        },
+      },
+    };
   }
 
   async findOne(id: string) {
@@ -709,17 +788,19 @@ export class PeriodsService {
       );
     }
 
-    // Check if all theses are completed (NEW SCHEMA: Use periodId directly)
-    const incompleteTheses = await this.prisma.thesis.count({
+    // Check all theses are in a terminal state (COMPLETED, FAILED, DROPPED, NOT_ELIGIBLE)
+    const nonTerminalTheses = await this.prisma.thesis.count({
       where: {
         periodId: id,
-        status: { not: 'COMPLETED' },
+        status: {
+          notIn: ['COMPLETED', 'FAILED', 'DROPPED', 'NOT_ELIGIBLE'],
+        },
       },
     });
 
-    if (incompleteTheses > 0) {
+    if (nonTerminalTheses > 0) {
       throw new BadRequestException(
-        `Cannot archive period: ${incompleteTheses} thesis/theses are not yet completed`,
+        `Cannot archive period: ${nonTerminalTheses} thesis/theses are not in a terminal state (must be COMPLETED, FAILED, DROPPED, or NOT_ELIGIBLE)`,
       );
     }
 
@@ -779,10 +860,10 @@ export class PeriodsService {
         where: { periodId: id },
         _count: { status: true },
       }),
-      this.prisma.thesisEnrollment.groupBy({
-        by: ['status'],
+      this.prisma.thesis.groupBy({
+        by: ['enrollmentStatus'],
         where: { periodId: id },
-        _count: { status: true },
+        _count: { enrollmentStatus: true },
       }),
     ]);
 
@@ -792,7 +873,7 @@ export class PeriodsService {
       0,
     );
     const totalEnrollments = enrollmentStats.reduce(
-      (sum, s) => sum + s._count.status,
+      (sum, s) => sum + s._count.enrollmentStatus,
       0,
     );
 
@@ -800,7 +881,8 @@ export class PeriodsService {
       applicationStats.find((s) => s.status === status)?._count.status || 0;
 
     const getEnrollmentCount = (status: string) =>
-      enrollmentStats.find((s) => s.status === status)?._count.status || 0;
+      enrollmentStats.find((s) => s.enrollmentStatus === status)?._count
+        .enrollmentStatus || 0;
 
     return {
       period,

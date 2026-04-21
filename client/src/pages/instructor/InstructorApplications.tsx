@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
 import SelectionCheckbox from '../../components/common/SelectionCheckbox';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
+import TableHeader from '../../components/common/TableHeader';
 import TablePagination from '../../components/common/TablePagination';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ApplicationReviewModal from '../../components/instructor/ApplicationReviewModal';
@@ -17,6 +18,7 @@ import {
   CheckCircle,
   XCircle,
 } from 'lucide-react';
+import Dropdown from '../../components/common/Dropdown';
 import PageHeader from '../../components/common/PageHeader';
 
 const PAGE_LIMIT = 20;
@@ -106,6 +108,14 @@ export default function InstructorApplications() {
     denied: deniedResult?.meta?.total ?? 0,
   };
 
+  const statusOptions = useMemo(() => [
+    { value: '', label: `All Statuses (${stats.total})` },
+    { value: 'PENDING_INSTRUCTOR_REVIEW', label: `Pending (${stats.pending})` },
+    { value: 'INSTRUCTOR_ACCEPTED', label: `Accepted (${stats.accepted})` },
+    { value: 'VERIFIED', label: `Verified (${stats.verified})` },
+    { value: 'INSTRUCTOR_DENIED', label: `Denied (${stats.denied})` },
+  ], [stats.total, stats.pending, stats.accepted, stats.verified, stats.denied]);
+
   // Selection helpers
   const pageIds = applications.map((a: ThesisApplication) => a.id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id: string) => table.selectedIds.has(id));
@@ -142,54 +152,6 @@ export default function InstructorApplications() {
   return (
     <div className="space-y-4">
       <PageHeader title="Pre-Thesis Applications" />
-      {/* Statistics Cards */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setStatusFilter('')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === '' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
-          }`}
-        >
-          <div className="text-sm font-medium text-gray-600">Total</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.total}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('PENDING_INSTRUCTOR_REVIEW')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'PENDING_INSTRUCTOR_REVIEW' ? 'bg-yellow-100' : 'bg-white hover:bg-yellow-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-yellow-600">Pending</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.pending}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('INSTRUCTOR_ACCEPTED')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'INSTRUCTOR_ACCEPTED' ? 'bg-blue-100' : 'bg-white hover:bg-blue-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-blue-600">Accepted</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.accepted}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('VERIFIED')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'VERIFIED' ? 'bg-green-100' : 'bg-white hover:bg-green-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-green-600">Verified</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.verified}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('INSTRUCTOR_DENIED')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'INSTRUCTOR_DENIED' ? 'bg-red-100' : 'bg-white hover:bg-red-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-red-600">Denied</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats.denied}</div>
-        </button>
-      </div>
 
       {/* Search & Action Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
@@ -199,11 +161,22 @@ export default function InstructorApplications() {
             <input
               type="text"
               placeholder="Search by name, ID, topic..."
-              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
+          <Dropdown
+            options={statusOptions}
+            value={statusFilter}
+            onChange={(val) => {
+              setStatusFilter(val as StatusFilter);
+              table.onPageChange(1);
+              table.clearSelection();
+            }}
+            placeholder="All Statuses"
+            minWidth="180px"
+          />
           {hasFilters && (
             <button
               onClick={() => { setSearchInput(''); setSearch(''); setStatusFilter(''); }}
@@ -213,42 +186,45 @@ export default function InstructorApplications() {
             </button>
           )}
           <div className="flex items-center gap-2 ml-auto">
-            {table.selectedIds.size > 0 && (
-              <>
-                <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
-                <button
-                  onClick={table.clearSelection}
-                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                >
-                  <X className="h-3 w-3" strokeWidth={1.5} />
-                </button>
-                <span className="text-gray-200">|</span>
-                <button
-                  onClick={() => setBulkAction('ACCEPT')}
-                  disabled={selectedPendingIds.length === 0}
-                  className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
-                    selectedPendingIds.length > 0
-                      ? 'text-green-700 hover:bg-green-50'
-                      : 'text-gray-300 cursor-not-allowed'
-                  }`}
-                >
-                  <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Accept</span>
-                </button>
-                <button
-                  onClick={() => setBulkAction('REJECT')}
-                  disabled={selectedPendingIds.length === 0}
-                  className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
-                    selectedPendingIds.length > 0
-                      ? 'text-[#7C2946] hover:bg-[#7C2946]/5'
-                      : 'text-gray-300 cursor-not-allowed'
-                  }`}
-                >
-                  <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Deny</span>
-                </button>
-              </>
-            )}
+            <span className={`text-xs tabular-nums ${table.selectedIds.size > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+              {table.selectedIds.size} selected
+            </span>
+            <button
+              onClick={table.clearSelection}
+              disabled={table.selectedIds.size === 0}
+              className={`p-1 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <X className="h-3 w-3" strokeWidth={1.5} />
+            </button>
+            <span className="text-gray-200">|</span>
+            <button
+              onClick={() => setBulkAction('ACCEPT')}
+              disabled={selectedPendingIds.length === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                selectedPendingIds.length > 0
+                  ? 'text-green-700 hover:bg-green-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Accept</span>
+            </button>
+            <button
+              onClick={() => setBulkAction('REJECT')}
+              disabled={selectedPendingIds.length === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                selectedPendingIds.length > 0
+                  ? 'text-[#7C2946] hover:bg-[#7C2946]/5'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Deny</span>
+            </button>
           </div>
         </div>
       </div>
@@ -256,7 +232,7 @@ export default function InstructorApplications() {
       {/* Table */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
           </div>
         ) : applications.length === 0 ? (
@@ -272,53 +248,53 @@ export default function InstructorApplications() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-100">
-                    <th className="px-5 py-2.5 w-8">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <TableHeader className="w-8">
                       <SelectionCheckbox
                         checked={allPageSelected}
                         indeterminate={somePageSelected && !allPageSelected}
                         onChange={() => table.togglePage(pageIds)}
                       />
-                    </th>
+                    </TableHeader>
                     <SortableTableHeader label="Student" field="student.fullName" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Topic</th>
+                    <TableHeader>Topic</TableHeader>
                     <SortableTableHeader label="Status" field="status" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                     <SortableTableHeader label="Date" field="createdAt" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                    <th className="px-5 py-2.5 w-10"></th>
+                    <TableHeader className="w-10" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-gray-100">
                   {applications.map((app: ThesisApplication) => (
                     <tr
                       key={app.id}
                       onClick={() => handleReviewClick(app)}
                       className={`hover:bg-gray-50/50 cursor-pointer group transition-colors ${table.selectedIds.has(app.id) ? 'bg-[#7C2946]/5' : ''}`}
                     >
-                      <td className="px-5 py-3 w-8" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-4 py-2 w-8" onClick={(e) => e.stopPropagation()}>
                         <SelectionCheckbox
                           checked={table.selectedIds.has(app.id)}
                           onChange={() => table.toggleRow(app.id)}
                         />
                       </td>
-                      <td className="px-5 py-3 max-w-0 w-[28%]">
-                        <p className="text-sm font-medium text-gray-900 truncate">{app.student?.fullName}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{app.student?.userId}</p>
+                      <td className="px-4 py-2 max-w-0 w-[28%]">
+                        <p className="text-sm font-medium text-gray-900 truncate leading-tight">{app.student?.fullName}</p>
+                        <p className="text-xs text-gray-400 leading-tight">{app.student?.userId}</p>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-2">
                         <p className="text-sm text-gray-900 max-w-xs truncate" title={app.topic?.title || ''}>
                           {app.topic?.title || 'No topic'}
                         </p>
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <StatusBadge status={app.status} size="sm" />
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap text-sm text-gray-500 tabular-nums">
+                      <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500 tabular-nums">
                         {new Date(app.createdAt).toLocaleDateString('en-GB', {
                           day: '2-digit', month: '2-digit', year: 'numeric',
                         })}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap text-right">
+                      <td className="px-4 py-2 whitespace-nowrap text-right">
                         <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-[#7C2946] transition-colors ml-auto" strokeWidth={1.5} />
                       </td>
                     </tr>

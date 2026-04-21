@@ -478,13 +478,15 @@ export class PreThesisApplicationsService {
       where.periodId = filterDto.periodId;
     }
 
-    // Search by student name, student ID, or topic title
+    // Search by student name, student ID, or topic title (including unaccented name)
     if (filterDto?.search) {
       const searchTerm = filterDto.search.trim();
+      const unaccentedIds = await this.getStudentIdsByUnaccentedName(searchTerm);
       where.OR = [
         { student: { fullName: { contains: searchTerm, mode: 'insensitive' } } },
         { student: { userId: { contains: searchTerm, mode: 'insensitive' } } },
         { topic: { title: { contains: searchTerm, mode: 'insensitive' } } },
+        ...(unaccentedIds.length > 0 ? [{ studentId: { in: unaccentedIds } }] : []),
       ];
     }
 
@@ -680,12 +682,15 @@ export class PreThesisApplicationsService {
       };
     }
 
-    // Search support: student name, student ID, or topic title
+    // Search by student name, student ID, or topic title (including unaccented name)
     if (filterDto?.search) {
+      const searchTerm = filterDto.search.trim();
+      const unaccentedIds = await this.getStudentIdsByUnaccentedName(searchTerm);
       where.OR = [
-        { student: { fullName: { contains: filterDto.search, mode: 'insensitive' } } },
-        { student: { userId: { contains: filterDto.search, mode: 'insensitive' } } },
-        { topic: { title: { contains: filterDto.search, mode: 'insensitive' } } },
+        { student: { fullName: { contains: searchTerm, mode: 'insensitive' } } },
+        { student: { userId: { contains: searchTerm, mode: 'insensitive' } } },
+        { topic: { title: { contains: searchTerm, mode: 'insensitive' } } },
+        ...(unaccentedIds.length > 0 ? [{ studentId: { in: unaccentedIds } }] : []),
       ];
     }
 
@@ -946,6 +951,57 @@ export class PreThesisApplicationsService {
   }
 
   /**
+   * Hard-delete an application (admin only).
+   * Handles slot decrement and associated PreThesis cleanup.
+   */
+  async adminDeleteApplication(applicationId: string) {
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        topic: {
+          select: {
+            id: true,
+            currentStudents: true,
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    const slotConsumed =
+      application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED ||
+      application.status === PreThesisApplicationStatus.VERIFIED ||
+      application.status === PreThesisApplicationStatus.INVALID_CREDITS ||
+      application.status === PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT ||
+      application.status === PreThesisApplicationStatus.PENDING_CREDIT_UPDATE;
+
+    await this.prisma.$transaction(async (prisma) => {
+      // Remove associated PreThesis first (FK constraint)
+      await prisma.preThesis.deleteMany({ where: { applicationId } });
+
+      // Hard-delete the application (cascades submissions)
+      await prisma.preThesisApplication.delete({ where: { id: applicationId } });
+
+      // Restore topic slot if application had consumed one
+      if (slotConsumed && application.topic) {
+        const newCount = Math.max(0, application.topic.currentStudents - 1);
+        await prisma.preThesisTopic.update({
+          where: { id: application.topic.id },
+          data: {
+            currentStudents: newCount,
+            status: TopicStatus.ACTIVE,
+          },
+        });
+      }
+    });
+
+    return { message: 'Application deleted successfully' };
+  }
+
+  /**
    * Export applications for a given period (optionally filtered by status)
    */
   async exportApplications(periodId: string, status?: PreThesisApplicationStatus) {
@@ -985,5 +1041,17 @@ export class PreThesisApplicationsService {
         createdAt: 'desc',
       },
     });
+  }
+
+  /**
+   * Find User UUIDs whose fullName matches the search term after removing diacritics.
+   * Enables searching "vo gia an" to match "Võ Gia Ân".
+   */
+  private async getStudentIdsByUnaccentedName(search: string): Promise<string[]> {
+    const results = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "users"
+      WHERE unaccent(LOWER("fullName")) LIKE '%' || unaccent(LOWER(${search})) || '%'
+    `;
+    return results.map((r) => r.id);
   }
 }

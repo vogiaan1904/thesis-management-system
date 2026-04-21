@@ -155,7 +155,7 @@ export default function FileUploadZone({
 
         {selectedFile && !error && (
           <div className="flex items-center justify-center space-x-3 max-w-full min-w-0">
-            <CheckCircle className="h-8 w-8 text-green-600 flex-shrink-0" strokeWidth={1.5} />
+            <CheckCircle className="h-8 w-8 text-[#7C2946] flex-shrink-0" strokeWidth={1.5} />
             <div className="text-left min-w-0">
               <div className="flex items-center space-x-2 min-w-0">
                 <FileSpreadsheet className="h-4 w-4 text-gray-600 flex-shrink-0" strokeWidth={1.5} />

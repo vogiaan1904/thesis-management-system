@@ -81,7 +81,7 @@ export class CourseEnrollmentsController {
 
   /**
    * Upload EDUSoft Excel for THESIS course verification
-   * Verifies ThesisEnrollment records against enrollment data
+   * Verifies Thesis enrollment status against EDUSoft enrollment data
    */
   @Post('thesis/upload')
   @UseInterceptors(
@@ -228,7 +228,7 @@ export class CourseEnrollmentsController {
 
   /**
    * Manually update credits for a single CourseEnrollment and re-trigger verification
-   * for the linked PreThesisApplication or ThesisEnrollment.
+   * for the linked PreThesisApplication or Thesis enrollment.
    */
   @Patch(':id/credits')
   async updateCredits(

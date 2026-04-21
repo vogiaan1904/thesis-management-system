@@ -89,10 +89,10 @@ const BatchRequirementDetailModal: React.FC<
         {/* Formula */}
         <div className="rounded-lg border border-gray-200 overflow-hidden">
           <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Verification Formula</p>
+            <p className="text-xs font-medium text-gray-500">Verification Formula</p>
           </div>
           <div className="px-4 py-3">
-            <code className="text-sm text-gray-700 font-mono">
+            <code className="text-sm text-gray-700 font-sans">
               min = ({requirement.totalRequiredCredits} − {requirement.thesisCourseCredits}) × {pct}% = <span className="font-bold text-[#7C2946]">{minCredits}</span>
             </code>
           </div>
@@ -103,7 +103,7 @@ const BatchRequirementDetailModal: React.FC<
           <div className="rounded-lg border border-gray-200 overflow-hidden">
             <div className="px-4 py-2 bg-gray-50 border-b border-gray-100 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-gray-400" strokeWidth={1.5} />
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Notes</p>
+              <p className="text-xs font-medium text-gray-500">Notes</p>
             </div>
             <div className="px-4 py-3">
               <p className="text-sm text-gray-700 whitespace-pre-wrap">{requirement.notes}</p>

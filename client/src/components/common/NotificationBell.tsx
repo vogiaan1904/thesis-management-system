@@ -3,6 +3,7 @@ import { Bell, CheckCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
+import { formatNotificationMessage } from '../../utils/formatNotification';
 import type { AppNotification } from '../../types/notification';
 
 function getNotificationLink(
@@ -90,7 +91,7 @@ export default function NotificationBell() {
       {/* Bell Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+        className="relative p-2 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
       >
         <Bell className="h-5 w-5" strokeWidth={1.5} />
         {unreadCount > 0 && (
@@ -156,7 +157,7 @@ export default function NotificationBell() {
                         {notification.title}
                       </p>
                       <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">
-                        {notification.message}
+                        {formatNotificationMessage(notification.message)}
                       </p>
                       <p className="text-xs text-gray-400 mt-1">
                         {timeAgo(notification.createdAt)}

@@ -1,6 +1,5 @@
 import {
-  ThesisTopic,
-  ThesisApplication,
+  PreThesisTopic,
   Student,
   Instructor,
   Admin,
@@ -83,14 +82,13 @@ export const mockAdmins: Admin[] = [
 ];
 
 // Mock Topics
-export const mockTopics: ThesisTopic[] = [
+export const mockTopics: PreThesisTopic[] = [
   {
     id: 'topic-1',
     topicCode: 'HK251-THESIS-001',
     semester: 'HK251',
     topicType: 'THESIS',
-    titleVn: 'Ứng dụng Deep Learning trong phân tích hình ảnh y khoa',
-    titleEn: 'Deep Learning for Medical Image Analysis',
+    title: 'Deep Learning for Medical Image Analysis',
     description:
       'Nghiên cứu ứng dụng các kỹ thuật deep learning để phát hiện bệnh trong hình ảnh y khoa như X-quang và MRI. Đề tài tập trung vào việc xây dựng và đánh giá các mô hình CNN cho việc phân loại và phát hiện bất thường trong hình ảnh y tế.',
     instructorId: 'instructor-1',
@@ -120,8 +118,7 @@ export const mockTopics: ThesisTopic[] = [
     topicCode: 'HK251-THESIS-002',
     semester: 'HK251',
     topicType: 'THESIS',
-    titleVn: 'Nghiên cứu và triển khai các mẫu kiến trúc Microservices',
-    titleEn: 'Microservices Architecture Patterns',
+    title: 'Microservices Architecture Patterns',
     description:
       'Nghiên cứu và triển khai các mẫu thiết kế microservices cho ứng dụng doanh nghiệp có khả năng mở rộng. Đề tài bao gồm việc thiết kế, triển khai và đánh giá hiệu suất của các hệ thống phân tán.',
     instructorId: 'instructor-2',
@@ -151,8 +148,7 @@ export const mockTopics: ThesisTopic[] = [
     topicCode: 'HK251-CAPSTONE-003',
     semester: 'HK251',
     topicType: 'CAPSTONE',
-    titleVn: 'Xử lý dữ liệu thời gian thực với Apache Kafka',
-    titleEn: 'Real-time Data Processing with Apache Kafka',
+    title: 'Real-time Data Processing with Apache Kafka',
     description:
       'Xây dựng pipeline xử lý dữ liệu thời gian thực sử dụng Apache Kafka cho việc xử lý streaming data. Đề tài hướng đến việc thiết kế và triển khai hệ thống có khả năng xử lý hàng triệu events mỗi giây.',
     instructorId: 'instructor-3',
@@ -182,8 +178,7 @@ export const mockTopics: ThesisTopic[] = [
     topicCode: 'HK251-THESIS-004',
     semester: 'HK251',
     topicType: 'THESIS',
-    titleVn: 'Xử lý ngôn ngữ tự nhiên cho phân tích cảm xúc',
-    titleEn: 'Natural Language Processing for Sentiment Analysis',
+    title: 'Natural Language Processing for Sentiment Analysis',
     description:
       'Phát triển các mô hình NLP để phân tích cảm xúc trong bài đăng mạng xã hội và đánh giá sản phẩm. Đề tài tập trung vào việc xây dựng mô hình có thể xử lý tiếng Việt và đánh giá đa chiều.',
     instructorId: 'instructor-1',
@@ -212,7 +207,7 @@ export const mockTopics: ThesisTopic[] = [
 
 // Mock Applications
 // Note: This mock data is not used by the live application which uses the real API
-export const mockApplications: ThesisApplication[] = [
+export const mockApplications = [
   {
     id: 'app-1',
     studentId: 'student-1',
@@ -220,7 +215,7 @@ export const mockApplications: ThesisApplication[] = [
     status: 'PENDING_INSTRUCTOR_REVIEW',
     motivationLetter:
       'I am passionate about applying AI to healthcare and have completed relevant coursework in machine learning.',
-    transcriptUrl: '/uploads/transcript.pdf',
+
     student: {
       id: 'student-1',
       userId: 'STU001',
@@ -229,7 +224,7 @@ export const mockApplications: ThesisApplication[] = [
     },
     topic: {
       id: 'topic-1',
-      titleVn: 'Ứng dụng Deep Learning trong phân tích hình ảnh y khoa',
+      title: 'Deep Learning for Medical Image Analysis',
       instructor: {
         id: 'instructor-1',
         fullName: 'TS. Michael Chen',
@@ -246,7 +241,7 @@ export const mockApplications: ThesisApplication[] = [
     status: 'INSTRUCTOR_ACCEPTED',
     motivationLetter:
       'I have extensive experience with Docker and Kubernetes from my internship.',
-    transcriptUrl: '/uploads/transcript2.pdf',
+
     instructorComment: 'Strong candidate with relevant experience.',
     student: {
       id: 'student-2',
@@ -256,7 +251,7 @@ export const mockApplications: ThesisApplication[] = [
     },
     topic: {
       id: 'topic-2',
-      titleVn: 'Nghiên cứu và triển khai các mẫu kiến trúc Microservices',
+      title: 'Microservices Architecture Patterns',
       instructor: {
         id: 'instructor-2',
         fullName: 'PGS. TS. Sarah Brown',
@@ -272,7 +267,7 @@ export const mockApplications: ThesisApplication[] = [
     topicId: 'topic-2',
     status: 'INSTRUCTOR_DENIED',
     motivationLetter: 'I want to learn about microservices.',
-    transcriptUrl: '/uploads/transcript3.pdf',
+
     instructorComment: 'Insufficient credits and missing prerequisite skills.',
     student: {
       id: 'student-3',
@@ -282,7 +277,7 @@ export const mockApplications: ThesisApplication[] = [
     },
     topic: {
       id: 'topic-2',
-      titleVn: 'Nghiên cứu và triển khai các mẫu kiến trúc Microservices',
+      title: 'Microservices Architecture Patterns',
       instructor: {
         id: 'instructor-2',
         fullName: 'PGS. TS. Sarah Brown',
@@ -298,7 +293,7 @@ export const mockApplications: ThesisApplication[] = [
     topicId: 'topic-4',
     status: 'VERIFIED',
     motivationLetter: 'I have strong interest in NLP and have completed related projects.',
-    transcriptUrl: '/uploads/transcript4.pdf',
+
     instructorComment: 'Excellent candidate.',
     adminComment: 'Verified against EDUSoft records.',
     student: {
@@ -309,7 +304,7 @@ export const mockApplications: ThesisApplication[] = [
     },
     topic: {
       id: 'topic-4',
-      titleVn: 'Xử lý ngôn ngữ tự nhiên cho phân tích cảm xúc',
+      title: 'Natural Language Processing for Sentiment Analysis',
       instructor: {
         id: 'instructor-1',
         fullName: 'TS. Michael Chen',

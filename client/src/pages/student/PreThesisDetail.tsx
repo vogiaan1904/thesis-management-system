@@ -25,7 +25,7 @@ export default function PreThesisDetail() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="flex items-center justify-center py-8">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946] mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading application...</p>
@@ -36,7 +36,7 @@ export default function PreThesisDetail() {
 
   if (error || !application) {
     return (
-      <div className="max-w-2xl mx-auto py-20 text-center">
+      <div className="max-w-2xl mx-auto py-8 text-center">
         <AlertCircle className="w-16 h-16 text-gray-300 mx-auto mb-4" strokeWidth={1.5} />
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Application Not Found</h2>
         <p className="text-gray-600 mb-6">
@@ -89,7 +89,7 @@ export default function PreThesisDetail() {
         {/* Stat Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-px bg-gray-100 border-t border-gray-100">
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Instructor</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Instructor</p>
             <p className="text-[13px] text-gray-900 font-medium truncate">
               {application.topic?.instructor?.fullName || '—'}
             </p>
@@ -98,12 +98,12 @@ export default function PreThesisDetail() {
             </p>
           </div>
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Semester</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Semester</p>
             <p className="text-[13px] text-gray-900 font-medium">{application.period?.code || '—'}</p>
             <p className="text-[11px] text-gray-400">{application.period?.name || ''}</p>
           </div>
           <div className="bg-white px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Credits</p>
+            <p className="text-xs font-medium text-gray-500 mb-0.5">Credits</p>
             <p className="text-[13px] text-gray-900 font-medium tabular-nums">
               {application.creditsVerified ?? application.creditsClaimed ?? '—'}
             </p>

@@ -30,6 +30,7 @@ import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { ThesisFilterDto } from './dto/thesis-filter.dto';
 import { CreateThesisDto } from './dto/create-thesis.dto';
 import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
+import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
@@ -191,6 +192,15 @@ export class ThesisController {
 
   // ============ INSTRUCTOR ENDPOINTS ============
 
+  @Get('student-lookup/:userId')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: 'Look up a student by their user ID' })
+  @ApiResponse({ status: 200, description: 'Student found' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
+  async lookupStudent(@Param('userId') userId: string) {
+    return this.thesisService.lookupStudent(userId);
+  }
+
   @Post()
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Create thesis (instructor creates thesis for students)' })
@@ -231,6 +241,19 @@ export class ThesisController {
     return this.thesisService.getAllTheses(filterDto);
   }
 
+  @Post('admin/bulk-submitted')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bulk mark theses as submitted to department' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns succeeded and failed thesis IDs',
+  })
+  async bulkMarkSubmitted(
+    @Body() dto: { thesisIds: string[] },
+  ) {
+    return this.thesisService.bulkMarkSubmitted(dto.thesisIds);
+  }
+
   @Post('admin/:id/complete')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Mark thesis as completed' })
@@ -239,11 +262,78 @@ export class ThesisController {
     return this.thesisService.markCompleted(thesisId);
   }
 
+  @Post('admin/:id/submitted')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Mark thesis as submitted to department' })
+  @ApiResponse({ status: 200, description: 'Thesis marked as submitted' })
+  async markSubmitted(@Param('id', ParseUUIDPipe) thesisId: string) {
+    return this.thesisService.markSubmitted(thesisId);
+  }
+
+  @Post('instructor/:id/drop')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary: 'Mark thesis as dropped (supervisor only, during progress check)',
+  })
+  @ApiResponse({ status: 200, description: 'Thesis marked as dropped' })
+  async markDropped(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @CurrentUser('id') instructorId: string,
+  ) {
+    return this.thesisService.markDropped(thesisId, instructorId);
+  }
+
   @Get('admin/stats')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get thesis statistics for a semester' })
   @ApiResponse({ status: 200, description: 'Returns thesis statistics' })
   async getStats(@Query('semesterId') semesterId: string) {
     return this.thesisService.getStats(semesterId);
+  }
+
+  // ============ ADMIN ENROLLMENT VERIFICATION ============
+
+  @Get('admin/enrollment-stats')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get enrollment verification stats for a period (Admin only)' })
+  async getEnrollmentStats(@Query('periodId') periodId: string) {
+    return this.thesisService.getEnrollmentStats(periodId);
+  }
+
+  @Post('admin/bulk-revoke-enrollment')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bulk revoke thesis enrollments (Admin only). Use force=true if any thesis is in grading/defense.' })
+  async bulkRevokeEnrollments(
+    @Body() dto: { thesisIds: string[]; comment?: string; force?: boolean },
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisService.bulkRevokeEnrollments(
+      dto.thesisIds,
+      adminId,
+      dto.comment,
+      dto.force,
+    );
+  }
+
+  @Post('admin/:id/verify-enrollment')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Verify a thesis enrollment (Admin only)' })
+  async verifyEnrollment(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @Body() dto: VerifyEnrollmentDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisService.verifyEnrollment(thesisId, dto, adminId);
+  }
+
+  @Post('admin/:id/revoke-enrollment')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Revoke a thesis enrollment (Admin only). Use force=true if thesis is in grading/defense.' })
+  async revokeEnrollment(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @Body() dto: { comment?: string; force?: boolean },
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisService.revokeEnrollment(thesisId, adminId, dto.comment, dto.force);
   }
 }

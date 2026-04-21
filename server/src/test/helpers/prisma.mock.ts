@@ -43,7 +43,6 @@ export function createMockPrismaService() {
 
     // Thesis workflow
     thesis: createModelMock(),
-    thesisEnrollment: createModelMock(),
     thesisSubmission: createModelMock(),
     thesisTopicRegistrationForm: createModelMock(),
 
@@ -53,6 +52,20 @@ export function createMockPrismaService() {
     verificationDiscrepancy: createModelMock(),
     verificationBatch: createModelMock(),
     batchCreditRequirement: createModelMock(),
+
+    // Domain groups
+    domainGroup: createModelMock(),
+    domainGroupMember: createModelMock(),
+
+    // Grading & defense
+    domain: createModelMock(),
+    instructorDomain: createModelMock(),
+    thesisReviewer: createModelMock(),
+    thesisGrade: createModelMock(),
+    defenseCouncil: createModelMock(),
+    councilMember: createModelMock(),
+    defenseCouncilThesis: createModelMock(),
+    councilGradeCriteria: createModelMock(),
 
     // Prisma client methods
     $transaction: jest.fn((callbackOrArray) => {

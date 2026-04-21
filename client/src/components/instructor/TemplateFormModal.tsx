@@ -5,6 +5,7 @@ import { templateService } from '../../services/api';
 import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
 import ExtraInstructorsForm from './ExtraInstructorsForm';
+import DomainSearchSelect from './DomainSearchSelect';
 
 interface TemplateFormModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export default function TemplateFormModal({
     defaultMaxStudents: 1,
   });
 
+  const [domains, setDomains] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -54,6 +56,7 @@ export default function TemplateFormModal({
         prerequisites: template.prerequisites || '',
         defaultMaxStudents: template.defaultMaxStudents,
       });
+      setDomains(template.domains || []);
     } else {
       setFormData({
         topicType: 'THESIS',
@@ -66,6 +69,7 @@ export default function TemplateFormModal({
         prerequisites: '',
         defaultMaxStudents: 1,
       });
+      setDomains([]);
     }
     setErrors({});
   }, [template, isOpen]);
@@ -94,10 +98,14 @@ export default function TemplateFormModal({
 
     setLoading(true);
     try {
+      const payload = {
+        ...formData,
+        domainIds: domains.map((d) => d.id),
+      };
       if (isEditing && template) {
-        await templateService.update(template.id, formData);
+        await templateService.update(template.id, payload);
       } else {
-        await templateService.create(formData);
+        await templateService.create(payload);
       }
       onSuccess();
       onClose();
@@ -236,6 +244,21 @@ export default function TemplateFormModal({
               {errors.defaultMaxStudents && (
                 <p className="mt-1 text-sm text-red-600">{errors.defaultMaxStudents}</p>
               )}
+            </div>
+
+            {/* Research Domains */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Research Domains
+              </label>
+              <DomainSearchSelect
+                selectedDomains={domains}
+                onAdd={(domain) => setDomains((prev) => [...prev, domain])}
+                onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Optional. Domains are copied to topics cloned from this template.
+              </p>
             </div>
 
             {/* Prerequisites */}

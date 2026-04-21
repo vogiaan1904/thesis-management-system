@@ -1,10 +1,10 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
-import { registrationFormService } from '../../services/api';
+import { registrationFormService, instructorService } from '../../services/api';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import SignatureCanvas from '../common/SignatureCanvas';
-import { FileText, User, Users, CheckCircle, AlertCircle, Download } from 'lucide-react';
+import { CheckCircle, AlertCircle, Download, Trash2 } from 'lucide-react';
 
 interface InstructorSignatureModalProps {
   isOpen: boolean;
@@ -24,12 +24,44 @@ export default function InstructorSignatureModal({
   const signatureRef = useRef<any>(null);
   const [loading, setLoading] = useState(false);
   const [showSignatureCanvas, setShowSignatureCanvas] = useState(false);
+  const [saveAsDefault, setSaveAsDefault] = useState(false);
+  const [savedSignatureUrl, setSavedSignatureUrl] = useState<string | null>(null);
+  const [loadingSaved, setLoadingSaved] = useState(false);
 
+  // Fetch saved signature when modal opens
   useEffect(() => {
     if (!isOpen) {
       setShowSignatureCanvas(false);
+      setSaveAsDefault(false);
+      if (savedSignatureUrl) {
+        URL.revokeObjectURL(savedSignatureUrl);
+        setSavedSignatureUrl(null);
+      }
+      return;
     }
-  }, [isOpen]);
+
+    // Only fetch if instructor hasn't signed yet
+    if (!signatureStatus?.instructorSigned) {
+      setLoadingSaved(true);
+      instructorService
+        .getSavedSignature()
+        .then((blob) => {
+          if (blob && blob.size > 0) {
+            setSavedSignatureUrl(URL.createObjectURL(blob));
+          }
+        })
+        .finally(() => setLoadingSaved(false));
+    }
+  }, [isOpen, signatureStatus?.instructorSigned]);
+
+  // Cleanup object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (savedSignatureUrl) {
+        URL.revokeObjectURL(savedSignatureUrl);
+      }
+    };
+  }, [savedSignatureUrl]);
 
   const handleUploadSignature = async () => {
     if (!signatureRef.current) return;
@@ -41,6 +73,12 @@ export default function InstructorSignatureModal({
     setLoading(true);
     try {
       const blob = await signatureRef.current.toBlob();
+
+      // Save as default if checkbox is checked
+      if (saveAsDefault) {
+        await instructorService.saveSignature(blob);
+      }
+
       await registrationFormService.uploadInstructorSignature(thesis.id, blob);
       onSuccess();
       onClose();
@@ -50,6 +88,23 @@ export default function InstructorSignatureModal({
       setLoading(false);
     }
   };
+
+  const handleUseSavedSignature = useCallback(async () => {
+    if (!savedSignatureUrl) return;
+
+    setLoading(true);
+    try {
+      const response = await fetch(savedSignatureUrl);
+      const blob = await response.blob();
+      await registrationFormService.uploadInstructorSignature(thesis.id, blob);
+      onSuccess();
+      onClose();
+    } catch (error) {
+      console.error('Failed to upload saved signature:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [savedSignatureUrl, thesis.id, onSuccess, onClose]);
 
   const handleDeleteSignature = async () => {
     if (!confirm('Are you sure you want to delete your signature? You can re-sign later.')) {
@@ -79,214 +134,218 @@ export default function InstructorSignatureModal({
     }
   };
 
+  const formatDate = (dateStr?: string | Date | null) => {
+    if (!dateStr) return null;
+    return new Date(dateStr).toLocaleDateString();
+  };
+
+  const signatureRows = [
+    {
+      label: 'Student',
+      signed: signatureStatus?.studentSigned,
+      signedAt: signatureStatus?.studentSignedAt,
+      show: true,
+    },
+    {
+      label: 'Instructor',
+      signed: signatureStatus?.instructorSigned,
+      signedAt: signatureStatus?.instructorSignedAt,
+      show: true,
+      isYou: true,
+    },
+  ];
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title="Sign Registration Form"
-      size="2xl"
+      size="lg"
     >
-      <div className="space-y-6">
-        {/* Thesis Info */}
-        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-          <div className="space-y-3">
-            {/* Student 1 */}
-            <div className="flex items-start gap-3">
-              <User className="h-5 w-5 text-gray-400 mt-0.5" strokeWidth={1.5} />
-              <div>
-                <p className="text-sm font-medium text-gray-700">Student 1</p>
-                <p className="text-base text-gray-900">{thesis.student1Name}</p>
-                <p className="text-sm text-gray-600">{thesis.student1UserId}</p>
-              </div>
-            </div>
-
-            {/* Student 2 */}
-            {thesis.student2Id && (
-              <div className="flex items-start gap-3">
-                <Users className="h-5 w-5 text-gray-400 mt-0.5" strokeWidth={1.5} />
-                <div>
-                  <p className="text-sm font-medium text-gray-700">Student 2</p>
-                  <p className="text-base text-gray-900">{thesis.student2Name}</p>
-                  <p className="text-sm text-gray-600">{thesis.student2UserId}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Project Title */}
-            <div className="flex items-start gap-3">
-              <FileText className="h-5 w-5 text-gray-400 mt-0.5" strokeWidth={1.5} />
-              <div>
-                <p className="text-sm font-medium text-gray-700">Thesis Project</p>
-                <p className="text-base text-gray-900">{thesis.thesisTitle || 'Untitled'}</p>
-              </div>
-            </div>
+      <div className="space-y-5">
+        {/* Thesis Info — inline metadata */}
+        <div>
+          <h3 className="text-sm font-semibold text-gray-900 leading-snug">
+            {thesis.thesisTitle || 'Untitled'}
+          </h3>
+          <div className="flex items-center gap-2 mt-1 text-xs text-gray-400">
+            <span className="text-gray-600 font-medium">{thesis.studentUserId}</span>
+            <span>{thesis.studentName}</span>
           </div>
         </div>
 
-        {/* Signature Status */}
-        <div className="bg-amber-50 rounded-lg p-4 border border-amber-200">
-          <h4 className="text-sm font-medium text-amber-900 mb-3">Signature Status</h4>
-          <div className="space-y-2">
-            {/* Student 1 */}
-            <div className="flex items-center gap-2">
-              {signatureStatus?.student1Signed ? (
-                <CheckCircle className="h-4 w-4 text-green-600" strokeWidth={1.5} />
-              ) : (
-                <AlertCircle className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
-              )}
-              <span className={`text-sm ${signatureStatus?.student1Signed ? 'text-green-700' : 'text-gray-600'}`}>
-                Student 1: {signatureStatus?.student1Signed ? 'Completed' : 'Pending'}
-              </span>
-              {signatureStatus?.student1SignedAt && (
-                <span className="text-xs text-gray-500 ml-auto">
-                  {new Date(signatureStatus.student1SignedAt).toLocaleDateString()}
-                </span>
-              )}
-            </div>
-
-            {/* Student 2 (if team) */}
-            {signatureStatus?.hasSecondStudent && (
-              <div className="flex items-center gap-2">
-                {signatureStatus?.student2Signed ? (
-                  <CheckCircle className="h-4 w-4 text-green-600" strokeWidth={1.5} />
-                ) : (
-                  <AlertCircle className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
-                )}
-                <span className={`text-sm ${signatureStatus?.student2Signed ? 'text-green-700' : 'text-gray-600'}`}>
-                  Student 2: {signatureStatus?.student2Signed ? 'Completed' : 'Pending'}
-                </span>
-                {signatureStatus?.student2SignedAt && (
-                  <span className="text-xs text-gray-500 ml-auto">
-                    {new Date(signatureStatus.student2SignedAt).toLocaleDateString()}
+        {/* Signature Status — bordered section */}
+        <div className="rounded-lg border border-gray-200 overflow-hidden">
+          <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
+            <p className="text-xs font-medium text-gray-500">Signature Status</p>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {signatureRows.map((row) => (
+              <div key={row.label} className="flex items-center justify-between px-4 py-2.5">
+                <div className="flex items-center gap-2">
+                  {row.signed ? (
+                    <CheckCircle className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                  ) : (
+                    <AlertCircle className={`h-3.5 w-3.5 ${row.isYou ? 'text-[#7C2946]' : 'text-gray-300'}`} strokeWidth={1.5} />
+                  )}
+                  <span className="text-sm text-gray-700">
+                    {row.label}
+                    {row.isYou && <span className="text-xs text-gray-400 ml-1">(you)</span>}
                   </span>
-                )}
-              </div>
-            )}
-
-            {/* Instructor */}
-            <div className="flex items-center gap-2">
-              {signatureStatus?.instructorSigned ? (
-                <CheckCircle className="h-4 w-4 text-green-600" strokeWidth={1.5} />
-              ) : (
-                <AlertCircle className="h-4 w-4 text-amber-600" strokeWidth={1.5} />
-              )}
-              <span className={`text-sm ${signatureStatus?.instructorSigned ? 'text-green-700' : 'text-amber-700'}`}>
-                Instructor: {signatureStatus?.instructorSigned ? 'Completed' : 'Required'}
-              </span>
-              {signatureStatus?.instructorSignedAt && (
-                <span className="text-xs text-gray-500 ml-auto">
-                  {new Date(signatureStatus.instructorSignedAt).toLocaleDateString()}
+                </div>
+                <span className={`text-xs font-medium ${row.signed ? 'text-[#7C2946]' : row.isYou ? 'text-[#7C2946]' : 'text-gray-400'}`}>
+                  {row.signed ? formatDate(row.signedAt) || 'Signed' : row.isYou ? 'Required' : 'Pending'}
                 </span>
-              )}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Actions based on signature status */}
+        {/* Action Area */}
         {signatureStatus?.instructorSigned ? (
-          <div className="space-y-4">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" strokeWidth={1.5} />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-green-900">You have signed this form</p>
-                  <p className="text-sm text-green-700 mt-1">
-                    Signed on {signatureStatus.instructorSignedAt ? new Date(signatureStatus.instructorSignedAt).toLocaleDateString() : 'Unknown date'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={handleDeleteSignature}
-                disabled={loading}
-                className="flex-1"
-              >
+          /* Already signed state */
+          <div className="flex items-center gap-3">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleDownloadForm}
+              disabled={loading}
+            >
+              <Download className="h-4 w-4 mr-1.5" strokeWidth={1.5} />
+              Download Form
+            </Button>
+            <button
+              onClick={handleDeleteSignature}
+              disabled={loading}
+              className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
+            >
+              <span className="flex items-center gap-1">
+                <Trash2 className="h-3 w-3" strokeWidth={1.5} />
                 Delete & Re-sign
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={handleDownloadForm}
-                disabled={loading}
-                className="flex-1 flex items-center justify-center gap-2"
-              >
-                <Download className="h-4 w-4" strokeWidth={1.5} />
-                <span>Download Form</span>
-              </Button>
-            </div>
+              </span>
+            </button>
           </div>
         ) : showSignatureCanvas ? (
-          <div className="space-y-4">
+          /* Signature canvas — draw new */
+          <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Draw Your Signature
-              </label>
+              <p className="text-xs font-medium text-gray-500 mb-2">Draw Your Signature</p>
               <SignatureCanvas ref={signatureRef} />
-              <p className="text-xs text-gray-500 mt-2">
+              <p className="text-xs text-gray-400 mt-1.5">
                 Use your mouse or touchpad to draw your signature above.
               </p>
             </div>
-
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowSignatureCanvas(false)}
-                disabled={loading}
-              >
-                Cancel
-              </Button>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={saveAsDefault}
+                onChange={(e) => setSaveAsDefault(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-gray-300 text-[#7C2946] focus:ring-[#7C2946]"
+              />
+              <span className="text-xs text-gray-600">Save as my default signature</span>
+            </label>
+            <div className="flex items-center gap-3">
               <Button
                 onClick={handleUploadSignature}
                 disabled={loading}
                 isLoading={loading}
-                className="flex-1"
+                size="sm"
               >
                 Save Signature
               </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSignatureCanvas(false);
+                  setSaveAsDefault(false);
+                }}
+                disabled={loading}
+                className="text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
+              >
+                Cancel
+              </button>
             </div>
           </div>
         ) : (
+          /* Not yet signed — show options */
           <div className="space-y-4">
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" strokeWidth={1.5} />
-                <div>
-                  <p className="text-sm font-medium text-amber-900">Your signature is required</p>
-                  <p className="text-sm text-amber-700 mt-1">
-                    Please sign the registration form to complete the approval process.
-                  </p>
+            {/* Saved signature preview */}
+            {loadingSaved ? (
+              <div className="flex items-center gap-2 text-xs text-gray-400">
+                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#7C2946]"></div>
+                Checking for saved signature...
+              </div>
+            ) : savedSignatureUrl ? (
+              <div className="rounded-lg border border-gray-200 p-4 space-y-3">
+                <p className="text-xs font-medium text-gray-500">Saved Signature</p>
+                <div className="bg-white border border-gray-100 rounded-md p-2 flex items-center justify-center">
+                  <img
+                    src={savedSignatureUrl}
+                    alt="Saved signature"
+                    className="max-h-[60px] object-contain"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button
+                    size="sm"
+                    onClick={handleUseSavedSignature}
+                    disabled={loading}
+                    isLoading={loading}
+                  >
+                    Use Saved Signature
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSignatureCanvas(true)}
+                    className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors"
+                  >
+                    Draw New Instead
+                  </button>
                 </div>
               </div>
-            </div>
+            ) : null}
 
-            <Button
-              onClick={() => setShowSignatureCanvas(true)}
-              className="w-full"
-            >
-              Add Your Signature
-            </Button>
-          </div>
-        )}
+            {/* Draw new / download unsigned */}
+            {!savedSignatureUrl && !loadingSaved && (
+              <div className="flex items-center gap-3">
+                <Button
+                  size="sm"
+                  onClick={() => setShowSignatureCanvas(true)}
+                >
+                  Add Your Signature
+                </Button>
+                <button
+                  onClick={async () => {
+                    try {
+                      await registrationFormService.downloadFormWithoutSignatures(thesis.id);
+                    } catch (error) {
+                      console.error('Failed to download form:', error);
+                    }
+                  }}
+                  className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors flex items-center gap-1"
+                >
+                  <Download className="h-3 w-3" strokeWidth={1.5} />
+                  Download Unsigned Form
+                </button>
+              </div>
+            )}
 
-        {/* Download unsigned form option */}
-        {!showSignatureCanvas && (
-          <div className="pt-4 border-t border-gray-200">
-            <Button
-              variant="outline"
-              onClick={async () => {
-                try {
-                  await registrationFormService.downloadFormWithoutSignatures(thesis.id);
-                } catch (error) {
-                  console.error('Failed to download form:', error);
-                }
-              }}
-              className="w-full text-sm"
-            >
-              Download Unsigned Form
-            </Button>
+            {/* Show download unsigned when saved signature exists too */}
+            {savedSignatureUrl && (
+              <button
+                onClick={async () => {
+                  try {
+                    await registrationFormService.downloadFormWithoutSignatures(thesis.id);
+                  } catch (error) {
+                    console.error('Failed to download form:', error);
+                  }
+                }}
+                className="text-xs font-medium text-gray-500 hover:text-[#7C2946] transition-colors flex items-center gap-1"
+              >
+                <Download className="h-3 w-3" strokeWidth={1.5} />
+                Download Unsigned Form
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -5,20 +5,13 @@ import {
   TopicType,
   TopicStatus,
   PeriodStatus,
-  PreThesisApplicationStatus,
-  ThesisEnrollmentStatus,
-  ThesisStatus,
-  SubmissionType,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
 
-// Load environment variables
 dotenv.config();
 
 const prisma = new PrismaClient();
-
-// Get salt rounds from environment or use default
 const SALT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS || '10', 10);
 
 async function main() {
@@ -28,122 +21,74 @@ async function main() {
   // ============ USERS ============
   console.log('[SEED] Creating users...');
 
-  // Admin
   const adminPassword = await bcrypt.hash('admin123', SALT_ROUNDS);
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@cse.hcmiu.edu.vn' },
+    where: { email: 'admin@example.com' },
     update: {},
     create: {
       userId: 'ADMIN001',
       fullName: 'Nguyen Thi Admin',
-      email: 'admin@cse.hcmiu.edu.vn',
+      email: 'admin@example.com',
       password: adminPassword,
       role: UserRole.ADMIN,
       authProvider: 'local',
     },
   });
 
-  // Instructors
-  const instructor1Password = await bcrypt.hash('instructor123', SALT_ROUNDS);
-  const instructor1 = await prisma.user.upsert({
-    where: { email: 'instructor1@cse.hcmiu.edu.vn' },
-    update: {},
-    create: {
-      userId: 'INST001',
-      fullName: 'TS. Nguyen Van A',
-      email: 'instructor1@cse.hcmiu.edu.vn',
-      password: instructor1Password,
-      role: UserRole.INSTRUCTOR,
-      authProvider: 'local',
-    },
-  });
+  const instructorPassword = await bcrypt.hash('instructor123', SALT_ROUNDS);
+  const instructorSeeds = [
+    { userId: 'INST001', fullName: 'Demo Instructor 01', email: 'instructor01@example.com', academicTitle: 'M.Sc.' },
+    { userId: 'INST002', fullName: 'Demo Instructor 02', email: 'instructor02@example.com', academicTitle: 'Assoc. Prof.' },
+    { userId: 'INST003', fullName: 'Demo Instructor 03', email: 'instructor03@example.com', academicTitle: 'M.Sc.' },
+    { userId: 'INST004', fullName: 'Demo Instructor 04', email: 'instructor04@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST005', fullName: 'Demo Instructor 05', email: 'instructor05@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST006', fullName: 'Demo Instructor 06', email: 'instructor06@example.com', academicTitle: 'Assoc. Prof.' },
+    { userId: 'INST007', fullName: 'Demo Instructor 07', email: 'instructor07@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST008', fullName: 'Demo Instructor 08', email: 'instructor08@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST009', fullName: 'Demo Instructor 09', email: 'instructor09@example.com', academicTitle: 'M.Sc.' },
+    { userId: 'INST010', fullName: 'Demo Instructor 10', email: 'instructor10@example.com', academicTitle: 'Assoc. Prof.' },
+    { userId: 'INST011', fullName: 'Demo Instructor 11', email: 'instructor11@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST012', fullName: 'Demo Instructor 12', email: 'instructor12@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST013', fullName: 'Demo Instructor 13', email: 'instructor13@example.com', academicTitle: 'M.Sc.' },
+    { userId: 'INST014', fullName: 'Demo Instructor 14', email: 'instructor14@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST015', fullName: 'Demo Instructor 15', email: 'instructor15@example.com', academicTitle: 'Assoc. Prof.' },
+    { userId: 'INST016', fullName: 'Demo Instructor 16', email: 'instructor16@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST017', fullName: 'Demo Instructor 17', email: 'instructor17@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST018', fullName: 'Demo Instructor 18', email: 'instructor18@example.com', academicTitle: 'Assoc. Prof.' },
+    { userId: 'INST019', fullName: 'Demo Instructor 19', email: 'instructor19@example.com', academicTitle: 'M.Sc.' },
+    { userId: 'INST020', fullName: 'Demo Instructor 20', email: 'instructor20@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST021', fullName: 'Demo Instructor 21', email: 'instructor21@example.com', academicTitle: 'Assoc. Prof.' },
+    { userId: 'INST022', fullName: 'Demo Instructor 22', email: 'instructor22@example.com', academicTitle: 'Ph.D.' },
+    { userId: 'INST023', fullName: 'Demo Instructor 23', email: 'instructor23@example.com', academicTitle: 'Ph.D.' },
+  ];
+  const instructors = [];
+  for (const data of instructorSeeds) {
+    const instructor = await prisma.user.upsert({
+      where: { email: data.email },
+      update: { academicTitle: data.academicTitle },
+      create: {
+        userId: data.userId,
+        fullName: data.fullName,
+        email: data.email,
+        password: instructorPassword,
+        role: UserRole.INSTRUCTOR,
+        authProvider: 'local',
+        academicTitle: data.academicTitle,
+      },
+    });
+    instructors.push(instructor);
+  }
+  const [inst1, inst2, inst3, inst4, inst5, inst6, inst7, inst8, inst9, inst10, inst11, inst12,
+    inst13, inst14, inst15, inst16, inst17, inst18, inst19, inst20, inst21, inst22, inst23] = instructors;
 
-  const instructor2Password = await bcrypt.hash('instructor123', SALT_ROUNDS);
-  const instructor2 = await prisma.user.upsert({
-    where: { email: 'instructor2@cse.hcmiu.edu.vn' },
-    update: {},
-    create: {
-      userId: 'INST002',
-      fullName: 'PGS. Tran Thi B',
-      email: 'instructor2@cse.hcmiu.edu.vn',
-      password: instructor2Password,
-      role: UserRole.INSTRUCTOR,
-      authProvider: 'local',
-    },
-  });
-
-  // Students
   const studentPassword = await bcrypt.hash('student123', SALT_ROUNDS);
-
-  // Note: ITCSIU22999 (VO GIA AN) will use Microsoft OAuth login - not seeded here
-
-  const student2 = await prisma.user.upsert({
-    where: { email: 'student2@student.hcmiu.edu.vn' },
+  await prisma.user.upsert({
+    where: { email: 'student@example.com' },
     update: {},
     create: {
-      userId: 'ITITIU20002',
-      fullName: 'Pham Thi Minh',
-      email: 'student2@student.hcmiu.edu.vn',
-      password: studentPassword,
-      role: UserRole.STUDENT,
-      major: 'Information Technology',
-      program: 'IU',
-      authProvider: 'local',
-    },
-  });
-
-  const student3 = await prisma.user.upsert({
-    where: { email: 'student3@student.hcmiu.edu.vn' },
-    update: {},
-    create: {
-      userId: 'ITITIU21003',
-      fullName: 'Le Van Hung',
-      email: 'student3@student.hcmiu.edu.vn',
-      password: studentPassword,
-      role: UserRole.STUDENT,
-      major: 'Information Technology',
-      program: 'IU',
-      authProvider: 'local',
-    },
-  });
-
-  const student4 = await prisma.user.upsert({
-    where: { email: 'student4@student.hcmiu.edu.vn' },
-    update: {},
-    create: {
-      userId: 'ITITIU21004',
-      fullName: 'Hoang Thi Lan',
-      email: 'student4@student.hcmiu.edu.vn',
-      password: studentPassword,
-      role: UserRole.STUDENT,
-      major: 'Information Technology',
-      program: 'IU',
-      authProvider: 'local',
-    },
-  });
-
-  const student5 = await prisma.user.upsert({
-    where: { email: 'student5@student.hcmiu.edu.vn' },
-    update: {},
-    create: {
-      userId: 'ITITIU21005',
-      fullName: 'Tran Minh Duc',
-      email: 'student5@student.hcmiu.edu.vn',
-      password: studentPassword,
-      role: UserRole.STUDENT,
-      major: 'Information Technology',
-      program: 'IU',
-      authProvider: 'local',
-    },
-  });
-
-  const student6 = await prisma.user.upsert({
-    where: { email: 'student6@student.hcmiu.edu.vn' },
-    update: {},
-    create: {
-      userId: 'ITCSIU22930',
-      fullName: 'Nguyen Hoang Nam',
-      email: 'student6@student.hcmiu.edu.vn',
+      userId: 'ITCSIU22900',
+      fullName: 'Demo Student',
+      email: 'student@example.com',
       password: studentPassword,
       role: UserRole.STUDENT,
       major: 'Computer Science',
@@ -152,170 +97,13 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 8 users (1 Admin, 2 Instructors, 5 Students)');
+  console.log('[SEED] Created 1 admin, 23 instructors, 1 demo student');
 
   // ============ PERIODS ============
-  console.log('[SEED] Creating periods...');
+  console.log('[SEED] Creating 3 periods...');
 
-  const now = new Date();
-
-  // Helper function to create period dates
-  function createPeriodDates(monthsAgo: number) {
-    const planningStart = new Date(now);
-    planningStart.setMonth(now.getMonth() - monthsAgo);
-    planningStart.setDate(1);
-
-    const planningEnd = new Date(planningStart);
-    planningEnd.setMonth(planningStart.getMonth() + 1);
-    planningEnd.setDate(0); // Last day of previous month
-
-    const regStart = new Date(planningEnd);
-    regStart.setDate(regStart.getDate() + 1);
-
-    const regEnd = new Date(regStart);
-    regEnd.setDate(regStart.getDate() + 14);
-
-    const reviewDeadline = new Date(regEnd);
-    reviewDeadline.setDate(regEnd.getDate() + 7);
-
-    const verificationDate = new Date(reviewDeadline);
-    verificationDate.setDate(reviewDeadline.getDate() + 8);
-
-    const submissionDeadline = new Date(verificationDate);
-    submissionDeadline.setMonth(verificationDate.getMonth() + 3);
-
-    return {
-      planningStart,
-      planningEnd,
-      regStart,
-      regEnd,
-      reviewDeadline,
-      verificationDate,
-      submissionDeadline,
-    };
-  }
-
-  // ========== HISTORICAL PERIODS (EXECUTION phase - archived) ==========
-
-  // HK12324 - 2 years ago (2023-2024 Sem 1)
-  const dates231 = createPeriodDates(24);
-  const period231 = await prisma.period.upsert({
-    where: { code: 'HK12324' },
-    update: {},
-    create: {
-      code: 'HK12324',
-      name: 'Semester 1',
-      semester: 1,
-      academicYear: '2023-2024',
-      status: PeriodStatus.EXECUTION,
-      planningStartDate: dates231.planningStart,
-      planningEndDate: dates231.planningEnd,
-      registrationStartDate: dates231.regStart,
-      registrationEndDate: dates231.regEnd,
-      reviewDeadline: dates231.reviewDeadline,
-      verificationDate: dates231.verificationDate,
-      submissionDeadline: dates231.submissionDeadline,
-      maxApplicationsPerStudent: 3,
-      isCurrent: false,
-    },
-  });
-
-  // HK22324 - 18 months ago (2023-2024 Sem 2)
-  const dates232 = createPeriodDates(18);
-  const period232 = await prisma.period.upsert({
-    where: { code: 'HK22324' },
-    update: {},
-    create: {
-      code: 'HK22324',
-      name: 'Semester 2',
-      semester: 2,
-      academicYear: '2023-2024',
-      status: PeriodStatus.EXECUTION,
-      planningStartDate: dates232.planningStart,
-      planningEndDate: dates232.planningEnd,
-      registrationStartDate: dates232.regStart,
-      registrationEndDate: dates232.regEnd,
-      reviewDeadline: dates232.reviewDeadline,
-      verificationDate: dates232.verificationDate,
-      submissionDeadline: dates232.submissionDeadline,
-      maxApplicationsPerStudent: 3,
-      isCurrent: false,
-    },
-  });
-
-  // HK12425 - 10 months ago (2024-2025 Sem 1)
-  const dates241 = createPeriodDates(10);
-  const period241 = await prisma.period.upsert({
-    where: { code: 'HK12425' },
-    update: {},
-    create: {
-      code: 'HK12425',
-      name: 'Semester 1',
-      semester: 1,
-      academicYear: '2024-2025',
-      status: PeriodStatus.EXECUTION,
-      planningStartDate: dates241.planningStart,
-      planningEndDate: dates241.planningEnd,
-      registrationStartDate: dates241.regStart,
-      registrationEndDate: dates241.regEnd,
-      reviewDeadline: dates241.reviewDeadline,
-      verificationDate: dates241.verificationDate,
-      submissionDeadline: dates241.submissionDeadline,
-      maxApplicationsPerStudent: 3,
-      isCurrent: false,
-    },
-  });
-
-  // HK242 - 6 months ago (2024 Sem 2)
-  const dates242 = createPeriodDates(6);
-  const period242 = await prisma.period.upsert({
-    where: { code: 'HK22425' },
-    update: {},
-    create: {
-      code: 'HK22425',
-      name: 'Semester 2',
-      semester: 2,
-      academicYear: '2024-2025',
-      status: PeriodStatus.EXECUTION,
-      planningStartDate: dates242.planningStart,
-      planningEndDate: dates242.planningEnd,
-      registrationStartDate: dates242.regStart,
-      registrationEndDate: dates242.regEnd,
-      reviewDeadline: dates242.reviewDeadline,
-      verificationDate: dates242.verificationDate,
-      submissionDeadline: dates242.submissionDeadline,
-      maxApplicationsPerStudent: 3,
-      isCurrent: false,
-    },
-  });
-
-  // ========== RECENT PERIODS ==========
-
-  // HK12526 - Just finished (started 5 months ago, now in EXECUTION)
-  const hk12526_planningStart = new Date(now);
-  hk12526_planningStart.setMonth(now.getMonth() - 5);
-  hk12526_planningStart.setDate(1);
-
-  const hk12526_planningEnd = new Date(hk12526_planningStart);
-  hk12526_planningEnd.setMonth(hk12526_planningStart.getMonth() + 1);
-  hk12526_planningEnd.setDate(0);
-
-  const hk12526_regStart = new Date(hk12526_planningEnd);
-  hk12526_regStart.setDate(hk12526_regStart.getDate() + 1);
-
-  const hk12526_regEnd = new Date(hk12526_regStart);
-  hk12526_regEnd.setDate(hk12526_regStart.getDate() + 14);
-
-  const hk12526_reviewDeadline = new Date(hk12526_regEnd);
-  hk12526_reviewDeadline.setDate(hk12526_regEnd.getDate() + 7);
-
-  const hk12526_verificationDate = new Date(hk12526_reviewDeadline);
-  hk12526_verificationDate.setDate(hk12526_reviewDeadline.getDate() + 8);
-
-  const hk12526_submissionDeadline = new Date(hk12526_verificationDate);
-  hk12526_submissionDeadline.setMonth(hk12526_verificationDate.getMonth() + 3);
-
-  const period251 = await prisma.period.upsert({
+  // Period 1 (LAST): HK12526 — Semester 1 2025-2026 — EXECUTION (late stage, submission deadline passed)
+  const period1 = await prisma.period.upsert({
     where: { code: 'HK12526' },
     update: {},
     create: {
@@ -324,46 +112,24 @@ async function main() {
       semester: 1,
       academicYear: '2025-2026',
       status: PeriodStatus.EXECUTION,
-      planningStartDate: hk12526_planningStart,
-      planningEndDate: hk12526_planningEnd,
-      registrationStartDate: hk12526_regStart,
-      registrationEndDate: hk12526_regEnd,
-      reviewDeadline: hk12526_reviewDeadline,
-      verificationDate: hk12526_verificationDate,
-      submissionDeadline: hk12526_submissionDeadline,
+      planningStartDate: new Date('2025-08-01'),
+      planningEndDate: new Date('2025-08-31'),
+      registrationStartDate: new Date('2025-09-01'),
+      registrationEndDate: new Date('2025-09-14'),
+      reviewDeadline: new Date('2025-09-22'),
+      verificationDate: new Date('2025-09-30'),
+      submissionDeadline: new Date('2026-01-15'),
       maxApplicationsPerStudent: 3,
       isCurrent: false,
+      autoTransition: false, // Prevent cron from moving it further
     },
   });
 
-  // HK22526 - Current active semester (REGISTRATION open)
-  const HK22526_planningStart = new Date(now);
-  HK22526_planningStart.setDate(now.getDate() - 14); // Started 14 days ago
-
-  const HK22526_planningEnd = new Date(now);
-  HK22526_planningEnd.setDate(now.getDate() - 8); // Ended 8 days ago
-
-  const HK22526_regStart = new Date(now);
-  HK22526_regStart.setDate(now.getDate() - 7); // Started 7 days ago
-
-  const HK22526_regEnd = new Date(now);
-  HK22526_regEnd.setDate(now.getDate() + 7); // Ends in 7 days
-
-  const HK22526_reviewDeadline = new Date(now);
-  HK22526_reviewDeadline.setDate(now.getDate() + 14); // In 14 days
-
-  const HK22526_verificationDate = new Date(now);
-  HK22526_verificationDate.setDate(now.getDate() + 21); // In 21 days
-
-  const HK22526_submissionDeadline = new Date(now);
-  HK22526_submissionDeadline.setDate(now.getDate() + 90); // In 3 months
-
-  const period252 = await prisma.period.upsert({
+  // Period 2 (CURRENT): HK22526 — Semester 2 2025-2026 — EXECUTION (mid-semester)
+  const period2 = await prisma.period.upsert({
     where: { code: 'HK22526' },
     update: {
-      status: PeriodStatus.REGISTRATION,
-      registrationStartDate: HK22526_regStart,
-      registrationEndDate: HK22526_regEnd,
+      status: PeriodStatus.EXECUTION,
       isCurrent: true,
     },
     create: {
@@ -371,35 +137,22 @@ async function main() {
       name: 'Semester 2',
       semester: 2,
       academicYear: '2025-2026',
-      status: PeriodStatus.REGISTRATION,
-      planningStartDate: HK22526_planningStart,
-      planningEndDate: HK22526_planningEnd,
-      registrationStartDate: HK22526_regStart,
-      registrationEndDate: HK22526_regEnd,
-      reviewDeadline: HK22526_reviewDeadline,
-      verificationDate: HK22526_verificationDate,
-      submissionDeadline: HK22526_submissionDeadline,
+      status: PeriodStatus.EXECUTION,
+      planningStartDate: new Date('2026-01-15'),
+      planningEndDate: new Date('2026-02-07'),
+      registrationStartDate: new Date('2026-02-08'),
+      registrationEndDate: new Date('2026-02-22'),
+      reviewDeadline: new Date('2026-03-01'),
+      verificationDate: new Date('2026-03-09'),
+      submissionDeadline: new Date('2026-06-15'),
       maxApplicationsPerStudent: 3,
       isCurrent: true,
+      autoTransition: false,
     },
   });
 
-  // HK261 - Future semester (PLANNING) - starts in 1 month
-  const hk261_planningStart = new Date(now);
-  hk261_planningStart.setMonth(now.getMonth() + 1);
-  hk261_planningStart.setDate(1);
-
-  const hk261_planningEnd = new Date(hk261_planningStart);
-  hk261_planningEnd.setMonth(hk261_planningStart.getMonth() + 1);
-  hk261_planningEnd.setDate(0); // Last day of the month
-
-  const hk261_regStart = new Date(hk261_planningEnd);
-  hk261_regStart.setDate(hk261_regStart.getDate() + 15);
-
-  const hk261_regEnd = new Date(hk261_regStart);
-  hk261_regEnd.setDate(hk261_regStart.getDate() + 16); // 16 days registration period
-
-  const period261 = await prisma.period.upsert({
+  // Period 3 (NEXT): HK12627 — Semester 1 2026-2027 — PLANNING
+  await prisma.period.upsert({
     where: { code: 'HK12627' },
     update: {},
     create: {
@@ -408,167 +161,608 @@ async function main() {
       semester: 1,
       academicYear: '2026-2027',
       status: PeriodStatus.PLANNING,
-      planningStartDate: hk261_planningStart,
-      planningEndDate: hk261_planningEnd,
-      registrationStartDate: hk261_regStart,
-      registrationEndDate: hk261_regEnd,
+      planningStartDate: new Date('2026-08-01'),
+      planningEndDate: new Date('2026-08-31'),
+      registrationStartDate: new Date('2026-09-01'),
+      registrationEndDate: new Date('2026-09-14'),
+      reviewDeadline: new Date('2026-09-22'),
+      verificationDate: new Date('2026-09-30'),
       maxApplicationsPerStudent: 3,
       isCurrent: false,
+      autoTransition: false,
     },
   });
 
-  console.log(
-    '[SEED] Created 6 periods (4 historical EXECUTION, 1 current REGISTRATION, 1 future PLANNING)',
-  );
+  console.log('[SEED] Created 3 periods: HK12526 (last, EXECUTION), HK22526 (current, EXECUTION), HK12627 (next, PLANNING)');
+
+  // ============ RESEARCH DOMAINS & DOMAIN GROUPS ============
+  console.log('[SEED] Creating research domains and domain groups (ACM CCS-based taxonomy)...');
+
+  // Domain taxonomy: ~25 groups, ~180 domains, cross-group memberships
+  const DOMAIN_TAXONOMY: { group: string; description: string; domains: string[] }[] = [
+    {
+      group: 'Artificial Intelligence',
+      description: 'Core AI concepts including knowledge representation, reasoning, planning, and intelligent agents',
+      domains: [
+        'Artificial Intelligence', 'Knowledge Representation', 'Expert Systems',
+        'Multi-Agent Systems', 'Intelligent Agents', 'Planning & Scheduling',
+        'Reasoning Systems', 'Fuzzy Logic',
+        // Cross-group members from other groups:
+        'Deep Learning', 'Natural Language Processing', 'Knowledge Graphs',
+        'Explainable AI', 'Reinforcement Learning', 'Game Theory',
+      ],
+    },
+    {
+      group: 'Machine Learning',
+      description: 'Statistical and neural approaches to learning from data',
+      domains: [
+        'Machine Learning', 'Deep Learning', 'Neural Networks',
+        'Reinforcement Learning', 'Transfer Learning', 'Federated Learning',
+        'Generative AI', 'Large Language Models', 'AutoML',
+        'Supervised Learning', 'Unsupervised Learning', 'Ensemble Methods',
+        // Cross-group:
+        'Recommender Systems', 'Anomaly Detection',
+      ],
+    },
+    {
+      group: 'Natural Language Processing',
+      description: 'Text and language understanding, generation, and processing',
+      domains: [
+        'Natural Language Processing', 'Text Mining', 'Sentiment Analysis',
+        'Machine Translation', 'Information Extraction', 'Speech Recognition',
+        'Question Answering', 'Text Classification', 'Conversational AI',
+        'Named Entity Recognition', 'Large Language Models',
+      ],
+    },
+    {
+      group: 'Computer Vision & Image Processing',
+      description: 'Visual data analysis, image understanding, and video processing',
+      domains: [
+        'Computer Vision', 'Image Processing', 'Object Detection',
+        'Image Segmentation', 'Video Analysis', 'Face Recognition',
+        'Optical Character Recognition', '3D Vision', 'Medical Imaging',
+        'Scene Understanding', 'Image Classification',
+      ],
+    },
+    {
+      group: 'Data Science & Analytics',
+      description: 'Data analysis, mining, visualization, and statistical learning',
+      domains: [
+        'Data Science', 'Data Analytics', 'Data Mining', 'Big Data',
+        'Data Visualization', 'Statistical Learning', 'Predictive Analytics',
+        'Time Series Analysis', 'Anomaly Detection', 'Feature Engineering',
+        'Data Preprocessing', 'Recommender Systems',
+      ],
+    },
+    {
+      group: 'Database & Information Systems',
+      description: 'Database design, management, and information system architectures',
+      domains: [
+        'Database Systems', 'Relational Databases', 'NoSQL Databases',
+        'Graph Databases', 'Data Warehousing', 'Query Optimization',
+        'Distributed Databases', 'Data Modeling', 'Data Integration',
+        'In-Memory Databases',
+      ],
+    },
+    {
+      group: 'Information Retrieval & Web',
+      description: 'Search, retrieval, knowledge management, and web technologies',
+      domains: [
+        'Information Retrieval', 'Search Engines', 'Recommender Systems',
+        'Knowledge Graphs', 'Semantic Web', 'Web Mining',
+        'Collaborative Filtering', 'Question Answering',
+      ],
+    },
+    {
+      group: 'Computer Networks',
+      description: 'Network protocols, architectures, wireless, and mobile networking',
+      domains: [
+        'Computer Networks', 'Network Protocols', 'Wireless Networks',
+        'Mobile Networks', 'Software-Defined Networking', 'Network Performance',
+        'Content Delivery Networks', 'Network Monitoring', 'Ad Hoc Networks',
+        '5G Networks', 'IoT Protocols',
+      ],
+    },
+    {
+      group: 'Distributed & Cloud Systems',
+      description: 'Cloud computing, distributed architectures, and scalable systems',
+      domains: [
+        'Distributed Systems', 'Cloud Computing', 'Microservices',
+        'Edge Computing', 'Serverless Computing', 'Service-Oriented Architecture',
+        'Peer-to-Peer Systems', 'Fog Computing', 'Containerization',
+        'Load Balancing', 'Virtualization',
+      ],
+    },
+    {
+      group: 'Cybersecurity',
+      description: 'Security, cryptography, privacy, and digital forensics',
+      domains: [
+        'Cybersecurity', 'Cryptography', 'Intrusion Detection',
+        'Malware Analysis', 'Access Control', 'Authentication Systems',
+        'Digital Forensics', 'Vulnerability Analysis', 'Web Security',
+        'Privacy Engineering', 'Penetration Testing',
+        // Cross-group:
+        'Anomaly Detection', 'Smart Contracts', 'Blockchain',
+      ],
+    },
+    {
+      group: 'Internet of Things',
+      description: 'IoT devices, sensor networks, smart systems, and ambient intelligence',
+      domains: [
+        'Internet of Things', 'Sensor Networks', 'Smart Home',
+        'Wearable Computing', 'Industrial IoT', 'Smart City',
+        'IoT Protocols', 'Ambient Intelligence',
+        // Cross-group:
+        'Edge Computing', 'Embedded Systems',
+      ],
+    },
+    {
+      group: 'Software Engineering',
+      description: 'Software development methodologies, testing, architecture, and quality',
+      domains: [
+        'Software Engineering', 'Software Architecture', 'Software Testing',
+        'Agile Development', 'DevOps', 'Continuous Integration',
+        'Code Quality', 'Requirements Engineering', 'Design Patterns',
+        'Software Metrics', 'Software Maintenance',
+      ],
+    },
+    {
+      group: 'Programming Languages & Compilers',
+      description: 'Language design, type systems, compilation, and program analysis',
+      domains: [
+        'Programming Languages', 'Compilers', 'Type Systems',
+        'Functional Programming', 'Object-Oriented Programming',
+        'Domain-Specific Languages', 'Static Analysis', 'Program Verification',
+      ],
+    },
+    {
+      group: 'Computer Graphics & Visualization',
+      description: 'Graphics rendering, 3D modeling, animation, and scientific visualization',
+      domains: [
+        'Computer Graphics', '3D Modeling', 'Rendering', 'Animation',
+        'Geometric Modeling', 'Scientific Visualization', 'Shader Programming',
+        'Ray Tracing', 'Data Visualization',
+      ],
+    },
+    {
+      group: 'Human-Computer Interaction',
+      description: 'User interfaces, experience design, usability, and accessibility',
+      domains: [
+        'Human-Computer Interaction', 'User Interface Design', 'User Experience',
+        'Usability Testing', 'Accessibility', 'Interaction Design',
+        'Mobile UI', 'Voice Interfaces', 'Gesture Recognition',
+        'UI/UX Design & Research',
+      ],
+    },
+    {
+      group: 'Robotics & Autonomous Systems',
+      description: 'Robotic systems, autonomous navigation, perception, and control',
+      domains: [
+        'Robotics', 'Robot Navigation', 'Robot Perception',
+        'Autonomous Systems', 'Drone Technology', 'Swarm Robotics',
+        'Human-Robot Interaction', 'Motion Planning', 'Control Systems',
+        // Cross-group:
+        'Reinforcement Learning', 'Computer Vision',
+      ],
+    },
+    {
+      group: 'Algorithms & Complexity',
+      description: 'Algorithm design, computational complexity, and optimization',
+      domains: [
+        'Algorithms', 'Computational Complexity', 'Graph Algorithms',
+        'Optimization Algorithms', 'Approximation Algorithms',
+        'Parallel Algorithms', 'Dynamic Programming',
+        'Combinatorial Optimization', 'Heuristic Algorithms',
+      ],
+    },
+    {
+      group: 'Mathematics of Computing',
+      description: 'Mathematical foundations including numerical analysis, statistics, and discrete math',
+      domains: [
+        'Numerical Analysis', 'Mathematical Optimization', 'Probability & Statistics',
+        'Discrete Mathematics', 'Information Theory', 'Computational Geometry',
+        'Game Theory', 'Linear Algebra',
+      ],
+    },
+    {
+      group: 'Operating Systems & Architecture',
+      description: 'OS design, computer architecture, parallel and high-performance computing',
+      domains: [
+        'Operating Systems', 'Computer Architecture', 'Parallel Computing',
+        'High-Performance Computing', 'Memory Management', 'Virtualization',
+        'Real-Time Systems', 'GPU Computing', 'Embedded Systems',
+      ],
+    },
+    {
+      group: 'Blockchain & Distributed Ledger',
+      description: 'Blockchain technology, smart contracts, and decentralized systems',
+      domains: [
+        'Blockchain', 'Smart Contracts', 'Cryptocurrency',
+        'Decentralized Applications', 'Consensus Algorithms',
+        'Distributed Ledger Technology',
+      ],
+    },
+    {
+      group: 'Bioinformatics & Health Informatics',
+      description: 'Computational biology, genomics, and health information systems',
+      domains: [
+        'Bioinformatics', 'Computational Biology', 'Genomics',
+        'Biomedical Informatics', 'Health Informatics', 'Medical Informatics',
+        'Clinical Decision Support',
+        // Cross-group:
+        'Medical Imaging',
+      ],
+    },
+    {
+      group: 'Education Technology',
+      description: 'E-learning, intelligent tutoring, and educational computing',
+      domains: [
+        'Educational Technology', 'E-Learning', 'Intelligent Tutoring Systems',
+        'Learning Analytics', 'Gamification', 'Adaptive Learning',
+      ],
+    },
+    {
+      group: 'Virtual & Augmented Reality',
+      description: 'VR, AR, mixed reality, and immersive computing',
+      domains: [
+        'Virtual Reality', 'Augmented Reality', 'Mixed Reality',
+        '3D Interaction', 'Immersive Computing', 'Spatial Computing',
+      ],
+    },
+    {
+      group: 'Signal & Audio Processing',
+      description: 'Signal processing, audio analysis, and speech technologies',
+      domains: [
+        'Signal Processing', 'Digital Signal Processing', 'Audio Processing',
+        'Speech Processing', 'Music Information Retrieval',
+        // Cross-group:
+        'Speech Recognition',
+      ],
+    },
+    {
+      group: 'Ethics & Social Computing',
+      description: 'AI ethics, fairness, explainability, and computational social science',
+      domains: [
+        'AI Ethics', 'Explainable AI', 'Responsible Computing',
+        'Computational Social Science', 'Misinformation Detection',
+        'Fairness in AI',
+      ],
+    },
+    {
+      group: 'Web & Mobile Development',
+      description: 'Web technologies, mobile development, and frontend/backend engineering',
+      domains: [
+        'Web Technologies', 'Mobile Computing', 'Progressive Web Apps',
+        'Cross-Platform Development', 'Frontend Engineering', 'Backend Engineering',
+        'UI/UX Design & Research',
+      ],
+    },
+    {
+      group: 'Embedded Systems & Hardware',
+      description: 'Embedded systems, FPGA, microcontrollers, and hardware-software co-design',
+      domains: [
+        'Embedded Systems', 'FPGA Design', 'Microcontroller Programming',
+        'Real-Time Operating Systems', 'Hardware-Software Co-Design',
+      ],
+    },
+  ];
+
+  // 1. Collect all unique domain names across all groups
+  const allDomainNames = [...new Set(DOMAIN_TAXONOMY.flatMap((g) => g.domains))];
+  const domains: Record<string, string> = {};
+  for (const name of allDomainNames) {
+    const d = await prisma.domain.upsert({ where: { name }, update: {}, create: { name } });
+    domains[name] = d.id;
+  }
+  console.log(`[SEED] Created ${allDomainNames.length} domains`);
+
+  // 2. Seed domain groups + memberships
+  let totalMemberships = 0;
+  for (const def of DOMAIN_TAXONOMY) {
+    const group = await prisma.domainGroup.upsert({
+      where: { name: def.group },
+      update: { description: def.description },
+      create: { name: def.group, description: def.description },
+    });
+    for (const domainName of def.domains) {
+      await prisma.domainGroupMember.upsert({
+        where: { groupId_domainId: { groupId: group.id, domainId: domains[domainName] } },
+        update: {},
+        create: { groupId: group.id, domainId: domains[domainName] },
+      });
+      totalMemberships++;
+    }
+  }
+  console.log(`[SEED] Created ${DOMAIN_TAXONOMY.length} domain groups with ${totalMemberships} memberships`);
+
+  // 3. Instructor domain assignments (based on real instructor research areas)
+  const instructorDomainPairs = [
+    // INST001
+    { instructorId: inst1.id, domainId: domains['Artificial Intelligence'] },
+    { instructorId: inst1.id, domainId: domains['Natural Language Processing'] },
+    { instructorId: inst1.id, domainId: domains['Machine Learning'] },
+    { instructorId: inst1.id, domainId: domains['Deep Learning'] },
+    // INST002
+    { instructorId: inst2.id, domainId: domains['Embedded Systems'] },
+    { instructorId: inst2.id, domainId: domains['FPGA Design'] },
+    { instructorId: inst2.id, domainId: domains['Internet of Things'] },
+    { instructorId: inst2.id, domainId: domains['Computer Architecture'] },
+    // INST003
+    { instructorId: inst3.id, domainId: domains['Internet of Things'] },
+    { instructorId: inst3.id, domainId: domains['Edge Computing'] },
+    { instructorId: inst3.id, domainId: domains['Embedded Systems'] },
+    // INST004
+    { instructorId: inst4.id, domainId: domains['Machine Learning'] },
+    { instructorId: inst4.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst4.id, domainId: domains['Medical Imaging'] },
+    { instructorId: inst4.id, domainId: domains['Data Science'] },
+    // INST005
+    { instructorId: inst5.id, domainId: domains['Large Language Models'] },
+    { instructorId: inst5.id, domainId: domains['Artificial Intelligence'] },
+    { instructorId: inst5.id, domainId: domains['Natural Language Processing'] },
+    { instructorId: inst5.id, domainId: domains['Machine Learning'] },
+    // INST006
+    { instructorId: inst6.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst6.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst6.id, domainId: domains['Machine Learning'] },
+    { instructorId: inst6.id, domainId: domains['Image Segmentation'] },
+    // INST007
+    { instructorId: inst7.id, domainId: domains['Internet of Things'] },
+    { instructorId: inst7.id, domainId: domains['Smart Home'] },
+    { instructorId: inst7.id, domainId: domains['Embedded Systems'] },
+    { instructorId: inst7.id, domainId: domains['Machine Learning'] },
+    // INST008
+    { instructorId: inst8.id, domainId: domains['Cybersecurity'] },
+    { instructorId: inst8.id, domainId: domains['Cryptography'] },
+    { instructorId: inst8.id, domainId: domains['Computer Networks'] },
+    { instructorId: inst8.id, domainId: domains['Cloud Computing'] },
+    // INST009
+    { instructorId: inst9.id, domainId: domains['Software Engineering'] },
+    { instructorId: inst9.id, domainId: domains['Web Technologies'] },
+    { instructorId: inst9.id, domainId: domains['Backend Engineering'] },
+    // INST010
+    { instructorId: inst10.id, domainId: domains['Educational Technology'] },
+    { instructorId: inst10.id, domainId: domains['E-Learning'] },
+    { instructorId: inst10.id, domainId: domains['Learning Analytics'] },
+    // INST011
+    { instructorId: inst11.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst11.id, domainId: domains['Image Processing'] },
+    { instructorId: inst11.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst11.id, domainId: domains['Generative AI'] },
+    // INST012
+    { instructorId: inst12.id, domainId: domains['Internet of Things'] },
+    { instructorId: inst12.id, domainId: domains['Machine Learning'] },
+    { instructorId: inst12.id, domainId: domains['Recommender Systems'] },
+    { instructorId: inst12.id, domainId: domains['Web Technologies'] },
+    // INST013
+    { instructorId: inst13.id, domainId: domains['Software Engineering'] },
+    { instructorId: inst13.id, domainId: domains['Web Technologies'] },
+    { instructorId: inst13.id, domainId: domains['Frontend Engineering'] },
+    // INST014
+    { instructorId: inst14.id, domainId: domains['Data Science'] },
+    { instructorId: inst14.id, domainId: domains['Natural Language Processing'] },
+    { instructorId: inst14.id, domainId: domains['Knowledge Graphs'] },
+    { instructorId: inst14.id, domainId: domains['Machine Learning'] },
+    // INST015
+    { instructorId: inst15.id, domainId: domains['Machine Learning'] },
+    { instructorId: inst15.id, domainId: domains['Data Science'] },
+    { instructorId: inst15.id, domainId: domains['Predictive Analytics'] },
+    { instructorId: inst15.id, domainId: domains['Health Informatics'] },
+    // INST016
+    { instructorId: inst16.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst16.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst16.id, domainId: domains['Medical Imaging'] },
+    { instructorId: inst16.id, domainId: domains['Machine Learning'] },
+    // INST017
+    { instructorId: inst17.id, domainId: domains['Web Technologies'] },
+    { instructorId: inst17.id, domainId: domains['Recommender Systems'] },
+    { instructorId: inst17.id, domainId: domains['Software Engineering'] },
+    // INST018
+    { instructorId: inst18.id, domainId: domains['Artificial Intelligence'] },
+    { instructorId: inst18.id, domainId: domains['Virtual Reality'] },
+    { instructorId: inst18.id, domainId: domains['Augmented Reality'] },
+    { instructorId: inst18.id, domainId: domains['Software Engineering'] },
+    // INST019
+    { instructorId: inst19.id, domainId: domains['Artificial Intelligence'] },
+    { instructorId: inst19.id, domainId: domains['Internet of Things'] },
+    { instructorId: inst19.id, domainId: domains['Machine Learning'] },
+    { instructorId: inst19.id, domainId: domains['Web Technologies'] },
+    // INST020
+    { instructorId: inst20.id, domainId: domains['Blockchain'] },
+    { instructorId: inst20.id, domainId: domains['Cybersecurity'] },
+    { instructorId: inst20.id, domainId: domains['Smart Contracts'] },
+    { instructorId: inst20.id, domainId: domains['Distributed Systems'] },
+    // INST021
+    { instructorId: inst21.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst21.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst21.id, domainId: domains['Federated Learning'] },
+    { instructorId: inst21.id, domainId: domains['Signal Processing'] },
+    // INST022
+    { instructorId: inst22.id, domainId: domains['Signal Processing'] },
+    { instructorId: inst22.id, domainId: domains['Machine Learning'] },
+    { instructorId: inst22.id, domainId: domains['Distributed Systems'] },
+    // INST023
+    { instructorId: inst23.id, domainId: domains['Mobile Computing'] },
+    { instructorId: inst23.id, domainId: domains['Embedded Systems'] },
+    { instructorId: inst23.id, domainId: domains['Computer Networks'] },
+  ];
+  for (const pair of instructorDomainPairs) {
+    await prisma.instructorDomain.upsert({
+      where: { instructorId_domainId: { instructorId: pair.instructorId, domainId: pair.domainId } },
+      update: {},
+      create: pair,
+    });
+  }
+  console.log(`[SEED] Assigned domains to 23 instructors`);
 
   // ============ PRE-THESIS TOPIC TEMPLATES ============
   console.log('[SEED] Creating pre-thesis topic templates...');
-
   const template1 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-ml-research' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567801' },
     update: {},
     create: {
-      id: 'template-ml-research',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567801',
       title: 'Machine Learning Research and Application in Data Analysis',
-      description:
-        'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems. Students will be guided from theory to practice with real datasets.',
+      description: 'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems.',
       topicType: TopicType.THESIS,
-      phase1Requirements:
-        '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
-      phase2Requirements:
-        '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
+      phase1Requirements: '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
+      phase2Requirements: '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
       prerequisites: 'Completed Machine Learning course, Python knowledge',
       references: [
-        {
-          text: 'Hands-On Machine Learning with Scikit-Learn',
-          url: 'https://www.oreilly.com/library/view/hands-on-machine-learning/9781492032632/',
-        },
-        {
-          text: 'TensorFlow Documentation',
-          url: 'https://www.tensorflow.org/tutorials',
-        },
+        { text: 'Hands-On Machine Learning with Scikit-Learn', url: 'https://www.oreilly.com/library/view/hands-on-machine-learning/9781492032632/' },
+        { text: 'TensorFlow Documentation', url: 'https://www.tensorflow.org/tutorials' },
       ],
       defaultMaxStudents: 2,
-      instructorId: instructor1.id,
+      instructorId: inst5.id,
     },
   });
 
   const template2 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-web-system' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567802' },
     update: {},
     create: {
-      id: 'template-web-system',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567802',
       title: 'Enterprise Web Management System Development',
-      description:
-        'Design and develop an enterprise web management system with features: HR management, project management, and statistical reporting. Using React/NestJS/PostgreSQL stack.',
+      description: 'Design and develop an enterprise web management system with HR, project, and reporting features.',
       topicType: TopicType.CAPSTONE,
-      phase1Requirements:
-        '- System requirements analysis\n- Database schema design\n- User interface wireframes',
-      phase2Requirements:
-        '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
+      phase1Requirements: '- System requirements analysis\n- Database schema design\n- User interface wireframes',
+      phase2Requirements: '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
       prerequisites: 'Completed Web Development and Database courses',
       references: [
         { text: 'NestJS Documentation', url: 'https://docs.nestjs.com' },
         { text: 'React Documentation', url: 'https://react.dev' },
       ],
       defaultMaxStudents: 3,
-      instructorId: instructor1.id,
+      instructorId: inst9.id,
     },
   });
 
   const template3 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-iot-system' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567803' },
     update: {},
     create: {
-      id: 'template-iot-system',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567803',
       title: 'Smart Environmental Monitoring IoT System',
-      description:
-        'Design and deploy an IoT system to monitor environmental parameters such as temperature, humidity, and air quality. Using ESP32, MQTT, and real-time dashboard.',
+      description: 'Design and deploy an IoT system to monitor environmental parameters using ESP32 and MQTT.',
       topicType: TopicType.CAPSTONE,
-      phase1Requirements:
-        '- System architecture design\n- Sensor and device selection\n- Initial prototype',
-      phase2Requirements:
-        '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
+      phase1Requirements: '- System architecture design\n- Sensor and device selection\n- Initial prototype',
+      phase2Requirements: '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
       prerequisites: 'Completed IoT and Embedded Systems courses',
       references: [
-        {
-          text: 'ESP32 Programming Guide',
-          url: 'https://docs.espressif.com/projects/esp-idf/en/latest/esp32/',
-        },
-        {
-          text: 'MQTT Essentials',
-          url: 'https://www.hivemq.com/mqtt-essentials/',
-        },
+        { text: 'ESP32 Programming Guide', url: 'https://docs.espressif.com/projects/esp-idf/en/latest/esp32/' },
+        { text: 'MQTT Essentials', url: 'https://www.hivemq.com/mqtt-essentials/' },
       ],
       defaultMaxStudents: 2,
-      instructorId: instructor1.id,
+      instructorId: inst7.id,
     },
   });
 
   const template4 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-mobile-app' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567804' },
     update: {},
     create: {
-      id: 'template-mobile-app',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567804',
       title: 'Cross-Platform Mobile Application Development',
-      description:
-        'Build a mobile application running on both iOS and Android using React Native or Flutter. Integrate backend API and features like push notifications, authentication.',
+      description: 'Build a mobile application running on both iOS and Android using React Native or Flutter.',
       topicType: TopicType.THESIS,
-      phase1Requirements:
-        '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
-      phase2Requirements:
-        '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
-      prerequisites:
-        'Completed Mobile Development course, React/Flutter knowledge',
+      phase1Requirements: '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
+      phase2Requirements: '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
+      prerequisites: 'Completed Mobile Development course, React/Flutter knowledge',
       references: [
-        {
-          text: 'React Native Documentation',
-          url: 'https://reactnative.dev/docs/getting-started',
-        },
+        { text: 'React Native Documentation', url: 'https://reactnative.dev/docs/getting-started' },
         { text: 'Flutter Documentation', url: 'https://docs.flutter.dev' },
       ],
       defaultMaxStudents: 2,
-      instructorId: instructor1.id,
+      instructorId: inst9.id,
     },
   });
 
   const template5 = await prisma.preThesisTopicTemplate.upsert({
-    where: { id: 'template-ai-healthcare' },
+    where: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567805' },
     update: {},
     create: {
-      id: 'template-ai-healthcare',
+      id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567805',
       title: 'AI Application in Medical Diagnosis',
-      description:
-        'Research and develop an AI system to assist medical diagnosis from medical images (X-ray, CT scan). Using deep learning and computer vision.',
+      description: 'Research and develop an AI system to assist medical diagnosis from medical images using deep learning.',
       topicType: TopicType.THESIS,
-      phase1Requirements:
-        '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
-      phase2Requirements:
-        '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
+      phase1Requirements: '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
+      phase2Requirements: '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
       prerequisites: 'Completed Deep Learning and Computer Vision courses',
       references: [
-        {
-          text: 'PyTorch Medical Imaging',
-          url: 'https://pytorch.org/vision/stable/index.html',
-        },
+        { text: 'PyTorch Medical Imaging', url: 'https://pytorch.org/vision/stable/index.html' },
       ],
       defaultMaxStudents: 1,
-      instructorId: instructor2.id,
+      instructorId: inst6.id,
+    },
+  });
+  console.log('[SEED] Created 5 pre-thesis topic templates');
+
+  // ============ TEMPLATE DOMAIN ASSIGNMENTS ============
+  console.log('[SEED] Assigning domains to templates...');
+  const templateDomainPairs = [
+    // template1: ML Research → AI, Machine Learning, Data Science
+    { templateId: template1.id, domainId: domains['Artificial Intelligence'] },
+    { templateId: template1.id, domainId: domains['Machine Learning'] },
+    { templateId: template1.id, domainId: domains['Data Science'] },
+    // template2: Web System → Software Engineering, Web Technologies
+    { templateId: template2.id, domainId: domains['Software Engineering'] },
+    { templateId: template2.id, domainId: domains['Web Technologies'] },
+    // template3: IoT System → IoT, Embedded Systems, Sensor Networks
+    { templateId: template3.id, domainId: domains['Internet of Things'] },
+    { templateId: template3.id, domainId: domains['Embedded Systems'] },
+    { templateId: template3.id, domainId: domains['Sensor Networks'] },
+    // template4: Mobile App → Mobile Computing, Cross-Platform Development
+    { templateId: template4.id, domainId: domains['Mobile Computing'] },
+    { templateId: template4.id, domainId: domains['Cross-Platform Development'] },
+    // template5: AI Healthcare → Deep Learning, Computer Vision, Medical Imaging
+    { templateId: template5.id, domainId: domains['Deep Learning'] },
+    { templateId: template5.id, domainId: domains['Computer Vision'] },
+    { templateId: template5.id, domainId: domains['Medical Imaging'] },
+  ];
+  for (const pair of templateDomainPairs) {
+    await prisma.preThesisTopicTemplateDomain.upsert({
+      where: { templateId_domainId: { templateId: pair.templateId, domainId: pair.domainId } },
+      update: {},
+      create: pair,
+    });
+  }
+  console.log(`[SEED] Assigned domains to ${5} templates`);
+
+  // ============ HK12526 (LAST) DATA ============
+  console.log('[SEED] Seeding HK12526 (last semester) data...');
+
+  // --- HK12526 Pre-Thesis Topics (4) ---
+  // Topic currentStudents reflects business rule:
+  //   - incremented on INSTRUCTOR_ACCEPTED (and stays through VERIFIED/INVALID_CREDITS/etc.)
+  //   - NOT incremented on INSTRUCTOR_DENIED
+  //   - decremented on ADMIN_REVOKED
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12526C001' },
+    update: {},
+    create: {
+      topicCode: 'S12526C001',
+      periodId: period1.id,
+      templateId: template2.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Enterprise Web Management System Development',
+      description: template2.description,
+      phase1Requirements: template2.phase1Requirements,
+      phase2Requirements: template2.phase2Requirements,
+      prerequisites: template2.prerequisites,
+      references: template2.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst9.id,
     },
   });
 
-  console.log('[SEED] Created 5 pre-thesis topic templates');
-
-  // ============ PRE-THESIS TOPICS ============
-  console.log('[SEED] Creating pre-thesis topics...');
-
-  // Topic derived from template 1 (ML Research) - Available for ITCSIU22999 to apply via OAuth
-  const topic1 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'S22526T001' },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12526T001' },
     update: {},
     create: {
-      topicCode: 'S22526T001',
-      periodId: period252.id,
+      topicCode: 'S12526T001',
+      periodId: period1.id,
       templateId: template1.id,
       topicType: TopicType.THESIS,
       title: 'Machine Learning Research and Application in Data Analysis',
@@ -580,79 +774,16 @@ async function main() {
       maxStudents: 2,
       currentStudents: 0,
       status: TopicStatus.ACTIVE,
-      instructorId: instructor1.id,
+      instructorId: inst5.id,
     },
   });
 
-  const topic2 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'S22526C001' },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12526T002' },
     update: {},
     create: {
-      topicCode: 'S22526C001',
-      periodId: period252.id,
-      templateId: template2.id,
-      topicType: TopicType.CAPSTONE,
-      title: 'Enterprise Web Management System Development',
-      description: template2.description,
-      phase1Requirements: template2.phase1Requirements,
-      phase2Requirements: template2.phase2Requirements,
-      prerequisites: template2.prerequisites,
-      references: template2.references as any,
-      maxStudents: 3,
-      currentStudents: 1, // Student4 accepted
-      status: TopicStatus.ACTIVE,
-      instructorId: instructor1.id,
-    },
-  });
-
-  const topic3 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'S22526C002' },
-    update: {},
-    create: {
-      topicCode: 'S22526C002',
-      periodId: period252.id,
-      templateId: template3.id,
-      topicType: TopicType.CAPSTONE,
-      title: 'Smart Environmental Monitoring IoT System',
-      description: template3.description,
-      phase1Requirements: template3.phase1Requirements,
-      phase2Requirements: template3.phase2Requirements,
-      prerequisites: template3.prerequisites,
-      references: template3.references as any,
-      maxStudents: 2,
-      currentStudents: 0,
-      status: TopicStatus.ACTIVE,
-      instructorId: instructor1.id,
-    },
-  });
-
-  const topic4 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'S22526T002' },
-    update: {},
-    create: {
-      topicCode: 'S22526T002',
-      periodId: period252.id,
-      templateId: template4.id,
-      topicType: TopicType.THESIS,
-      title: 'Cross-Platform Mobile Application Development',
-      description: template4.description,
-      phase1Requirements: template4.phase1Requirements,
-      phase2Requirements: template4.phase2Requirements,
-      prerequisites: template4.prerequisites,
-      references: template4.references as any,
-      maxStudents: 2,
-      currentStudents: 0,
-      status: TopicStatus.ACTIVE,
-      instructorId: instructor1.id,
-    },
-  });
-
-  const topic5 = await prisma.preThesisTopic.upsert({
-    where: { topicCode: 'HK22526-THESIS-003' },
-    update: {},
-    create: {
-      topicCode: 'HK22526-THESIS-003',
-      periodId: period252.id,
+      topicCode: 'S12526T002',
+      periodId: period1.id,
       templateId: template5.id,
       topicType: TopicType.THESIS,
       title: 'AI Application in Medical Diagnosis',
@@ -664,663 +795,444 @@ async function main() {
       maxStudents: 1,
       currentStudents: 0,
       status: TopicStatus.ACTIVE,
-      instructorId: instructor2.id,
+      instructorId: inst6.id,
     },
   });
 
-  console.log('[SEED] Created 5 pre-thesis topics for current period');
-
-  // ============ PRE-THESIS APPLICATIONS ============
-  console.log('[SEED] Creating pre-thesis applications...');
-
-  // Note: ITCSIU22999 (VO GIA AN) will apply via Microsoft OAuth - not seeded here
-
-  // Application Summary:
-  // - Student3 (ITITIU21003): HK22526 topic3 (PENDING), HK22526 topic5 (DENIED)
-  // - Student4 (ITITIU21004): HK22526 topic2 (ACCEPTED)
-
-  // Student4 applies to topic2 (HK22526) and gets accepted by instructor
-  // Note: Can't be VERIFIED yet — EDUSoft upload only happens during REVIEW/VERIFICATION phases
-  const app1 = await prisma.preThesisApplication.upsert({
-    where: {
-      studentId_topicId: { studentId: student4.id, topicId: topic2.id },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12526C002' },
     update: {},
     create: {
-      studentId: student4.id,
-      topicId: topic2.id,
-      periodId: period252.id,
-      status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
-      motivationLetter:
-        'Tôi có kinh nghiệm với React và muốn phát triển thêm kỹ năng backend.',
-      instructorComment: 'Sinh viên có portfolio tốt, chấp nhận.',
-      reviewedBy: instructor1.id,
-      reviewedAt: new Date(),
+      topicCode: 'S12526C002',
+      periodId: period1.id,
+      templateId: template3.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Smart Environmental Monitoring IoT System',
+      description: template3.description,
+      phase1Requirements: template3.phase1Requirements,
+      phase2Requirements: template3.phase2Requirements,
+      prerequisites: template3.prerequisites,
+      references: template3.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst7.id,
     },
   });
 
-  // Student3 applies to topic3 (HK22526) - still pending review
-  const app2 = await prisma.preThesisApplication.upsert({
-    where: {
-      studentId_topicId: { studentId: student3.id, topicId: topic3.id },
-    },
+  // Assign domains to HK12526 topics (matching their template domains)
+  const hk12526TopicDomains = [
+    // S12526C001 (Web System) → Software Engineering, Web Technologies
+    { topicCode: 'S12526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
+    // S12526T001 (ML Research) → AI, Machine Learning, Data Science
+    { topicCode: 'S12526T001', domainIds: [domains['Artificial Intelligence'], domains['Machine Learning'], domains['Data Science']] },
+    // S12526T002 (AI Healthcare) → Deep Learning, Computer Vision, Medical Imaging
+    { topicCode: 'S12526T002', domainIds: [domains['Deep Learning'], domains['Computer Vision'], domains['Medical Imaging']] },
+    // S12526C002 (IoT) → IoT, Embedded Systems, Sensor Networks
+    { topicCode: 'S12526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems'], domains['Sensor Networks']] },
+  ];
+  for (const entry of hk12526TopicDomains) {
+    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    if (topic) {
+      for (const domainId of entry.domainIds) {
+        await prisma.preThesisTopicDomain.upsert({
+          where: { topicId_domainId: { topicId: topic.id, domainId } },
+          update: {},
+          create: { topicId: topic.id, domainId },
+        });
+      }
+    }
+  }
+  console.log('[SEED]   HK12526: 4 topics with domains (no student data)');
+
+  // ============ HK22526 (CURRENT) DATA ============
+  console.log('[SEED] Seeding HK22526 (current semester) data...');
+
+  // --- HK22526 Pre-Thesis Topics (5) ---
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S22526C001' },
     update: {},
     create: {
-      studentId: student3.id,
-      topicId: topic3.id,
-      periodId: period252.id,
-      status: PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW,
-      motivationLetter: 'Tôi quan tâm đến IoT và muốn áp dụng vào thực tế.',
+      topicCode: 'S22526C001',
+      periodId: period2.id,
+      templateId: template2.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Enterprise Web Management System Development',
+      description: template2.description,
+      phase1Requirements: template2.phase1Requirements,
+      phase2Requirements: template2.phase2Requirements,
+      prerequisites: template2.prerequisites,
+      references: template2.references as any,
+      maxStudents: 3,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst9.id,
     },
   });
 
-  // Student3 applies to topic5 (HK22526) but gets denied
-  const app3 = await prisma.preThesisApplication.upsert({
-    where: {
-      studentId_topicId: { studentId: student3.id, topicId: topic5.id },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S22526T001' },
     update: {},
     create: {
-      studentId: student3.id,
-      topicId: topic5.id,
-      periodId: period252.id,
-      status: PreThesisApplicationStatus.INSTRUCTOR_DENIED,
-      motivationLetter: 'Tôi muốn làm đề tài về AI.',
-      instructorComment:
-        'Sinh viên chưa hoàn thành môn Deep Learning, prerequisite bắt buộc.',
-      reviewedBy: instructor2.id,
-      reviewedAt: new Date(),
+      topicCode: 'S22526T001',
+      periodId: period2.id,
+      templateId: template1.id,
+      topicType: TopicType.THESIS,
+      title: 'Machine Learning Research and Application in Data Analysis',
+      description: template1.description,
+      phase1Requirements: template1.phase1Requirements,
+      phase2Requirements: template1.phase2Requirements,
+      prerequisites: template1.prerequisites,
+      references: template1.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst5.id,
     },
   });
 
-  console.log('[SEED] Created 3 pre-thesis applications');
-
-  // ============ PRE-THESES ============
-  // Note: No pre-theses seeded — PreThesis is auto-created only when application
-  // reaches VERIFIED status during EDUSoft verification (REVIEW/VERIFICATION phase).
-  // Period HK22526 is still in REGISTRATION, so no applications can be verified yet.
-
-  // ============ THESES ============
-  console.log('[SEED] Creating theses...');
-
-  // Student2 completed thesis in HK12526 period
-  const thesis1 = await prisma.thesis.upsert({
-    where: {
-      periodId_student1Id: {
-        periodId: period251.id,
-        student1Id: student2.id,
-      },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S22526T002' },
     update: {},
     create: {
-      periodId: period251.id,
-      instructorId: instructor1.id,
-      student1Id: student2.id,
-      student1UserId: student2.userId,
-      student1Name: student2.fullName,
-      thesisTitle: 'Hệ thống quản lý đăng ký đề tài luận văn',
-      goals:
-        'Xây dựng hệ thống web quản lý đăng ký đề tài luận văn tốt nghiệp.',
-      agreedRequirements:
-        'Phase 1: Phân tích yêu cầu, thiết kế hệ thống, wireframe UI\nPhase 2: Phát triển đầy đủ, kiểm thử, triển khai và tài liệu',
-      status: ThesisStatus.COMPLETED,
-      completedAt: new Date('2024-12-28'),
+      topicCode: 'S22526T002',
+      periodId: period2.id,
+      templateId: template4.id,
+      topicType: TopicType.THESIS,
+      title: 'Cross-Platform Mobile Application Development',
+      description: template4.description,
+      phase1Requirements: template4.phase1Requirements,
+      phase2Requirements: template4.phase2Requirements,
+      prerequisites: template4.prerequisites,
+      references: template4.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst9.id,
     },
   });
 
-  // Thesis 2: student3 solo project in current period (HK22526)
-  const thesis2 = await prisma.thesis.upsert({
-    where: {
-      periodId_student1Id: {
-        periodId: period252.id,
-        student1Id: student3.id,
-      },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S22526C002' },
     update: {},
     create: {
-      periodId: period252.id,
-      instructorId: instructor1.id,
-      student1Id: student3.id,
-      student1UserId: student3.userId,
-      student1Name: student3.fullName,
-      thesisTitle:
-        'Blockchain-based Document Verification System for Academic Credentials',
-      goals:
-        'Thiết kế và xây dựng hệ thống xác minh văn bằng sử dụng công nghệ Blockchain, đảm bảo tính minh bạch và chống giả mạo.',
-      agreedRequirements:
-        'Phase 1: Research blockchain platforms, design smart contracts, prototype\nPhase 2: Full implementation, testing, deployment on testnet',
-      status: ThesisStatus.IN_PROGRESS,
+      topicCode: 'S22526C002',
+      periodId: period2.id,
+      templateId: template3.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Smart Environmental Monitoring IoT System',
+      description: template3.description,
+      phase1Requirements: template3.phase1Requirements,
+      phase2Requirements: template3.phase2Requirements,
+      prerequisites: template3.prerequisites,
+      references: template3.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst7.id,
     },
   });
 
-  // Thesis 3: student4 + student5 team project in current period (HK22526)
-  const thesis3 = await prisma.thesis.upsert({
-    where: {
-      periodId_student1Id: {
-        periodId: period252.id,
-        student1Id: student4.id,
-      },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S22526T003' },
     update: {},
     create: {
-      periodId: period252.id,
-      instructorId: instructor1.id,
-      student1Id: student4.id,
-      student1UserId: student4.userId,
-      student1Name: student4.fullName,
-      student2Id: student5.id,
-      student2UserId: student5.userId,
-      student2Name: student5.fullName,
-      thesisTitle:
-        'AI-Powered Campus Navigation and Event Recommendation System',
-      goals:
-        'Phát triển ứng dụng mobile sử dụng AI để hỗ trợ sinh viên tìm đường trong khuôn viên trường và gợi ý sự kiện phù hợp.',
-      agreedRequirements:
-        'Phase 1: Campus mapping, AI model for recommendation, UI/UX design\nPhase 2: Full mobile app, backend API, integration testing',
-      status: ThesisStatus.IN_PROGRESS,
+      topicCode: 'S22526T003',
+      periodId: period2.id,
+      templateId: template5.id,
+      topicType: TopicType.THESIS,
+      title: 'AI Application in Medical Diagnosis',
+      description: template5.description,
+      phase1Requirements: template5.phase1Requirements,
+      phase2Requirements: template5.phase2Requirements,
+      prerequisites: template5.prerequisites,
+      references: template5.references as any,
+      maxStudents: 1,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst6.id,
     },
   });
 
-  console.log(
-    '[SEED] Created 3 theses (1 completed in HK12526, 2 in-progress in HK22526)',
-  );
+  // Assign domains to HK22526 topics
+  const hk22526TopicDomains = [
+    // S22526C001 (Web System) → Software Engineering, Web Technologies
+    { topicCode: 'S22526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
+    // S22526T001 (ML Research) → AI, Machine Learning, Data Science
+    { topicCode: 'S22526T001', domainIds: [domains['Artificial Intelligence'], domains['Machine Learning'], domains['Data Science']] },
+    // S22526T002 (Mobile App) → Mobile Computing, Cross-Platform Development
+    { topicCode: 'S22526T002', domainIds: [domains['Mobile Computing'], domains['Cross-Platform Development']] },
+    // S22526C002 (IoT) → IoT, Embedded Systems, Sensor Networks
+    { topicCode: 'S22526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems'], domains['Sensor Networks']] },
+    // S22526T003 (AI Healthcare) → Deep Learning, Computer Vision, Medical Imaging
+    { topicCode: 'S22526T003', domainIds: [domains['Deep Learning'], domains['Computer Vision'], domains['Medical Imaging']] },
+  ];
+  for (const entry of hk22526TopicDomains) {
+    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    if (topic) {
+      for (const domainId of entry.domainIds) {
+        await prisma.preThesisTopicDomain.upsert({
+          where: { topicId_domainId: { topicId: topic.id, domainId } },
+          update: {},
+          create: { topicId: topic.id, domainId },
+        });
+      }
+    }
+  }
+  console.log('[SEED]   HK22526: 5 topics with domains (no student data)');
 
-  // ============ THESIS ENROLLMENTS ============
-  console.log('[SEED] Creating thesis enrollments...');
+  // ============ HK12627 (NEXT) — PLANNING ============
+  console.log('[SEED] Seeding HK12627 (planning period) topics...');
 
-  // Create enrollment record for student2's thesis (verified)
-  const enrollment1 = await prisma.thesisEnrollment.upsert({
-    where: {
-      studentId_thesisId: {
-        studentId: student2.id,
-        thesisId: thesis1.id,
-      },
-    },
+  const period3 = await prisma.period.findUnique({ where: { code: 'HK12627' } });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T001' },
     update: {},
     create: {
-      studentId: student2.id,
-      thesisId: thesis1.id,
-      periodId: period251.id,
-      status: ThesisEnrollmentStatus.VERIFIED,
-      verifiedBy: admin.id,
-      verifiedAt: new Date('2024-09-20'),
-      creditsVerified: 108,
+      topicCode: 'S12627T001',
+      periodId: period3!.id,
+      templateId: template1.id,
+      topicType: TopicType.THESIS,
+      title: 'Federated Learning for Privacy-Preserving Data Analysis',
+      description: 'Research and implement a federated learning framework that enables collaborative model training without sharing raw data, addressing privacy concerns in distributed data environments.',
+      phase1Requirements: '- Literature review of federated learning frameworks\n- Privacy threat modeling\n- Proposed architecture design and baseline experiments',
+      phase2Requirements: '- Framework implementation with differential privacy\n- Evaluation against centralized baselines\n- Final report and presentation',
+      prerequisites: 'Completed Machine Learning and Distributed Systems courses, Python knowledge',
+      references: [
+        { text: 'Federated Learning: Challenges, Methods, and Future Directions', url: 'https://arxiv.org/abs/1908.07873' },
+        { text: 'PySyft Documentation', url: 'https://github.com/OpenMined/PySyft' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst21.id,
     },
   });
 
-  // Enrollment for thesis2 - student3 (pending verification)
-  const enrollment2 = await prisma.thesisEnrollment.upsert({
-    where: {
-      studentId_thesisId: {
-        studentId: student3.id,
-        thesisId: thesis2.id,
-      },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T002' },
     update: {},
     create: {
-      studentId: student3.id,
-      thesisId: thesis2.id,
-      periodId: period252.id,
-      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+      topicCode: 'S12627T002',
+      periodId: period3!.id,
+      templateId: template5.id,
+      topicType: TopicType.THESIS,
+      title: 'Large Language Model Fine-Tuning for Vietnamese Legal Document Understanding',
+      description: 'Fine-tune a pre-trained large language model to understand and extract structured information from Vietnamese legal and administrative documents.',
+      phase1Requirements: '- Survey of LLM fine-tuning methods (LoRA, QLoRA, etc.)\n- Dataset collection and annotation strategy\n- Baseline model evaluation',
+      phase2Requirements: '- Fine-tuning pipeline implementation\n- Benchmark evaluation on legal NLP tasks\n- Demo interface and final report',
+      prerequisites: 'Completed NLP and Deep Learning courses, familiarity with Hugging Face Transformers',
+      references: [
+        { text: 'LoRA: Low-Rank Adaptation of Large Language Models', url: 'https://arxiv.org/abs/2106.09685' },
+        { text: 'Hugging Face Transformers Documentation', url: 'https://huggingface.co/docs/transformers' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst5.id,
     },
   });
 
-  // Enrollment for thesis3 - student4 (pending verification)
-  const enrollment3 = await prisma.thesisEnrollment.upsert({
-    where: {
-      studentId_thesisId: {
-        studentId: student4.id,
-        thesisId: thesis3.id,
-      },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T003' },
     update: {},
     create: {
-      studentId: student4.id,
-      thesisId: thesis3.id,
-      periodId: period252.id,
-      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+      topicCode: 'S12627T003',
+      periodId: period3!.id,
+      templateId: template5.id,
+      topicType: TopicType.THESIS,
+      title: 'Real-Time Object Detection and Tracking for Smart Traffic Management',
+      description: 'Develop a real-time computer vision system for detecting and tracking vehicles and pedestrians at urban intersections to support adaptive traffic signal control.',
+      phase1Requirements: '- Survey of YOLO and tracking algorithms (ByteTrack, DeepSORT)\n- Dataset preparation from traffic cameras\n- Initial detection model benchmarking',
+      phase2Requirements: '- Full detection + tracking pipeline implementation\n- Edge deployment optimization (TensorRT/ONNX)\n- Performance evaluation and final report',
+      prerequisites: 'Completed Computer Vision and Deep Learning courses, Python and OpenCV knowledge',
+      references: [
+        { text: 'YOLOv8 Documentation', url: 'https://docs.ultralytics.com' },
+        { text: 'ByteTrack: Multi-Object Tracking by Associating Every Detection Box', url: 'https://arxiv.org/abs/2110.06864' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst6.id,
     },
   });
 
-  // Enrollment for thesis3 - student5 (pending verification)
-  const enrollment4 = await prisma.thesisEnrollment.upsert({
-    where: {
-      studentId_thesisId: {
-        studentId: student5.id,
-        thesisId: thesis3.id,
-      },
-    },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627C001' },
     update: {},
     create: {
-      studentId: student5.id,
-      thesisId: thesis3.id,
-      periodId: period252.id,
-      status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+      topicCode: 'S12627C001',
+      periodId: period3!.id,
+      templateId: template2.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Blockchain-Based Academic Credential Verification Platform',
+      description: 'Design and build a decentralized platform that issues and verifies academic credentials (diplomas, transcripts) using blockchain smart contracts, eliminating certificate fraud.',
+      phase1Requirements: '- Requirements analysis and smart contract design\n- Technology stack selection (Ethereum/Solana, IPFS)\n- Prototype smart contract and wallet integration',
+      phase2Requirements: '- Full platform implementation (issuing, verification UI, API)\n- Security audit and gas optimization\n- Deployment and documentation',
+      prerequisites: 'Completed Blockchain and Web Development courses, basic Solidity knowledge',
+      references: [
+        { text: 'Ethereum Smart Contract Best Practices', url: 'https://consensys.github.io/smart-contract-best-practices/' },
+        { text: 'IPFS Documentation', url: 'https://docs.ipfs.tech' },
+      ],
+      maxStudents: 3,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst20.id,
     },
   });
 
-  console.log('[SEED] Created 4 thesis enrollments (1 verified, 3 pending)');
-
-  // ============ THESIS REGISTRATION FORMS ============
-  console.log('[SEED] Creating thesis registration forms...');
-
-  // Thesis1 is COMPLETED (solo project) — requires student1 + instructor signatures
-  await prisma.thesisTopicRegistrationForm.upsert({
-    where: { thesisId: thesis1.id },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627C002' },
     update: {},
     create: {
-      thesisId: thesis1.id,
-      student1SignaturePath: `${thesis1.id}/signatures/student1-signature.png`,
-      student1SignedAt: new Date('2024-10-15'),
-      instructorSignaturePath: `${thesis1.id}/signatures/instructor-signature.png`,
-      instructorSignedAt: new Date('2024-10-18'),
-      allSigned: true,
+      topicCode: 'S12627C002',
+      periodId: period3!.id,
+      templateId: template3.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Edge AI-Powered Smart Home Energy Management System',
+      description: 'Build an IoT system that uses on-device ML inference to predict household energy consumption patterns and automatically optimize appliance scheduling to reduce electricity costs.',
+      phase1Requirements: '- System architecture design (sensors, edge device, cloud dashboard)\n- Energy dataset collection and ML model selection\n- Hardware prototype',
+      phase2Requirements: '- Edge model deployment (TFLite/ONNX on Raspberry Pi)\n- Automation rules engine implementation\n- Real-world testing and final report',
+      prerequisites: 'Completed IoT and Embedded Systems courses, basic ML knowledge',
+      references: [
+        { text: 'TensorFlow Lite for Microcontrollers', url: 'https://www.tensorflow.org/lite/microcontrollers' },
+        { text: 'Home Assistant Developer Documentation', url: 'https://developers.home-assistant.io' },
+      ],
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst7.id,
     },
   });
 
-  // Thesis2 (solo, in-progress) — no signatures yet
-  await prisma.thesisTopicRegistrationForm.upsert({
-    where: { thesisId: thesis2.id },
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S12627T004' },
     update: {},
     create: {
-      thesisId: thesis2.id,
-      allSigned: false,
+      topicCode: 'S12627T004',
+      periodId: period3!.id,
+      templateId: template4.id,
+      topicType: TopicType.THESIS,
+      title: 'Explainable AI for Clinical Decision Support in Oncology',
+      description: 'Develop and evaluate explainable machine learning models that assist oncologists in predicting treatment outcomes, with a focus on interpretability and clinical trustworthiness.',
+      phase1Requirements: '- Literature review of XAI methods (SHAP, LIME, attention mechanisms)\n- Clinical dataset acquisition and preprocessing\n- Baseline model training',
+      phase2Requirements: '- XAI model implementation and explanation generation\n- Clinical validation with domain expert feedback\n- Final report and presentation',
+      prerequisites: 'Completed Machine Learning and Biomedical Informatics courses',
+      references: [
+        { text: 'SHAP: A Unified Approach to Explaining Machine Learning Model Predictions', url: 'https://shap.readthedocs.io' },
+        { text: 'Interpretable Machine Learning (Molnar)', url: 'https://christophm.github.io/interpretable-ml-book/' },
+      ],
+      maxStudents: 1,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst15.id,
     },
   });
 
-  // Thesis3 (team, in-progress) — no signatures yet
-  await prisma.thesisTopicRegistrationForm.upsert({
-    where: { thesisId: thesis3.id },
-    update: {},
-    create: {
-      thesisId: thesis3.id,
-      allSigned: false,
-    },
-  });
-
-  console.log(
-    '[SEED] Created 3 thesis registration forms (1 fully signed, 2 pending)',
-  );
-
-  // ============ THESIS SUBMISSIONS ============
-  console.log('[SEED] Creating thesis submissions...');
-
-  // Delete existing submissions for this thesis to allow re-seeding
-  await prisma.thesisSubmission.deleteMany({
-    where: { thesisId: thesis1.id },
-  });
-
-  // Create submissions for thesis1 (completed thesis)
-  await prisma.thesisSubmission.createMany({
-    data: [
-      {
-        thesisId: thesis1.id,
-        type: SubmissionType.REPORT,
-        fileName: 'BaoCao_GiaiDoan1.pdf',
-        filePath: '/uploads/thesis/baocao-gd1.pdf',
-        fileSize: 2500000,
-        mimeType: 'application/pdf',
-        description:
-          'Báo cáo giai đoạn 1 - Phân tích yêu cầu và thiết kế hệ thống',
-        submittedAt: new Date('2024-11-10'),
-      },
-      {
-        thesisId: thesis1.id,
-        type: SubmissionType.REPOSITORY,
-        repositoryUrl: 'https://github.com/student2/thesis-management-system',
-        repositoryName: 'Thesis Management System',
-        description: 'Source code của hệ thống',
-        submittedAt: new Date('2024-11-12'),
-      },
-      {
-        thesisId: thesis1.id,
-        type: SubmissionType.REPORT,
-        fileName: 'BaoCao_CuoiKy.pdf',
-        filePath: '/uploads/thesis/baocao-final.pdf',
-        fileSize: 5000000,
-        mimeType: 'application/pdf',
-        description: 'Báo cáo cuối kỳ hoàn chỉnh',
-        submittedAt: new Date('2024-12-20'),
-      },
-    ],
-  });
-
-  console.log('[SEED] Created 3 thesis submissions');
+  // Assign domains to HK12627 topics
+  const hk12627TopicDomains = [
+    // S12627T001 (Federated Learning) → Federated Learning, Machine Learning, Distributed Systems, Privacy Engineering
+    { topicCode: 'S12627T001', domainIds: [domains['Federated Learning'], domains['Machine Learning'], domains['Distributed Systems'], domains['Privacy Engineering']] },
+    // S12627T002 (LLM Fine-Tuning) → Large Language Models, Natural Language Processing, Deep Learning
+    { topicCode: 'S12627T002', domainIds: [domains['Large Language Models'], domains['Natural Language Processing'], domains['Deep Learning']] },
+    // S12627T003 (Traffic Detection) → Computer Vision, Object Detection, Deep Learning
+    { topicCode: 'S12627T003', domainIds: [domains['Computer Vision'], domains['Object Detection'], domains['Deep Learning']] },
+    // S12627C001 (Blockchain Credentials) → Blockchain, Smart Contracts, Decentralized Applications, Web Security
+    { topicCode: 'S12627C001', domainIds: [domains['Blockchain'], domains['Smart Contracts'], domains['Decentralized Applications'], domains['Web Security']] },
+    // S12627C002 (Smart Home Energy) → Internet of Things, Edge Computing, Machine Learning, Embedded Systems
+    { topicCode: 'S12627C002', domainIds: [domains['Internet of Things'], domains['Edge Computing'], domains['Machine Learning'], domains['Embedded Systems']] },
+    // S12627T004 (XAI Oncology) → Explainable AI, Machine Learning, Health Informatics, Clinical Decision Support
+    { topicCode: 'S12627T004', domainIds: [domains['Explainable AI'], domains['Machine Learning'], domains['Health Informatics'], domains['Clinical Decision Support']] },
+  ];
+  for (const entry of hk12627TopicDomains) {
+    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    if (topic) {
+      for (const domainId of entry.domainIds) {
+        await prisma.preThesisTopicDomain.upsert({
+          where: { topicId_domainId: { topicId: topic.id, domainId } },
+          update: {},
+          create: { topicId: topic.id, domainId },
+        });
+      }
+    }
+  }
+  console.log('[SEED]   HK12627: 6 topics with domains (planning period)');
 
   // ============ BATCH CREDIT REQUIREMENTS ============
-  console.log('[SEED] Creating batch credit requirements...');
+  // Coverage rule: for academic year Y1-Y2, need [Y1-7..Y1-2] × 5 majors.
+  // HK12526 (2025-2026): batches 2018..2023
+  // HK22526 (2025-2026): batches 2018..2023
+  // HK12627 (2026-2027): batches 2019..2024
+  // Union: 2018..2024 × 5 majors = 35 requirements
+  console.log('[SEED] Creating batch credit requirements (2018-2024 × 5 majors)...');
 
-  // Business rule: For academic year Y1-Y2, batch requirements must exist for all
-  // [Y1-7 ... Y1-2] batch years × 5 majors (CE, CS, DS, IT, NE) = 30 pairs.
-  // For 2025-2026: batches 2018, 2019, 2020, 2021, 2022, 2023 × 5 majors.
-  // For 2026-2027 (planning): batches 2019, 2020, 2021, 2022, 2023, 2024 × 5 majors.
-  const batchRequirements = [
-    // 2018 Batch (Curriculum 2018)
-    {
-      batchYear: 2018,
-      major: 'IT',
-      totalRequiredCredits: 120,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2018',
-    },
-    {
-      batchYear: 2018,
-      major: 'CS',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2018',
-    },
-    {
-      batchYear: 2018,
-      major: 'DS',
-      totalRequiredCredits: 113,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2018',
-    },
-    {
-      batchYear: 2018,
-      major: 'CE',
-      totalRequiredCredits: 125,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2018',
-    },
-    {
-      batchYear: 2018,
-      major: 'NE',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2018',
-    },
+  const majors = ['IT', 'CS', 'DS', 'CE', 'NE'] as const;
+  const creditsByMajor: Record<string, number> = {
+    IT: 120,
+    CS: 126,
+    DS: 113,
+    CE: 125,
+    NE: 126,
+  };
 
-    // 2019 Batch (Curriculum 2019)
-    {
-      batchYear: 2019,
-      major: 'IT',
-      totalRequiredCredits: 120,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
-    {
-      batchYear: 2019,
-      major: 'CS',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
-    {
-      batchYear: 2019,
-      major: 'DS',
-      totalRequiredCredits: 114,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
-    {
-      batchYear: 2019,
-      major: 'CE',
-      totalRequiredCredits: 125,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
-    {
-      batchYear: 2019,
-      major: 'NE',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2019',
-    },
+  const batchRequirements: Array<{
+    batchYear: number;
+    major: string;
+    totalRequiredCredits: number;
+    curriculumVersion: string;
+  }> = [];
 
-    // 2020 Batch (Curriculum 2020)
-    {
-      batchYear: 2020,
-      major: 'IT',
-      totalRequiredCredits: 120,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2020',
-    },
-    {
-      batchYear: 2020,
-      major: 'CS',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2020',
-    },
-    {
-      batchYear: 2020,
-      major: 'DS',
-      totalRequiredCredits: 112,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2020',
-    },
-    {
-      batchYear: 2020,
-      major: 'CE',
-      totalRequiredCredits: 125,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2020',
-    },
-    {
-      batchYear: 2020,
-      major: 'NE',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2020',
-    },
+  for (let year = 2018; year <= 2024; year++) {
+    const curriculum = year <= 2021 ? `Curriculum ${year}` : 'Curriculum 2022';
+    for (const major of majors) {
+      batchRequirements.push({
+        batchYear: year,
+        major,
+        totalRequiredCredits: creditsByMajor[major],
+        curriculumVersion: curriculum,
+      });
+    }
+  }
 
-    // 2021 Batch (Curriculum 2021)
-    {
-      batchYear: 2021,
-      major: 'IT',
-      totalRequiredCredits: 120,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-    {
-      batchYear: 2021,
-      major: 'CS',
-      totalRequiredCredits: 120,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-    {
-      batchYear: 2021,
-      major: 'DS',
-      totalRequiredCredits: 110,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-    {
-      batchYear: 2021,
-      major: 'CE',
-      totalRequiredCredits: 125,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-    {
-      batchYear: 2021,
-      major: 'NE',
-      totalRequiredCredits: 126,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2021',
-    },
-
-    // 2022 Batch (Curriculum 2022)
-    {
-      batchYear: 2022,
-      major: 'IT',
-      totalRequiredCredits: 122,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2022,
-      major: 'CS',
-      totalRequiredCredits: 122,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2022,
-      major: 'DS',
-      totalRequiredCredits: 111,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2022,
-      major: 'CE',
-      totalRequiredCredits: 127,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2022,
-      major: 'NE',
-      totalRequiredCredits: 127,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-
-    // 2023 Batch (Curriculum 2022)
-    {
-      batchYear: 2023,
-      major: 'IT',
-      totalRequiredCredits: 122,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2023,
-      major: 'CS',
-      totalRequiredCredits: 122,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2023,
-      major: 'DS',
-      totalRequiredCredits: 111,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2023,
-      major: 'CE',
-      totalRequiredCredits: 127,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2023,
-      major: 'NE',
-      totalRequiredCredits: 127,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-
-    // 2024 Batch (Curriculum 2022) — needed for 2026-2027 planning period
-    {
-      batchYear: 2024,
-      major: 'IT',
-      totalRequiredCredits: 122,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2024,
-      major: 'CS',
-      totalRequiredCredits: 122,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2024,
-      major: 'DS',
-      totalRequiredCredits: 111,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2024,
-      major: 'CE',
-      totalRequiredCredits: 127,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-    {
-      batchYear: 2024,
-      major: 'NE',
-      totalRequiredCredits: 127,
-      thesisCourseCredits: 10,
-      minimumPercentage: 0.9,
-      curriculumVersion: 'Curriculum 2022',
-    },
-  ];
-
-  for (const requirement of batchRequirements) {
+  for (const req of batchRequirements) {
     await prisma.batchCreditRequirement.upsert({
-      where: {
-        batchYear_major: {
-          batchYear: requirement.batchYear,
-          major: requirement.major,
-        },
-      },
+      where: { batchYear_major: { batchYear: req.batchYear, major: req.major } },
       update: {},
       create: {
-        ...requirement,
+        batchYear: req.batchYear,
+        major: req.major,
+        totalRequiredCredits: req.totalRequiredCredits,
+        thesisCourseCredits: 10,
+        minimumPercentage: 0.9,
+        curriculumVersion: req.curriculumVersion,
         createdBy: admin.userId,
       },
     });
   }
+  console.log(`[SEED] Created ${batchRequirements.length} batch credit requirements`);
 
-  console.log(
-    `[SEED] Created ${batchRequirements.length} batch credit requirements (batches 2018–2024 × 5 majors)`,
-  );
-
-  console.log('[SEED] Database seeded successfully');
-  console.log('[SEED] Test accounts:');
-  console.log('  - Admin: admin@cse.hcmiu.edu.vn (admin123)');
-  console.log('  - Instructor: instructor1@cse.hcmiu.edu.vn (instructor123)');
-  console.log('  - Instructor: instructor2@cse.hcmiu.edu.vn (instructor123)');
-  console.log('  - Student: student2@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student3@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student4@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student5@student.hcmiu.edu.vn (student123)');
-  console.log('  - Student: student6@student.hcmiu.edu.vn (student123)');
   console.log('');
+  console.log('[SEED] ==================== SUMMARY ====================');
+  console.log('[SEED] Database seeded successfully');
+  console.log('');
+  console.log('[SEED] Test accounts:');
+  console.log('  Admin: admin@example.com / admin123');
+  console.log('  Instructors: <name>@hcmiu.edu.vn / instructor123 (23 instructors)');
+  console.log('  e.g. instructor01@example.com, instructor05@example.com, instructor09@example.com');
+  console.log('');
+  console.log('[SEED] Periods:');
+  console.log('  HK12526 (Last)    — EXECUTION — Sem 1 2025-2026');
+  console.log('  HK22526 (Current) — EXECUTION — Sem 2 2025-2026 [isCurrent=true]');
+  console.log('  HK12627 (Next)    — PLANNING  — Sem 1 2026-2027');
+  console.log('');
+  console.log('[SEED] HK12526 (last): 4 topics');
+  console.log('[SEED] HK22526 (current): 5 topics');
+  console.log('[SEED] HK12627 (next): 6 topics (PLANNING — 4 THESIS, 2 CAPSTONE)');
+  console.log('');
+  console.log('[SEED] 1 demo student: student@student.hcmiu.edu.vn / student123');
+  console.log('[SEED] Bulk students are seeded separately via SQL (prisma/sql/).');
+  console.log('[SEED] =================================================');
 }
 
 main()

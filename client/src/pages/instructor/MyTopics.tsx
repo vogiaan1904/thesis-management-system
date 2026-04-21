@@ -23,7 +23,7 @@ export default function MyTopics() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<TopicTemplate | null>(null);
   const [deleteConfirmTemplate, setDeleteConfirmTemplate] = useState<TopicTemplate | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [statusFilter] = useState<StatusFilter>('all');
 
   const fetchTemplates = async () => {
     try {
@@ -107,35 +107,9 @@ export default function MyTopics() {
         </Button>
       </PageHeader>
 
-      {/* Statistics Cards - CLICKABLE */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'all'
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
-          }`}
-        >
-          <div className="text-sm font-medium text-gray-600">Total</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{templates.length}</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('active')}
-          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'active'
-              ? 'bg-green-100'
-              : 'bg-white hover:bg-green-50/50'
-          }`}
-        >
-          <div className="text-sm font-medium text-green-600">Active</div>
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{activeTemplates.length}</div>
-        </button>
-      </div>
-
       {/* Templates List */}
       {loading ? (
-        <div className="flex items-center justify-center py-12">
+        <div className="flex items-center justify-center py-8">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
         </div>
       ) : templates.length === 0 ? (

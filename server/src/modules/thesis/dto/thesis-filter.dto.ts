@@ -1,7 +1,7 @@
 import { IsEnum, IsOptional, IsString, IsInt, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ThesisStatus } from '@prisma/client';
+import { ThesisStatus, ThesisEnrollmentStatus } from '@prisma/client';
 
 export class ThesisFilterDto {
   @ApiPropertyOptional({
@@ -18,6 +18,28 @@ export class ThesisFilterDto {
   @IsOptional()
   @IsEnum(ThesisStatus)
   status?: ThesisStatus;
+
+  @ApiPropertyOptional({
+    description: 'Filter by enrollment verification status',
+    enum: ThesisEnrollmentStatus,
+  })
+  @IsOptional()
+  @IsEnum(ThesisEnrollmentStatus)
+  enrollmentStatus?: ThesisEnrollmentStatus;
+
+  @ApiPropertyOptional({
+    description: 'Filter by instructor (supervisor) ID',
+  })
+  @IsOptional()
+  @IsString()
+  instructorId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by reviewer ID',
+  })
+  @IsOptional()
+  @IsString()
+  reviewerId?: string;
 
   @ApiPropertyOptional({
     description: 'Search by student name or topic title',
@@ -45,6 +67,21 @@ export class ThesisFilterDto {
   @IsInt()
   @Min(1)
   limit?: number = 10;
+
+  @ApiPropertyOptional({
+    description: 'Field to sort by',
+  })
+  @IsOptional()
+  @IsString()
+  sortBy?: string;
+
+  @ApiPropertyOptional({
+    description: 'Sort order',
+    enum: ['asc', 'desc'],
+  })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc';
 
   get skip(): number {
     return ((this.page || 1) - 1) * (this.limit || 10);
