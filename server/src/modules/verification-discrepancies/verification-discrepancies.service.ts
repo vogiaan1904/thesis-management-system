@@ -1,17 +1,40 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { CourseType, DiscrepancyType, DiscrepancyStatus } from '@prisma/client';
+import {
+  CourseType,
+  DiscrepancyType,
+  DiscrepancyStatus,
+  DiscrepancyAction,
+  PreThesisApplicationStatus,
+  ThesisEnrollmentStatus,
+  TopicStatus,
+} from '@prisma/client';
 import {
   getPaginationParams,
   createPaginationMeta,
+  getSortParams,
 } from '../../common/utils/pagination.util';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type {
+  ApplicationRevokedEvent,
+  EnrollmentRevokedEvent,
+} from '../notifications/notification-events';
 
 @Injectable()
 export class VerificationDiscrepanciesService {
   private readonly logger = new Logger(VerificationDiscrepanciesService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   async detectDiscrepancies(batchId: string): Promise<void> {
     this.logger.log(`Detecting discrepancies for batch ${batchId}`);
@@ -101,7 +124,7 @@ export class VerificationDiscrepanciesService {
           await this.prisma.preThesisApplication.update({
             where: { id: record.id },
             data: {
-              status: 'NOT_ENROLLED_EDUSOFT' as any,
+              status: PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
               adminComment: 'Student not found in EDUSoft enrollment data',
             },
           });
@@ -109,7 +132,7 @@ export class VerificationDiscrepanciesService {
           await this.prisma.thesisEnrollment.update({
             where: { id: record.id },
             data: {
-              status: 'NOT_ENROLLED_EDUSOFT' as any,
+              status: ThesisEnrollmentStatus.NOT_ENROLLED_EDUSOFT,
               adminComment: 'Student not found in EDUSoft enrollment data',
             },
           });
@@ -136,6 +159,7 @@ export class VerificationDiscrepanciesService {
       courseType?: CourseType;
       status?: DiscrepancyStatus;
       discrepancyType?: DiscrepancyType;
+      search?: string;
     },
     pagination?: PaginationDto,
   ) {
@@ -144,6 +168,14 @@ export class VerificationDiscrepanciesService {
       courseType: filters.courseType,
       status: filters.status,
       discrepancyType: filters.discrepancyType,
+      ...(filters.search
+        ? {
+            OR: [
+              { studentId: { contains: filters.search, mode: 'insensitive' as const } },
+              { studentName: { contains: filters.search, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
     };
 
     const { skip, take } = getPaginationParams(pagination);
@@ -168,7 +200,7 @@ export class VerificationDiscrepanciesService {
     const [data, total] = await Promise.all([
       this.prisma.verificationDiscrepancy.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: getSortParams(pagination, ['createdAt', 'studentId', 'discrepancyType', 'status'], 'createdAt', 'desc'),
         include,
         skip,
         take,
@@ -183,13 +215,10 @@ export class VerificationDiscrepanciesService {
   }
 
   async getStatistics(periodId: string) {
-    const [total, pending, inEdusoftNotTms, inTmsNotEdusoft] =
+    const [total, typeA, typeB, pending, resolved, ignored] =
       await Promise.all([
         this.prisma.verificationDiscrepancy.count({
           where: { periodId },
-        }),
-        this.prisma.verificationDiscrepancy.count({
-          where: { periodId, status: DiscrepancyStatus.PENDING },
         }),
         this.prisma.verificationDiscrepancy.count({
           where: {
@@ -203,36 +232,379 @@ export class VerificationDiscrepanciesService {
             discrepancyType: DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT,
           },
         }),
+        this.prisma.verificationDiscrepancy.count({
+          where: { periodId, status: DiscrepancyStatus.PENDING },
+        }),
+        this.prisma.verificationDiscrepancy.count({
+          where: { periodId, status: DiscrepancyStatus.RESOLVED },
+        }),
+        this.prisma.verificationDiscrepancy.count({
+          where: { periodId, status: DiscrepancyStatus.IGNORED },
+        }),
       ]);
 
     return {
       total,
+      typeA,
+      typeB,
       pending,
-      inEdusoftNotTms,
-      inTmsNotEdusoft,
+      resolved,
+      ignored,
     };
   }
 
   async resolve(id: string, resolution: string, resolvedBy: string) {
-    return this.prisma.verificationDiscrepancy.update({
-      where: { id },
-      data: {
-        status: DiscrepancyStatus.RESOLVED,
-        resolution,
-        resolvedBy,
-        resolvedAt: new Date(),
-      },
-    });
+    return this.resolveWithAction(
+      id,
+      DiscrepancyAction.RESOLVE,
+      resolution,
+      resolvedBy,
+    );
   }
 
   async ignore(id: string, resolvedBy: string) {
-    return this.prisma.verificationDiscrepancy.update({
+    return this.resolveWithAction(
+      id,
+      DiscrepancyAction.IGNORE,
+      undefined,
+      resolvedBy,
+    );
+  }
+
+  /**
+   * Resolve a discrepancy with a specific action that may affect the linked entity.
+   */
+  async resolveWithAction(
+    id: string,
+    action: DiscrepancyAction,
+    resolution: string | undefined,
+    adminId: string,
+  ) {
+    const discrepancy = await this.prisma.verificationDiscrepancy.findUnique({
+      where: { id },
+    });
+    if (!discrepancy) {
+      throw new NotFoundException(`Discrepancy ${id} not found`);
+    }
+    if (discrepancy.status !== DiscrepancyStatus.PENDING) {
+      throw new BadRequestException('Discrepancy is already resolved or ignored');
+    }
+
+    // Validate action is appropriate for discrepancy type
+    this.validateActionForType(action, discrepancy.discrepancyType);
+
+    // Determine new status based on action
+    const newStatus = this.getStatusForAction(action);
+
+    // Update discrepancy
+    const updated = await this.prisma.verificationDiscrepancy.update({
       where: { id },
       data: {
-        status: DiscrepancyStatus.IGNORED,
-        resolvedBy,
-        resolvedAt: new Date(),
+        status: newStatus,
+        action,
+        resolution: resolution || null,
+        resolvedBy: adminId,
+        resolvedAt: action === DiscrepancyAction.AWAITING_STUDENT ? null : new Date(),
       },
+    });
+
+    // Perform side effects on linked entity
+    await this.applyActionToLinkedEntity(discrepancy, action, resolution, adminId);
+
+    return updated;
+  }
+
+  /**
+   * Bulk resolve discrepancies with a specific action.
+   */
+  async bulkResolveWithAction(
+    ids: string[],
+    action: DiscrepancyAction,
+    resolution: string | undefined,
+    adminId: string,
+  ) {
+    const discrepancies = await this.prisma.verificationDiscrepancy.findMany({
+      where: { id: { in: ids }, status: DiscrepancyStatus.PENDING },
+    });
+
+    if (discrepancies.length === 0) {
+      throw new BadRequestException('No pending discrepancies found');
+    }
+
+    // Validate all discrepancies are compatible with the action
+    for (const d of discrepancies) {
+      this.validateActionForType(action, d.discrepancyType);
+    }
+
+    const newStatus = this.getStatusForAction(action);
+
+    // Update all discrepancies
+    await this.prisma.verificationDiscrepancy.updateMany({
+      where: { id: { in: discrepancies.map((d) => d.id) } },
+      data: {
+        status: newStatus,
+        action,
+        resolution: resolution || null,
+        resolvedBy: adminId,
+        resolvedAt: action === DiscrepancyAction.AWAITING_STUDENT ? null : new Date(),
+      },
+    });
+
+    // Apply side effects for each discrepancy
+    for (const d of discrepancies) {
+      await this.applyActionToLinkedEntity(d, action, resolution, adminId);
+    }
+
+    return { count: discrepancies.length };
+  }
+
+  // Legacy bulk methods — delegate to bulkResolveWithAction
+  async bulkResolve(ids: string[], resolution: string, adminId: string) {
+    const result = await this.bulkResolveWithAction(
+      ids,
+      DiscrepancyAction.RESOLVE,
+      resolution,
+      adminId,
+    );
+    return { resolved: result.count };
+  }
+
+  async bulkIgnore(ids: string[], adminId: string) {
+    const result = await this.bulkResolveWithAction(
+      ids,
+      DiscrepancyAction.IGNORE,
+      undefined,
+      adminId,
+    );
+    return { ignored: result.count };
+  }
+
+  // ── Private helpers ──────────────────────────────────────────────────
+
+  private validateActionForType(
+    action: DiscrepancyAction,
+    discrepancyType: DiscrepancyType,
+  ) {
+    const typeBActions: DiscrepancyAction[] = [
+      DiscrepancyAction.REMOVE_APPLICATION,
+      DiscrepancyAction.GRANT_EXEMPTION,
+      DiscrepancyAction.AWAITING_STUDENT,
+    ];
+    const typeAActions: DiscrepancyAction[] = [
+      DiscrepancyAction.RESOLVE,
+      DiscrepancyAction.IGNORE,
+    ];
+
+    if (
+      discrepancyType === DiscrepancyType.STUDENT_IN_EDUSOFT_NOT_TMS &&
+      typeBActions.includes(action)
+    ) {
+      throw new BadRequestException(
+        `Action ${action} is not valid for Type A discrepancies (student in EDUSoft, not in TMS)`,
+      );
+    }
+    if (
+      discrepancyType === DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT &&
+      typeAActions.includes(action)
+    ) {
+      throw new BadRequestException(
+        `Action ${action} is not valid for Type B discrepancies (student in TMS, not in EDUSoft). Use REMOVE_APPLICATION, GRANT_EXEMPTION, or AWAITING_STUDENT instead`,
+      );
+    }
+  }
+
+  private getStatusForAction(action: DiscrepancyAction): DiscrepancyStatus {
+    switch (action) {
+      case DiscrepancyAction.AWAITING_STUDENT:
+        return DiscrepancyStatus.PENDING;
+      case DiscrepancyAction.IGNORE:
+        return DiscrepancyStatus.IGNORED;
+      default:
+        return DiscrepancyStatus.RESOLVED;
+    }
+  }
+
+  /**
+   * Apply the action's side effects to the linked PreThesisApplication or ThesisEnrollment.
+   */
+  private async applyActionToLinkedEntity(
+    discrepancy: { relatedEntityId: string | null; courseType: CourseType; discrepancyType: DiscrepancyType },
+    action: DiscrepancyAction,
+    resolution: string | undefined,
+    adminId: string,
+  ) {
+    // Only Type B discrepancies have linked entities
+    if (
+      discrepancy.discrepancyType !== DiscrepancyType.STUDENT_IN_TMS_NOT_EDUSOFT ||
+      !discrepancy.relatedEntityId
+    ) {
+      return;
+    }
+
+    const entityId = discrepancy.relatedEntityId;
+
+    switch (action) {
+      case DiscrepancyAction.REMOVE_APPLICATION:
+        await this.removeApplication(entityId, discrepancy.courseType, resolution, adminId);
+        break;
+      case DiscrepancyAction.GRANT_EXEMPTION:
+        await this.grantExemption(entityId, discrepancy.courseType, resolution, adminId);
+        break;
+      case DiscrepancyAction.AWAITING_STUDENT:
+        // No entity changes — application stays NOT_ENROLLED_EDUSOFT
+        break;
+    }
+  }
+
+  /**
+   * Revoke the linked application/enrollment (ADMIN_REVOKED) and handle slot management.
+   */
+  private async removeApplication(
+    entityId: string,
+    courseType: CourseType,
+    resolution: string | undefined,
+    adminId: string,
+  ) {
+    if (courseType === CourseType.PRE_THESIS) {
+      const application = await this.prisma.preThesisApplication.findUnique({
+        where: { id: entityId },
+        include: {
+          student: { select: { id: true, fullName: true } },
+          topic: {
+            select: {
+              id: true,
+              topicCode: true,
+              title: true,
+              instructorId: true,
+            },
+          },
+        },
+      });
+      if (!application) return;
+
+      const wasAccepted =
+        application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED ||
+        application.status === PreThesisApplicationStatus.VERIFIED;
+
+      await this.prisma.$transaction(async (prisma) => {
+        await prisma.preThesisApplication.update({
+          where: { id: entityId },
+          data: {
+            status: PreThesisApplicationStatus.ADMIN_REVOKED,
+            adminComment: resolution || 'Revoked via discrepancy resolution: student not enrolled in EDUSoft',
+          },
+        });
+
+        // Decrement topic slot if was accepted/verified
+        if (wasAccepted) {
+          await prisma.preThesisTopic.update({
+            where: { id: application.topic.id },
+            data: {
+              currentStudents: { decrement: 1 },
+              status: TopicStatus.ACTIVE,
+            },
+          });
+        }
+      });
+
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.APPLICATION_REVOKED, {
+        applicationId: application.id,
+        studentId: application.student.id,
+        instructorId: application.topic.instructorId,
+        topicCode: application.topic.topicCode,
+        topicTitle: application.topic.title,
+        adminComment: resolution || 'Student not enrolled in EDUSoft course',
+      } as ApplicationRevokedEvent);
+    } else if (courseType === CourseType.THESIS) {
+      const enrollment = await this.prisma.thesisEnrollment.findUnique({
+        where: { id: entityId },
+        include: {
+          thesis: { select: { thesisTitle: true, instructorId: true } },
+        },
+      });
+      if (!enrollment) return;
+
+      await this.prisma.thesisEnrollment.update({
+        where: { id: entityId },
+        data: {
+          status: ThesisEnrollmentStatus.ADMIN_REVOKED,
+          adminComment: resolution || 'Revoked via discrepancy resolution: student not enrolled in EDUSoft',
+          verifiedBy: adminId,
+          verifiedAt: new Date(),
+        },
+      });
+
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.ENROLLMENT_REVOKED, {
+        enrollmentId: enrollment.id,
+        studentId: enrollment.studentId,
+        instructorId: enrollment.thesis.instructorId,
+        thesisTitle: enrollment.thesis.thesisTitle,
+        comment: resolution || 'Student not enrolled in EDUSoft course',
+      } as EnrollmentRevokedEvent);
+    }
+  }
+
+  /**
+   * Revert the linked entity back to its pre-verification status.
+   * Pre-thesis → INSTRUCTOR_ACCEPTED, Thesis → PENDING_VERIFICATION
+   */
+  private async grantExemption(
+    entityId: string,
+    courseType: CourseType,
+    resolution: string | undefined,
+    adminId: string,
+  ) {
+    if (courseType === CourseType.PRE_THESIS) {
+      await this.prisma.preThesisApplication.update({
+        where: { id: entityId },
+        data: {
+          status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+          adminComment: resolution || 'Exempted from EDUSoft enrollment requirement',
+          verifiedBy: adminId,
+          verifiedAt: new Date(),
+        },
+      });
+    } else if (courseType === CourseType.THESIS) {
+      await this.prisma.thesisEnrollment.update({
+        where: { id: entityId },
+        data: {
+          status: ThesisEnrollmentStatus.PENDING_VERIFICATION,
+          adminComment: resolution || 'Exempted from EDUSoft enrollment requirement',
+          verifiedBy: adminId,
+          verifiedAt: new Date(),
+        },
+      });
+    }
+  }
+
+  async exportDiscrepancies(
+    periodId: string,
+    courseType?: string,
+    status?: string,
+  ) {
+    const where: Record<string, unknown> = { periodId };
+    if (courseType) where.courseType = courseType;
+    if (status) where.status = status;
+
+    return this.prisma.verificationDiscrepancy.findMany({
+      where,
+      include: {
+        batch: {
+          select: {
+            id: true,
+            fileName: true,
+            uploadedAt: true,
+          },
+        },
+        resolver: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
     });
   }
 }

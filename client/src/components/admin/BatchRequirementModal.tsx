@@ -1,28 +1,43 @@
 import React, { useState, useEffect } from "react";
 import { X } from "lucide-react";
-import { BatchRequirement, CreateBatchRequirementDto } from "../../types";
+import {
+  BatchRequirement,
+  CreateBatchRequirementDto,
+  UpdateBatchRequirementDto,
+} from "../../types";
 import {
   useCreateBatchRequirement,
   useUpdateBatchRequirement,
 } from "../../hooks";
 import Button from "../common/Button";
-import Dropdown from "../common/Dropdown";
 
 interface BatchRequirementModalProps {
   isOpen: boolean;
   onClose: () => void;
   requirement?: BatchRequirement | null;
+  // For create mode: provide batchYear and major instead of requirement
+  createForBatchYear?: number;
+  createForMajor?: string;
 }
+
+const MAJOR_LABELS: Record<string, string> = {
+  IT: "Information Technology",
+  CS: "Computer Science",
+  DS: "Data Science",
+  CE: "Computer Engineering",
+  NE: "Network Engineering",
+};
 
 const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
   isOpen,
   onClose,
   requirement,
+  createForBatchYear,
+  createForMajor,
 }) => {
-  const isEditing = !!requirement;
-  const [formData, setFormData] = useState<CreateBatchRequirementDto>({
-    batchYear: new Date().getFullYear(),
-    major: "",
+  const isCreateMode = !requirement && createForBatchYear && createForMajor;
+
+  const [formData, setFormData] = useState({
     totalRequiredCredits: 126,
     thesisCourseCredits: 10,
     minimumPercentage: 0.9,
@@ -34,10 +49,8 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
   const updateMutation = useUpdateBatchRequirement();
 
   useEffect(() => {
-    if (isEditing && requirement) {
+    if (requirement) {
       setFormData({
-        batchYear: requirement.batchYear,
-        major: requirement.major,
         totalRequiredCredits: requirement.totalRequiredCredits,
         thesisCourseCredits: requirement.thesisCourseCredits,
         minimumPercentage: requirement.minimumPercentage,
@@ -45,9 +58,8 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
         notes: requirement.notes || "",
       });
     } else {
+      // Reset to defaults for create mode
       setFormData({
-        batchYear: new Date().getFullYear(),
-        major: "",
         totalRequiredCredits: 126,
         thesisCourseCredits: 10,
         minimumPercentage: 0.9,
@@ -55,46 +67,42 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
         notes: "",
       });
     }
-  }, [isEditing, requirement, isOpen]);
+  }, [requirement, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     try {
-      if (isEditing && requirement) {
+      if (isCreateMode) {
+        const createData: CreateBatchRequirementDto = {
+          batchYear: createForBatchYear,
+          major: createForMajor,
+          ...formData,
+        };
+        await createMutation.mutateAsync(createData);
+      } else if (requirement) {
         await updateMutation.mutateAsync({
           id: requirement.id,
-          data: formData,
+          data: formData as UpdateBatchRequirementDto,
         });
-      } else {
-        await createMutation.mutateAsync(formData);
       }
       onClose();
-    } catch (error) {
+    } catch {
       // Error handled by hooks
     }
   };
 
-  const majorOptions = [
-    { value: "IT", label: "Information Technology" },
-    { value: "CS", label: "Computer Science" },
-    { value: "DS", label: "Data Science" },
-    { value: "CE", label: "Computer Engineering" },
-    { value: "NE", label: "Network Engineering" },
-  ];
-
-  const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from({ length: 13 }, (_, i) => {
-    const year = currentYear - i;
-    return { value: year.toString(), label: year.toString() };
-  });
+  const isPending = createMutation.isPending || updateMutation.isPending;
 
   const minCredits = Math.ceil(
     (formData.totalRequiredCredits - (formData.thesisCourseCredits || 10)) *
       (formData.minimumPercentage || 0.9),
   );
 
-  if (!isOpen) return null;
+  if (!isOpen || (!requirement && !isCreateMode)) return null;
+
+  const displayBatchYear = requirement?.batchYear ?? createForBatchYear;
+  const displayMajor = requirement?.major ?? createForMajor;
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
@@ -108,9 +116,9 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
           <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-medium text-gray-900">
-                {isEditing
-                  ? "Edit Batch Requirement"
-                  : "Create Batch Requirement"}
+                {isCreateMode
+                  ? "Create Credit Requirement"
+                  : "Edit Credit Requirement"}
               </h3>
               <button
                 onClick={onClose}
@@ -121,37 +129,25 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Batch Information */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Batch Year *
-                  </label>
-                  <Dropdown
-                    options={yearOptions}
-                    value={formData.batchYear.toString()}
-                    onChange={(value) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        batchYear: parseInt(value),
-                      }))
-                    }
-                    placeholder="Select Year"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Major *
-                  </label>
-                  <Dropdown
-                    options={majorOptions}
-                    value={formData.major}
-                    onChange={(value) =>
-                      setFormData((prev) => ({ ...prev, major: value }))
-                    }
-                    placeholder="Select Major"
-                  />
+              {/* Batch Information (read-only) */}
+              <div className="bg-gray-50 rounded-md p-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="block text-sm font-medium text-gray-500 mb-1">
+                      Batch Year
+                    </span>
+                    <span className="text-lg font-semibold text-gray-900">
+                      {displayBatchYear}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-sm font-medium text-gray-500 mb-1">
+                      Major
+                    </span>
+                    <span className="text-lg font-semibold text-gray-900">
+                      {MAJOR_LABELS[displayMajor ?? ""] || displayMajor}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -280,18 +276,10 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
           <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
             <Button
               onClick={handleSubmit}
-              disabled={
-                createMutation.isPending ||
-                updateMutation.isPending ||
-                !formData.major
-              }
+              disabled={isPending}
               className="w-full sm:ml-3 sm:w-auto"
             >
-              {createMutation.isPending || updateMutation.isPending
-                ? "Saving..."
-                : isEditing
-                  ? "Update"
-                  : "Create"}
+              {isPending ? "Saving..." : isCreateMode ? "Create" : "Update"}
             </Button>
             <Button
               variant="secondary"

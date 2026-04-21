@@ -10,7 +10,6 @@ export function useTopics(filters?: {
   semester?: string;
   periodId?: string;
   topicType?: string;
-  programType?: string;
   department?: string;
   search?: string;
   status?: string;

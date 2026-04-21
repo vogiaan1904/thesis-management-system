@@ -105,7 +105,7 @@ export default function FileUploadZone({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6 flex flex-col h-full">
+    <div className="bg-white rounded-lg shadow-sm p-6 flex flex-col h-full w-full min-w-0 overflow-hidden">
       <h3 className="text-sm font-medium text-gray-900 mb-4">Upload Excel File</h3>
 
       {/* Upload Zone */}
@@ -114,7 +114,7 @@ export default function FileUploadZone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative flex-1 border-2 border-dashed rounded-lg p-8 text-center transition-colors flex flex-col items-center justify-center ${
+        className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-colors flex flex-col items-center justify-center min-h-[160px] overflow-hidden ${
           isDragging
             ? 'border-[#7C2946] bg-purple-50'
             : error
@@ -154,16 +154,16 @@ export default function FileUploadZone({
         )}
 
         {selectedFile && !error && (
-          <div className="flex items-center justify-center space-x-3">
-            <CheckCircle className="h-8 w-8 text-green-600" strokeWidth={1.5} />
-            <div className="text-left">
-              <div className="flex items-center space-x-2">
-                <FileSpreadsheet className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
-                <span className="text-sm font-medium text-gray-900">{selectedFile.name}</span>
+          <div className="flex items-center justify-center space-x-3 max-w-full min-w-0">
+            <CheckCircle className="h-8 w-8 text-green-600 flex-shrink-0" strokeWidth={1.5} />
+            <div className="text-left min-w-0">
+              <div className="flex items-center space-x-2 min-w-0">
+                <FileSpreadsheet className="h-4 w-4 text-gray-600 flex-shrink-0" strokeWidth={1.5} />
+                <span className="text-sm font-medium text-gray-900 truncate" title={selectedFile.name}>{selectedFile.name}</span>
                 <button
                   onClick={handleClear}
                   disabled={isUploading}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 flex-shrink-0"
                 >
                   <X className="h-4 w-4" strokeWidth={1.5} />
                 </button>
@@ -192,14 +192,12 @@ export default function FileUploadZone({
         )}
       </div>
 
-      {/* Upload Button */}
-      {selectedFile && !error && (
-        <div className="mt-4 flex justify-end">
-          <Button onClick={handleUpload} isLoading={isUploading} disabled={isUploading}>
-            Upload File
-          </Button>
-        </div>
-      )}
+      {/* Upload Button - always reserve space to prevent layout shift */}
+      <div className={`mt-4 flex justify-end ${selectedFile && !error ? 'visible' : 'invisible'}`}>
+        <Button onClick={handleUpload} isLoading={isUploading} disabled={isUploading || !selectedFile}>
+          Upload File
+        </Button>
+      </div>
     </div>
   );
 }

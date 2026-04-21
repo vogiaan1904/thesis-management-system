@@ -1,6 +1,6 @@
 import type { DiscrepancyStatistics as DiscrepancyStats, DiscrepancyType, DiscrepancyStatus } from '../../types/enrollment';
 
-type FilterKey = 'total' | 'typeA' | 'typeB' | 'pending';
+type FilterKey = 'total' | 'typeA' | 'typeB' | 'resolved' | 'ignored';
 
 interface DiscrepancyStatisticsProps {
   statistics: DiscrepancyStats;
@@ -50,31 +50,41 @@ export default function DiscrepancyStatistics({ statistics, activeFilter, onFilt
       status: undefined,
     },
     {
-      key: 'pending',
-      label: 'Pending',
-      value: statistics.pending,
-      labelColor: 'text-yellow-600',
-      activeBg: 'bg-yellow-100',
-      hoverBg: 'hover:bg-yellow-50/50',
+      key: 'resolved',
+      label: 'Resolved',
+      value: statistics.resolved,
+      labelColor: 'text-green-600',
+      activeBg: 'bg-green-100',
+      hoverBg: 'hover:bg-green-50/50',
       discrepancyType: undefined,
-      status: 'PENDING',
+      status: 'RESOLVED',
+    },
+    {
+      key: 'ignored',
+      label: 'Ignored',
+      value: statistics.ignored,
+      labelColor: 'text-gray-500',
+      activeBg: 'bg-gray-200',
+      hoverBg: 'hover:bg-gray-50',
+      discrepancyType: undefined,
+      status: 'IGNORED',
     },
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-4">
+    <div className="flex flex-wrap gap-3">
       {cards.map((card) => {
         const isActive = activeFilter === card.key;
         return (
           <button
             key={card.key}
             onClick={() => onFilterChange?.(card.discrepancyType, card.status)}
-            className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
+            className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
               isActive ? card.activeBg : `bg-white ${card.hoverBg}`
             }`}
           >
-            <div className="text-2xl font-semibold text-gray-900 tabular-nums">{card.value ?? 0}</div>
-            <div className={`text-xs mt-1 ${card.labelColor}`}>{card.label}</div>
+            <div className={`text-sm font-medium ${card.labelColor}`}>{card.label}</div>
+            <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{card.value ?? 0}</div>
           </button>
         );
       })}

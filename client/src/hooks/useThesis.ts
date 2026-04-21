@@ -13,8 +13,8 @@ export const thesisKeys = {
   myThesis: (periodId?: string) =>
     [...thesisKeys.all, "my-thesis", periodId] as const,
   byId: (id: string) => [...thesisKeys.all, "detail", id] as const,
-  submissions: (thesisId: string, phase?: number) =>
-    [...thesisKeys.all, "submissions", thesisId, phase] as const,
+  submissions: (thesisId: string) =>
+    [...thesisKeys.all, "submissions", thesisId] as const,
   instructorStudents: (periodId?: string, status?: ThesisStatus) =>
     [...thesisKeys.all, "instructor-students", periodId, status] as const,
   adminAll: (filters?: object) =>
@@ -47,10 +47,10 @@ export function useThesisById(id: string) {
 /**
  * Hook to get submissions for a thesis
  */
-export function useThesisSubmissions(thesisId: string, phase?: number) {
+export function useThesisSubmissions(thesisId: string) {
   return useQuery({
-    queryKey: thesisKeys.submissions(thesisId, phase),
-    queryFn: () => thesisService.getSubmissions(thesisId, phase),
+    queryKey: thesisKeys.submissions(thesisId),
+    queryFn: () => thesisService.getSubmissions(thesisId),
     enabled: !!thesisId,
   });
 }
@@ -65,14 +65,12 @@ export function useUploadReport() {
     mutationFn: ({
       thesisId,
       file,
-      phase,
       description,
     }: {
       thesisId: string;
       file: File;
-      phase: 1 | 2;
       description?: string;
-    }) => thesisService.uploadReport(thesisId, { file, phase, description }),
+    }) => thesisService.uploadReport(thesisId, { file, description }),
     onSuccess: (_, variables) => {
       // Invalidate thesis and submissions queries
       queryClient.invalidateQueries({
@@ -95,19 +93,16 @@ export function useAddRepository() {
   return useMutation({
     mutationFn: ({
       thesisId,
-      phase,
       repositoryUrl,
       repositoryName,
       description,
     }: {
       thesisId: string;
-      phase: 1 | 2;
       repositoryUrl: string;
       repositoryName?: string;
       description?: string;
     }) =>
       thesisService.addRepository(thesisId, {
-        phase,
         repositoryUrl,
         repositoryName,
         description,

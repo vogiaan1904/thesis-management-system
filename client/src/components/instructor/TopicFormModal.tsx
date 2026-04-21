@@ -4,6 +4,7 @@ import { ThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
 import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
+import Dropdown from '../common/Dropdown';
 import ExtraInstructorsForm from './ExtraInstructorsForm';
 
 interface TopicFormModalProps {
@@ -14,20 +15,8 @@ interface TopicFormModalProps {
 }
 
 const TOPIC_TYPES: { value: TopicType; label: string }[] = [
-  { value: 'DCLV', label: 'Đồ án chuyên ngành (DCLV)' },
-  { value: 'DACN', label: 'Đồ án cơ sở (DACN)' },
-  { value: 'DAMHKTMT', label: 'Đồ án MHKTMT' },
-  { value: 'LVTN', label: 'Luận văn tốt nghiệp (LVTN)' },
-  { value: 'DATN', label: 'Đồ án tốt nghiệp (DATN)' },
-];
-
-const PROGRAM_TYPES = [
-  { value: 'CQ', label: 'Chính quy (CQ)' },
-  { value: 'CN', label: 'Cử nhân (CN)' },
-  { value: 'B2', label: 'Bằng 2 (B2)' },
-  { value: 'SN', label: 'Song ngữ (SN)' },
-  { value: 'VLVH', label: 'Vừa làm vừa học (VLVH)' },
-  { value: 'TX', label: 'Từ xa (TX)' },
+  { value: 'THESIS', label: 'Graduation Thesis' },
+  { value: 'CAPSTONE', label: 'Capstone Project' },
 ];
 
 export default function TopicFormModal({
@@ -50,7 +39,7 @@ export default function TopicFormModal({
   const [formData, setFormData] = useState<TopicFormData>({
     topicCode: '',
     periodId: '',
-    topicType: 'DCLV',
+    topicType: 'THESIS',
     title: '',
     description: '',
     phase1Requirements: '',
@@ -58,7 +47,6 @@ export default function TopicFormModal({
     references: [],
     extraInstructors: [],
     prerequisites: '',
-    programTypes: ['CQ'],
     maxStudents: 1,
   });
 
@@ -74,7 +62,7 @@ export default function TopicFormModal({
       setFormData({
         topicCode: '',
         periodId: currentPeriod?.id || '',
-        topicType: 'DCLV',
+        topicType: 'THESIS',
         title: '',
         description: '',
         phase1Requirements: '',
@@ -82,7 +70,6 @@ export default function TopicFormModal({
         references: [],
         extraInstructors: [],
         prerequisites: '',
-        programTypes: ['CQ'],
         maxStudents: 1,
       });
       return;
@@ -101,7 +88,6 @@ export default function TopicFormModal({
         references: template.references || [],
         extraInstructors: template.extraInstructors || [],
         prerequisites: template.prerequisites || '',
-        programTypes: template.programTypes,
         maxStudents: template.defaultMaxStudents,
       });
     }
@@ -122,7 +108,6 @@ export default function TopicFormModal({
         references: topic.references || [],
         extraInstructors: topic.extraInstructors || [],
         prerequisites: topic.prerequisites || '',
-        programTypes: topic.programTypes,
         maxStudents: topic.maxStudents,
       });
     } else {
@@ -130,7 +115,7 @@ export default function TopicFormModal({
       setFormData({
         topicCode: '',
         periodId: currentPeriod?.id || '',
-        topicType: 'DCLV',
+        topicType: 'THESIS',
         title: '',
         description: '',
         phase1Requirements: '',
@@ -138,7 +123,6 @@ export default function TopicFormModal({
         references: [],
         extraInstructors: [],
         prerequisites: '',
-        programTypes: ['CQ'],
         maxStudents: 1,
       });
     }
@@ -149,20 +133,14 @@ export default function TopicFormModal({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.topicCode.trim()) {
-      newErrors.topicCode = 'Topic code is required';
-    }
     if (!formData.periodId) {
       newErrors.semester = 'No semester selected. Please select a semester from the dropdown.';
     }
     if (!formData.title.trim()) {
-      newErrors.title = 'Vietnamese title is required';
+      newErrors.title = 'Title is required';
     }
     if (!formData.description.trim()) {
       newErrors.description = 'Description is required';
-    }
-    if (formData.programTypes.length === 0) {
-      newErrors.programTypes = 'At least one program type is required';
     }
     if (formData.maxStudents < 1) {
       newErrors.maxStudents = 'Max students must be at least 1';
@@ -189,15 +167,6 @@ export default function TopicFormModal({
       console.error('Failed to save topic:', error);
       // Error toast is already shown by the API service
     }
-  };
-
-  const handleProgramTypeChange = (programType: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      programTypes: prev.programTypes.includes(programType)
-        ? prev.programTypes.filter((p) => p !== programType)
-        : [...prev.programTypes, programType],
-    }));
   };
 
   const addReference = () => {
@@ -309,18 +278,19 @@ export default function TopicFormModal({
                     Use Existing Template (Optional)
                   </label>
                 </div>
-                <select
+                <Dropdown
+                  options={[
+                    { value: '', label: 'Create from scratch' },
+                    ...templates.map((template) => ({
+                      value: template.id,
+                      label: `${template.title} (${template.topicType})`,
+                    })),
+                  ]}
                   value={selectedTemplateId}
-                  onChange={(e) => handleTemplateSelect(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white"
-                >
-                  <option value="">Create from scratch</option>
-                  {templates.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.title} ({template.topicType})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => handleTemplateSelect(val)}
+                  placeholder="Create from scratch"
+                  minWidth="100%"
+                />
                 <p className="text-xs text-amber-700 mt-2">
                   Select a template to pre-fill the form with its content. You can still customize any field after selecting a template.
                 </p>
@@ -339,7 +309,7 @@ export default function TopicFormModal({
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, topicCode: e.target.value }))
                   }
-                  placeholder={`e.g., ${currentPeriod?.code || 'HK251'}-DCLV-010`}
+                  placeholder="Auto-generated (leave empty)"
                   className={`w-full px-3 py-2 border rounded-lg ${
                     errors.topicCode ? 'border-red-500' : 'border-gray-300'
                   }`}
@@ -353,22 +323,20 @@ export default function TopicFormModal({
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Topic Type <span className="text-red-500">*</span>
                 </label>
-                <select
+                <Dropdown
+                  options={TOPIC_TYPES.map((type) => ({
+                    value: type.value,
+                    label: type.label,
+                  }))}
                   value={formData.topicType}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setFormData((prev) => ({
                       ...prev,
-                      topicType: e.target.value as TopicType,
+                      topicType: val as TopicType,
                     }))
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                >
-                  {TOPIC_TYPES.map((type) => (
-                    <option key={type.value} value={type.value}>
-                      {type.label}
-                    </option>
-                  ))}
-                </select>
+                  minWidth="100%"
+                />
               </div>
             </div>
 
@@ -436,32 +404,6 @@ export default function TopicFormModal({
               />
               {errors.maxStudents && (
                 <p className="mt-1 text-sm text-red-500">{errors.maxStudents}</p>
-              )}
-            </div>
-
-            {/* Program Types */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Eligible Programs <span className="text-red-500">*</span>
-              </label>
-              <div className="flex flex-wrap gap-3">
-                {PROGRAM_TYPES.map((program) => (
-                  <label
-                    key={program.value}
-                    className="flex items-center space-x-2 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={formData.programTypes.includes(program.value)}
-                      onChange={() => handleProgramTypeChange(program.value)}
-                      className="w-4 h-4 text-[#7C2946] border-gray-300 rounded"
-                    />
-                    <span className="text-sm text-gray-700">{program.label}</span>
-                  </label>
-                ))}
-              </div>
-              {errors.programTypes && (
-                <p className="mt-1 text-sm text-red-500">{errors.programTypes}</p>
               )}
             </div>
 

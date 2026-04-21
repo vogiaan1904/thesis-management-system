@@ -1,5 +1,5 @@
 import React from "react";
-import { Calendar, GraduationCap, Calculator, FileText, Edit, Trash2 } from "lucide-react";
+import { FileText, Edit, Trash2 } from "lucide-react";
 import { BatchRequirement } from "../../types";
 import Modal from "../common/Modal";
 import Button from "../common/Button";
@@ -12,161 +12,121 @@ interface BatchRequirementDetailModalProps {
   onDelete?: (id: string) => void;
 }
 
+const MAJOR_NAMES: Record<string, string> = {
+  IT: "Information Technology",
+  CS: "Computer Science",
+  DS: "Data Science",
+  CE: "Computer Engineering",
+  NE: "Network Engineering",
+};
+
+const MAJOR_COLORS: Record<string, string> = {
+  IT: "bg-sky-50 text-sky-700 ring-sky-600/10",
+  CS: "bg-violet-50 text-violet-700 ring-violet-600/10",
+  DS: "bg-amber-50 text-amber-700 ring-amber-600/10",
+  CE: "bg-emerald-50 text-emerald-700 ring-emerald-600/10",
+  NE: "bg-rose-50 text-rose-700 ring-rose-600/10",
+};
+
 const BatchRequirementDetailModal: React.FC<
   BatchRequirementDetailModalProps
 > = ({ isOpen, onClose, requirement, onEdit, onDelete }) => {
   if (!requirement) return null;
 
-  const minCredits = Math.ceil(
-    (requirement.totalRequiredCredits - requirement.thesisCourseCredits) *
-      requirement.minimumPercentage,
-  );
-
-  const majorNames = {
-    ITITIT: "Information Technology",
-    ITITCS: "Computer Science",
-    ITITDS: "Data Science",
-    ITICE: "Computer Engineering",
-    ITINE: "Network Engineering",
-  };
+  const nonThesis = requirement.totalRequiredCredits - requirement.thesisCourseCredits;
+  const minCredits = Math.ceil(nonThesis * requirement.minimumPercentage);
+  const pct = Math.round(requirement.minimumPercentage * 100);
+  const majorColor = MAJOR_COLORS[requirement.major] || "bg-gray-50 text-gray-700 ring-gray-600/10";
+  const majorName = MAJOR_NAMES[requirement.major] || requirement.major;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Batch Requirement Details" size="2xl">
-      <div className="space-y-6">
-        {/* Basic Information */}
-        <div className="bg-gray-50 rounded-lg p-4">
-          <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-            <GraduationCap className="w-4 h-4 mr-2" strokeWidth={1.5} />
-            Basic Information
-          </h4>
-          <div className="grid grid-cols-2 gap-4 text-sm">
+    <Modal isOpen={isOpen} onClose={onClose} title="Batch Requirement Details">
+      <div className="space-y-5">
+        {/* Identity header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className={`inline-flex items-center px-2.5 py-1 text-sm font-semibold rounded-md ring-1 ring-inset ${majorColor}`}>
+              {requirement.major}
+            </span>
             <div>
-              <span className="text-gray-500">Batch Year:</span>
-              <div className="font-medium text-gray-900">
-                {requirement.batchYear}
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Major:</span>
-              <div className="font-medium text-gray-900">
-                {majorNames[
-                  requirement.major as keyof typeof majorNames
-                ] || requirement.major}
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Curriculum Version:</span>
-              <div className="font-medium text-gray-900">
-                {requirement.curriculumVersion || "Default"}
-              </div>
+              <h3 className="text-base font-bold text-gray-900">Batch {requirement.batchYear} · {majorName}</h3>
+              <p className="text-xs text-gray-500 mt-0.5">{requirement.curriculumVersion || "Default curriculum"}</p>
             </div>
           </div>
         </div>
 
-        {/* Credit Configuration */}
-        <div className="bg-blue-50 rounded-lg p-4">
-          <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-            <Calculator className="w-4 h-4 mr-2" strokeWidth={1.5} />
-            Credit Configuration
-          </h4>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <span className="text-gray-500">Total Required Credits:</span>
-              <div className="font-semibold text-gray-900 text-lg">
-                {requirement.totalRequiredCredits}
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Thesis Course Credits:</span>
-              <div className="font-semibold text-gray-900 text-lg">
-                {requirement.thesisCourseCredits}
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Minimum Percentage:</span>
-              <div className="font-semibold text-gray-900 text-lg">
-                {(requirement.minimumPercentage * 100).toFixed(0)}%
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Calculated Minimum:</span>
-              <div className="font-semibold text-[#7C2946] text-lg">
-                ≥ {minCredits} credits
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Formula Breakdown */}
-        <div className="bg-green-50 rounded-lg p-4">
-          <h4 className="text-sm font-semibold text-gray-900 mb-3">
-            Credit Verification Formula
-          </h4>
-          <div className="space-y-2">
-            <div className="text-sm text-gray-700">
-              <span className="font-mono bg-white px-2 py-1 rounded">
-                minimumCredits = (totalRequiredCredits -
-                thesisCourseCredits) × minimumPercentage
-              </span>
-            </div>
-          </div>
-          <p className="text-xs text-gray-600 mt-2">
-            Students from this batch/major need at least{" "}
-            <strong>{minCredits} credits</strong> to be eligible for
-            thesis registration.
+        {/* Hero threshold */}
+        <div className="bg-white border border-gray-200 rounded-lg p-4">
+          <p className="text-3xl font-bold text-gray-900 tabular-nums tracking-tight">
+            ≥ {minCredits}
+            <span className="text-base font-medium text-gray-400 ml-1.5">credits required</span>
           </p>
+          <p className="text-sm text-gray-500 mt-1">
+            {pct}% of {nonThesis} non-thesis credits to be eligible for thesis registration
+          </p>
+        </div>
+
+        {/* Credit breakdown */}
+        <div className="grid grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden">
+          <div className="bg-white px-3 py-3 text-center">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Total Credits</p>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">{requirement.totalRequiredCredits}</p>
+          </div>
+          <div className="bg-white px-3 py-3 text-center">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Thesis Credits</p>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">{requirement.thesisCourseCredits}</p>
+          </div>
+          <div className="bg-white px-3 py-3 text-center">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Non-Thesis</p>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">{nonThesis}</p>
+          </div>
+          <div className="bg-white px-3 py-3 text-center">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Threshold</p>
+            <p className="text-xl font-bold text-[#7C2946] tabular-nums">{pct}%</p>
+          </div>
+        </div>
+
+        {/* Formula */}
+        <div className="rounded-lg border border-gray-200 overflow-hidden">
+          <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Verification Formula</p>
+          </div>
+          <div className="px-4 py-3">
+            <code className="text-sm text-gray-700 font-mono">
+              min = ({requirement.totalRequiredCredits} − {requirement.thesisCourseCredits}) × {pct}% = <span className="font-bold text-[#7C2946]">{minCredits}</span>
+            </code>
+          </div>
         </div>
 
         {/* Notes */}
         {requirement.notes && (
-          <div className="bg-yellow-50 rounded-lg p-4">
-            <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-              <FileText className="w-4 h-4 mr-2" strokeWidth={1.5} />
-              Notes
-            </h4>
-            <p className="text-sm text-gray-700 whitespace-pre-wrap">
-              {requirement.notes}
-            </p>
+          <div className="rounded-lg border border-gray-200 overflow-hidden">
+            <div className="px-4 py-2 bg-gray-50 border-b border-gray-100 flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-gray-400" strokeWidth={1.5} />
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Notes</p>
+            </div>
+            <div className="px-4 py-3">
+              <p className="text-sm text-gray-700 whitespace-pre-wrap">{requirement.notes}</p>
+            </div>
           </div>
         )}
 
         {/* Metadata */}
-        <div className="border-t border-gray-100 pt-4">
-          <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-            <Calendar className="w-4 h-4 mr-2" strokeWidth={1.5} />
-            Metadata
-          </h4>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <span className="text-gray-500">Created By:</span>
-              <div className="font-medium text-gray-900">
-                {requirement.createdBy}
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Created At:</span>
-              <div className="font-medium text-gray-900">
-                {new Date(requirement.createdAt).toLocaleString()}
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Last Updated:</span>
-              <div className="font-medium text-gray-900">
-                {new Date(requirement.updatedAt).toLocaleString()}
-              </div>
-            </div>
-            <div>
-              <span className="text-gray-500">Requirement ID:</span>
-              <div className="font-mono text-gray-700 text-xs">
-                {requirement.id}
-              </div>
-            </div>
-          </div>
+        <div className="flex items-center gap-4 text-xs text-gray-400 pt-1">
+          <span>Created by <span className="text-gray-600 font-medium">{requirement.createdBy}</span></span>
+          <span>·</span>
+          <span>{new Date(requirement.createdAt).toLocaleDateString()}</span>
+          {requirement.updatedAt !== requirement.createdAt && (
+            <>
+              <span>·</span>
+              <span>Updated {new Date(requirement.updatedAt).toLocaleDateString()}</span>
+            </>
+          )}
         </div>
 
-        {/* Action Buttons */}
+        {/* Actions */}
         {(onDelete || onEdit) && (
-          <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
+          <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-100">
             {onDelete && (
               <Button
                 variant="danger"

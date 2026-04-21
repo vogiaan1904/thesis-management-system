@@ -5,14 +5,14 @@ import {
   IsNumber,
   Min,
   Max,
+  IsIn,
   IsOptional,
-  Length,
 } from 'class-validator';
 
 export class CreateBatchRequirementDto {
   @ApiProperty({
-    description: 'Batch year (e.g., 2020, 2021)',
-    example: 2020,
+    description: 'Batch year for the requirement',
+    example: 2021,
     minimum: 2017,
   })
   @IsInt()
@@ -21,23 +21,24 @@ export class CreateBatchRequirementDto {
   batchYear: number;
 
   @ApiProperty({
-    description: 'Major code (e.g., IT, CS, DS, CE, NE)',
-    example: 'CS',
-    minLength: 2,
-    maxLength: 2,
+    description: 'Major code',
+    example: 'IT',
+    enum: ['CE', 'CS', 'DS', 'IT', 'NE'],
   })
   @IsString()
-  @Length(2, 2)
+  @IsIn(['CE', 'CS', 'DS', 'IT', 'NE'])
   major: string;
 
   @ApiProperty({
     description: 'Total required credits for graduation',
-    example: 133,
+    example: 126,
     minimum: 1,
+    required: false,
   })
+  @IsOptional()
   @IsInt()
   @Min(1)
-  totalRequiredCredits: number;
+  totalRequiredCredits?: number;
 
   @ApiProperty({
     description: 'Thesis course credits (default: 10)',

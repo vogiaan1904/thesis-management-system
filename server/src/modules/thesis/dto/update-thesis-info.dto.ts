@@ -1,4 +1,6 @@
-import { IsString, IsOptional, IsArray, IsEmail } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsEmail, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ExtraInstructorDto } from '../../pre-thesis-topics/dto/extra-instructor.dto';
 
 export class UpdateThesisInfoDto {
   // Thesis details (can be updated by both student and instructor)
@@ -39,5 +41,7 @@ export class UpdateThesisInfoDto {
   // Extra instructors (can be updated by instructor only)
   @IsArray()
   @IsOptional()
-  extraInstructors?: any[];
+  @ValidateNested({ each: true })
+  @Type(() => ExtraInstructorDto)
+  extraInstructors?: ExtraInstructorDto[];
 }

@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { applicationService } from '../../services/api';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
-import Button from '../../components/common/Button';
+import SortableTableHeader from '../../components/common/SortableTableHeader';
+import SelectionCheckbox from '../../components/common/SelectionCheckbox';
+import TablePagination from '../../components/common/TablePagination';
 
 import AdminApplicationDetailModal from '../../components/admin/AdminApplicationDetailModal';
 import RevokeModal from '../../components/admin/RevokeModal';
@@ -10,94 +12,65 @@ import ConfirmModal from '../../components/common/ConfirmModal';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   Search,
-  RefreshCw,
   FileText,
   Download,
-  ChevronLeft,
+  X,
   ChevronRight,
 } from 'lucide-react';
-import Dropdown from '../../components/common/Dropdown';
 import { toast } from 'react-hot-toast';
+import { useAdminApplications, usePreThesisApplicationStats } from '../../hooks/useAdminApplications';
+import { useTableState } from '../../hooks/useTableState';
+import { exportFromServer } from '../../utils/export';
+import PageHeader from '../../components/common/PageHeader';
 
-const STATUS_OPTIONS: { value: string; label: string }[] = [
-  { value: '', label: 'All Statuses' },
-  { value: 'INSTRUCTOR_ACCEPTED', label: 'Instructor Accepted' },
-  { value: 'VERIFIED', label: 'Verified' },
-  { value: 'INVALID_CREDITS', label: 'Invalid Credits' },
-  { value: 'NOT_ENROLLED_EDUSOFT', label: 'Not Enrolled EDUSoft' },
-  { value: 'ADMIN_REVOKED', label: 'Department Revoked' },
-];
+const PAGE_LIMIT = 20;
 
 export default function PreThesisApplications() {
   const { currentPeriod } = usePeriod();
-  const [applications, setApplications] = useState<ThesisApplication[]>([]);
-  const [filteredApplications, setFilteredApplications] = useState<ThesisApplication[]>([]);
-  const [loading, setLoading] = useState(true);
-const [selectedApplication, setSelectedApplication] = useState<ThesisApplication | null>(null);
+  const [selectedApplication, setSelectedApplication] = useState<ThesisApplication | null>(null);
   const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
+  const { data: stats } = usePreThesisApplicationStats(currentPeriod?.id);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const appsData = await applicationService.getAll({
-        periodId: currentPeriod?.id,
-      });
-      setApplications(appsData.data);
-      setFilteredApplications(appsData.data);
-    } catch (error) {
-      console.error('Failed to fetch data:', error);
-      toast.error('Failed to load registrations');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
+
+  // Debounced search
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput), 500);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
-    fetchData();
-  }, [currentPeriod?.id]);
+    table.onPageChange(1);
+  }, [search, statusFilter]);
 
-  // Apply filters
-  useEffect(() => {
-    let result = applications;
+  // Server-side query
+  const { data: result, isLoading, refetch } = useAdminApplications({
+    periodId: currentPeriod?.id,
+    status: statusFilter || undefined,
+    search: search || undefined,
+    page: table.page,
+    limit: PAGE_LIMIT,
+    sortBy: table.sortBy,
+    sortOrder: table.sortOrder,
+  });
 
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(
-        (app) =>
-          app.student?.fullName?.toLowerCase().includes(query) ||
-          app.student?.userId?.toLowerCase().includes(query) ||
-          app.student?.email?.toLowerCase().includes(query) ||
-          app.topic?.title?.toLowerCase().includes(query) ||
-          app.topic?.instructor?.fullName?.toLowerCase().includes(query)
-      );
-    }
+  const applications = result?.data ?? [];
+  const meta = result?.meta;
+  const totalPages = meta?.totalPages ?? 1;
+  const total = meta?.total ?? 0;
 
-    // Status filter
-    if (statusFilter) {
-      result = result.filter((app) => app.status === statusFilter);
-    }
-
-    setFilteredApplications(result);
-    setCurrentPage(1); // Reset to first page when filters change
-  }, [searchQuery, statusFilter, applications]);
-
-  // Pagination calculations
-  const totalPages = Math.ceil(filteredApplications.length / rowsPerPage);
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-  const paginatedApplications = filteredApplications.slice(startIndex, endIndex);
+  const pageIds = applications.map((a: ThesisApplication) => a.id);
+  const allPageSelected = pageIds.length > 0 && pageIds.every((id: string) => table.selectedIds.has(id));
+  const somePageSelected = pageIds.some((id: string) => table.selectedIds.has(id));
 
   const handleRevokeClick = (app: ThesisApplication) => {
     setSelectedApplication(app);
@@ -122,334 +95,234 @@ const [selectedApplication, setSelectedApplication] = useState<ThesisApplication
 
   const handleDeleteConfirm = async () => {
     if (!selectedApplication) return;
-
     setDeleteLoading(true);
     try {
       await applicationService.delete(selectedApplication.id);
       toast.success('Registration deleted successfully');
       setIsDeleteModalOpen(false);
       setSelectedApplication(null);
-      fetchData();
-    } catch (error) {
-      console.error('Failed to delete:', error);
+      refetch();
+    } catch {
       toast.error('Failed to delete registration');
     } finally {
       setDeleteLoading(false);
     }
   };
 
-  const handleExportExcel = async () => {
+  const handleExport = async () => {
+    if (!currentPeriod?.id) return;
     try {
-      // Use the reports export endpoint
-      const response = await fetch('/api/reports/export?type=registrations', {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+      await exportFromServer(
+        '/pre-thesis-applications/export',
+        {
+          periodId: currentPeriod.id,
+          status: statusFilter || undefined,
         },
-      });
-
-      if (!response.ok) throw new Error('Export failed');
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `registrations-${new Date().toISOString().split('T')[0]}.xlsx`;
-      a.click();
-      window.URL.revokeObjectURL(url);
-      toast.success('Export successful');
-    } catch (error) {
-      console.error('Export failed:', error);
-      toast.error('Failed to export data');
+        `pre-thesis-applications.csv`,
+      );
+      toast.success('Export downloaded.');
+    } catch {
+      toast.error('Failed to export.');
     }
   };
 
-  const getStatusStats = () => {
-    const stats = {
-      total: applications.length,
-      accepted: applications.filter((a) => a.status === 'INSTRUCTOR_ACCEPTED').length,
-      verified: applications.filter((a) => a.status === 'VERIFIED').length,
-      invalidCredits: applications.filter((a) => a.status === 'INVALID_CREDITS').length,
-      notEnrolled: applications.filter((a) => a.status === 'NOT_ENROLLED_EDUSOFT').length,
-      revoked: applications.filter((a) => a.status === 'ADMIN_REVOKED').length,
-    };
-    return stats;
-  };
-
-  const stats = getStatusStats();
+  const hasFilters = searchInput || statusFilter;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)]">
-      {/* Header with Search, Filters, and Actions - STICKY */}
-      <div className="flex-shrink-0 flex items-center space-x-3 mb-4">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" strokeWidth={1.5} />
-          <input
-            type="text"
-            placeholder="Search by student name, ID, email, topic, or instructor..."
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7C2946]/20 focus:border-[#7C2946]"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
+    <div className="space-y-4">
+      <PageHeader title="Pre-Thesis Applications" />
 
-        {/* Status Filter */}
-        <Dropdown
-          options={STATUS_OPTIONS}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          placeholder="All Statuses"
-          minWidth="200px"
-        />
-
-        {/* Clear Filters */}
-        {(searchQuery || statusFilter) && (
-          <button
-            onClick={() => {
-              setSearchQuery('');
-              setStatusFilter('');
-            }}
-            className="text-sm text-[#7C2946] hover:text-[#5a1f33] font-medium whitespace-nowrap"
-          >
-            Clear filters
-          </button>
-        )}
-
-        {/* Action Buttons */}
-        <Button
-          variant="secondary"
-          onClick={handleExportExcel}
-          className="flex items-center space-x-1"
-        >
-          <Download className="h-4 w-4" strokeWidth={1.5} />
-          <span>Export</span>
-        </Button>
-<Button onClick={fetchData} variant="secondary" className="flex items-center space-x-1">
-          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
-          <span>Refresh</span>
-        </Button>
-      </div>
-
-      {/* Statistics Cards - STICKY & CLICKABLE */}
-      <div className="flex-shrink-0 grid grid-cols-6 gap-4 mb-4">
+      {/* Statistics Cards - Clickable Filters */}
+      <div className="flex flex-wrap gap-3">
         <button
           onClick={() => setStatusFilter('')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === ''
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+            statusFilter === '' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.total}</div>
-          <div className="text-xs text-gray-600 mt-1">Total</div>
+          <div className="text-sm font-medium text-gray-600">Total</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.total ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('INSTRUCTOR_ACCEPTED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'INSTRUCTOR_ACCEPTED'
-              ? 'bg-blue-100'
-              : 'bg-white hover:bg-blue-50/50'
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+            statusFilter === 'INSTRUCTOR_ACCEPTED' ? 'bg-blue-100' : 'bg-white hover:bg-blue-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.accepted}</div>
-          <div className="text-xs text-blue-600 mt-1">Accepted</div>
+          <div className="text-sm font-medium text-blue-600">Accepted</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.accepted ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('VERIFIED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'VERIFIED'
-              ? 'bg-green-100'
-              : 'bg-white hover:bg-green-50/50'
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+            statusFilter === 'VERIFIED' ? 'bg-green-100' : 'bg-white hover:bg-green-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.verified}</div>
-          <div className="text-xs text-green-600 mt-1">Verified</div>
-        </button>
-        <button
-          onClick={() => setStatusFilter('INVALID_CREDITS')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'INVALID_CREDITS'
-              ? 'bg-red-100'
-              : 'bg-white hover:bg-red-50/50'
-          }`}
-        >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.invalidCredits}</div>
-          <div className="text-xs text-red-600 mt-1">Invalid Credits</div>
+          <div className="text-sm font-medium text-green-600">Verified</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.verified ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('NOT_ENROLLED_EDUSOFT')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'NOT_ENROLLED_EDUSOFT'
-              ? 'bg-orange-100'
-              : 'bg-white hover:bg-orange-50/50'
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+            statusFilter === 'NOT_ENROLLED_EDUSOFT' ? 'bg-red-100' : 'bg-white hover:bg-red-50/50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.notEnrolled}</div>
-          <div className="text-xs text-orange-600 mt-1">Not Enrolled</div>
+          <div className="text-sm font-medium text-red-600">Not Enrolled</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.notEnrolled ?? 0}</div>
+        </button>
+        <button
+          onClick={() => setStatusFilter('INVALID_CREDITS')}
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+            statusFilter === 'INVALID_CREDITS' ? 'bg-orange-100' : 'bg-white hover:bg-orange-50/50'
+          }`}
+        >
+          <div className="text-sm font-medium text-orange-600">Invalid Credits</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.invalidCredits ?? 0}</div>
         </button>
         <button
           onClick={() => setStatusFilter('ADMIN_REVOKED')}
-          className={`rounded-lg shadow-sm p-4 text-center transition-all hover:shadow-md ${
-            statusFilter === 'ADMIN_REVOKED'
-              ? 'bg-gray-200'
-              : 'bg-white hover:bg-gray-50'
+          className={`w-40 rounded-lg shadow-sm p-4 text-left transition-all hover:shadow-md ${
+            statusFilter === 'ADMIN_REVOKED' ? 'bg-gray-200' : 'bg-white hover:bg-gray-50'
           }`}
         >
-          <div className="text-2xl font-semibold text-gray-900 tabular-nums">{stats.revoked}</div>
-          <div className="text-xs text-gray-600 mt-1">Revoked</div>
+          <div className="text-sm font-medium text-gray-600">Revoked</div>
+          <div className="text-2xl font-semibold text-gray-900 tabular-nums mt-1">{stats?.revoked ?? 0}</div>
         </button>
       </div>
 
-      {/* Pagination */}
-      {!loading && filteredApplications.length > 0 && (
-        <div className="flex-shrink-0 bg-white rounded-lg shadow-sm px-4 py-3 flex items-center justify-between">
-          <p className="text-sm text-gray-600">
-            Showing{' '}
-            <span className="font-medium text-gray-900">{startIndex + 1}</span>
-            {' '}to{' '}
-            <span className="font-medium text-gray-900">{Math.min(endIndex, filteredApplications.length)}</span>
-            {' '}of{' '}
-            <span className="font-medium text-gray-900">{filteredApplications.length}</span>
-            {' '}applications
-          </p>
-          {totalPages > 1 && (
-            <div className="flex items-center space-x-1">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                disabled={currentPage === 1}
-                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronLeft className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
-              </button>
-              <div className="flex items-center space-x-1">
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
-                  .map((p, idx, arr) => {
-                    const prev = arr[idx - 1];
-                    return (
-                      <span key={p} className="flex items-center">
-                        {prev && p - prev > 1 && <span className="px-1.5 text-gray-400 text-sm">...</span>}
-                        <button
-                          onClick={() => setCurrentPage(p)}
-                          className={`min-w-[32px] px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            currentPage === p
-                              ? 'bg-[#7C2946] text-white'
-                              : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      </span>
-                    );
-                  })}
-              </div>
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronRight className="h-4 w-4 text-gray-600" strokeWidth={1.5} />
-              </button>
-            </div>
+      {/* Search & Action Bar */}
+      <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="relative w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+            <input
+              type="text"
+              placeholder="Search by name, ID, topic..."
+              className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+          </div>
+          {hasFilters && (
+            <button
+              onClick={() => { setSearchInput(''); setSearch(''); setStatusFilter(''); }}
+              className="flex items-center space-x-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.5} /><span>Clear</span>
+            </button>
           )}
+          <div className="flex items-center gap-2 ml-auto">
+            {table.selectedIds.size > 0 && (
+              <>
+                <span className="text-xs text-gray-500 tabular-nums">{table.selectedIds.size} selected</span>
+                <button
+                  onClick={table.clearSelection}
+                  className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.5} />
+                </button>
+                <span className="text-gray-200">|</span>
+              </>
+            )}
+            <button
+              onClick={handleExport}
+              disabled={table.selectedIds.size === 0}
+              className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+                table.selectedIds.size > 0
+                  ? 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+                  : 'text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
-      )}
+      </div>
 
-      {/* Table Container - SCROLLABLE */}
-      <div className="flex-1 bg-white rounded-lg shadow-sm overflow-hidden flex flex-col min-h-0">
-        {loading ? (
-          <div className="flex-1 flex items-center justify-center">
+      {/* Table */}
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
           </div>
-        ) : filteredApplications.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" strokeWidth={1.5} />
-              <p className="text-gray-500">
-                {applications.length === 0
-                  ? 'No registrations found'
-                  : 'No registrations match your filters'}
-              </p>
-            </div>
+        ) : applications.length === 0 ? (
+          <div className="p-8 text-center">
+            <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm text-gray-600">
+              {total === 0
+                ? 'No registrations found.'
+                : 'No registrations match your filters.'}
+            </p>
           </div>
         ) : (
-          <div className="flex-1 overflow-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50/80 sticky top-0 z-10">
-                <tr className="border-b border-gray-200">
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    No
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    Student
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    Topic
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    Instructor
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm">
-                    Date
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase bg-gray-50/95 backdrop-blur-sm w-20">
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {paginatedApplications.map((app, index) => (
-                  <tr key={app.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
-                      {startIndex + index + 1}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium text-gray-900">
-                          {app.student?.fullName}
-                        </span>
-                        <span className="text-sm text-gray-500">
-                          {app.student?.userId}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900 max-w-xs line-clamp-2">
-                        {app.topic?.title}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-gray-900">
-                        {app.topic?.instructor?.fullName}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <StatusBadge status={app.status} size="sm" />
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-gray-600">
-                        {new Date(app.createdAt).toLocaleDateString('en-GB', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric'
-                        })}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <button
-                        onClick={() => handleViewDetails(app)}
-                        className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors"
-                      >
-                        View
-                      </button>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-100">
+                    <th className="px-5 py-2.5 w-8">
+                      <SelectionCheckbox
+                        checked={allPageSelected}
+                        indeterminate={somePageSelected && !allPageSelected}
+                        onChange={() => table.togglePage(pageIds)}
+                      />
+                    </th>
+                    <SortableTableHeader label="Student" field="studentName" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
+                    <th className="px-5 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Instructor</th>
+                    <SortableTableHeader label="Status" field="status" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
+                    <SortableTableHeader label="Date" field="createdAt" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
+                    <th className="px-5 py-2.5 w-10"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {applications.map((app: ThesisApplication) => (
+                    <tr
+                      key={app.id}
+                      onClick={() => handleViewDetails(app)}
+                      className={`hover:bg-gray-50/50 transition-colors cursor-pointer ${table.selectedIds.has(app.id) ? 'bg-[#7C2946]/5' : ''}`}
+                    >
+                      <td className="px-5 py-3 w-8" onClick={(e) => e.stopPropagation()}>
+                        <SelectionCheckbox
+                          checked={table.selectedIds.has(app.id)}
+                          onChange={() => table.toggleRow(app.id)}
+                        />
+                      </td>
+                      <td className="px-5 py-3 max-w-0 w-[28%]">
+                        <p className="text-sm font-medium text-gray-900 truncate">{app.student?.fullName}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{app.student?.userId}</p>
+                        <p className="text-xs text-gray-500 mt-0.5 truncate" title={app.topic?.title || ''}>
+                          {app.topic?.title || 'No topic'}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        <span className="text-sm text-gray-600">{app.topic?.instructor?.fullName}</span>
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        <StatusBadge status={app.status} size="sm" />
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap text-sm text-gray-500 tabular-nums">
+                        {new Date(app.createdAt).toLocaleDateString('en-GB', {
+                          day: '2-digit', month: '2-digit', year: 'numeric',
+                        })}
+                      </td>
+                      <td className="px-5 py-3 w-10">
+                        <ChevronRight className="h-4 w-4 text-gray-300" strokeWidth={1.5} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <TablePagination
+              page={table.page}
+              totalPages={totalPages}
+              total={total}
+              limit={PAGE_LIMIT}
+              onPageChange={table.onPageChange}
+            />
+          </>
         )}
       </div>
 
@@ -474,13 +347,13 @@ const [selectedApplication, setSelectedApplication] = useState<ThesisApplication
         />
       )}
 
-{selectedApplication && (
+      {selectedApplication && (
         <RevokeModal
           isOpen={isRevokeModalOpen}
           onClose={() => {
             setIsRevokeModalOpen(false);
             setSelectedApplication(null);
-            fetchData();
+            refetch();
           }}
           application={selectedApplication}
         />

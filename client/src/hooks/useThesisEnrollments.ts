@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { thesisEnrollmentService } from '../services/api';
 import type { ThesisEnrollmentFilters, ThesisEnrollmentStatus } from '../types';
 
@@ -12,7 +12,20 @@ export function useThesisEnrollments(filters?: ThesisEnrollmentFilters) {
       const response = await thesisEnrollmentService.getAll(filters);
       return response.data;
     },
-    enabled: !!filters?.periodId, // Only fetch when periodId is provided
+    enabled: !!filters?.periodId,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Fetch thesis enrollment stats for a period
+ */
+export function useThesisEnrollmentStats(periodId?: string) {
+  return useQuery({
+    queryKey: ['thesis-enrollments', 'stats', periodId],
+    queryFn: () => thesisEnrollmentService.getStats(periodId!),
+    enabled: !!periodId,
+    staleTime: 30_000,
   });
 }
 
@@ -54,7 +67,6 @@ export function useVerifyThesisEnrollment() {
       });
     },
     onSuccess: () => {
-      // Invalidate thesis enrollment queries
       queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
     },
   });
@@ -71,7 +83,22 @@ export function useRevokeThesisEnrollment() {
       return await thesisEnrollmentService.revoke(id, comment);
     },
     onSuccess: () => {
-      // Invalidate thesis enrollment queries
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
+    },
+  });
+}
+
+/**
+ * Mutation hook to bulk revoke thesis enrollments
+ */
+export function useBulkRevokeThesisEnrollments() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ ids, comment }: { ids: string[]; comment?: string }) => {
+      return await thesisEnrollmentService.bulkRevoke(ids, comment);
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
     },
   });

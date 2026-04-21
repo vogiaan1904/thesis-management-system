@@ -14,17 +14,19 @@ import { PaginatedResult, PaginationDto } from '../dto/pagination.dto';
  * }
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 type PrismaModel = {
   findMany: (args?: any) => Promise<any[]>;
   count: (args?: any) => Promise<number>;
 };
 
 interface PaginateOptions {
-  where?: any;
-  include?: any;
-  select?: any;
-  orderBy?: any;
+  where?: Record<string, unknown>;
+  include?: Record<string, unknown>;
+  select?: Record<string, unknown>;
+  orderBy?: Record<string, unknown> | Record<string, unknown>[];
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * Generic pagination function for Prisma models.
@@ -75,7 +77,7 @@ export async function paginate<T>(
 export function createPaginationMeta(
   total: number,
   pagination?: PaginationDto,
-): PaginatedResult<any>['meta'] {
+): PaginatedResult<unknown>['meta'] {
   const page = pagination?.page ?? 1;
   const limit = pagination?.limit ?? 10;
 
@@ -105,4 +107,39 @@ export function getPaginationParams(pagination?: PaginationDto): {
     skip: (page - 1) * limit,
     take: limit,
   };
+}
+
+/**
+ * Builds Prisma orderBy from pagination sort params with field whitelisting.
+ * Supports nested fields via dot notation (e.g., 'student.fullName' → { student: { fullName: order } }).
+ *
+ * @param pagination - Pagination parameters with optional sortBy/sortOrder
+ * @param allowedFields - Whitelist of allowed sort fields
+ * @param defaultField - Default sort field
+ * @param defaultOrder - Default sort order
+ * @returns Prisma orderBy object
+ */
+export function getSortParams(
+  pagination: PaginationDto | undefined,
+  allowedFields: string[],
+  defaultField: string,
+  defaultOrder: 'asc' | 'desc' = 'asc',
+): Record<string, unknown> | Record<string, unknown>[] {
+  const field =
+    pagination?.sortBy && allowedFields.includes(pagination.sortBy)
+      ? pagination.sortBy
+      : defaultField;
+  const order = pagination?.sortOrder ?? defaultOrder;
+
+  // Support nested fields via dot notation
+  if (field.includes('.')) {
+    const parts = field.split('.');
+    let result: Record<string, unknown> = { [parts[parts.length - 1]]: order };
+    for (let i = parts.length - 2; i >= 0; i--) {
+      result = { [parts[i]]: result };
+    }
+    return result;
+  }
+
+  return { [field]: order };
 }

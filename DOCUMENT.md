@@ -11,6 +11,7 @@ A digital thesis management system for the CSE Department at HCMIU with **two co
 | **Initiated by** | Student applies to a topic | Instructor creates thesis & assigns students |
 | **Topic browsing** | Yes — `PreThesisTopic` catalog | No — instructor defines project directly |
 | **Verification record** | `PreThesisApplication` (status field) | `ThesisEnrollment` (separate model) |
+| **Work tracking** | `PreThesis` (auto-created on VERIFIED) | `Thesis` (created by instructor) |
 | **EDUSoft course** | `PRE_THESIS` | `THESIS` |
 | **Digital signatures** | Not applicable | Student 1, Student 2 (if team), Instructor |
 | **Registration form** | Not applicable | `ThesisTopicRegistrationForm` DOCX generation |
@@ -49,15 +50,23 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 | `REGISTRATION` | Students can browse topics and submit pre-thesis applications. Instructors can create theses. |
 | `REVIEW` | Instructors review and accept/deny pre-thesis applications. No new student applications. |
 | `VERIFICATION` | Admin uploads EDUSoft Excel data. System verifies enrollment & credits. |
-| `EXECUTION` | Students submit Phase 1/2 deliverables. Digital signature workflow active. |
+| `EXECUTION` | Students submit deliverables (optional). Digital signature workflow active. |
 | `ARCHIVED` | Terminal state. No changes allowed. Requires all theses to be COMPLETED. |
 
-**Period key dates:**
-- `registrationStartDate` / `registrationEndDate` — Application window
+**Period key dates (must be provided in this chronological order):**
+- `planningStartDate` / `planningEndDate` — Admin configuration window
+- `registrationStartDate` / `registrationEndDate` — Application window (minimum 7 days)
 - `reviewDeadline` — Instructor must complete reviews by this date
 - `verificationDate` — Admin verification target
-- `phase1Deadline` / `phase2Deadline` — Student submission deadlines
+- `submissionDeadline` — Optional student submission deadline
 - `maxApplicationsPerStudent` — Limits concurrent pre-thesis applications
+
+**Date ordering rule:** All dates must satisfy:
+```
+planningStart ≤ planningEnd ≤ registrationStart ≤ registrationEnd
+  ≤ reviewDeadline ≤ verificationDate ≤ submissionDeadline
+```
+Violation throws `400 Bad Request` with the exact pair and dates that are out of order. This is enforced on both `POST /periods` and `PATCH /periods/:id`.
 
 ---
 
@@ -84,10 +93,75 @@ Example: 2019 IT batch
 
 Admin creates a new period with all date boundaries and transitions it through statuses as the semester progresses.
 
+#### Period Code Format
+
+Period codes follow the pattern `HKxYYYY`:
+- `HK` — fixed prefix
+- `x` — semester digit (`1` = Semester 1, `2` = Semester 2)
+- `YYYY` — last 2 digits of `academicYear` Y1 concatenated with last 2 digits of Y2
+
+**Example:** Code `HK12526` → Semester 1 of academic year `2025-2026`
+- Semester digit: `1`
+- Year part: `25` (from 2025) + `26` (from 2026) = `2526`
+
+**Code regex:** `/^HK\d{5}$/` (validated by DTO)
+
+#### Academic Year Format
+
+`academicYear` must be in the format `YYYY-YYYY` where **Y2 = Y1 + 1** (consecutive years).
+
+Valid: `2025-2026`, `2024-2025`
+Invalid: `2024-2026`, `2020-2030`
+
+#### Period Creation Validation Rules
+
+`POST /periods` runs deep validation before writing to the database. All hard blocks throw `400 Bad Request`:
+
+| Check | Severity | Bypassable? | Error example |
+|-------|----------|-------------|---------------|
+| Academic year consecutive (Y2 = Y1 + 1) | HARD BLOCK | No | `Academic year "2024-2026" is invalid — Y2 must be Y1 + 1 (expected "2025")` |
+| Code ↔ academic year consistency | HARD BLOCK | No | `Code "HK12526" is inconsistent with academic year "2024-2025" — code year part must be "2425"` |
+| Date ordering (all 7 pairs) | HARD BLOCK | No | `Date ordering violation: registrationEndDate (2025-02-01) must be ≤ reviewDeadline (2025-01-15)` |
+| Registration window ≥ 7 days | HARD BLOCK | No | `Registration window must be at least 7 days (current: 3 day(s))` |
+| Batch credit requirements coverage | HARD BLOCK → warn if `force=true` | Yes (`force=true`) | `Missing batch credit requirements for 30 cohort(s)...` |
+| Duplicate semester in same academic year | WARN only | N/A | Warning returned in response |
+
+#### Batch Requirements Coverage Check
+
+Before creating a period for academic year `Y1-Y2`, the system checks that `BatchCreditRequirement` records exist for all relevant student cohorts. Students can stay up to 8 years, so the relevant batch years are `[Y1-7, Y1-6, Y1-5, Y1-4, Y1-3, Y1-2]` across all 5 majors (`CE`, `CS`, `DS`, `IT`, `NE`) — 30 pairs total.
+
+If any pair is missing:
+- Without `force=true` → `400 Bad Request` listing all missing `(batchYear, major)` pairs
+- With `force=true` → period created, response includes `warnings[]` listing the missing pairs
+
+#### `POST /periods` Response Shape
+
+```json
+{
+  "period": { ...periodObject },
+  "warnings": [
+    "WARNING: 5 batch cohort(s) have no credit requirements: 2018-CE, 2018-CS, ..."
+  ]
+}
+```
+
+`warnings` is always present (empty array if no warnings).
+
+#### PLANNING → REGISTRATION Transition Batch Check
+
+When transitioning `PLANNING → REGISTRATION`, the same batch requirements coverage check runs again — but this time it is **not bypassable** (no `force` option). All 30 `(batchYear, major)` pairs must have requirements or the transition is blocked with `400 Bad Request`.
+
+This acts as a second safety net: even if a period was created with `force=true`, the admin must add the missing requirements before opening registration.
+
+#### Update Validation
+
+`PATCH /periods/:id` also enforces date ordering. The incoming patch is merged with the existing period's dates and the full ordering constraint is checked on the merged result. This prevents an update that breaks the ordering even when only some dates are provided.
+
 **API:**
-- `POST /periods` — Create period
-- `POST /periods/:id/transition` — Advance status (e.g., PLANNING → REGISTRATION)
-- `POST /periods/:id/activate` — Mark as current active period
+- `POST /periods` — Create period (returns `{ period, warnings }`)
+- `PATCH /periods/:id` — Update period dates/settings (validates merged date ordering)
+- `PATCH /periods/:id/transition` — Advance status (e.g., PLANNING → REGISTRATION)
+- `POST /periods/:id/set-current` — Mark as current active period
 
 ---
 
@@ -209,24 +283,43 @@ Admin can manually revoke an application (e.g., after investigation).
 
 **API:** `POST /pre-thesis-applications/:id/revoke`
 
+### Phase A3.5: PreThesis Auto-Creation (on VERIFIED)
+
+When a `PreThesisApplication` reaches `VERIFIED` status during EDUSoft verification, the system automatically creates a `PreThesis` record linking the student, topic, period, and application. This separates the **application tracking** concern from the **work/submission** concern.
+
+**PreThesis model:**
+- `id`, `periodId`, `studentId`, `topicId`, `applicationId`
+- `status`: always `IN_PROGRESS` (no completion flow in this iteration)
+- Unique constraint: `(periodId, studentId)` — one pre-thesis per student per period
+- Submissions are linked to `PreThesis` (not to `PreThesisApplication`)
+
+**Auto-creation happens in 3 code paths** within `CourseEnrollmentsService`:
+1. Initial EDUSoft Excel upload verification
+2. Re-upload verification (re-verifying existing applications)
+3. Manual credit update via `PATCH /course-enrollments/:id/credits`
+
 ### Phase A4: Execution (EXECUTION status)
 
-#### Step A4.1: Student Submits Deliverables
+#### Step A4.1: Student Submits Deliverables (Optional)
 
-Students with `VERIFIED` or `INSTRUCTOR_ACCEPTED` status can submit Phase 1 and Phase 2 deliverables.
+Students with a `PreThesis` record (created when their application is `VERIFIED`) can submit deliverables. There are no mandatory phases — submissions are a flat list.
 
 **Submission types:**
 - `REPORT` — File upload (PDF/DOCX, max 50MB), stored in MinIO
 - `REPOSITORY` — GitHub link with optional description
 
-**Phase logic:**
-- Phase 1 active when status is `IN_PROGRESS` (or equivalent)
-- Phase 2 active after Phase 1 is submitted
-- Submissions blocked after the respective deadline
+**Deadline enforcement:** Submissions blocked after `submissionDeadline` (if set on the period). Period must not be `ARCHIVED`.
+
+**Ownership check:** Only the pre-thesis owner (student) can create/delete submissions.
 
 **API:**
-- `POST /pre-thesis-applications/:id/submissions` — Submit deliverable
-- `DELETE /pre-thesis-applications/:id/submissions/:subId` — Delete submission (before deadline)
+- `GET /pre-thesis/my` — Get student's pre-thesis for current period (query: `periodId?`)
+- `GET /pre-thesis/:id` — Get pre-thesis by ID
+- `POST /pre-thesis/:id/submissions` — Submit deliverable
+- `GET /pre-thesis/:id/submissions` — List submissions
+- `DELETE /pre-thesis/:id/submissions/:subId` — Delete submission (before deadline)
+- `GET /pre-thesis/files/:submissionId` — Download file
+- `GET /pre-thesis/instructor/students` — Instructor's pre-thesis students (query: `periodId?`)
 - `GET /pre-thesis-applications/files/:submissionId` — Download file
 
 ---
@@ -298,21 +391,18 @@ Both students and instructors can edit thesis details (title, goals, requirement
 
 **API:** `PATCH /thesis/:id/info`
 
-#### Step B3.2: Submit Deliverables
+#### Step B3.2: Submit Deliverables (Optional)
 
-Students submit Phase 1 (Preliminary Report) and Phase 2 (Final Report) deliverables.
+Students can optionally submit deliverables. There are no mandatory phases — submissions are a flat list.
 
 **Submission types:** Same as pre-thesis — `REPORT` (file upload) or `REPOSITORY` (GitHub link)
 
-**Thesis status progression:**
-```
-IN_PROGRESS → PHASE1_SUBMITTED → PHASE2_SUBMITTED → COMPLETED
-```
+**Thesis status:** `IN_PROGRESS` until admin marks `COMPLETED`. Submissions do not auto-advance status.
 
-**Deadline enforcement:** Submissions blocked after `phase1Deadline` or `phase2Deadline`.
+**Deadline enforcement:** Submissions blocked after `submissionDeadline` (if set on the period).
 
 **API:**
-- `POST /thesis/:id/submit` — Submit deliverable (multipart/form-data)
+- `POST /thesis/:id/submissions` — Submit deliverable (multipart/form-data)
 - `GET /thesis/:id/submissions` — List submissions
 - `DELETE /thesis/:id/submissions/:subId` — Delete submission
 
@@ -423,8 +513,10 @@ Any status can be manually → [ADMIN_REVOKED]
 ### Thesis Execution Status
 
 ```
-[IN_PROGRESS] → [PHASE1_SUBMITTED] → [PHASE2_SUBMITTED] → [COMPLETED]
+[IN_PROGRESS] → [COMPLETED]
 ```
+
+Submissions are optional and do not drive status transitions. Admin marks thesis as `COMPLETED`.
 
 ### Period Status
 
@@ -515,4 +607,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: March 9, 2026
+**Last Updated**: March 26, 2026

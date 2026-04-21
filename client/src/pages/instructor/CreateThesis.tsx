@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Info, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useCreateManualThesis } from '../../hooks/useThesis';
 import type { CreateManualThesisData, ExtraInstructor } from '../../types';
@@ -139,39 +140,46 @@ export default function CreateThesis() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
-      <div className="mb-6">
-        <button
-          onClick={() => navigate('/instructor/student-theses')}
-          className="flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4"
-        >
-          <ArrowLeft className="h-4 w-4 mr-1" strokeWidth={1.5} />
-          Back to Student Theses
-        </button>
-        <h1 className="text-2xl font-semibold text-gray-900">Create Thesis Project</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Manually create a thesis project for your students
-        </p>
-      </div>
-
-      {/* Info Banner */}
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
-        <div className="flex items-start space-x-3">
-          <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-          <div className="text-sm text-amber-800">
-            <p className="font-medium mb-1">Thesis Project Creation Workflow</p>
-            <ul className="list-disc list-inside space-y-1 text-xs">
-              <li>
-                Create thesis projects directly with student IDs from EDUSoft enrollment
-              </li>
-              <li>System will auto-generate registration records for students</li>
-              <li>Students will fill in their contact info (email, phone) after logging in</li>
-              <li>Students can then sign the registration form and submit reports</li>
-            </ul>
+    <div className="space-y-4">
+      <PageHeader
+        title="Create Thesis"
+        infoContent={
+          <div className="space-y-4">
+            <p>
+              Create a thesis project and directly assign students. Unlike pre-thesis (which is student-initiated), thesis projects are created by instructors with full control over student assignment.
+            </p>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Workflow</p>
+              <ol className="list-decimal list-inside space-y-1 text-xs text-gray-500">
+                <li>Fill in student IDs (from EDUSoft) and thesis details</li>
+                <li>System auto-creates enrollment records for each student</li>
+                <li>Students log in to fill contact info (email, phone)</li>
+                <li>Admin verifies enrollments against EDUSoft data</li>
+                <li>Students and instructor sign the registration form digitally</li>
+                <li>Students submit deliverables (reports, repositories)</li>
+              </ol>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Rules</p>
+              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+                <li>Can create during Registration or Review periods</li>
+                <li>Student IDs must follow the CSE format (e.g. ITITIU21004)</li>
+                <li>Solo or team (max 2 students) projects supported</li>
+                <li>Co-advisors can be added as extra instructors</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-900 mb-1.5">Signatures</p>
+              <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+                <li>Solo: Student 1 + Instructor must sign</li>
+                <li>Team: Student 1 + Student 2 + Instructor must sign</li>
+                <li>Signing order is enforced (students first, then instructor)</li>
+                <li>Once all signed, the registration form PDF can be downloaded</li>
+              </ul>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">

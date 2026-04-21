@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { courseEnrollmentService } from '../services/api';
 import type { CourseType } from '../types/enrollment';
 
@@ -27,11 +27,16 @@ export const useCourseEnrollments = (
   batchId?: string,
   page = 1,
   limit = 20,
+  search?: string,
+  sortBy?: string,
+  sortOrder?: 'asc' | 'desc',
+  creditsFilter?: 'all' | 'no_credits' | 'has_credits',
 ) => {
   return useQuery({
-    queryKey: ['course-enrollments', periodId, courseType, batchId, page, limit],
-    queryFn: () => courseEnrollmentService.getEnrollments(periodId, courseType, batchId, page, limit),
+    queryKey: ['course-enrollments', periodId, courseType, batchId, page, limit, search, sortBy, sortOrder, creditsFilter],
+    queryFn: () => courseEnrollmentService.getEnrollments(periodId, courseType, batchId, page, limit, search, sortBy, sortOrder, creditsFilter),
     enabled: !!periodId,
+    placeholderData: keepPreviousData,
   });
 };
 
@@ -69,6 +74,39 @@ export const useUpdateEnrollmentCredits = () => {
   return useMutation({
     mutationFn: ({ enrollmentId, credits }: { enrollmentId: string; credits: number }) =>
       courseEnrollmentService.updateCredits(enrollmentId, credits),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['all-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+    },
+  });
+};
+
+/**
+ * Bulk delete course enrollments
+ */
+export const useBulkDeleteEnrollments = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => courseEnrollmentService.bulkDelete(ids),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['verification-discrepancies'] });
+    },
+  });
+};
+
+/**
+ * Bulk update credits for course enrollments
+ */
+export const useBulkUpdateCredits = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ ids, credits }: { ids: string[]; credits: number }) =>
+      courseEnrollmentService.bulkUpdateCredits(ids, credits),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['course-enrollments'] });
       queryClient.invalidateQueries({ queryKey: ['thesis-enrollments'] });

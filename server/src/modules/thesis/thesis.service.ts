@@ -5,7 +5,15 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
+import type {
+  ThesisCreatedEvent,
+  ThesisCompletedEvent,
+  DeliverableSubmittedEvent,
+  ThesisInfoUpdatedEvent,
+} from '../notifications/notification-events';
 import {
   createPaginationMeta,
   getPaginationParams,
@@ -18,16 +26,20 @@ import {
   ThesisStatus,
   SubmissionType,
   ThesisEnrollmentStatus,
-  Thesis,
   UserRole,
+  Prisma,
 } from '@prisma/client';
 import { parseStudentId } from '../../shared/utils/student-id-parser';
+import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
 @Injectable()
 export class ThesisService {
   private readonly logger = new Logger(ThesisService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   /**
    * Get the current student's thesis (for verified registrations)
@@ -35,7 +47,7 @@ export class ThesisService {
    */
   async getMyThesis(userUuid: string, periodId?: string) {
     // Find thesis where student is either student1 or student2 (by UUID)
-    const whereClause: any = {
+    const whereClause: Prisma.ThesisWhereInput = {
       OR: [{ student1Id: userUuid }, { student2Id: userUuid }],
     };
 
@@ -81,8 +93,7 @@ export class ThesisService {
             code: true,
             name: true,
             status: true,
-            phase1Deadline: true,
-            phase2Deadline: true,
+            submissionDeadline: true,
           },
         },
         enrollments: {
@@ -141,8 +152,7 @@ export class ThesisService {
             code: true,
             name: true,
             status: true,
-            phase1Deadline: true,
-            phase2Deadline: true,
+            submissionDeadline: true,
           },
         },
         enrollments: {
@@ -167,7 +177,16 @@ export class ThesisService {
    * Create thesis (instructor-created)
    * Auto-creates Registration records for verification
    */
-  async createThesis(dto: CreateThesisDto, instructorId: string): Promise<any> {
+  async createThesis(dto: CreateThesisDto, instructorId: string) {
+    // Validate period status
+    const period = await this.prisma.period.findUnique({
+      where: { id: dto.periodId },
+    });
+    if (!period) {
+      throw new NotFoundException(`Period ${dto.periodId} not found`);
+    }
+    assertPeriodStatus(period, ['REGISTRATION', 'REVIEW'], 'create thesis');
+
     // 1. Lookup students by their student ID strings to get UUIDs
     const studentUserIds = [dto.student1Id, dto.student2Id].filter(
       Boolean,
@@ -205,7 +224,8 @@ export class ThesisService {
         thesisTitle: dto.thesisTitle,
         goals: dto.goals,
         agreedRequirements: dto.agreedRequirements,
-        extraInstructors: dto.extraInstructors || [],
+        extraInstructors: (dto.extraInstructors ||
+          []) as unknown as Prisma.InputJsonValue,
         status: ThesisStatus.IN_PROGRESS,
       },
     });
@@ -233,7 +253,7 @@ export class ThesisService {
 
     await this.prisma.thesisEnrollment.createMany({ data: enrollments });
 
-    return this.prisma.thesis.findUnique({
+    const result = await this.prisma.thesis.findUnique({
       where: { id: thesis.id },
       include: {
         enrollments: true,
@@ -242,6 +262,19 @@ export class ThesisService {
         },
       },
     });
+
+    // Emit notification event
+    const instructor = result.instructor;
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_CREATED, {
+      thesisId: thesis.id,
+      instructorId,
+      instructorName: instructor.fullName,
+      student1Id: student1.id,
+      student2Id: student2?.id,
+      thesisTitle: dto.thesisTitle,
+    } as ThesisCreatedEvent);
+
+    return result;
   }
 
   /**
@@ -254,12 +287,14 @@ export class ThesisService {
     userUuid: string,
     userRole: UserRole,
     dto: UpdateThesisInfoDto,
-  ): Promise<any> {
-    // 1. Find thesis with instructor info
+  ) {
+    // 1. Find thesis with instructor and student info
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
       include: {
-        instructor: true,
+        instructor: { select: { id: true, fullName: true } },
+        student1: { select: { id: true, fullName: true } },
+        student2: { select: { id: true, fullName: true } },
       },
     });
 
@@ -280,7 +315,7 @@ export class ThesisService {
     }
 
     // 3. Build update data - all members can update all fields
-    const updateData: any = {};
+    const updateData: Prisma.ThesisUpdateInput = {};
 
     // Thesis details (all members can update)
     if (dto.thesisTitle !== undefined) updateData.thesisTitle = dto.thesisTitle;
@@ -289,7 +324,8 @@ export class ThesisService {
       updateData.agreedRequirements = dto.agreedRequirements;
     if (dto.notes !== undefined) updateData.notes = dto.notes;
     if (dto.extraInstructors !== undefined)
-      updateData.extraInstructors = dto.extraInstructors;
+      updateData.extraInstructors =
+        dto.extraInstructors as unknown as Prisma.InputJsonValue;
 
     // Student contact info (all members can update)
     if (dto.student1PersonalEmail !== undefined)
@@ -307,10 +343,34 @@ export class ThesisService {
     }
 
     // 5. Update thesis
-    return this.prisma.thesis.update({
+    const updated = await this.prisma.thesis.update({
       where: { id: thesisId },
       data: updateData,
     });
+
+    // 6. Notify other thesis members
+    const updatedFields = Object.keys(updateData);
+    let updatedByName: string;
+    if (isInstructor) {
+      updatedByName = thesis.instructor.fullName;
+    } else if (isStudent1) {
+      updatedByName = thesis.student1.fullName;
+    } else {
+      updatedByName = thesis.student2?.fullName || 'Student';
+    }
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_INFO_UPDATED, {
+      thesisId,
+      thesisTitle: updated.thesisTitle || thesis.thesisTitle,
+      updatedById: userUuid,
+      updatedByName,
+      updatedFields,
+      student1Id: thesis.student1Id,
+      student2Id: thesis.student2Id,
+      instructorId: thesis.instructorId,
+    } as ThesisInfoUpdatedEvent);
+
+    return updated;
   }
 
   /**
@@ -370,6 +430,15 @@ export class ThesisService {
       throw new NotFoundException('Thesis not found');
     }
 
+    // Validate period is not archived
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'submit deliverables',
+      );
+    }
+
     // Check if student is either student1 or student2 (by UUID)
     const isStudent1 = thesis.student1Id === userUuid;
     const isStudent2 = thesis.student2Id === userUuid;
@@ -378,26 +447,18 @@ export class ThesisService {
       throw new ForbiddenException('You can only submit to your own thesis');
     }
 
-    // Validate phase based on current thesis status
-    if (dto.phase === 1 && thesis.status !== ThesisStatus.IN_PROGRESS) {
+    // Check thesis is not already completed
+    if (thesis.status === ThesisStatus.COMPLETED) {
       throw new BadRequestException(
-        'Phase 1 submissions are only allowed when thesis is IN_PROGRESS',
-      );
-    }
-
-    if (dto.phase === 2 && thesis.status !== ThesisStatus.PHASE1_SUBMITTED) {
-      throw new BadRequestException(
-        'Phase 2 submissions are only allowed after Phase 1 is submitted',
+        'Cannot submit deliverables to a completed thesis',
       );
     }
 
     // Check deadline using period
     const semester = thesis.period;
-    if (semester) {
-      const deadline =
-        dto.phase === 1 ? semester.phase1Deadline : semester.phase2Deadline;
-      if (deadline && new Date() > new Date(deadline)) {
-        throw new BadRequestException(`Phase ${dto.phase} deadline has passed`);
+    if (semester?.submissionDeadline) {
+      if (new Date() > new Date(semester.submissionDeadline)) {
+        throw new BadRequestException('Submission deadline has passed');
       }
     }
 
@@ -413,10 +474,9 @@ export class ThesisService {
     }
 
     // Create submission
-    const submissionData: any = {
+    const submissionData: Prisma.ThesisSubmissionUncheckedCreateInput = {
       thesisId,
       type: dto.type,
-      phase: dto.phase,
       description: dto.description,
     };
 
@@ -434,57 +494,27 @@ export class ThesisService {
       data: submissionData,
     });
 
-    // Check if this is a REPORT submission and update thesis status
-    if (dto.type === SubmissionType.REPORT) {
-      await this.updateThesisStatusAfterSubmission(thesisId, dto.phase);
-    }
+    // Emit notification
+    const submitter = isStudent1 ? thesis.student1 : thesis.student2;
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.DELIVERABLE_SUBMITTED, {
+      entityType: 'thesis',
+      entityId: thesisId,
+      studentId: userUuid,
+      studentName: submitter?.fullName || 'Student',
+      instructorId: thesis.instructorId,
+      submissionType: dto.type,
+      title: thesis.thesisTitle,
+    } as DeliverableSubmittedEvent);
 
     return submission;
   }
 
   /**
-   * Update thesis status after a report submission
-   */
-  private async updateThesisStatusAfterSubmission(
-    thesisId: string,
-    phase: number,
-  ) {
-    const thesis = await this.prisma.thesis.findUnique({
-      where: { id: thesisId },
-    });
-
-    if (!thesis) return;
-
-    if (phase === 1 && thesis.status === ThesisStatus.IN_PROGRESS) {
-      await this.prisma.thesis.update({
-        where: { id: thesisId },
-        data: {
-          status: ThesisStatus.PHASE1_SUBMITTED,
-          phase1SubmittedAt: new Date(),
-        },
-      });
-    } else if (phase === 2 && thesis.status === ThesisStatus.PHASE1_SUBMITTED) {
-      await this.prisma.thesis.update({
-        where: { id: thesisId },
-        data: {
-          status: ThesisStatus.PHASE2_SUBMITTED,
-          phase2SubmittedAt: new Date(),
-        },
-      });
-    }
-  }
-
-  /**
    * Get all submissions for a thesis
    */
-  async getSubmissions(thesisId: string, phase?: number) {
-    const whereClause: any = { thesisId };
-    if (phase) {
-      whereClause.phase = phase;
-    }
-
+  async getSubmissions(thesisId: string) {
     return this.prisma.thesisSubmission.findMany({
-      where: whereClause,
+      where: { thesisId },
       orderBy: { submittedAt: 'desc' },
     });
   }
@@ -533,12 +563,8 @@ export class ThesisService {
 
     // Check deadline
     const semester = thesis.period;
-    if (semester) {
-      const deadline =
-        submission.phase === 1
-          ? semester.phase1Deadline
-          : semester.phase2Deadline;
-      if (deadline && new Date() > new Date(deadline)) {
+    if (semester?.submissionDeadline) {
+      if (new Date() > new Date(semester.submissionDeadline)) {
         throw new BadRequestException(
           'Cannot delete submission after deadline',
         );
@@ -560,7 +586,7 @@ export class ThesisService {
     filterDto?: ThesisFilterDto,
   ) {
     // NEW SCHEMA: Filter by instructor directly
-    const whereClause: any = {
+    const whereClause: Prisma.ThesisWhereInput = {
       instructorId,
     };
 
@@ -626,7 +652,7 @@ export class ThesisService {
    * Get all theses for admin (with pagination)
    */
   async getAllTheses(filterDto?: ThesisFilterDto) {
-    const whereClause: any = {};
+    const whereClause: Prisma.ThesisWhereInput = {};
 
     // NEW SCHEMA: Filter by period directly
     if (filterDto?.periodId) {
@@ -723,23 +749,43 @@ export class ThesisService {
   async markCompleted(thesisId: string) {
     const thesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
+      include: { period: true },
     });
 
     if (!thesis) {
       throw new NotFoundException('Thesis not found');
     }
 
+    // Validate period is not archived
+    if (thesis.period) {
+      assertPeriodStatus(
+        thesis.period,
+        ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+        'mark thesis as completed',
+      );
+    }
+
     if (thesis.status === ThesisStatus.COMPLETED) {
       throw new BadRequestException('Thesis is already completed');
     }
 
-    return this.prisma.thesis.update({
+    const updated = await this.prisma.thesis.update({
       where: { id: thesisId },
       data: {
         status: ThesisStatus.COMPLETED,
         completedAt: new Date(),
       },
     });
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_COMPLETED, {
+      thesisId: updated.id,
+      thesisTitle: updated.thesisTitle,
+      instructorId: updated.instructorId,
+      student1Id: updated.student1Id,
+      student2Id: updated.student2Id,
+    } as ThesisCompletedEvent);
+
+    return updated;
   }
 
   /**
@@ -751,30 +797,20 @@ export class ThesisService {
       periodId,
     };
 
-    const [total, inProgress, phase1Submitted, phase2Submitted, completed] =
-      await Promise.all([
-        this.prisma.thesis.count({ where: whereClause }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.IN_PROGRESS },
-        }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.PHASE1_SUBMITTED },
-        }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.PHASE2_SUBMITTED },
-        }),
-        this.prisma.thesis.count({
-          where: { ...whereClause, status: ThesisStatus.COMPLETED },
-        }),
-      ]);
+    const [total, inProgress, completed] = await Promise.all([
+      this.prisma.thesis.count({ where: whereClause }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.IN_PROGRESS },
+      }),
+      this.prisma.thesis.count({
+        where: { ...whereClause, status: ThesisStatus.COMPLETED },
+      }),
+    ]);
 
     return {
       total,
       inProgress,
-      phase1Submitted,
-      phase2Submitted,
       completed,
     };
   }
-
 }
