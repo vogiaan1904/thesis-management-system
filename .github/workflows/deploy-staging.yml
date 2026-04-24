@@ -129,6 +129,13 @@ jobs:
           tags: |
             ${{ env.IMAGE_PREFIX }}/client:staging
             ${{ env.IMAGE_PREFIX }}/client:${{ steps.meta.outputs.tag }}
+          # Use static-only nginx (no upstream proxy) — client and server run
+          # as separate Coolify apps, not on the same Docker network.
+          # VITE_API_URL is baked into the JS bundle so the browser hits the
+          # server's public URL directly.
+          build-args: |
+            NGINX_CONF=deploy/nginx/nginx.static.conf
+            VITE_API_URL=${{ secrets.STAGING_API_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
