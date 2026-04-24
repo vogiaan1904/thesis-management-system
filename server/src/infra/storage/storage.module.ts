@@ -20,6 +20,7 @@ import { StorageService } from './storage.service';
           accessKey: configService.storageConfig.accessKey,
           secretKey: configService.storageConfig.secretKey,
           useSSL: configService.storageConfig.useSSL,
+          region: configService.storageConfig.region,
           pathStyle: true, // required for Garage S3-compatible storage
         });
         return client;
