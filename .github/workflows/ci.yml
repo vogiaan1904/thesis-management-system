@@ -3,8 +3,10 @@ name: CI
 on:
   pull_request:
     branches: [main, staging, claude/*]
+  # push to main is handled by deploy.yml (which has its own CI gates)
+  # push to staging is handled by deploy-staging.yml (which has its own CI gates)
   push:
-    branches: [main, staging]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}

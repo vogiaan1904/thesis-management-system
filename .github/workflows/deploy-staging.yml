@@ -1,14 +1,13 @@
 name: Deploy Staging (Coolify)
 
 on:
-  # Only deploy after CI passes — avoids deploying broken builds
-  workflow_run:
-    workflows: ["CI"]
+  push:
     branches: [staging]
-    types: [completed]
+    paths-ignore:
+      - "*.md"
+      - "docs/**"
   workflow_dispatch:
 
-# Only one staging deploy runs at a time; never cancel in-progress (could leave partial state)
 concurrency:
   group: deploy-staging
   cancel-in-progress: false
@@ -18,11 +17,76 @@ env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository }}
 
 jobs:
+  # ── Gate 1: lint + typecheck ──────────────────────────────────────────────
+  lint-and-typecheck:
+    name: Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - run: cd server && npm ci
+      - run: cd client && npm ci
+      - run: cd server && npm run lint
+      - run: cd server && npx tsc --noEmit
+      - run: cd client && npx tsc --noEmit
+
+  # ── Gate 2: tests ─────────────────────────────────────────────────────────
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: tms_test
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - run: cd server && npm ci
+      - run: cd server && npx prisma generate
+      - name: Run tests
+        run: cd server && npm test
+        env:
+          DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/tms_test
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+          JWT_SECRET: ci-test-jwt-secret-at-least-32-chars
+
+  # ── Build & push Docker images (only if both gates pass) ──────────────────
   build-and-push:
     name: Build & Push Staging Images
     runs-on: ubuntu-latest
-    # Skip if CI failed (only relevant for workflow_run trigger; workflow_dispatch always runs)
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    needs: [lint-and-typecheck, test]
     permissions:
       contents: read
       packages: write
@@ -49,7 +113,7 @@ jobs:
           context: .
           file: deploy/Dockerfile.server
           push: true
-          # "staging" is the mutable tag Coolify tracks; SHA tag is for rollback
+          # "staging" mutable tag is what Coolify pulls; SHA tag enables rollback
           tags: |
             ${{ env.IMAGE_PREFIX }}/server:staging
             ${{ env.IMAGE_PREFIX }}/server:${{ steps.meta.outputs.tag }}
@@ -68,14 +132,12 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # ── Trigger Coolify to pull the new :staging images ───────────────────────
   deploy-coolify:
     name: Trigger Coolify Deployment
     runs-on: ubuntu-latest
     needs: build-and-push
     steps:
-      # Coolify deploy webhooks are GET requests authenticated with a Bearer token.
-      # Each app in Coolify has its own webhook UUID — store them as separate secrets.
-      # Format: GET https://<coolify-host>/api/v1/deploy?uuid=<app-uuid>
       - name: Trigger Coolify — server
         run: |
           curl --fail --silent --show-error \
