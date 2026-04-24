@@ -135,7 +135,7 @@ jobs:
           # server's public URL directly.
           build-args: |
             NGINX_CONF=deploy/nginx/nginx.static.conf
-            VITE_API_URL=${{ secrets.STAGING_API_URL }}
+            VITE_API_BASE_URL=${{ secrets.STAGING_API_BASE_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
