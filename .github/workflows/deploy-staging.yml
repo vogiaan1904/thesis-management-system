@@ -1,11 +1,11 @@
 name: Deploy Staging (Coolify)
 
 on:
-  push:
+  # Only deploy after CI passes — avoids deploying broken builds
+  workflow_run:
+    workflows: ["CI"]
     branches: [staging]
-    paths-ignore:
-      - "*.md"
-      - "docs/**"
+    types: [completed]
   workflow_dispatch:
 
 # Only one staging deploy runs at a time; never cancel in-progress (could leave partial state)
@@ -21,6 +21,8 @@ jobs:
   build-and-push:
     name: Build & Push Staging Images
     runs-on: ubuntu-latest
+    # Skip if CI failed (only relevant for workflow_run trigger; workflow_dispatch always runs)
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     permissions:
       contents: read
       packages: write
