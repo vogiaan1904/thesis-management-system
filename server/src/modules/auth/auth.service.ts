@@ -174,8 +174,9 @@ export class AuthService {
     email: string;
     microsoftId: string;
     fullName: string;
+    role?: UserRole;
   }) {
-    const { email, microsoftId, fullName } = data;
+    const { email, microsoftId, fullName, role } = data;
 
     // Try to find existing user by microsoftId
     let user = await this.prisma.user.findFirst({
@@ -239,6 +240,7 @@ export class AuthService {
         // Parse student ID to extract major/program
         const studentInfo = parseStudentId(extractedUserId);
 
+        const resolvedRole = role ?? UserRole.STUDENT;
         user = await this.prisma.user.create({
           data: {
             userId: extractedUserId,
@@ -246,12 +248,18 @@ export class AuthService {
             fullName,
             microsoftId,
             authProvider: 'microsoft',
-            role: 'STUDENT', // Default role for new OAuth users
+            role: resolvedRole,
             isActive: true,
             lastOAuthLogin: new Date(),
-            // Extract major/program from student ID
-            major: getShortMajorName(studentInfo) || null,
-            program: studentInfo?.programCode || null,
+            // Extract major/program from student ID (only relevant for students)
+            major:
+              resolvedRole === UserRole.STUDENT
+                ? (getShortMajorName(studentInfo) ?? null)
+                : null,
+            program:
+              resolvedRole === UserRole.STUDENT
+                ? (studentInfo?.programCode ?? null)
+                : null,
             // password is null for OAuth-only users
           },
         });

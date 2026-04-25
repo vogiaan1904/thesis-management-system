@@ -154,8 +154,12 @@ export class AppConfigService {
       redirectUri:
         this.get('MICROSOFT_REDIRECT_URI') ||
         'http://localhost:3000/api/auth/microsoft/callback',
-      allowedDomain:
-        this.get('MICROSOFT_ALLOWED_DOMAIN') || 'student.hcmiu.edu.vn',
+      studentDomain:
+        this.get('MICROSOFT_STUDENT_DOMAIN') ||
+        this.get('MICROSOFT_ALLOWED_DOMAIN') ||
+        'student.hcmiu.edu.vn',
+      instructorDomain:
+        this.get('MICROSOFT_INSTRUCTOR_DOMAIN') || 'hcmiu.edu.vn',
       frontendCallbackUrl:
         this.get('FRONTEND_CALLBACK_URL') ||
         'http://localhost:5173/auth/callback',

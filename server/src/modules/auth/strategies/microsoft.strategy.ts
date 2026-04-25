@@ -48,20 +48,23 @@ export class MicrosoftStrategy extends PassportStrategy(
       throw new UnauthorizedException('No email found in Microsoft profile');
     }
 
-    // Validate email domain
-    const allowedDomain =
-      this.appConfigService.microsoftOAuthConfig.allowedDomain;
-    if (!email.endsWith(`@${allowedDomain}`)) {
+    // Validate email domain — students use @student.hcmiu.edu.vn, instructors use @hcmiu.edu.vn
+    const { studentDomain, instructorDomain } =
+      this.appConfigService.microsoftOAuthConfig;
+    const isStudent = email.endsWith(`@${studentDomain}`);
+    const isInstructor = email.endsWith(`@${instructorDomain}`);
+    if (!isStudent && !isInstructor) {
       throw new UnauthorizedException(
-        `Only @${allowedDomain} email addresses are allowed`,
+        `Only @${studentDomain} or @${instructorDomain} email addresses are allowed`,
       );
     }
 
-    // Find or create user
+    // Find or create user — role is determined by email domain
     const user = await this.authService.findOrCreateOAuthUser({
       email,
       microsoftId,
       fullName,
+      role: isInstructor ? 'INSTRUCTOR' : 'STUDENT',
     });
 
     return user;
