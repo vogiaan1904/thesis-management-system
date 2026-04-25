@@ -123,6 +123,11 @@ export class DomainGroupsService {
             description: dto.description,
           },
         }),
+        // Clear AI classification flag for manually assigned domains
+        this.prisma.domain.updateMany({
+          where: { id: { in: dto.domainIds }, needsGroupClassification: true },
+          data: { needsGroupClassification: false },
+        }),
       ]);
     } else {
       await this.prisma.domainGroup.update({
@@ -149,6 +154,12 @@ export class DomainGroupsService {
     await this.prisma.domainGroupMember.createMany({
       data,
       skipDuplicates: true,
+    });
+
+    // Clear AI classification flag for manually assigned domains
+    await this.prisma.domain.updateMany({
+      where: { id: { in: domainIds }, needsGroupClassification: true },
+      data: { needsGroupClassification: false },
     });
 
     return this.findOne(groupId);

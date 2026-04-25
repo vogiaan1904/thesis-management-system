@@ -451,7 +451,7 @@ async function main() {
   const allDomainNames = [...new Set(DOMAIN_TAXONOMY.flatMap((g) => g.domains))];
   const domains: Record<string, string> = {};
   for (const name of allDomainNames) {
-    const d = await prisma.domain.upsert({ where: { name }, update: {}, create: { name } });
+    const d = await prisma.domain.upsert({ where: { name }, update: {}, create: { name, needsGroupClassification: false } });
     domains[name] = d.id;
   }
   console.log(`[SEED] Created ${allDomainNames.length} domains`);

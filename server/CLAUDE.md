@@ -49,6 +49,7 @@ server/src/modules/
 ├── thesis-reviewers/              # Reviewer assignment (single + bulk), suggestions, reviewer-centric batch plan
 ├── thesis-grades/                 # HD/PB/UV grading, criteria-based council grading (7 criteria), auto-calculation
 ├── defense-councils/              # Council management, generation, member replacement
+├── ai/                            # AI integration (Gemini): domain auto-classification cron
 ├── documents/                     # DOCX generation
 └── notifications/                 # Persistent notifications (DB + Socket.io + Email)
 ```
@@ -104,6 +105,16 @@ DomainGroupMember — many-to-many: domain ↔ group (one domain can be in multi
   - Same-group match (different domain, shared group): **0.5 points**
   - Shared utility: `common/utils/domain-scoring.util.ts` — `buildDomainGroupMap()` + `computeDomainMatchScore()`
 - Seed: ~226 ACM CCS-grounded CSE domains in ~27 groups with cross-group memberships
+
+### AI Domain Auto-Classification
+
+- **Module**: `server/src/modules/ai/`
+- **Trigger**: `Domain.needsGroupClassification = true` (set on creation, default)
+- **Cron**: Every 30 min (`AiDomainClassifierScheduler`), skipped if `GEMINI_API_KEY` not set
+- **Flow**: Fetch flagged domains → call Gemini API to classify into groups → create `DomainGroupMember` entries → clear flag → notify admins
+- **Fallback**: If AI fails, flag stays set for next cycle; admin can manually assign groups
+- **Config**: `GEMINI_API_KEY` + `GEMINI_MODEL` (default: `gemini-2.0-flash`) in `.env`
+- Manual group assignment (via `DomainGroupsService.addDomains` or `update`) also clears the flag
 
 ---
 
@@ -276,6 +287,6 @@ npm run prisma:generate                       # Generate client
 
 ---
 
-**Last Updated**: April 18, 2026 — Domain optimization: added `DomainGroup`/`DomainGroupMember` models, `domain-groups` module, tiered domain scoring utility (`domain-scoring.util.ts`), domain request endpoint. Seed expanded to ~226 domains in 27 groups. Reviewer suggestion, batch plan, and council generation algorithms use tiered scoring (exact=1.0, group=0.5).
+**Last Updated**: April 25, 2026 — AI domain auto-classification: added `ai` module (Gemini API wrapper, domain classifier service, cron scheduler). New `Domain.needsGroupClassification` field. Cron runs every 30 min to classify new domains into groups via AI. Admin notified via `DOMAIN_AUTO_CLASSIFIED` event. `DomainGroupsService` clears flag on manual assignment.
 
 _Full API documentation: `API_DOC.md` | Full schema: `prisma/schema.prisma` | Business rules: `DOCUMENT.md`_
