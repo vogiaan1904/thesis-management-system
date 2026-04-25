@@ -48,9 +48,7 @@ describe('AiDomainClassifierService', () => {
       ],
     }).compile();
 
-    service = module.get<AiDomainClassifierService>(
-      AiDomainClassifierService,
-    );
+    service = module.get<AiDomainClassifierService>(AiDomainClassifierService);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -234,9 +232,7 @@ describe('AiDomainClassifierService', () => {
     });
 
     it('should filter out non-string values from AI response', async () => {
-      prisma.domain.findMany.mockResolvedValue([
-        { id: 'd1', name: 'Test' },
-      ]);
+      prisma.domain.findMany.mockResolvedValue([{ id: 'd1', name: 'Test' }]);
       prisma.domainGroup.findMany.mockResolvedValue(mockGroups);
       aiService.generateContent.mockResolvedValue('["g1", 123, null, true]');
       prisma.domainGroupMember.createMany.mockResolvedValue({ count: 1 });
