@@ -45,6 +45,7 @@ import { AppConfigService } from './shared/services/config.service';
         redis: {
           host: configService.redisConfig.host,
           port: configService.redisConfig.port,
+          password: configService.redisConfig.password || undefined,
         },
       }),
       inject: [AppConfigService],
