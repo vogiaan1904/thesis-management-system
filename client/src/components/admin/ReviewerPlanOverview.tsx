@@ -37,55 +37,52 @@ export default function ReviewerPlanOverview({ submittedCount, onGenerated }: Pr
 
   return (
     <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-      {/* Stats row */}
-      <div className="grid grid-cols-2 gap-px bg-gray-100">
-        <div className="bg-white px-4 py-3">
-          <p className="text-xs font-medium text-gray-500 mb-0.5">
-            Submitted theses without reviewer
-          </p>
-          <p className={`text-xl font-bold tabular-nums ${submittedCount > 0 ? 'text-gray-900' : 'text-gray-400'}`}>
-            {submittedCount}
-          </p>
-        </div>
-        <div className="bg-white px-4 py-3">
-          <p className="text-xs font-medium text-gray-500 mb-0.5">
-            Ready to generate
-          </p>
-          <p className={`text-xl font-bold tabular-nums ${canGenerate ? 'text-gray-900' : 'text-[#7C2946]'}`}>
-            {canGenerate ? 'Yes' : 'No'}
-          </p>
-        </div>
+      {/* Description header */}
+      <div className="px-5 py-4 border-b border-gray-100">
+        <h3 className="text-sm font-semibold text-gray-900">Auto-assign reviewers</h3>
+        <p className="text-xs text-gray-500 mt-1">
+          Matches submitted theses to available reviewers based on domain expertise, workload balance, and supervisor conflicts.
+        </p>
+      </div>
+
+      {/* Compact stats strip */}
+      <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-1.5 text-xs text-gray-500">
+        <span className="tabular-nums font-medium text-gray-700">{submittedCount}</span>
+        <span>submitted theses without reviewer</span>
+        <span className="text-gray-300">&middot;</span>
+        <span className={`font-medium ${canGenerate ? 'text-gray-700' : 'text-[#7C2946]'}`}>
+          {canGenerate ? 'Ready to generate' : 'No submitted theses to assign'}
+        </span>
       </div>
 
       {/* Config + Generate */}
-      <div className="px-4 py-3 border-t border-gray-100 space-y-3">
-        <div className="flex items-end gap-3 justify-end">
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Max reviews per instructor (optional)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={maxReviewLoad}
-              onChange={(e) => setMaxReviewLoad(e.target.value)}
-              placeholder="Auto"
-              className="w-32 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-            />
-          </div>
+      <div className="px-5 py-4">
+        <div className="flex items-center gap-3">
+          <label className="text-xs font-medium text-gray-500 whitespace-nowrap">
+            Max reviews per instructor
+            <span className="text-gray-400 font-normal ml-1">(optional)</span>
+          </label>
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={maxReviewLoad}
+            onChange={(e) => setMaxReviewLoad(e.target.value)}
+            placeholder="Auto"
+            className="w-24 px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+          />
           <Button
             onClick={handleGenerate}
             disabled={!canGenerate}
             isLoading={generateMutation.isPending}
           >
             <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-            Generate Reviewer Plan
+            Generate Plan
           </Button>
         </div>
 
         {blockingReasons.length > 0 && (
-          <div className="flex items-start gap-2 text-xs text-gray-500 bg-gray-50 rounded-md px-3 py-2">
+          <div className="flex items-start gap-2 text-xs text-gray-500 bg-gray-50 rounded-md px-3 py-2 mt-3">
             <AlertTriangle
               className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-gray-400"
               strokeWidth={1.5}

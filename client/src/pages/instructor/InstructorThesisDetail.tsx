@@ -400,13 +400,13 @@ export default function InstructorThesisDetail() {
             {['DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'].includes(thesis.status) && (
               <div>
                 <p className="text-xs font-medium text-gray-500 mb-2">
-                  Phase 2 — Defense Council
+                  Phase 2 — Defense Committee
                 </p>
                 {councilGrades.length > 0 ? (
                   <div className="space-y-2">
                     {councilGrades.map((cg) => (
                       <div key={cg.id} className="flex items-center gap-2 text-sm">
-                        <span className="text-xs text-gray-500">Council:</span>
+                        <span className="text-xs text-gray-500">Committee:</span>
                         <span
                           className={`font-semibold tabular-nums ${
                             cg.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'

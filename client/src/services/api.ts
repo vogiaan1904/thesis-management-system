@@ -1892,7 +1892,7 @@ export const thesisGradeService = {
     comment?: string;
   }): Promise<void> {
     await apiClient.post("/thesis-grades/council", data);
-    toast.success("Council grade submitted");
+    toast.success("Committee grade submitted");
   },
 
   async getCouncilCriteria(): Promise<CouncilCriterion[]> {
@@ -1976,7 +1976,7 @@ export const defenseCouncilService = {
 
   async remove(councilId: string): Promise<void> {
     await apiClient.delete(`/defense-councils/${councilId}`);
-    toast.success("Council deleted");
+    toast.success("Committee deleted");
   },
 
   async getSuggestions(

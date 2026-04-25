@@ -101,7 +101,7 @@ export function getNavGroups(role: string): NavGroup[] {
           label: 'Thesis',
           links: [
             { path: '/admin/thesis-management', label: 'Thesis Management', icon: FileStack },
-            { path: '/admin/defense-councils', label: 'Defense Councils', icon: Shield },
+            { path: '/admin/defense-councils', label: 'Defense Committees', icon: Shield },
           ],
         },
       ];

@@ -149,7 +149,7 @@ export default function CouncilGradeForm({
     return (
       <div className="space-y-2">
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500">Council Grade:</span>
+          <span className="text-xs text-gray-500">Committee Grade:</span>
           <span
             className={`text-sm font-semibold tabular-nums ${
               existingGrade.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'

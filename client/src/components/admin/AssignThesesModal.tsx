@@ -74,7 +74,7 @@ export default function AssignThesesModal({ isOpen, onClose, councilId }: Assign
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Assign Theses to Council" size="2xl">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Assign Theses to Committee" size="2xl">
       <div className="space-y-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />

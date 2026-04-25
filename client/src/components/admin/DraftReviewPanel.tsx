@@ -143,10 +143,10 @@ export default function DraftReviewPanel({
           </button>
           <div className="h-4 w-px bg-gray-200" />
           <h2 className="text-sm font-semibold text-gray-900">
-            Review Generated Councils
+            Review Generated Committees
           </h2>
           <div className="flex items-center gap-2 text-xs text-gray-400 ml-1">
-            <span>{drafts.length} councils</span>
+            <span>{drafts.length} committees</span>
             <span>·</span>
             <span>{totalTheses} theses</span>
             <span>·</span>
@@ -168,12 +168,12 @@ export default function DraftReviewPanel({
             isLoading={bulkCreateMutation.isPending}
           >
             <CheckCircle className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-            Create All Councils
+            Create All Committees
           </Button>
         </div>
       </div>
 
-      {/* Council Cards */}
+      {/* Committee Cards */}
       <div className="space-y-3">
         {drafts.map((council, index) => (
           <DraftCouncilCard
@@ -198,8 +198,8 @@ export default function DraftReviewPanel({
           setShowDiscardConfirm(false);
           onDiscard();
         }}
-        title="Discard Generated Councils"
-        message="Are you sure you want to discard all generated councils? You can regenerate them at any time."
+        title="Discard Generated Committees"
+        message="Are you sure you want to discard all generated committees? You can regenerate them at any time."
         variant="warning"
       />
     </div>
