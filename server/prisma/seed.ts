@@ -475,113 +475,167 @@ async function main() {
   }
   console.log(`[SEED] Created ${DOMAIN_TAXONOMY.length} domain groups with ${totalMemberships} memberships`);
 
-  // 3. Instructor domain assignments (based on real instructor research areas)
+  // 3. Instructor domain assignments (based on real supervised thesis topics)
   const instructorDomainPairs = [
-    // INST001 (Dang Tam Nhan): AI, NLP, Machine Learning, Deep Learning
+    // INST001 (Dang Tam Nhan): burnout detection, vocabulary recommendation, question generation, EEG, TTS, streaming anomaly detection
     { instructorId: inst1.id, domainId: domains['Artificial Intelligence'] },
     { instructorId: inst1.id, domainId: domains['Natural Language Processing'] },
     { instructorId: inst1.id, domainId: domains['Machine Learning'] },
     { instructorId: inst1.id, domainId: domains['Deep Learning'] },
-    // INST002 (Dinh Duc Anh Vu): Embedded Systems, FPGA, IoT, Computer Architecture
+    { instructorId: inst1.id, domainId: domains['Generative AI'] },
+    { instructorId: inst1.id, domainId: domains['Web Technologies'] },
+    { instructorId: inst1.id, domainId: domains['Speech Recognition'] },
+    // INST002 (Dinh Duc Anh Vu): SRAM/RISC-V VLSI, FPGA CNN accelerators, IoT smart factory, edge AI fire/insect/exam detection
     { instructorId: inst2.id, domainId: domains['Embedded Systems'] },
     { instructorId: inst2.id, domainId: domains['FPGA Design'] },
     { instructorId: inst2.id, domainId: domains['Internet of Things'] },
     { instructorId: inst2.id, domainId: domains['Computer Architecture'] },
-    // INST003 (Vo Minh Thanh): IoT, Edge Computing, Embedded Systems
+    { instructorId: inst2.id, domainId: domains['Edge Computing'] },
+    { instructorId: inst2.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst2.id, domainId: domains['Deep Learning'] },
+    // INST003 (Vo Minh Thanh): co-supervises with Dinh Duc Anh Vu on IoT/FPGA/edge AI theses
     { instructorId: inst3.id, domainId: domains['Internet of Things'] },
     { instructorId: inst3.id, domainId: domains['Edge Computing'] },
     { instructorId: inst3.id, domainId: domains['Embedded Systems'] },
-    // INST004 (Ha Viet Uyen Synh): Machine Learning, Computer Vision, Medical Imaging, Data Science
+    { instructorId: inst3.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst3.id, domainId: domains['FPGA Design'] },
+    { instructorId: inst3.id, domainId: domains['Computer Architecture'] },
+    // INST004 (Ha Viet Uyen Synh): Wyckoff financial analysis, MedSAM medical imaging, health platforms
     { instructorId: inst4.id, domainId: domains['Machine Learning'] },
     { instructorId: inst4.id, domainId: domains['Computer Vision'] },
     { instructorId: inst4.id, domainId: domains['Medical Imaging'] },
     { instructorId: inst4.id, domainId: domains['Data Science'] },
-    // INST005 (Ho Long Van): Large Language Models, AI, NLP, Machine Learning
+    { instructorId: inst4.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst4.id, domainId: domains['Health Informatics'] },
+    // INST005 (Ho Long Van): LLM chatbots (diabetes, cardio, maternity), teaching assistant, time series, medical image classification
     { instructorId: inst5.id, domainId: domains['Large Language Models'] },
     { instructorId: inst5.id, domainId: domains['Artificial Intelligence'] },
     { instructorId: inst5.id, domainId: domains['Natural Language Processing'] },
     { instructorId: inst5.id, domainId: domains['Machine Learning'] },
-    // INST006 (Huynh Kha Tu): Computer Vision, Deep Learning, Machine Learning, Image Segmentation
+    { instructorId: inst5.id, domainId: domains['Health Informatics'] },
+    { instructorId: inst5.id, domainId: domains['Conversational AI'] },
+    { instructorId: inst5.id, domainId: domains['Deep Learning'] },
+    // INST006 (Huynh Kha Tu): U-Net stem cell segmentation, traffic sign detection, GNN IELTS, LLM learning, skin disease, car/laptop AI
     { instructorId: inst6.id, domainId: domains['Computer Vision'] },
     { instructorId: inst6.id, domainId: domains['Deep Learning'] },
     { instructorId: inst6.id, domainId: domains['Machine Learning'] },
     { instructorId: inst6.id, domainId: domains['Image Segmentation'] },
-    // INST007 (Le Duy Tan): Internet of Things, Smart Home, Embedded Systems, Machine Learning
+    { instructorId: inst6.id, domainId: domains['Recommender Systems'] },
+    { instructorId: inst6.id, domainId: domains['Natural Language Processing'] },
+    { instructorId: inst6.id, domainId: domains['Educational Technology'] },
+    // INST007 (Le Duy Tan): IoT smart parking/air quality/elderly home, mobile coffee app, facial skin disease DL, BrainTrain ADHD
     { instructorId: inst7.id, domainId: domains['Internet of Things'] },
     { instructorId: inst7.id, domainId: domains['Smart Home'] },
     { instructorId: inst7.id, domainId: domains['Embedded Systems'] },
     { instructorId: inst7.id, domainId: domains['Machine Learning'] },
-    // INST008 (Le Hai Duong): Cybersecurity, Cryptography, Computer Networks, Cloud Computing
+    { instructorId: inst7.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst7.id, domainId: domains['Mobile Computing'] },
+    { instructorId: inst7.id, domainId: domains['Deep Learning'] },
+    // INST008 (Le Hai Duong): E2E encrypted chat/storage/voting, phishing detection, SD-WAN LLM, cloud log analysis, GCN recommender
     { instructorId: inst8.id, domainId: domains['Cybersecurity'] },
     { instructorId: inst8.id, domainId: domains['Cryptography'] },
     { instructorId: inst8.id, domainId: domains['Computer Networks'] },
     { instructorId: inst8.id, domainId: domains['Cloud Computing'] },
-    // INST009 (Le Thanh Son): Software Engineering, Web Technologies, Backend Engineering
+    { instructorId: inst8.id, domainId: domains['Web Security'] },
+    { instructorId: inst8.id, domainId: domains['Privacy Engineering'] },
+    // INST009 (Le Thanh Son): thesis management, kanban, auction, HR, game dev, exam system, co-supervises MOOC platform with Tran Manh Ha
     { instructorId: inst9.id, domainId: domains['Software Engineering'] },
     { instructorId: inst9.id, domainId: domains['Web Technologies'] },
     { instructorId: inst9.id, domainId: domains['Backend Engineering'] },
-    // INST010 (Tran Manh Ha): Educational Technology, E-Learning, Learning Analytics
+    { instructorId: inst9.id, domainId: domains['Frontend Engineering'] },
+    { instructorId: inst9.id, domainId: domains['Software Architecture'] },
+    // INST010 (Tran Manh Ha): co-supervises MOOC platform theses (auto-grading, captioning, RAG chatbot, learning analytics, H5P)
     { instructorId: inst10.id, domainId: domains['Educational Technology'] },
     { instructorId: inst10.id, domainId: domains['E-Learning'] },
     { instructorId: inst10.id, domainId: domains['Learning Analytics'] },
-    // INST011 (Le Thi Ngoc Hanh): Computer Vision, Image Processing, Deep Learning, Generative AI
+    { instructorId: inst10.id, domainId: domains['Software Engineering'] },
+    { instructorId: inst10.id, domainId: domains['Web Technologies'] },
+    // INST011 (Le Thi Ngoc Hanh): image retrieval CLIP, cartoon motion, artwork detection/reconstruction, GAN dehazing/deraining, camouflage, audio spoofing
     { instructorId: inst11.id, domainId: domains['Computer Vision'] },
     { instructorId: inst11.id, domainId: domains['Image Processing'] },
     { instructorId: inst11.id, domainId: domains['Deep Learning'] },
     { instructorId: inst11.id, domainId: domains['Generative AI'] },
-    // INST012 (Ly Tu Nga): Internet of Things, Machine Learning, Recommender Systems, Web Technologies
+    { instructorId: inst11.id, domainId: domains['Information Retrieval'] },
+    // INST012 (Ly Tu Nga): IoT air quality RL, smart home, edge monitoring, image search recommendation, LMS, RAG knowledge management
     { instructorId: inst12.id, domainId: domains['Internet of Things'] },
     { instructorId: inst12.id, domainId: domains['Machine Learning'] },
     { instructorId: inst12.id, domainId: domains['Recommender Systems'] },
     { instructorId: inst12.id, domainId: domains['Web Technologies'] },
-    // INST013 (Nguyen Quang Phu): Software Engineering, Web Technologies, Frontend Engineering
+    { instructorId: inst12.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst12.id, domainId: domains['Reinforcement Learning'] },
+    // INST013 (Nguyen Quang Phu): laundry/freight management, e-commerce AI chat, 3D model generator, multiplayer party game
     { instructorId: inst13.id, domainId: domains['Software Engineering'] },
     { instructorId: inst13.id, domainId: domains['Web Technologies'] },
     { instructorId: inst13.id, domainId: domains['Frontend Engineering'] },
-    // INST014 (Nguyen Thi Thanh Sang): Data Science, NLP, Knowledge Graphs, Machine Learning
+    { instructorId: inst13.id, domainId: domains['Computer Graphics'] },
+    { instructorId: inst13.id, domainId: domains['3D Modeling'] },
+    // INST014 (Nguyen Thi Thanh Sang): legal knowledge graphs, fashion/aspect recommendation, Vietnamese emotion recognition, vector DB, LangChain chatbot
     { instructorId: inst14.id, domainId: domains['Data Science'] },
     { instructorId: inst14.id, domainId: domains['Natural Language Processing'] },
     { instructorId: inst14.id, domainId: domains['Knowledge Graphs'] },
     { instructorId: inst14.id, domainId: domains['Machine Learning'] },
-    // INST015 (Nguyen Thi Thuy Loan): Machine Learning, Data Science, Predictive Analytics, Health Informatics
+    { instructorId: inst14.id, domainId: domains['Recommender Systems'] },
+    { instructorId: inst14.id, domainId: domains['Large Language Models'] },
+    { instructorId: inst14.id, domainId: domains['Sentiment Analysis'] },
+    // INST015 (Nguyen Thi Thuy Loan): XAI cardiovascular/medication, toxic speech, crop/diabetes/depression prediction, demand forecasting, football xG
     { instructorId: inst15.id, domainId: domains['Machine Learning'] },
     { instructorId: inst15.id, domainId: domains['Data Science'] },
     { instructorId: inst15.id, domainId: domains['Predictive Analytics'] },
     { instructorId: inst15.id, domainId: domains['Health Informatics'] },
-    // INST016 (Nguyen Trung Ky): Computer Vision, Deep Learning, Medical Imaging, Machine Learning
+    { instructorId: inst15.id, domainId: domains['Explainable AI'] },
+    { instructorId: inst15.id, domainId: domains['Deep Learning'] },
+    // INST016 (Nguyen Trung Ky): medical image analysis (lung/chest X-ray), text-to-image, COPD respiratory sounds, emotion recognition, student recommendation
     { instructorId: inst16.id, domainId: domains['Computer Vision'] },
     { instructorId: inst16.id, domainId: domains['Deep Learning'] },
     { instructorId: inst16.id, domainId: domains['Medical Imaging'] },
     { instructorId: inst16.id, domainId: domains['Machine Learning'] },
-    // INST017 (Nguyen Trung Nghia): Web Technologies, Recommender Systems, Software Engineering
+    { instructorId: inst16.id, domainId: domains['Generative AI'] },
+    { instructorId: inst16.id, domainId: domains['Sentiment Analysis'] },
+    // INST017 (Nguyen Trung Nghia): book/marketplace recommendation systems, photography booking, crypto trading, co-supervised RAG/electronics store
     { instructorId: inst17.id, domainId: domains['Web Technologies'] },
     { instructorId: inst17.id, domainId: domains['Recommender Systems'] },
     { instructorId: inst17.id, domainId: domains['Software Engineering'] },
-    // INST018 (Nguyen Van Sinh): Artificial Intelligence, Virtual Reality, Augmented Reality, Software Engineering
+    { instructorId: inst17.id, domainId: domains['Artificial Intelligence'] },
+    // INST018 (Nguyen Van Sinh): VR tourism/ocean sim, AR cultural heritage, 3D apartment, DSS (stock/thesis/research), cervical/brain tumor MRI, ERP, EEG
     { instructorId: inst18.id, domainId: domains['Artificial Intelligence'] },
     { instructorId: inst18.id, domainId: domains['Virtual Reality'] },
     { instructorId: inst18.id, domainId: domains['Augmented Reality'] },
     { instructorId: inst18.id, domainId: domains['Software Engineering'] },
-    // INST019 (Thai Trung Tin): Artificial Intelligence, IoT, Machine Learning, Web Technologies
+    { instructorId: inst18.id, domainId: domains['Web Technologies'] },
+    { instructorId: inst18.id, domainId: domains['Computer Vision'] },
+    { instructorId: inst18.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst18.id, domainId: domains['3D Modeling'] },
+    // INST019 (Thai Trung Tin): co-supervises with Ha Viet Uyen Synh — HealthMate, book exchange, ECG atrial fibrillation, expense tracker
     { instructorId: inst19.id, domainId: domains['Artificial Intelligence'] },
     { instructorId: inst19.id, domainId: domains['Internet of Things'] },
     { instructorId: inst19.id, domainId: domains['Machine Learning'] },
     { instructorId: inst19.id, domainId: domains['Web Technologies'] },
-    // INST020 (Tran Thanh Tung): Blockchain, Cybersecurity, Smart Contracts, Distributed Systems
+    { instructorId: inst19.id, domainId: domains['Mobile Computing'] },
+    { instructorId: inst19.id, domainId: domains['Health Informatics'] },
+    // INST020 (Tran Thanh Tung): multi-blockchain lending, ZK proofs logistics/P2P, verifiable credentials, neuro-symbolic RAG, agentic RAG, game difficulty ML
     { instructorId: inst20.id, domainId: domains['Blockchain'] },
-    { instructorId: inst20.id, domainId: domains['Cybersecurity'] },
     { instructorId: inst20.id, domainId: domains['Smart Contracts'] },
     { instructorId: inst20.id, domainId: domains['Distributed Systems'] },
-    // INST021 (Vo Thi Luu Phuong): Deep Learning, Computer Vision, Federated Learning, Signal Processing
+    { instructorId: inst20.id, domainId: domains['Artificial Intelligence'] },
+    { instructorId: inst20.id, domainId: domains['Privacy Engineering'] },
+    { instructorId: inst20.id, domainId: domains['Large Language Models'] },
+    { instructorId: inst20.id, domainId: domains['Cryptography'] },
+    // INST021 (Vo Thi Luu Phuong): football recognition, Chronos time series, respiratory sounds, federated backdoor detection, semantic communication, multilingual speech
     { instructorId: inst21.id, domainId: domains['Deep Learning'] },
     { instructorId: inst21.id, domainId: domains['Computer Vision'] },
     { instructorId: inst21.id, domainId: domains['Federated Learning'] },
     { instructorId: inst21.id, domainId: domains['Signal Processing'] },
-    // INST022 (Nguyen Toan Van): Signal Processing, Machine Learning, Distributed Systems
+    { instructorId: inst21.id, domainId: domains['Time Series Analysis'] },
+    { instructorId: inst21.id, domainId: domains['Speech Recognition'] },
+    { instructorId: inst21.id, domainId: domains['Natural Language Processing'] },
+    // INST022 (Nguyen Toan Van): co-supervises semantic communication theses — multi-hop, federated LoRA, privacy-aware, adversarial
     { instructorId: inst22.id, domainId: domains['Signal Processing'] },
     { instructorId: inst22.id, domainId: domains['Machine Learning'] },
     { instructorId: inst22.id, domainId: domains['Distributed Systems'] },
-    // INST023 (Vi Chi Thanh): Mobile Computing, Embedded Systems, Computer Networks
+    { instructorId: inst22.id, domainId: domains['Deep Learning'] },
+    { instructorId: inst22.id, domainId: domains['Federated Learning'] },
+    { instructorId: inst22.id, domainId: domains['Privacy Engineering'] },
+    // INST023 (Vi Chi Thanh): co-supervises mobile Bluetooth attendance system
     { instructorId: inst23.id, domainId: domains['Mobile Computing'] },
     { instructorId: inst23.id, domainId: domains['Embedded Systems'] },
     { instructorId: inst23.id, domainId: domains['Computer Networks'] },
