@@ -483,7 +483,7 @@ Default redirects: student→`/student` · instructor→`/instructor/application
 | Admin | AlertTriangle | Discrepancies | `/admin/verification-discrepancies` |
 | Admin | Globe | Research Domains | `/admin/domains` |
 | Admin | UserCheck | Instructor Directory | `/admin/instructors` |
-| Admin | Shield | Defense Councils | `/admin/defense-councils` |
+| Admin | Shield | Defense Committees | `/admin/defense-councils` |
 
 Active: `bg-[#7C2946]/10 text-[#7C2946]` · Inactive: `text-gray-600 hover:bg-gray-100`
 
@@ -611,6 +611,8 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 25, 2026 — AI domain auto-classification: added `needsGroupClassification` to `Domain` type. `DomainManagement` Domains tab shows "Pending AI" badge (yellow, `Sparkles` icon) for domains awaiting classification.
+**Last Updated**: April 25, 2026 — UI terminology: all user-facing "Council" labels renamed to "Committee" (sidebar, page titles, modals, toasts, info panels, role tabs). API endpoints, TypeScript type names, hook names, variable names, and React Query cache keys remain `council`/`Council` — only display strings changed. Sidebar label for `/admin/defense-councils` is now "Defense Committees". Grading role tab "As Council Member" → "As Committee Member". Phase 2 section label "Defense Council" → "Defense Committee".
+
+**Last Updated (previous)**: April 25, 2026 — AI domain auto-classification: added `needsGroupClassification` to `Domain` type. `DomainManagement` Domains tab shows "Pending AI" badge (yellow, `Sparkles` icon) for domains awaiting classification.
 
 **Last Updated (previous)**: April 18, 2026 — Added domain fields to PreThesisTopic, Thesis, TopicTemplate types and forms (TopicFormModal, TemplateFormModal, CreateThesis, EditThesisInfo). DomainSearchSelect added to topic/template/thesis forms. Domain tags displayed on BrowsePreThesisTopics. Stat cards are now reserved for dashboard-only pages (InstructorDashboard). List pages use: (1) status counts embedded in Dropdown option labels e.g. `"In Progress (12)"`, (2) compact summary strips (`text-xs text-gray-500` with middot separators) inside the filter bar for action-oriented counts on admin pages, (3) contextual alert banners for single action-required states. `DiscrepancyStatistics.tsx` component deleted (no longer used).

@@ -187,7 +187,7 @@ export default function AdminThesisDetail() {
                 {/* Council Grades */}
                 {summary.councilGrades.length > 0 && (
                   <div>
-                    <p className="text-xs font-medium text-gray-500 mb-2">Phase 2 — Defense Council</p>
+                    <p className="text-xs font-medium text-gray-500 mb-2">Phase 2 — Defense Committee</p>
                     <div className={`grid ${summary.councilGrades.length === 1 ? 'grid-cols-1' : summary.councilGrades.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-px bg-gray-100 rounded-lg overflow-hidden`}>
                       {summary.councilGrades.map((cg, idx) => (
                         <div key={idx} className="bg-white px-3 py-2">

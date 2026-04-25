@@ -185,7 +185,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
         {showPhase2 && summary.councilGrades.length > 0 && (
           <div>
             <p className="text-xs font-medium text-gray-500 mb-2">
-              Phase 2 — Defense Council
+              Phase 2 — Defense Committee
             </p>
             <div
               className="grid gap-px bg-gray-100 rounded-lg overflow-hidden"
@@ -228,7 +228,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
                 )}
               </div>
             </div>
-            {/* Council grader names */}
+            {/* Committee grader names */}
             <div className="flex items-center gap-4 mt-1.5 px-1 flex-wrap">
               {summary.councilGrades.map((cg, idx) => (
                 <GraderName key={cg.graderId} name={`Member ${idx + 1}: ${cg.graderName}`} />

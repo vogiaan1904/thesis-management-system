@@ -50,20 +50,20 @@ function RoleBadge({ role }: { role: CouncilRole }) {
 export default function DefenseCouncils() {
   const { currentPeriod } = usePeriod();
 
-  useSetNavbarInfo('Defense Councils', (
+  useSetNavbarInfo('Defense Committees', (
     <div className="space-y-4">
       <p className="text-xs text-gray-500">
-        Generate defense councils automatically, then review and finalize. Each council evaluates theses during a defense session.
+        Generate defense committees automatically, then review and finalize. Each committee evaluates theses during a defense session.
       </p>
       <div>
         <p className="text-xs font-semibold text-gray-900 mb-1.5">How it works</p>
         <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-          <li>Configure council size and theses per council, then click Generate</li>
+          <li>Configure committee size and theses per committee, then click Generate</li>
           <li>Algorithm groups theses by domain and assigns instructors optimally</li>
           <li>Review the draft: adjust members, roles, positions, move theses</li>
-          <li>Assign Chair and Secretary for each council, then Create All</li>
+          <li>Assign Chair and Secretary for each committee, then Create All</li>
           <li>All eligible theses transition to Defense Scheduled</li>
-          <li>Cannot delete councils or remove theses once grading has started</li>
+          <li>Cannot delete committees or remove theses once grading has started</li>
         </ul>
       </div>
     </div>
@@ -109,7 +109,7 @@ export default function DefenseCouncils() {
   if (draftCouncils) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Defense Councils" />
+        <PageHeader title="Defense Committees" />
         <DraftReviewPanel
           drafts={draftCouncils}
           onUpdateDrafts={setDraftCouncils}
@@ -142,7 +142,7 @@ export default function DefenseCouncils() {
           className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Back to councils
+          Back to committees
         </button>
 
         {loadingDetail ? (
@@ -152,11 +152,11 @@ export default function DefenseCouncils() {
         ) : !councilDetail ? (
           <div className="bg-white rounded-lg shadow-sm p-8 text-center">
             <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
-            <p className="text-sm text-gray-600">Council not found.</p>
+            <p className="text-sm text-gray-600">Committee not found.</p>
           </div>
         ) : (
           <>
-            {/* Council Header */}
+            {/* Committee Header */}
             <div className="bg-white rounded-lg shadow-sm px-6 py-4">
               <h2 className="text-lg font-semibold text-gray-900">{councilDetail.name}</h2>
               <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
@@ -169,7 +169,7 @@ export default function DefenseCouncils() {
             {/* Members */}
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-100">
-                <h3 className="text-sm font-semibold text-gray-900">Council Members</h3>
+                <h3 className="text-sm font-semibold text-gray-900">Committee Members</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full">
@@ -220,7 +220,7 @@ export default function DefenseCouncils() {
                 <div className="py-8 text-center">
                   <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
                   <p className="text-sm text-gray-600">
-                    No theses assigned to this council yet.
+                    No theses assigned to this committee yet.
                   </p>
                 </div>
               ) : (
@@ -304,8 +304,8 @@ export default function DefenseCouncils() {
           isOpen={!!deleteCouncilId}
           onClose={() => setDeleteCouncilId(null)}
           onConfirm={handleDeleteCouncil}
-          title="Delete Council"
-          message="Are you sure you want to delete this council? Assigned theses will revert to Eligible for Defense. This cannot be undone."
+          title="Delete Committee"
+          message="Are you sure you want to delete this committee? Assigned theses will revert to Eligible for Defense. This cannot be undone."
           variant="danger"
           isLoading={deleteMutation.isPending}
         />
@@ -315,7 +315,7 @@ export default function DefenseCouncils() {
           onClose={() => setRemoveThesis(null)}
           onConfirm={handleRemoveThesis}
           title="Remove Thesis"
-          message="Are you sure you want to remove this thesis from the council? Its status will revert to Eligible for Defense."
+          message="Are you sure you want to remove this thesis from the committee? Its status will revert to Eligible for Defense."
           variant="warning"
           isLoading={removeMutation.isPending}
         />
@@ -328,7 +328,7 @@ export default function DefenseCouncils() {
     <div className="space-y-4">
       <CouncilGenerationOverview onGenerated={setDraftCouncils} />
 
-      {/* Council List */}
+      {/* Committee List */}
       {isLoading ? (
         <div className="flex items-center justify-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
@@ -336,7 +336,7 @@ export default function DefenseCouncils() {
       ) : !councils || councils.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">
           <Shield className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
-          <p className="text-sm text-gray-600">No defense councils created yet.</p>
+          <p className="text-sm text-gray-600">No defense committees created yet.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">

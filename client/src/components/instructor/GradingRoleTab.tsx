@@ -9,7 +9,7 @@ interface GradingRoleTabProps {
 const TABS: { key: GradingRole; label: string }[] = [
   { key: 'supervisor', label: 'As Supervisor' },
   { key: 'reviewer', label: 'As Reviewer' },
-  { key: 'council', label: 'As Council Member' },
+  { key: 'council', label: 'As Committee Member' },
 ];
 
 export default function GradingRoleTab({ value, onChange, counts }: GradingRoleTabProps) {

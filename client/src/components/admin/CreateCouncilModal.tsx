@@ -175,15 +175,15 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Create Defense Council" size="xl">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Create Defense Committee" size="xl">
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Council Name</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Committee Name</label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder='e.g., Council A'
+            placeholder='e.g., Committee A'
             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
           />
         </div>
@@ -317,7 +317,7 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
             disabled={!isValid}
             isLoading={createMutation.isPending}
           >
-            Create Council
+            Create Committee
           </Button>
         </div>
       </div>

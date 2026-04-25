@@ -217,7 +217,7 @@ function CouncilSection({
       if (!map.has(t.councilId)) {
         map.set(t.councilId, {
           councilId: t.councilId,
-          councilName: t.councilName || 'Unnamed Council',
+          councilName: t.councilName || 'Unnamed Committee',
           councilRole: t.councilRole || 'MEMBER',
           councilPosition: t.councilPosition || 0,
           theses: [],
@@ -247,7 +247,7 @@ function CouncilSection({
           className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Back to councils
+          Back to committees
         </button>
 
         <div className="flex items-center gap-3">
@@ -307,7 +307,7 @@ function CouncilSection({
       <div className="py-8 text-center">
         <Shield className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
         <p className="text-sm text-gray-600">
-          You are not assigned to any defense councils this semester.
+          You are not assigned to any defense committees this semester.
         </p>
       </div>
     );
@@ -342,7 +342,7 @@ export default function InstructorGrading() {
         <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
           <li><strong>Supervisor</strong> — Grade for theses you supervise (Phase 1)</li>
           <li><strong>Reviewer</strong> — Grade for theses you review (Phase 1)</li>
-          <li><strong>Council Member</strong> — Grade for theses in your defense council (Phase 2, 7 criteria)</li>
+          <li><strong>Committee Member</strong> — Grade for theses in your defense committee (Phase 2, 7 criteria)</li>
         </ul>
       </div>
       <div>

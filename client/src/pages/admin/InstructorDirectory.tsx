@@ -56,8 +56,8 @@ export default function InstructorDirectory() {
               <TableHeader title={currentPeriod ? `Reviewer assignments in ${currentPeriod.code}` : 'Reviews (all periods)'}>
                 Reviews{currentPeriod ? ` (${currentPeriod.code})` : ''}
               </TableHeader>
-              <TableHeader title={currentPeriod ? `Council memberships in ${currentPeriod.code}` : 'Councils (all periods)'}>
-                Councils{currentPeriod ? ` (${currentPeriod.code})` : ''}
+              <TableHeader title={currentPeriod ? `Committee memberships in ${currentPeriod.code}` : 'Committees (all periods)'}>
+                Committees{currentPeriod ? ` (${currentPeriod.code})` : ''}
               </TableHeader>
             </tr>
           </thead>

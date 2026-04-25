@@ -91,7 +91,7 @@ export default function GradeEntryForm({
       ? 'Supervisor'
       : gradeType === 'REVIEWER'
         ? 'Reviewer'
-        : 'Council Member';
+        : 'Committee Member';
 
   const handleSubmit = () => {
     const numScore = parseFloat(score);

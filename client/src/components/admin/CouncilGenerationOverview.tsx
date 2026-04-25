@@ -69,7 +69,7 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
         </div>
         <div className="bg-white px-4 py-3">
           <p className="text-xs font-medium text-gray-500 mb-0.5">
-            Existing councils
+            Existing committees
           </p>
           <p className="text-xl font-bold tabular-nums text-gray-900">
             {overview.existingCouncilsCount}
@@ -118,7 +118,7 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">
-              Council size
+              Committee size
             </label>
             <Dropdown
               options={[
@@ -136,7 +136,7 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
             isLoading={generateMutation.isPending}
           >
             <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-            Generate Councils
+            Generate Committees
           </Button>
         </div>
 
