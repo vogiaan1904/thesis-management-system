@@ -90,7 +90,8 @@ export class AuthController {
     return {
       microsoft: {
         enabled: config.enabled,
-        allowedDomain: config.allowedDomain,
+        studentDomain: config.studentDomain,
+        instructorDomain: config.instructorDomain,
       },
     };
   }
@@ -137,28 +138,33 @@ export class AuthController {
     }
 
     const testEmail = email || 'ITITIU20001@student.hcmiu.edu.vn';
-    const allowedDomain = this.configService.microsoftOAuthConfig.allowedDomain;
+    const { studentDomain, instructorDomain, frontendCallbackUrl } =
+      this.configService.microsoftOAuthConfig;
+
+    const isStudent = testEmail.endsWith(`@${studentDomain}`);
+    const isInstructor = testEmail.endsWith(`@${instructorDomain}`);
 
     // Validate domain
-    if (!testEmail.endsWith(`@${allowedDomain}`)) {
-      const frontendUrl =
-        this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+    if (!isStudent && !isInstructor) {
       res.redirect(
-        `${frontendUrl}?error=${encodeURIComponent(`Only @${allowedDomain} emails are allowed`)}`,
+        `${frontendCallbackUrl}?error=${encodeURIComponent(`Only @${studentDomain} or @${instructorDomain} emails are allowed`)}`,
       );
       return;
     }
+
+    const role = isInstructor ? 'INSTRUCTOR' : 'STUDENT';
+    const mockFullName = isInstructor ? 'Test Instructor' : 'Test Student';
 
     // Simulate OAuth flow with mock user
     const mockUser = await this.authService.findOrCreateOAuthUser({
       email: testEmail,
       microsoftId: `mock-${Date.now()}`,
-      fullName: 'Test Student',
+      fullName: mockFullName,
+      role,
     });
 
     const loginResult = await this.authService.login(mockUser);
-    const frontendUrl =
-      this.configService.microsoftOAuthConfig.frontendCallbackUrl;
+    const frontendUrl = frontendCallbackUrl;
 
     const params = new URLSearchParams({
       token: loginResult.access_token,
