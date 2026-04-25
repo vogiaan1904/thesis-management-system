@@ -48,6 +48,7 @@ export const NOTIFICATION_EVENTS = {
 
   // Domain
   DOMAIN_REQUESTED: 'notification.domain.requested',
+  DOMAIN_AUTO_CLASSIFIED: 'notification.domain.auto-classified',
 } as const;
 
 // ============ Event Payload Interfaces ============
@@ -269,4 +270,13 @@ export interface FinalGradeCalculatedEvent {
   instructorId: string;
   finalGrade: number;
   passed: boolean;
+}
+
+// ============ Domain Events ============
+
+export interface DomainAutoClassifiedEvent {
+  domainId: string;
+  domainName: string;
+  groupNames: string[];
+  groupCount: number;
 }

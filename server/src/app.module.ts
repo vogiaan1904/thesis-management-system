@@ -31,6 +31,7 @@ import { InstructorsModule } from './modules/instructors/instructors.module';
 import { ThesisReviewersModule } from './modules/thesis-reviewers/thesis-reviewers.module';
 import { ThesisGradesModule } from './modules/thesis-grades/thesis-grades.module';
 import { DefenseCouncilsModule } from './modules/defense-councils/defense-councils.module';
+import { AiModule } from './modules/ai/ai.module';
 import { PrismaModule } from './infra/prisma/prisma.module';
 import { SharedModule } from './shared.module';
 import { AppConfigService } from './shared/services/config.service';
@@ -97,6 +98,7 @@ import { AppConfigService } from './shared/services/config.service';
     ThesisReviewersModule,
     ThesisGradesModule,
     DefenseCouncilsModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [

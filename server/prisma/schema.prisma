@@ -154,6 +154,9 @@ enum NotificationType {
   PHASE2_GRADE_SUBMITTED // UV grade submitted by council member
   FINAL_GRADE_CALCULATED // Final grade calculated after all UV grades
   THESIS_DROPPED // Supervisor marked thesis as dropped
+
+  // Domain AI
+  DOMAIN_AUTO_CLASSIFIED // AI auto-classified domain into groups
 }
 
 enum NotificationPriority {
@@ -583,8 +586,9 @@ model ThesisSubmission {
 
 model Domain {
   id       String  @id @default(uuid())
-  name     String  @unique // e.g., "Artificial Intelligence"
-  isActive Boolean @default(true)
+  name                     String  @unique // e.g., "Artificial Intelligence"
+  isActive                 Boolean @default(true)
+  needsGroupClassification Boolean @default(true)
 
   instructors                  InstructorDomain[]
   preThesisTopicTemplateDomains PreThesisTopicTemplateDomain[]

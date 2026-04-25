@@ -527,6 +527,7 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 // PendingGradeThesis.existingGrade now includes optional criteria?: CouncilCriteriaScore[]
 // Domain fields: PreThesisTopic.domains?, Thesis.domains?, TopicTemplate.domains? — all { id, name }[]
 // Domain form fields: TopicFormData.domainIds?, TopicTemplateFormData.domainIds?, CreateManualThesisData.domainIds?, UpdateThesisInfoData.domainIds?
+// Domain: includes needsGroupClassification (boolean) — AI auto-classification pending flag
 // DomainGroup: { id, name, description?, _count?: { members }, members?: { domain: Domain }[] }
 // ReviewerSuggestion: includes domainMatchCount, domainGroupMatchCount, domainScore
 // ReviewerPlanThesis: includes domainMatchCount, domainGroupMatchCount, domainScore
@@ -610,6 +611,6 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 18, 2026 — Domain optimization: added `DomainGroup` type, `domainGroupService` in api.ts, `useDomainGroups.ts` hook, `useRequestDomain` hook. `DomainSearchSelect` now uses "Request" instead of inline create. `DomainManagement` page has Domains/Groups tabs. Reviewer suggestion & plan display shows "exact + related" domain match counts. `ReviewerSuggestion`, `ReviewerPlanThesis`, `CouncilSuggestion` types updated with `domainGroupMatchCount` and `domainScore` fields.
+**Last Updated**: April 25, 2026 — AI domain auto-classification: added `needsGroupClassification` to `Domain` type. `DomainManagement` Domains tab shows "Pending AI" badge (yellow, `Sparkles` icon) for domains awaiting classification.
 
-**Last Updated (previous)**: April 14, 2026 — Added domain fields to PreThesisTopic, Thesis, TopicTemplate types and forms (TopicFormModal, TemplateFormModal, CreateThesis, EditThesisInfo). DomainSearchSelect added to topic/template/thesis forms. Domain tags displayed on BrowsePreThesisTopics. Stat cards are now reserved for dashboard-only pages (InstructorDashboard). List pages use: (1) status counts embedded in Dropdown option labels e.g. `"In Progress (12)"`, (2) compact summary strips (`text-xs text-gray-500` with middot separators) inside the filter bar for action-oriented counts on admin pages, (3) contextual alert banners for single action-required states. `DiscrepancyStatistics.tsx` component deleted (no longer used).
+**Last Updated (previous)**: April 18, 2026 — Added domain fields to PreThesisTopic, Thesis, TopicTemplate types and forms (TopicFormModal, TemplateFormModal, CreateThesis, EditThesisInfo). DomainSearchSelect added to topic/template/thesis forms. Domain tags displayed on BrowsePreThesisTopics. Stat cards are now reserved for dashboard-only pages (InstructorDashboard). List pages use: (1) status counts embedded in Dropdown option labels e.g. `"In Progress (12)"`, (2) compact summary strips (`text-xs text-gray-500` with middot separators) inside the filter bar for action-oriented counts on admin pages, (3) contextual alert banners for single action-required states. `DiscrepancyStatistics.tsx` component deleted (no longer used).

@@ -254,6 +254,14 @@ export class AppConfigService {
     };
   }
 
+  // AI Configuration (Gemini)
+  get aiConfig() {
+    return {
+      geminiApiKey: this.get('GEMINI_API_KEY'),
+      geminiModel: this.get('GEMINI_MODEL') || 'gemini-2.0-flash',
+    };
+  }
+
   // Email Configuration
   get emailConfig() {
     return {

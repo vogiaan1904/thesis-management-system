@@ -21,6 +21,7 @@ import {
   ManualCreditUpdateEvent,
   ApplicationWithdrawnEvent,
   ThesisInfoUpdatedEvent,
+  DomainAutoClassifiedEvent,
 } from './notification-events';
 
 @Injectable()
@@ -441,5 +442,28 @@ export class NotificationListener {
         },
       });
     }
+  }
+
+  // ============ Domain AI Classification Events ============
+
+  @OnEvent(NOTIFICATION_EVENTS.DOMAIN_AUTO_CLASSIFIED)
+  async handleDomainAutoClassified(event: DomainAutoClassifiedEvent) {
+    const groupList =
+      event.groupCount > 0
+        ? event.groupNames.join(', ')
+        : 'no matching groups';
+
+    await this.notificationsService.notifyAdmins({
+      type: 'DOMAIN_AUTO_CLASSIFIED',
+      priority: 'LOW',
+      title: 'Domain Auto-Classified by AI',
+      message: `Domain "${event.domainName}" was automatically classified into: ${groupList}. Review in Research Domains.`,
+      entityId: event.domainId,
+      entityType: 'domain',
+      metadata: {
+        domainName: event.domainName,
+        groupNames: event.groupNames,
+      },
+    });
   }
 }

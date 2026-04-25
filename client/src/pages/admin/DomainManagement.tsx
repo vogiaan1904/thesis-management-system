@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Globe, Plus, Pencil, X, Search, Power, Layers, Loader2 } from 'lucide-react';
+import { Globe, Plus, Pencil, X, Search, Power, Layers, Loader2, Sparkles } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
 import TableHeader from '../../components/common/TableHeader';
@@ -267,7 +267,17 @@ function DomainsTab() {
                           onChange={() => table.toggleRow(domain.id)}
                         />
                       </td>
-                      <td className="px-4 py-2 text-sm font-medium text-gray-900">{domain.name}</td>
+                      <td className="px-4 py-2 text-sm font-medium text-gray-900">
+                        <span className="flex items-center gap-1.5">
+                          {domain.name}
+                          {domain.needsGroupClassification && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-yellow-100 text-yellow-800 text-[10px] font-medium" title="Pending AI group classification">
+                              <Sparkles className="h-2.5 w-2.5" strokeWidth={1.5} />
+                              Pending AI
+                            </span>
+                          )}
+                        </span>
+                      </td>
                       <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{domain._count?.instructors ?? 0}</td>
                       <td className="px-4 py-2">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${

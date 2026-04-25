@@ -707,6 +707,7 @@ export interface Domain {
   id: string;
   name: string;
   isActive: boolean;
+  needsGroupClassification: boolean;
   _count?: { instructors: number };
   createdAt: string;
   updatedAt: string;
