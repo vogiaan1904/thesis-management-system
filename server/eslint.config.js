@@ -24,6 +24,7 @@ export default [
         __filename: 'readonly',
         Buffer: 'readonly',
         console: 'readonly',
+        fetch: 'readonly',
         // Jest
         describe: 'readonly',
         it: 'readonly',

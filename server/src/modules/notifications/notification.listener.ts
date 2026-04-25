@@ -449,9 +449,7 @@ export class NotificationListener {
   @OnEvent(NOTIFICATION_EVENTS.DOMAIN_AUTO_CLASSIFIED)
   async handleDomainAutoClassified(event: DomainAutoClassifiedEvent) {
     const groupList =
-      event.groupCount > 0
-        ? event.groupNames.join(', ')
-        : 'no matching groups';
+      event.groupCount > 0 ? event.groupNames.join(', ') : 'no matching groups';
 
     await this.notificationsService.notifyAdmins({
       type: 'DOMAIN_AUTO_CLASSIFIED',

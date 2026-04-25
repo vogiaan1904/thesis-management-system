@@ -25,8 +25,7 @@ export class AiDomainClassifierScheduler {
     this.logger.log('Checking for domains pending AI classification...');
 
     try {
-      const results =
-        await this.classifierService.classifyPendingDomains();
+      const results = await this.classifierService.classifyPendingDomains();
 
       if (results.length > 0) {
         const classified = results.filter((r) => !r.skipped);
