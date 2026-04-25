@@ -1,5 +1,6 @@
 import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
+import { BullModule } from '@nestjs/bull';
 import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -39,6 +40,15 @@ import { AppConfigService } from './shared/services/config.service';
     SharedModule,
     PrismaModule,
     StorageModule,
+    BullModule.forRootAsync({
+      useFactory: (configService: AppConfigService) => ({
+        redis: {
+          host: configService.redisConfig.host,
+          port: configService.redisConfig.port,
+        },
+      }),
+      inject: [AppConfigService],
+    }),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     MailerModule.forRootAsync({
