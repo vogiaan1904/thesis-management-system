@@ -87,7 +87,7 @@ services:
     ports:
       - "3000:3000"
     env_file:
-      - ./server/.env
+      - ./server/.env.dev
     environment:
       # Override localhost references with Docker service names
       DATABASE_URL: postgresql://root:root@postgres:5432/tms?schema=public
@@ -116,7 +116,7 @@ services:
     ports:
       - "5173:5173"
     env_file:
-      - ./client/.env
+      - ./client/.env.dev
     volumes:
       - ./client:/app
       - /app/node_modules
