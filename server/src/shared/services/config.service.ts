@@ -90,7 +90,7 @@ export class AppConfigService {
       endPoint: this.get('STORAGE_ENDPOINT') || 'localhost',
       port: this.getNumber('STORAGE_PORT') || 3900,
       useSSL: this.get('STORAGE_USE_SSL') === 'true',
-      region: this.get('STORAGE_REGION') || 'us-east-1',
+      region: this.get('STORAGE_REGION') || 'garage',
       accessKey: this.get('STORAGE_ACCESS_KEY') || 'thesisaccesskey00001',
       secretKey:
         this.get('STORAGE_SECRET_KEY') || 'thesyssecretkey0000000000000000001',
