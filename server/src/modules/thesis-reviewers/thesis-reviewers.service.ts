@@ -585,9 +585,16 @@ export class ThesisReviewersService {
       );
     }
 
-    // 2. Fetch all active instructors with domains + current review workload
+    // 2. Fetch instructors eligible as reviewers (filtered if availableReviewerIds provided)
+    const instructorWhere: { role: UserRole; isActive: true; id?: { in: string[] } } = {
+      role: UserRole.INSTRUCTOR,
+      isActive: true,
+    };
+    if (dto.availableReviewerIds && dto.availableReviewerIds.length > 0) {
+      instructorWhere.id = { in: dto.availableReviewerIds };
+    }
     const instructors = await this.prisma.user.findMany({
-      where: { role: UserRole.INSTRUCTOR, isActive: true },
+      where: instructorWhere,
       select: {
         id: true,
         fullName: true,

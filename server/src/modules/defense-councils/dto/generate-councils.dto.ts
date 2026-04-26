@@ -1,5 +1,30 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, IsInt, Min, Max, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsUUID,
+  IsInt,
+  Min,
+  Max,
+  IsOptional,
+  IsArray,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
+
+export class ChairCandidateDto {
+  @ApiProperty({ description: 'Instructor user ID' })
+  @IsString()
+  userId: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Maximum number of councils this instructor can chair. If omitted, no cap (balanced automatically).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  maxCouncils?: number;
+}
 
 export class GenerateCouncilsDto {
   @ApiProperty({ description: 'Period ID' })
@@ -29,4 +54,15 @@ export class GenerateCouncilsDto {
   @Min(3)
   @Max(5)
   councilSize?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'List of instructors eligible to be chairs, with optional max council cap per instructor. If omitted, chair is auto-selected by seniority.',
+    type: [ChairCandidateDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ChairCandidateDto)
+  chairCandidates?: ChairCandidateDto[];
 }

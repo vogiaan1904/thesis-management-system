@@ -24,6 +24,8 @@ import {
   Trash2,
   Shield,
   BookOpen,
+  ChevronRight,
+  Settings,
 } from 'lucide-react';
 
 const ROLE_COLORS: Record<CouncilRole, string> = {
@@ -76,6 +78,7 @@ export default function DefenseCouncils() {
     thesisId: string;
   } | null>(null);
   const [draftCouncils, setDraftCouncils] = useState<DraftCouncil[] | null>(null);
+  const [showConfigView, setShowConfigView] = useState(false);
 
   const { data: councils, isLoading } = useDefenseCouncils(currentPeriod?.id || '');
   const { data: councilDetail, isLoading: loadingDetail } = useDefenseCouncil(
@@ -105,17 +108,57 @@ export default function DefenseCouncils() {
     }
   };
 
+  // ─── Breadcrumb helper ───────────────────────────────────
+  const Breadcrumb = ({ items }: { items: { label: string; onClick?: () => void }[] }) => (
+    <div className="flex items-center gap-1 text-xs">
+      {items.map((item, i) => (
+        <span key={i} className="flex items-center gap-1">
+          {i > 0 && <ChevronRight className="h-3 w-3 text-gray-400" strokeWidth={1.5} />}
+          {item.onClick ? (
+            <button
+              onClick={item.onClick}
+              className="text-gray-500 hover:text-[#7C2946] transition-colors"
+            >
+              {item.label}
+            </button>
+          ) : (
+            <span className="text-gray-700 font-medium">{item.label}</span>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+
   // ─── Draft Review View ──────────────────────────────────────
   if (draftCouncils) {
     return (
       <div className="space-y-4">
         <PageHeader title="Defense Committees" />
+        <Breadcrumb items={[
+          { label: 'Committee list', onClick: () => { setDraftCouncils(null); setShowConfigView(false); } },
+          { label: 'Committee Configuration', onClick: () => setDraftCouncils(null) },
+          { label: 'Committee Draft' },
+        ]} />
         <DraftReviewPanel
           drafts={draftCouncils}
           onUpdateDrafts={setDraftCouncils}
           onDiscard={() => setDraftCouncils(null)}
-          onCreated={() => setDraftCouncils(null)}
+          onCreated={() => { setDraftCouncils(null); setShowConfigView(false); }}
         />
+      </div>
+    );
+  }
+
+  // ─── Config View ────────────────────────────────────────────
+  if (showConfigView) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Defense Committees" />
+        <Breadcrumb items={[
+          { label: 'Committee list', onClick: () => setShowConfigView(false) },
+          { label: 'Committee Configuration' },
+        ]} />
+        <CouncilGenerationOverview onGenerated={setDraftCouncils} />
       </div>
     );
   }
@@ -326,7 +369,15 @@ export default function DefenseCouncils() {
   // ─── List View ─────────────────────────────────────────────
   return (
     <div className="space-y-4">
-      <CouncilGenerationOverview onGenerated={setDraftCouncils} />
+      <PageHeader title="Defense Committees">
+        <button
+          onClick={() => setShowConfigView(true)}
+          className="flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-3 py-1.5 rounded-md transition-colors"
+        >
+          <Settings className="h-3.5 w-3.5" strokeWidth={1.5} />
+          Generate Committees
+        </button>
+      </PageHeader>
 
       {/* Committee List */}
       {isLoading ? (

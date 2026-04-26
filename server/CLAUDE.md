@@ -287,6 +287,8 @@ npm run prisma:generate                       # Generate client
 
 ---
 
-**Last Updated**: April 25, 2026 — AI domain auto-classification: added `ai` module (Gemini API wrapper, domain classifier service, cron scheduler). New `Domain.needsGroupClassification` field. Cron runs every 30 min to classify new domains into groups via AI. Admin notified via `DOMAIN_AUTO_CLASSIFIED` event. `DomainGroupsService` clears flag on manual assignment.
+**Last Updated**: April 25, 2026 — Reviewer & committee generation upgrades: `GenerateReviewerPlanDto` now accepts optional `availableReviewerIds` to restrict which instructors can be reviewers. `GenerateCouncilsDto` now accepts optional `chairCandidates` (array of `{ userId, maxCouncils? }`). Council algorithm: chair candidates are balanced (fewest-assigned-first for uncapped chairs), chair cannot be on a council where they supervise a student, external chair candidates can replace weakest non-supervisor filler if no eligible chair among existing members.
+
+**Last Updated (previous)**: April 25, 2026 — AI domain auto-classification: added `ai` module (Gemini API wrapper, domain classifier service, cron scheduler). New `Domain.needsGroupClassification` field. Cron runs every 30 min to classify new domains into groups via AI. Admin notified via `DOMAIN_AUTO_CLASSIFIED` event. `DomainGroupsService` clears flag on manual assignment.
 
 _Full API documentation: `API_DOC.md` | Full schema: `prisma/schema.prisma` | Business rules: `DOCUMENT.md`_

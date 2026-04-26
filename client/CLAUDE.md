@@ -611,7 +611,9 @@ exportToCsv(data: Record<string, unknown>[], columns: {key, header}[], filename:
 
 ---
 
-**Last Updated**: April 25, 2026 — UI terminology: all user-facing "Council" labels renamed to "Committee" (sidebar, page titles, modals, toasts, info panels, role tabs). API endpoints, TypeScript type names, hook names, variable names, and React Query cache keys remain `council`/`Council` — only display strings changed. Sidebar label for `/admin/defense-councils` is now "Defense Committees". Grading role tab "As Council Member" → "As Committee Member". Phase 2 section label "Defense Council" → "Defense Committee".
+**Last Updated**: April 25, 2026 — Reviewer & committee generation upgrades: `ReviewerPlanOverview` now has instructor picker (available reviewers config) with "Add all active" button. `CouncilGenerationOverview` now has chair candidate picker with per-chair max committee cap. Both pages extracted to dedicated config sub-views with breadcrumb navigation. `DefenseCouncils` list view now has `PageHeader` + "Generate Committees" button leading to config sub-view. Backend: `GenerateReviewerPlanDto.availableReviewerIds`, `GenerateCouncilsDto.chairCandidates` (with `maxCouncils`). Council algorithm: chair-supervisor exclusion rule, balanced chair assignment.
+
+**Last Updated (previous)**: April 25, 2026 — UI terminology: all user-facing "Council" labels renamed to "Committee" (sidebar, page titles, modals, toasts, info panels, role tabs). API endpoints, TypeScript type names, hook names, variable names, and React Query cache keys remain `council`/`Council` — only display strings changed. Sidebar label for `/admin/defense-councils` is now "Defense Committees". Grading role tab "As Council Member" → "As Committee Member". Phase 2 section label "Defense Council" → "Defense Committee".
 
 **Last Updated (previous)**: April 25, 2026 — AI domain auto-classification: added `needsGroupClassification` to `Domain` type. `DomainManagement` Domains tab shows "Pending AI" badge (yellow, `Sparkles` icon) for domains awaiting classification.
 

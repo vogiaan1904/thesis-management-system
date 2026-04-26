@@ -1,5 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, IsOptional, IsInt, IsNumber, Min, Max } from 'class-validator';
+import {
+  IsUUID,
+  IsOptional,
+  IsInt,
+  IsNumber,
+  IsArray,
+  IsString,
+  Min,
+  Max,
+} from 'class-validator';
 
 export class GenerateReviewerPlanDto {
   @ApiProperty({ description: 'Period ID to generate reviewer plan for' })
@@ -25,4 +34,14 @@ export class GenerateReviewerPlanDto {
   @Min(0)
   @Max(10)
   balanceWeight?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'List of instructor IDs allowed as reviewers. If omitted, all active instructors are considered.',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  availableReviewerIds?: string[];
 }

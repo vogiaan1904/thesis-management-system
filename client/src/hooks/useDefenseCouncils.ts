@@ -102,6 +102,7 @@ export function useGenerateDraftCouncils() {
       periodId: string;
       maxThesesPerCouncil?: number;
       councilSize?: number;
+      chairCandidates?: { userId: string; maxCouncils?: number }[];
     }) => defenseCouncilService.generateDraft(data),
   });
 }
