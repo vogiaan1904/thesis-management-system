@@ -1836,6 +1836,7 @@ export const thesisReviewerService = {
     periodId: string;
     maxReviewLoad?: number;
     balanceWeight?: number;
+    availableReviewerIds?: string[];
   }): Promise<ReviewerPlan> {
     const response = await apiClient.post<ReviewerPlan>(
       "/thesis-reviewers/generate-plan",
@@ -2001,6 +2002,7 @@ export const defenseCouncilService = {
     periodId: string;
     maxThesesPerCouncil?: number;
     councilSize?: number;
+    chairCandidates?: { userId: string; maxCouncils?: number }[];
   }): Promise<import("../types").DraftCouncil[]> {
     const response = await apiClient.post<import("../types").DraftCouncil[]>(
       "/defense-councils/generate",

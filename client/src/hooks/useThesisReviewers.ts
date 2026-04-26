@@ -83,6 +83,7 @@ export function useGenerateReviewerPlan() {
       periodId: string;
       maxReviewLoad?: number;
       balanceWeight?: number;
+      availableReviewerIds?: string[];
     }) => thesisReviewerService.generatePlan(data),
   });
 }

@@ -751,6 +751,11 @@ export class DefenseCouncilsService {
       return 1;
     };
 
+    // Build chair candidate tracking if provided
+    const chairCandidateMap = dto.chairCandidates
+      ? new Map(dto.chairCandidates.map((c) => [c.userId, { maxCouncils: c.maxCouncils, assigned: 0 }]))
+      : null;
+
     const draftCouncils = clusters.map((cluster, index) => {
       // Collect cluster-level data
       const clusterSupervisorIds = new Set(cluster.map((t) => t.instructorId));
@@ -873,23 +878,104 @@ export class DefenseCouncilsService {
         );
       }
 
-      // Assign roles: CHAIR to non-supervisor with highest title (independent evaluator),
-      // SECRETARY to a supervisor, remaining are MEMBER
+      // Assign roles with chair candidate constraints
       const assignRoles = (
         members: typeof allSelected,
       ): ((typeof allSelected)[0] & { role: CouncilRole })[] => {
-        const sorted = [...members].sort((a, b) => {
-          // Prefer non-supervisor for Chair (independent evaluator)
-          if (a.isSupervisor !== b.isSupervisor) {
-            return a.isSupervisor ? 1 : -1;
-          }
-          return (
-            titleRank(b.instructor.academicTitle) -
-            titleRank(a.instructor.academicTitle)
-          );
-        });
+        let chairId: string | null = null;
 
-        const chairId = sorted[0].instructor.id;
+        if (chairCandidateMap) {
+          // Select chair from candidate list, respecting constraints:
+          // 1) Must be in chairCandidates list
+          // 2) Cannot supervise any thesis in this council
+          // 3) Must not have exceeded their maxCouncils cap
+          // 4) Among uncapped chairs, pick the one with fewest assignments (balance)
+          const eligibleChairs = members
+            .filter((m) => {
+              const candidate = chairCandidateMap.get(m.instructor.id);
+              if (!candidate) return false;
+              // Chair cannot supervise any thesis in this council
+              if (clusterSupervisorIds.has(m.instructor.id)) return false;
+              // Respect maxCouncils cap
+              if (candidate.maxCouncils !== undefined && candidate.assigned >= candidate.maxCouncils) return false;
+              return true;
+            })
+            .sort((a, b) => {
+              const aCandidate = chairCandidateMap.get(a.instructor.id)!;
+              const bCandidate = chairCandidateMap.get(b.instructor.id)!;
+              // Prefer uncapped candidates with fewer assignments (balance)
+              const aUncapped = aCandidate.maxCouncils === undefined;
+              const bUncapped = bCandidate.maxCouncils === undefined;
+              if (aUncapped && bUncapped) {
+                // Both uncapped: pick fewest assigned for balance
+                if (aCandidate.assigned !== bCandidate.assigned) {
+                  return aCandidate.assigned - bCandidate.assigned;
+                }
+              }
+              // Tie-break by academic title (higher = better)
+              return titleRank(b.instructor.academicTitle) - titleRank(a.instructor.academicTitle);
+            });
+
+          // If no eligible chair among current members, try adding one from the candidate list
+          if (eligibleChairs.length > 0) {
+            chairId = eligibleChairs[0].instructor.id;
+          } else {
+            // Try to find an external chair candidate not already on the council
+            const usedIds = new Set(members.map((m) => m.instructor.id));
+            const externalChairs = [...chairCandidateMap.entries()]
+              .filter(([userId, candidate]) => {
+                if (usedIds.has(userId)) return false;
+                // Cannot supervise any thesis in this council
+                if (clusterSupervisorIds.has(userId)) return false;
+                if (candidate.maxCouncils !== undefined && candidate.assigned >= candidate.maxCouncils) return false;
+                return instructorMap.has(userId);
+              })
+              .sort(([, a], [, b]) => {
+                const aUncapped = a.maxCouncils === undefined;
+                const bUncapped = b.maxCouncils === undefined;
+                if (aUncapped && bUncapped) return a.assigned - b.assigned;
+                return 0;
+              });
+
+            if (externalChairs.length > 0) {
+              const [extChairId] = externalChairs[0];
+              const extScored = scoreCandidate(extChairId);
+              if (extScored) {
+                // Replace the lowest-scoring non-supervisor filler, or add if under councilSize
+                const nonSupervisorFillers = members.filter((m) => !m.isSupervisor);
+                if (members.length >= councilSize && nonSupervisorFillers.length > 0) {
+                  const weakest = nonSupervisorFillers.sort((a, b) => a.score - b.score)[0];
+                  const idx = members.findIndex((m) => m.instructor.id === weakest.instructor.id);
+                  members[idx] = extScored;
+                } else {
+                  members.push(extScored);
+                }
+                chairId = extChairId;
+                globalWorkload.set(extChairId, (globalWorkload.get(extChairId) ?? 0) + 1);
+              }
+            }
+          }
+
+          // Track chair assignment
+          if (chairId) {
+            const candidate = chairCandidateMap.get(chairId);
+            if (candidate) candidate.assigned++;
+          }
+        }
+
+        // Fallback: original logic (non-supervisor with highest title)
+        if (!chairId) {
+          const sorted = [...members].sort((a, b) => {
+            if (a.isSupervisor !== b.isSupervisor) {
+              return a.isSupervisor ? 1 : -1;
+            }
+            return (
+              titleRank(b.instructor.academicTitle) -
+              titleRank(a.instructor.academicTitle)
+            );
+          });
+          chairId = sorted[0].instructor.id;
+        }
 
         // Secretary: prefer a supervisor
         const remaining = members.filter((m) => m.instructor.id !== chairId);

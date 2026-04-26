@@ -574,6 +574,12 @@ The generation algorithm produces draft councils (not persisted) using a supervi
 *Parameters:*
 - `maxThesesPerCouncil`: default 8, range 3-20
 - `councilSize`: default 3, range 3-5
+- `chairCandidates`: optional array of `{ userId, maxCouncils? }`. When provided, restricts who can be assigned the CHAIR role:
+  - Only instructors in this list can be chair
+  - `maxCouncils` caps how many councils that instructor can chair (omit = no cap)
+  - Among uncapped chairs, assignments are balanced (fewest-assigned-first)
+  - **Chair-supervisor exclusion rule**: a chair cannot sit on a council that includes any thesis they supervise
+  - If no eligible chair is found among current council members, the algorithm attempts to inject a chair candidate from the list (replacing the weakest non-supervisor filler)
 
 *Step 1 — Cluster by supervisor:*
 - Group all eligible theses by their supervisor (`instructorId`)
@@ -634,13 +640,14 @@ Admin assigns a reviewer to one or more SUBMITTED theses. This transitions each 
 The batch plan algorithm generates an optimal reviewer assignment plan for all unassigned SUBMITTED theses in a period, outputting results **grouped by reviewer** so the admin can immediately see each reviewer's workload.
 
 **API:** `POST /thesis-reviewers/generate-plan` (Admin only)
-- Body: `{ periodId, maxReviewLoad?, balanceWeight? }`
+- Body: `{ periodId, maxReviewLoad?, balanceWeight?, availableReviewerIds? }`
 - `maxReviewLoad`: Maximum reviews per instructor. Default: adaptive `ceil(theses / eligible instructors) + 2`
 - `balanceWeight`: Workload penalty per existing assignment (0-10, default 1). Higher values favor less-loaded instructors.
+- `availableReviewerIds`: Optional list of instructor IDs to restrict the reviewer pool. If omitted, all active instructors are considered. The admin configures this list via the Reviewer Configuration UI before generating.
 
 *Algorithm (scoring matrix + greedy best-match):*
 1. Fetch all SUBMITTED theses without reviewers in the period (use thesis domains; fallback to supervisor domains)
-2. Fetch **all active instructors** with their domains and current review workload (not just supervisors — the entire instructor pool)
+2. Fetch eligible instructors — if `availableReviewerIds` is provided, only those instructors; otherwise **all active instructors** with their domains and current review workload
 3. Build scoring matrix: `score(instructor, thesis) = (+3 × matching domains) - (balanceWeight × total workload)`. Instructor === supervisor → score = -∞ (hard constraint)
 4. Greedy assignment: sort theses by fewest eligible reviewers first (hardest to assign first). For each thesis, pick the instructor with the highest score who hasn't exceeded `maxReviewLoad`. Tie-break: lower current workload wins
 5. Group output by reviewer (sorted by newAssignments descending)
@@ -797,4 +804,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 18, 2026
+**Last Updated**: April 25, 2026

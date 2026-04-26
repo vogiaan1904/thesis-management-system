@@ -17,7 +17,7 @@ import ReviewerPlanOverview from '../../components/admin/ReviewerPlanOverview';
 import ReviewerPlanDraftPanel from '../../components/admin/ReviewerPlanDraftPanel';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { ReviewerPlan } from '../../types';
-import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink, ClipboardList, ArrowLeft } from 'lucide-react';
+import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink, ClipboardList, ChevronRight } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
   useAllTheses,
@@ -266,11 +266,37 @@ export default function ThesisManagement() {
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => table.selectedIds.has(id));
   const somePageSelected = pageIds.some((id) => table.selectedIds.has(id));
 
+  // ─── Breadcrumb helper ───────────────────────────────────
+  const Breadcrumb = ({ items }: { items: { label: string; onClick?: () => void }[] }) => (
+    <div className="flex items-center gap-1 text-xs">
+      {items.map((item, i) => (
+        <span key={i} className="flex items-center gap-1">
+          {i > 0 && <ChevronRight className="h-3 w-3 text-gray-400" strokeWidth={1.5} />}
+          {item.onClick ? (
+            <button
+              onClick={item.onClick}
+              className="text-gray-500 hover:text-[#7C2946] transition-colors"
+            >
+              {item.label}
+            </button>
+          ) : (
+            <span className="text-gray-700 font-medium">{item.label}</span>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+
   // ─── Reviewer Plan Draft View ────────────────────────────
   if (reviewerPlan) {
     return (
       <div className="space-y-4">
         <PageHeader title="Thesis Management" />
+        <Breadcrumb items={[
+          { label: 'Thesis list', onClick: () => { setReviewerPlan(null); setShowPlanView(false); } },
+          { label: 'Reviewer Configuration', onClick: () => setReviewerPlan(null) },
+          { label: 'Reviewer Plan' },
+        ]} />
         <ReviewerPlanDraftPanel
           plan={reviewerPlan}
           onDiscard={() => setReviewerPlan(null)}
@@ -288,13 +314,6 @@ export default function ThesisManagement() {
     return (
       <div className="space-y-4">
         <PageHeader title="Thesis Management" />
-        <button
-          onClick={() => setShowPlanView(false)}
-          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Back to thesis list
-        </button>
         <ReviewerPlanOverview
           submittedCount={statsData?.submitted ?? 0}
           onGenerated={(plan) => setReviewerPlan(plan)}
