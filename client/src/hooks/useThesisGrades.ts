@@ -62,15 +62,15 @@ export function useSubmitReviewerGrade() {
   });
 }
 
-export function useCouncilCriteria() {
+export function useCommitteeCriteria() {
   return useQuery({
-    queryKey: ["council-criteria"],
+    queryKey: ["committee-criteria"],
     queryFn: () => thesisGradeService.getCouncilCriteria(),
     staleTime: Infinity,
   });
 }
 
-export function useSubmitCouncilGrade() {
+export function useSubmitCommitteeGrade() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: {
@@ -85,7 +85,7 @@ export function useSubmitCouncilGrade() {
       queryClient.invalidateQueries({ queryKey: ["thesis"] });
       queryClient.invalidateQueries({ queryKey: ["period-grade-summary"] });
       queryClient.invalidateQueries({ queryKey: ["my-pending-grades"] });
-      queryClient.invalidateQueries({ queryKey: ["defense-councils"] });
+      queryClient.invalidateQueries({ queryKey: ["defense-committees"] });
     },
   });
 }

@@ -704,10 +704,8 @@ model CouncilMember {
   userId    String
   user      User           @relation("CouncilMemberships", fields: [userId], references: [id])
   role      CouncilRole // CHAIR, MEMBER, SECRETARY
-  position  Int // 1, 2, 3 (or 4) — maps to UV1, UV2, UV3, UV4
 
   @@unique([councilId, userId]) // Can't be on same council twice
-  @@unique([councilId, position]) // Each position filled once
   @@index([userId])
   @@map("council_members")
 }

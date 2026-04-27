@@ -8,4 +8,4 @@ export * from "./useThesis";
 export * from "./useBatchRequirements";
 export * from "./useThesisGrades";
 export * from "./useThesisReviewers";
-export * from "./useDefenseCouncils";
+export * from "./useDefenseCommittees";

@@ -33,11 +33,11 @@ import {
   ThesisReviewer,
   ReviewerSuggestion,
   ThesisGradeSummary,
-  DefenseCouncil,
+  DefenseCommittee,
   PeriodGradeSummaryItem,
   MyPendingGrades,
   BulkAssignReviewerResponse,
-  CouncilCriterion,
+  CommitteeCriterion,
   ReviewerPlan,
 } from "../types";
 import type {
@@ -1896,8 +1896,8 @@ export const thesisGradeService = {
     toast.success("Committee grade submitted");
   },
 
-  async getCouncilCriteria(): Promise<CouncilCriterion[]> {
-    const response = await apiClient.get<CouncilCriterion[]>(
+  async getCouncilCriteria(): Promise<CommitteeCriterion[]> {
+    const response = await apiClient.get<CommitteeCriterion[]>(
       "/thesis-grades/council-criteria"
     );
     return response.data;
@@ -1928,63 +1928,63 @@ export const thesisGradeService = {
   },
 };
 
-// ============ DEFENSE COUNCIL SERVICE ============
+// ============ DEFENSE COMMITTEE SERVICE ============
 
-export const defenseCouncilService = {
+export const defenseCommitteeService = {
   async create(data: {
     periodId: string;
     name: string;
-    members: { userId: string; role: string; position: number }[];
-  }): Promise<DefenseCouncil> {
-    const response = await apiClient.post<DefenseCouncil>(
+    members: { userId: string; role: string }[];
+  }): Promise<DefenseCommittee> {
+    const response = await apiClient.post<DefenseCommittee>(
       "/defense-councils",
       data
     );
-    toast.success("Defense council created");
+    toast.success("Defense committee created");
     return response.data;
   },
 
-  async getByPeriod(periodId: string): Promise<DefenseCouncil[]> {
-    const response = await apiClient.get<DefenseCouncil[]>(
+  async getByPeriod(periodId: string): Promise<DefenseCommittee[]> {
+    const response = await apiClient.get<DefenseCommittee[]>(
       `/defense-councils?periodId=${periodId}`
     );
     return response.data;
   },
 
-  async getOne(id: string): Promise<DefenseCouncil> {
-    const response = await apiClient.get<DefenseCouncil>(
+  async getOne(id: string): Promise<DefenseCommittee> {
+    const response = await apiClient.get<DefenseCommittee>(
       `/defense-councils/${id}`
     );
     return response.data;
   },
 
   async assignTheses(
-    councilId: string,
+    committeeId: string,
     thesisIds: string[]
   ): Promise<void> {
-    await apiClient.post(`/defense-councils/${councilId}/assign-theses`, {
+    await apiClient.post(`/defense-councils/${committeeId}/assign-theses`, {
       thesisIds,
     });
-    toast.success("Theses assigned to council");
+    toast.success("Theses assigned to committee");
   },
 
-  async removeThesis(councilId: string, thesisId: string): Promise<void> {
+  async removeThesis(committeeId: string, thesisId: string): Promise<void> {
     await apiClient.delete(
-      `/defense-councils/${councilId}/theses/${thesisId}`
+      `/defense-councils/${committeeId}/theses/${thesisId}`
     );
-    toast.success("Thesis removed from council");
+    toast.success("Thesis removed from committee");
   },
 
-  async remove(councilId: string): Promise<void> {
-    await apiClient.delete(`/defense-councils/${councilId}`);
+  async remove(committeeId: string): Promise<void> {
+    await apiClient.delete(`/defense-councils/${committeeId}`);
     toast.success("Committee deleted");
   },
 
   async getSuggestions(
     periodId: string
-  ): Promise<import("../types").CouncilMemberSuggestion[]> {
+  ): Promise<import("../types").CommitteeMemberSuggestion[]> {
     const response = await apiClient.get<
-      import("../types").CouncilMemberSuggestion[]
+      import("../types").CommitteeMemberSuggestion[]
     >(`/defense-councils/suggestions?periodId=${periodId}`);
     return response.data;
   },
@@ -2003,8 +2003,8 @@ export const defenseCouncilService = {
     maxThesesPerCouncil?: number;
     councilSize?: number;
     chairCandidates?: { userId: string; maxCouncils?: number }[];
-  }): Promise<import("../types").DraftCouncil[]> {
-    const response = await apiClient.post<import("../types").DraftCouncil[]>(
+  }): Promise<import("../types").DraftCommittee[]> {
+    const response = await apiClient.post<import("../types").DraftCommittee[]>(
       "/defense-councils/generate",
       data
     );
@@ -2015,15 +2015,15 @@ export const defenseCouncilService = {
     periodId: string;
     councils: {
       name: string;
-      members: { userId: string; role: string; position: number }[];
+      members: { userId: string; role: string }[];
       thesisIds: string[];
     }[];
-  }): Promise<import("../types").DefenseCouncil[]> {
-    const response = await apiClient.post<import("../types").DefenseCouncil[]>(
+  }): Promise<import("../types").DefenseCommittee[]> {
+    const response = await apiClient.post<import("../types").DefenseCommittee[]>(
       "/defense-councils/bulk-create",
       data
     );
-    toast.success(`${data.councils.length} councils created successfully`);
+    toast.success(`${data.councils.length} committees created successfully`);
     return response.data;
   },
 };

@@ -396,7 +396,7 @@ export default function InstructorThesisDetail() {
               </div>
             </div>
 
-            {/* Phase 2: Council Grades (show when defense scheduled or later) */}
+            {/* Phase 2: Committee Grades (show when defense scheduled or later) */}
             {['DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'].includes(thesis.status) && (
               <div>
                 <p className="text-xs font-medium text-gray-500 mb-2">
@@ -422,7 +422,7 @@ export default function InstructorThesisDetail() {
                   </div>
                 ) : (
                   <div className="text-xs text-gray-400 italic">
-                    No council grades submitted yet
+                    No committee grades submitted yet
                   </div>
                 )}
               </div>

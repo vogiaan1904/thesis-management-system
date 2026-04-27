@@ -363,7 +363,7 @@ export default function EditThesisInfo() {
               onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
             />
             <p className="mt-1 text-xs text-gray-500">
-              Used for reviewer and council member matching.
+              Used for reviewer and committee member matching.
             </p>
           </div>
         )}

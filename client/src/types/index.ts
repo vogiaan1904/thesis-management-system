@@ -744,7 +744,7 @@ export interface InstructorProfile {
 // ============ GRADING & DEFENSE TYPES ============
 
 export type GradeType = "SUPERVISOR" | "REVIEWER" | "COUNCIL";
-export type CouncilRole = "CHAIR" | "MEMBER" | "SECRETARY";
+export type CommitteeRole = "CHAIR" | "MEMBER" | "SECRETARY";
 
 export interface ThesisReviewer {
   id: string;
@@ -814,12 +814,11 @@ export interface ThesisGradeSummary {
   };
 }
 
-export interface CouncilMember {
+export interface CommitteeMember {
   id: string;
   councilId: string;
   userId: string;
-  role: CouncilRole;
-  position: number;
+  role: CommitteeRole;
   user: {
     id: string;
     userId?: string;
@@ -829,18 +828,18 @@ export interface CouncilMember {
   };
 }
 
-export interface DefenseCouncil {
+export interface DefenseCommittee {
   id: string;
   periodId: string;
   name: string;
-  members: CouncilMember[];
-  theses?: DefenseCouncilThesis[];
+  members: CommitteeMember[];
+  theses?: DefenseCommitteeThesis[];
   _count?: { theses: number };
   createdAt: string;
   updatedAt: string;
 }
 
-export interface DefenseCouncilThesis {
+export interface DefenseCommitteeThesis {
   id: string;
   councilId: string;
   thesisId: string;
@@ -873,13 +872,13 @@ export interface PeriodGradeSummaryItem {
   finalGrade: number | null;
 }
 
-export interface CouncilCriterion {
+export interface CommitteeCriterion {
   index: number;
   maxScore: number;
   description: string;
 }
 
-export interface CouncilCriteriaScore {
+export interface CommitteeCriteriaScore {
   criterionIndex: number;
   maxScore: number;
   score: number;
@@ -897,13 +896,12 @@ export interface PendingGradeThesis {
     score: number;
     comment?: string | null;
     gradedAt: string;
-    criteria?: CouncilCriteriaScore[];
+    criteria?: CommitteeCriteriaScore[];
   } | null;
   supervisorName?: string;
   councilId?: string;
   councilName?: string;
-  councilRole?: CouncilRole;
-  councilPosition?: number;
+  councilRole?: CommitteeRole;
 }
 
 export interface MyPendingGrades {
@@ -912,7 +910,7 @@ export interface MyPendingGrades {
   asCouncilMember: PendingGradeThesis[];
 }
 
-export interface CouncilMemberSuggestion {
+export interface CommitteeMemberSuggestion {
   id: string;
   userId: string;
   fullName: string;
@@ -926,7 +924,7 @@ export interface CouncilMemberSuggestion {
   score: number;
 }
 
-// ============ Council Generation ============
+// ============ Committee Generation ============
 
 export interface GenerationOverview {
   eligibleThesesCount: number;
@@ -942,19 +940,18 @@ export interface GenerationOverview {
   blockingReasons: string[];
 }
 
-export interface DraftCouncilMember {
+export interface DraftCommitteeMember {
   userId: string;
   fullName: string;
   email: string;
   academicTitle: string | null;
   domains: { id: string; name: string }[];
-  role: CouncilRole;
-  position: number;
+  role: CommitteeRole;
   isSupervisor: boolean;
   score: number;
 }
 
-export interface DraftCouncilThesis {
+export interface DraftCommitteeThesis {
   id: string;
   thesisTitle: string;
   studentName: string;
@@ -964,10 +961,10 @@ export interface DraftCouncilThesis {
   reviewerId: string | null;
 }
 
-export interface DraftCouncil {
+export interface DraftCommittee {
   name: string;
-  members: DraftCouncilMember[];
-  theses: DraftCouncilThesis[];
+  members: DraftCommitteeMember[];
+  theses: DraftCommitteeThesis[];
   stats: {
     thesisCount: number;
     supervisorsIncluded: number;

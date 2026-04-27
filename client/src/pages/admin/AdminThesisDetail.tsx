@@ -184,7 +184,7 @@ export default function AdminThesisDetail() {
                   </div>
                 </div>
 
-                {/* Council Grades */}
+                {/* Committee Grades */}
                 {summary.councilGrades.length > 0 && (
                   <div>
                     <p className="text-xs font-medium text-gray-500 mb-2">Phase 2 — Defense Committee</p>

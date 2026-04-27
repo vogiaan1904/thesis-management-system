@@ -46,9 +46,9 @@ describe('DefenseCouncilsService', () => {
       periodId: 'p1',
       name: 'Council 1',
       members: [
-        { userId: 'u1', role: 'CHAIR' as const, position: 1 },
-        { userId: 'u2', role: 'MEMBER' as const, position: 2 },
-        { userId: 'u3', role: 'SECRETARY' as const, position: 3 },
+        { userId: 'u1', role: 'CHAIR' as const },
+        { userId: 'u2', role: 'MEMBER' as const },
+        { userId: 'u3', role: 'SECRETARY' as const },
       ],
     };
 
@@ -80,9 +80,9 @@ describe('DefenseCouncilsService', () => {
       const noChair = {
         ...validDto,
         members: [
-          { userId: 'u1', role: 'MEMBER' as const, position: 1 },
-          { userId: 'u2', role: 'MEMBER' as const, position: 2 },
-          { userId: 'u3', role: 'SECRETARY' as const, position: 3 },
+          { userId: 'u1', role: 'MEMBER' as const },
+          { userId: 'u2', role: 'MEMBER' as const },
+          { userId: 'u3', role: 'SECRETARY' as const },
         ],
       };
 
@@ -97,30 +97,13 @@ describe('DefenseCouncilsService', () => {
       const noSecretary = {
         ...validDto,
         members: [
-          { userId: 'u1', role: 'CHAIR' as const, position: 1 },
-          { userId: 'u2', role: 'MEMBER' as const, position: 2 },
-          { userId: 'u3', role: 'MEMBER' as const, position: 3 },
+          { userId: 'u1', role: 'CHAIR' as const },
+          { userId: 'u2', role: 'MEMBER' as const },
+          { userId: 'u3', role: 'MEMBER' as const },
         ],
       };
 
       await expect(service.create(noSecretary)).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-
-    it('should throw BadRequestException for duplicate positions', async () => {
-      prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-
-      const dupPositions = {
-        ...validDto,
-        members: [
-          { userId: 'u1', role: 'CHAIR' as const, position: 1 },
-          { userId: 'u2', role: 'MEMBER' as const, position: 1 },
-          { userId: 'u3', role: 'SECRETARY' as const, position: 3 },
-        ],
-      };
-
-      await expect(service.create(dupPositions)).rejects.toThrow(
         BadRequestException,
       );
     });
@@ -131,9 +114,9 @@ describe('DefenseCouncilsService', () => {
       const dupUsers = {
         ...validDto,
         members: [
-          { userId: 'u1', role: 'CHAIR' as const, position: 1 },
-          { userId: 'u1', role: 'MEMBER' as const, position: 2 },
-          { userId: 'u3', role: 'SECRETARY' as const, position: 3 },
+          { userId: 'u1', role: 'CHAIR' as const },
+          { userId: 'u1', role: 'MEMBER' as const },
+          { userId: 'u3', role: 'SECRETARY' as const },
         ],
       };
 
@@ -677,18 +660,18 @@ describe('DefenseCouncilsService', () => {
         {
           name: 'Council 1',
           members: [
-            { userId: 'u1', role: 'CHAIR' as const, position: 1 },
-            { userId: 'u2', role: 'SECRETARY' as const, position: 2 },
-            { userId: 'u3', role: 'MEMBER' as const, position: 3 },
+            { userId: 'u1', role: 'CHAIR' as const },
+            { userId: 'u2', role: 'SECRETARY' as const },
+            { userId: 'u3', role: 'MEMBER' as const },
           ],
           thesisIds: ['t1', 't2'],
         },
         {
           name: 'Council 2',
           members: [
-            { userId: 'u4', role: 'CHAIR' as const, position: 1 },
-            { userId: 'u5', role: 'SECRETARY' as const, position: 2 },
-            { userId: 'u6', role: 'MEMBER' as const, position: 3 },
+            { userId: 'u4', role: 'CHAIR' as const },
+            { userId: 'u5', role: 'SECRETARY' as const },
+            { userId: 'u6', role: 'MEMBER' as const },
           ],
           thesisIds: ['t3'],
         },
@@ -718,9 +701,9 @@ describe('DefenseCouncilsService', () => {
           id: 'c1',
           name: 'Council 1',
           members: [
-            { userId: 'u1', role: 'CHAIR', position: 1 },
-            { userId: 'u2', role: 'SECRETARY', position: 2 },
-            { userId: 'u3', role: 'MEMBER', position: 3 },
+            { userId: 'u1', role: 'CHAIR' },
+            { userId: 'u2', role: 'SECRETARY' },
+            { userId: 'u3', role: 'MEMBER' },
           ],
           _count: { theses: 2 },
         },
@@ -728,9 +711,9 @@ describe('DefenseCouncilsService', () => {
           id: 'c2',
           name: 'Council 2',
           members: [
-            { userId: 'u4', role: 'CHAIR', position: 1 },
-            { userId: 'u5', role: 'SECRETARY', position: 2 },
-            { userId: 'u6', role: 'MEMBER', position: 3 },
+            { userId: 'u4', role: 'CHAIR' },
+            { userId: 'u5', role: 'SECRETARY' },
+            { userId: 'u6', role: 'MEMBER' },
           ],
           _count: { theses: 1 },
         },
@@ -791,9 +774,9 @@ describe('DefenseCouncilsService', () => {
           {
             ...validBulkDto.councils[0],
             members: [
-              { userId: 'u1', role: 'MEMBER' as const, position: 1 },
-              { userId: 'u2', role: 'SECRETARY' as const, position: 2 },
-              { userId: 'u3', role: 'MEMBER' as const, position: 3 },
+              { userId: 'u1', role: 'MEMBER' as const },
+              { userId: 'u2', role: 'SECRETARY' as const },
+              { userId: 'u3', role: 'MEMBER' as const },
             ],
           },
         ],

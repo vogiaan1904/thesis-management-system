@@ -33,8 +33,8 @@ describe('DefenseCouncilsService', () => {
     const mockCouncil = {
       id: 'c1',
       members: [
-        { id: 'm1', userId: 'old-user', position: 1, role: 'CHAIR' },
-        { id: 'm2', userId: 'user2', position: 2, role: 'MEMBER' },
+        { id: 'm1', userId: 'old-user', role: 'CHAIR' },
+        { id: 'm2', userId: 'user2', role: 'MEMBER' },
       ],
       theses: [{ thesisId: 't1' }, { thesisId: 't2' }],
     };

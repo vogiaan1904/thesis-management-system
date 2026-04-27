@@ -1,17 +1,17 @@
 import { useMemo } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructors } from '../../hooks/useInstructors';
-import { useBulkCreateCouncils } from '../../hooks/useDefenseCouncils';
-import { DraftCouncil } from '../../types';
+import { useBulkCreateCommittees } from '../../hooks/useDefenseCommittees';
+import { DraftCommittee } from '../../types';
 import Button from '../common/Button';
 import ConfirmModal from '../common/ConfirmModal';
-import DraftCouncilCard from './DraftCouncilCard';
+import DraftCommitteeCard from './DraftCommitteeCard';
 import { useState } from 'react';
 import { ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
 
 interface Props {
-  drafts: DraftCouncil[];
-  onUpdateDrafts: (drafts: DraftCouncil[]) => void;
+  drafts: DraftCommittee[];
+  onUpdateDrafts: (drafts: DraftCommittee[]) => void;
   onDiscard: () => void;
   onCreated: () => void;
 }
@@ -24,25 +24,22 @@ export default function DraftReviewPanel({
 }: Props) {
   const { currentPeriod } = usePeriod();
   const { data: instructorsData } = useInstructors();
-  const bulkCreateMutation = useBulkCreateCouncils();
+  const bulkCreateMutation = useBulkCreateCommittees();
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
-  // Validate all councils
+  // Validate all committees
   const validationResults = useMemo(() => {
-    return drafts.map((council) => {
+    return drafts.map((committee) => {
       const errors: string[] = [];
-      const chairs = council.members.filter((m) => m.role === 'CHAIR');
-      const secretaries = council.members.filter(
+      const chairs = committee.members.filter((m) => m.role === 'CHAIR');
+      const secretaries = committee.members.filter(
         (m) => m.role === 'SECRETARY',
       );
-      const positions = council.members.map((m) => m.position);
       if (chairs.length !== 1) errors.push('Missing CHAIR');
       if (secretaries.length !== 1) errors.push('Missing SECRETARY');
-      if (new Set(positions).size !== positions.length)
-        errors.push('Duplicate positions');
-      if (council.members.length < 3 || council.members.length > 4)
+      if (committee.members.length < 3 || committee.members.length > 4)
         errors.push('Invalid member count');
-      return { name: council.name, errors, isValid: errors.length === 0 };
+      return { name: committee.name, errors, isValid: errors.length === 0 };
     });
   }, [drafts]);
 
@@ -61,9 +58,9 @@ export default function DraftReviewPanel({
     }));
   }, [instructorsData]);
 
-  const allCouncilNames = drafts.map((d) => d.name);
+  const allCommitteeNames = drafts.map((d) => d.name);
 
-  const handleUpdateCouncil = (index: number, updated: DraftCouncil) => {
+  const handleUpdateCommittee = (index: number, updated: DraftCommittee) => {
     const newDrafts = [...drafts];
     newDrafts[index] = updated;
     onUpdateDrafts(newDrafts);
@@ -115,7 +112,6 @@ export default function DraftReviewPanel({
           members: d.members.map((m) => ({
             userId: m.userId,
             role: m.role,
-            position: m.position,
           })),
           thesisIds: d.theses.map((t) => t.id),
         })),
@@ -147,9 +143,9 @@ export default function DraftReviewPanel({
           </h2>
           <div className="flex items-center gap-2 text-xs text-gray-400 ml-1">
             <span>{drafts.length} committees</span>
-            <span>·</span>
+            <span>&middot;</span>
             <span>{totalTheses} theses</span>
-            <span>·</span>
+            <span>&middot;</span>
             <span>{uniqueMembers.size} instructors</span>
           </div>
         </div>
@@ -175,14 +171,14 @@ export default function DraftReviewPanel({
 
       {/* Committee Cards */}
       <div className="space-y-3">
-        {drafts.map((council, index) => (
-          <DraftCouncilCard
+        {drafts.map((committee, index) => (
+          <DraftCommitteeCard
             key={index}
-            council={council}
-            councilIndex={index}
-            allCouncilNames={allCouncilNames}
+            committee={committee}
+            committeeIndex={index}
+            allCommitteeNames={allCommitteeNames}
             availableInstructors={availableInstructors}
-            onUpdate={(updated) => handleUpdateCouncil(index, updated)}
+            onUpdate={(updated) => handleUpdateCommittee(index, updated)}
             onMoveThesis={(thesisId, targetName) =>
               handleMoveThesis(index, thesisId, targetName)
             }

@@ -401,7 +401,7 @@ export default function TopicFormModal({
                 onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
               />
               <p className="mt-1 text-xs text-gray-500">
-                Optional. Helps match reviewers and council members by expertise.
+                Optional. Helps match reviewers and committee members by expertise.
               </p>
             </div>
 
