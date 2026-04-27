@@ -574,7 +574,7 @@ The generation algorithm produces draft councils (not persisted) using a supervi
 *Parameters:*
 - `maxThesesPerCouncil`: default 8, range 3-20
 - `councilSize`: default 3, range 3-5
-- `chairCandidates`: optional array of `{ userId, maxCouncils? }`. When provided, restricts who can be assigned the CHAIR role:
+- `chairCandidates`: **required** array of `{ userId, maxCouncils? }`. Restricts who can be assigned the CHAIR role. The backend throws `BadRequestException` if this array is empty or omitted.
   - Only instructors in this list can be chair
   - `maxCouncils` caps how many councils that instructor can chair (omit = no cap)
   - Among uncapped chairs, assignments are balanced (fewest-assigned-first)
@@ -638,6 +638,8 @@ Admin assigns a reviewer to one or more SUBMITTED theses. This transitions each 
 **Reviewer Plan Generation (Reviewer-Centric):**
 
 The batch plan algorithm generates an optimal reviewer assignment plan for all unassigned SUBMITTED theses in a period, outputting results **grouped by reviewer** so the admin can immediately see each reviewer's workload.
+
+**UI gate:** The "Generate Reviewer Plan" button in the admin Thesis Management page is disabled when `statsData.submitted === 0` (no SUBMITTED theses without reviewers remain). The backend also enforces this and throws `BadRequestException: 'No SUBMITTED theses without reviewers found in this period'` if called with no eligible theses.
 
 **API:** `POST /thesis-reviewers/generate-plan` (Admin only)
 - Body: `{ periodId, maxReviewLoad?, balanceWeight?, availableReviewerIds? }`
@@ -804,4 +806,4 @@ Example: ITCSIU22001 = IT Dept, CS Major, IU Program, 2022 batch, #001
 ---
 
 **System Status**: Production-ready
-**Last Updated**: April 25, 2026
+**Last Updated**: April 26, 2026

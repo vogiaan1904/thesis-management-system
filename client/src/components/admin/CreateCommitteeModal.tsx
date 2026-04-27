@@ -2,21 +2,20 @@ import { useState, useMemo, useEffect } from 'react';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
-import { InstructorProfile, CouncilRole } from '../../types';
+import { InstructorProfile, CommitteeRole } from '../../types';
 import { useInstructors } from '../../hooks/useInstructors';
-import { useCreateDefenseCouncil, useCouncilSuggestions } from '../../hooks/useDefenseCouncils';
+import { useCreateDefenseCommittee, useCommitteeSuggestions } from '../../hooks/useDefenseCommittees';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { Search, X, Plus, Users, Sparkles } from 'lucide-react';
 
-interface CreateCouncilModalProps {
+interface CreateCommitteeModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
 interface SelectedMember {
   instructor: InstructorProfile;
-  role: CouncilRole;
-  position: number;
+  role: CommitteeRole;
 }
 
 const ROLE_OPTIONS = [
@@ -25,24 +24,17 @@ const ROLE_OPTIONS = [
   { value: 'MEMBER', label: 'Member' },
 ];
 
-const ALL_POSITION_OPTIONS = [
-  { value: '1', label: 'Member 1' },
-  { value: '2', label: 'Member 2' },
-  { value: '3', label: 'Member 3' },
-  { value: '4', label: 'Member 4' },
-];
-
-export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilModalProps) {
+export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitteeModalProps) {
   const { currentPeriod } = usePeriod();
   const { data: instructors, isLoading: loadingInstructors } = useInstructors();
-  const createMutation = useCreateDefenseCouncil();
+  const createMutation = useCreateDefenseCommittee();
 
   const [name, setName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [members, setMembers] = useState<SelectedMember[]>([]);
   const [suggestEnabled, setSuggestEnabled] = useState(false);
 
-  const { data: suggestions, isLoading: loadingSuggestions } = useCouncilSuggestions(
+  const { data: suggestions, isLoading: loadingSuggestions } = useCommitteeSuggestions(
     currentPeriod?.id || '',
     suggestEnabled,
   );
@@ -66,14 +58,12 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
 
   const addMember = (instructor: InstructorProfile) => {
     if (members.length >= 4) return;
-    const usedPositions = new Set(members.map(m => m.position));
-    const nextPosition = [1, 2, 3, 4].find(p => !usedPositions.has(p)) || 1;
     const hasChair = members.some(m => m.role === 'CHAIR');
     const hasSecretary = members.some(m => m.role === 'SECRETARY');
-    let defaultRole: CouncilRole = 'MEMBER';
+    let defaultRole: CommitteeRole = 'MEMBER';
     if (!hasChair) defaultRole = 'CHAIR';
     else if (!hasSecretary) defaultRole = 'SECRETARY';
-    setMembers([...members, { instructor, role: defaultRole, position: nextPosition }]);
+    setMembers([...members, { instructor, role: defaultRole }]);
     setSearchQuery('');
   };
 
@@ -91,11 +81,10 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
   useEffect(() => {
     if (!suggestEnabled || !populateFromSuggestions || !instructors) return;
     const instructorMap = new Map((instructors as InstructorProfile[]).map(i => [i.id, i]));
-    const roles: CouncilRole[] = ['CHAIR', 'SECRETARY', 'MEMBER'];
+    const roles: CommitteeRole[] = ['CHAIR', 'SECRETARY', 'MEMBER'];
     const newMembers: SelectedMember[] = populateFromSuggestions.map((s, idx) => ({
       instructor: instructorMap.get(s.id)!,
       role: roles[idx],
-      position: idx + 1,
     }));
     setMembers(newMembers);
     setSuggestEnabled(false);
@@ -109,44 +98,26 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
     setMembers(members.filter((_, i) => i !== index));
   };
 
-  const updateMemberRole = (index: number, role: CouncilRole) => {
+  const updateMemberRole = (index: number, role: CommitteeRole) => {
     setMembers(members.map((m, i) => (i === index ? { ...m, role } : m)));
-  };
-
-  const updateMemberPosition = (index: number, position: number) => {
-    setMembers(members.map((m, i) => (i === index ? { ...m, position } : m)));
   };
 
   const chairCount = members.filter(m => m.role === 'CHAIR').length;
   const secretaryCount = members.filter(m => m.role === 'SECRETARY').length;
-  const positions = members.map(m => m.position);
-  const hasUniquePositions = new Set(positions).size === positions.length;
 
   const isValid =
     name.trim() &&
     members.length >= 3 &&
     members.length <= 4 &&
     chairCount === 1 &&
-    secretaryCount === 1 &&
-    hasUniquePositions;
+    secretaryCount === 1;
 
   const validationErrors: string[] = [];
   if (members.length > 0) {
     if (members.length < 3) validationErrors.push('Need at least 3 members');
     if (chairCount !== 1) validationErrors.push('Exactly 1 Chair required');
     if (secretaryCount !== 1) validationErrors.push('Exactly 1 Secretary required');
-    if (!hasUniquePositions) validationErrors.push('Each position must be unique');
   }
-
-  const getAvailablePositions = (currentIndex: number) => {
-    const currentPos = members[currentIndex].position;
-    const usedByOthers = new Set(
-      members.filter((_, i) => i !== currentIndex).map(m => m.position),
-    );
-    return ALL_POSITION_OPTIONS.filter(
-      o => Number(o.value) === currentPos || !usedByOthers.has(Number(o.value)),
-    );
-  };
 
   const handleSubmit = async () => {
     if (!isValid || !currentPeriod) return;
@@ -157,7 +128,6 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
         members: members.map(m => ({
           userId: m.instructor.id,
           role: m.role,
-          position: m.position,
         })),
       });
       handleClose();
@@ -208,14 +178,8 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
                   <Dropdown
                     options={ROLE_OPTIONS}
                     value={member.role}
-                    onChange={val => updateMemberRole(index, val as CouncilRole)}
+                    onChange={val => updateMemberRole(index, val as CommitteeRole)}
                     minWidth="120px"
-                  />
-                  <Dropdown
-                    options={getAvailablePositions(index)}
-                    value={String(member.position)}
-                    onChange={val => updateMemberPosition(index, Number(val))}
-                    minWidth="90px"
                   />
                   <button
                     onClick={() => removeMember(index)}
@@ -291,7 +255,7 @@ export default function CreateCouncilModal({ isOpen, onClose }: CreateCouncilMod
                         <span className="truncate">{instructor.email}</span>
                         {instructor.domains?.length > 0 && (
                           <>
-                            <span className="text-gray-300">·</span>
+                            <span className="text-gray-300">&middot;</span>
                             <span className="truncate">
                               {instructor.domains.map(d => d.name).join(', ')}
                             </span>

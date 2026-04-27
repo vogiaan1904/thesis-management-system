@@ -473,7 +473,6 @@ export class ThesisGradesService {
       where: { userId: instructorId },
       select: {
         role: true,
-        position: true,
         council: {
           select: {
             id: true,
@@ -533,7 +532,6 @@ export class ThesisGradesService {
         councilId: membership.council.id,
         councilName: membership.council.name,
         councilRole: membership.role,
-        councilPosition: membership.position,
         existingGrade: ct.thesis.grades[0] || null,
       })),
     );

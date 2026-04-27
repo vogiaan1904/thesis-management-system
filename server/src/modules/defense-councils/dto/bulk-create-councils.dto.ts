@@ -5,9 +5,6 @@ import {
   IsArray,
   ValidateNested,
   IsEnum,
-  IsInt,
-  Min,
-  Max,
   ArrayMinSize,
   ArrayMaxSize,
   MinLength,
@@ -24,15 +21,6 @@ export class BulkCouncilMemberDto {
   @IsEnum(CouncilRole)
   role: CouncilRole;
 
-  @ApiProperty({
-    description: 'Position number (1-4), maps to UV column',
-    minimum: 1,
-    maximum: 4,
-  })
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  position: number;
 }
 
 export class BulkCouncilItemDto {

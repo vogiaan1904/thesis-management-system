@@ -779,7 +779,7 @@ export default function DomainManagement() {
           <div className="space-y-3">
             <p className="text-xs text-gray-500">
               Domain groups link related research domains together (e.g., "AI" and "Machine Learning" are in the same group).
-              This enables the system to recognize adjacent expertise when suggesting reviewers and forming defense councils.
+              This enables the system to recognize adjacent expertise when suggesting reviewers and forming defense committees.
             </p>
             <div>
               <p className="text-xs font-semibold text-gray-900 mb-1">How scoring works</p>

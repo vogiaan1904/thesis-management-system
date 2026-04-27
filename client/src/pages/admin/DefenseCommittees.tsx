@@ -2,20 +2,20 @@ import { useState } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import {
-  useDefenseCouncils,
-  useDefenseCouncil,
-  useDeleteDefenseCouncil,
-  useRemoveThesisFromCouncil,
-} from '../../hooks/useDefenseCouncils';
+  useDefenseCommittees,
+  useDefenseCommittee,
+  useDeleteDefenseCommittee,
+  useRemoveThesisFromCommittee,
+} from '../../hooks/useDefenseCommittees';
 import PageHeader from '../../components/common/PageHeader';
 import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import AssignThesesModal from '../../components/admin/AssignThesesModal';
-import CouncilGenerationOverview from '../../components/admin/CouncilGenerationOverview';
+import CommitteeGenerationOverview from '../../components/admin/CommitteeGenerationOverview';
 import DraftReviewPanel from '../../components/admin/DraftReviewPanel';
-import { DefenseCouncil, DraftCouncil, CouncilRole } from '../../types';
+import { DefenseCommittee, DraftCommittee, CommitteeRole } from '../../types';
 import {
   Plus,
   ArrowLeft,
@@ -28,18 +28,18 @@ import {
   Settings,
 } from 'lucide-react';
 
-const ROLE_COLORS: Record<CouncilRole, string> = {
+const ROLE_COLORS: Record<CommitteeRole, string> = {
   CHAIR: 'bg-indigo-50 text-indigo-700 ring-indigo-600/10',
   SECRETARY: 'bg-blue-50 text-blue-700 ring-blue-600/10',
   MEMBER: 'bg-gray-100 text-gray-600 ring-gray-500/10',
 };
-const ROLE_LABELS: Record<CouncilRole, string> = {
+const ROLE_LABELS: Record<CommitteeRole, string> = {
   CHAIR: 'Chair',
   SECRETARY: 'Secretary',
   MEMBER: 'Member',
 };
 
-function RoleBadge({ role }: { role: CouncilRole }) {
+function RoleBadge({ role }: { role: CommitteeRole }) {
   return (
     <span
       className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[role]}`}
@@ -49,7 +49,7 @@ function RoleBadge({ role }: { role: CouncilRole }) {
   );
 }
 
-export default function DefenseCouncils() {
+export default function DefenseCommittees() {
   const { currentPeriod } = usePeriod();
 
   useSetNavbarInfo('Defense Committees', (
@@ -70,29 +70,29 @@ export default function DefenseCouncils() {
       </div>
     </div>
   ));
-  const [selectedCouncilId, setSelectedCouncilId] = useState<string | null>(null);
+  const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [deleteCouncilId, setDeleteCouncilId] = useState<string | null>(null);
+  const [deleteCommitteeId, setDeleteCommitteeId] = useState<string | null>(null);
   const [removeThesis, setRemoveThesis] = useState<{
-    councilId: string;
+    committeeId: string;
     thesisId: string;
   } | null>(null);
-  const [draftCouncils, setDraftCouncils] = useState<DraftCouncil[] | null>(null);
+  const [draftCommittees, setDraftCommittees] = useState<DraftCommittee[] | null>(null);
   const [showConfigView, setShowConfigView] = useState(false);
 
-  const { data: councils, isLoading } = useDefenseCouncils(currentPeriod?.id || '');
-  const { data: councilDetail, isLoading: loadingDetail } = useDefenseCouncil(
-    selectedCouncilId || '',
+  const { data: committees, isLoading } = useDefenseCommittees(currentPeriod?.id || '');
+  const { data: committeeDetail, isLoading: loadingDetail } = useDefenseCommittee(
+    selectedCommitteeId || '',
   );
-  const deleteMutation = useDeleteDefenseCouncil();
-  const removeMutation = useRemoveThesisFromCouncil();
+  const deleteMutation = useDeleteDefenseCommittee();
+  const removeMutation = useRemoveThesisFromCommittee();
 
-  const handleDeleteCouncil = async () => {
-    if (!deleteCouncilId) return;
+  const handleDeleteCommittee = async () => {
+    if (!deleteCommitteeId) return;
     try {
-      await deleteMutation.mutateAsync(deleteCouncilId);
-      setDeleteCouncilId(null);
-      if (selectedCouncilId === deleteCouncilId) setSelectedCouncilId(null);
+      await deleteMutation.mutateAsync(deleteCommitteeId);
+      setDeleteCommitteeId(null);
+      if (selectedCommitteeId === deleteCommitteeId) setSelectedCommitteeId(null);
     } catch {
       // Error handled by interceptor
     }
@@ -130,20 +130,20 @@ export default function DefenseCouncils() {
   );
 
   // ─── Draft Review View ──────────────────────────────────────
-  if (draftCouncils) {
+  if (draftCommittees) {
     return (
       <div className="space-y-4">
         <PageHeader title="Defense Committees" />
         <Breadcrumb items={[
-          { label: 'Committee list', onClick: () => { setDraftCouncils(null); setShowConfigView(false); } },
-          { label: 'Committee Configuration', onClick: () => setDraftCouncils(null) },
+          { label: 'Committee list', onClick: () => { setDraftCommittees(null); setShowConfigView(false); } },
+          { label: 'Committee Configuration', onClick: () => setDraftCommittees(null) },
           { label: 'Committee Draft' },
         ]} />
         <DraftReviewPanel
-          drafts={draftCouncils}
-          onUpdateDrafts={setDraftCouncils}
-          onDiscard={() => setDraftCouncils(null)}
-          onCreated={() => { setDraftCouncils(null); setShowConfigView(false); }}
+          drafts={draftCommittees}
+          onUpdateDrafts={setDraftCommittees}
+          onDiscard={() => setDraftCommittees(null)}
+          onCreated={() => { setDraftCommittees(null); setShowConfigView(false); }}
         />
       </div>
     );
@@ -158,22 +158,22 @@ export default function DefenseCouncils() {
           { label: 'Committee list', onClick: () => setShowConfigView(false) },
           { label: 'Committee Configuration' },
         ]} />
-        <CouncilGenerationOverview onGenerated={setDraftCouncils} />
+        <CommitteeGenerationOverview onGenerated={setDraftCommittees} />
       </div>
     );
   }
 
   // ─── Detail View ───────────────────────────────────────────
-  if (selectedCouncilId) {
+  if (selectedCommitteeId) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Defense Councils">
+        <PageHeader title="Defense Committees">
           <div className="flex items-center gap-2">
             <Button onClick={() => setShowAssignModal(true)}>
               <Plus className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
               Assign Theses
             </Button>
-            <Button variant="danger" onClick={() => setDeleteCouncilId(selectedCouncilId)}>
+            <Button variant="danger" onClick={() => setDeleteCommitteeId(selectedCommitteeId)}>
               <Trash2 className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
               Delete
             </Button>
@@ -181,7 +181,7 @@ export default function DefenseCouncils() {
         </PageHeader>
 
         <button
-          onClick={() => setSelectedCouncilId(null)}
+          onClick={() => setSelectedCommitteeId(null)}
           className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -192,7 +192,7 @@ export default function DefenseCouncils() {
           <div className="flex items-center justify-center py-8">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
           </div>
-        ) : !councilDetail ? (
+        ) : !committeeDetail ? (
           <div className="bg-white rounded-lg shadow-sm p-8 text-center">
             <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
             <p className="text-sm text-gray-600">Committee not found.</p>
@@ -201,11 +201,11 @@ export default function DefenseCouncils() {
           <>
             {/* Committee Header */}
             <div className="bg-white rounded-lg shadow-sm px-6 py-4">
-              <h2 className="text-lg font-semibold text-gray-900">{councilDetail.name}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{committeeDetail.name}</h2>
               <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
-                <span>{councilDetail.members.length} members</span>
+                <span>{committeeDetail.members.length} members</span>
                 <span>·</span>
-                <span>{councilDetail.theses?.length || 0} theses assigned</span>
+                <span>{committeeDetail.theses?.length || 0} theses assigned</span>
               </div>
             </div>
 
@@ -218,21 +218,18 @@ export default function DefenseCouncils() {
                 <table className="min-w-full">
                   <thead className="bg-gray-50">
                     <tr>
-                      <TableHeader>Position</TableHeader>
                       <TableHeader>Instructor</TableHeader>
                       <TableHeader>Role</TableHeader>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {[...councilDetail.members]
-                      .sort((a, b) => a.position - b.position)
+                    {[...committeeDetail.members]
+                      .sort((a, b) => {
+                        const order: Record<string, number> = { CHAIR: 0, SECRETARY: 1, MEMBER: 2 };
+                        return (order[a.role] ?? 3) - (order[b.role] ?? 3);
+                      })
                       .map(member => (
                         <tr key={member.id} className="hover:bg-gray-50/50">
-                          <td className="px-4 py-2">
-                            <span className="text-sm font-medium text-gray-900">
-                              Member {member.position}
-                            </span>
-                          </td>
                           <td className="px-4 py-2">
                             <p className="text-sm font-medium text-gray-900 leading-tight">
                               {member.user.academicTitle
@@ -259,7 +256,7 @@ export default function DefenseCouncils() {
               <div className="px-6 py-4 border-b border-gray-100">
                 <h3 className="text-sm font-semibold text-gray-900">Assigned Theses</h3>
               </div>
-              {!councilDetail.theses || councilDetail.theses.length === 0 ? (
+              {!committeeDetail.theses || committeeDetail.theses.length === 0 ? (
                 <div className="py-8 text-center">
                   <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
                   <p className="text-sm text-gray-600">
@@ -279,7 +276,7 @@ export default function DefenseCouncils() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {councilDetail.theses.map(ct => {
+                      {committeeDetail.theses.map(ct => {
                         const t = ct.thesis;
                         const isGraded = t.status === 'COMPLETED' || t.status === 'FAILED';
                         return (
@@ -310,7 +307,7 @@ export default function DefenseCouncils() {
                               <button
                                 onClick={() =>
                                   setRemoveThesis({
-                                    councilId: selectedCouncilId,
+                                    committeeId: selectedCommitteeId,
                                     thesisId: ct.thesisId,
                                   })
                                 }
@@ -335,18 +332,18 @@ export default function DefenseCouncils() {
           </>
         )}
 
-        {showAssignModal && selectedCouncilId && (
+        {showAssignModal && selectedCommitteeId && (
           <AssignThesesModal
             isOpen={showAssignModal}
             onClose={() => setShowAssignModal(false)}
-            councilId={selectedCouncilId}
+            committeeId={selectedCommitteeId}
           />
         )}
 
         <ConfirmModal
-          isOpen={!!deleteCouncilId}
-          onClose={() => setDeleteCouncilId(null)}
-          onConfirm={handleDeleteCouncil}
+          isOpen={!!deleteCommitteeId}
+          onClose={() => setDeleteCommitteeId(null)}
+          onConfirm={handleDeleteCommittee}
           title="Delete Committee"
           message="Are you sure you want to delete this committee? Assigned theses will revert to Eligible for Defense. This cannot be undone."
           variant="danger"
@@ -384,18 +381,18 @@ export default function DefenseCouncils() {
         <div className="flex items-center justify-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
         </div>
-      ) : !councils || councils.length === 0 ? (
+      ) : !committees || committees.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">
           <Shield className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
           <p className="text-sm text-gray-600">No defense committees created yet.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {councils.map(council => (
-            <CouncilCard
-              key={council.id}
-              council={council}
-              onClick={() => setSelectedCouncilId(council.id)}
+          {committees.map(committee => (
+            <CommitteeCard
+              key={committee.id}
+              committee={committee}
+              onClick={() => setSelectedCommitteeId(committee.id)}
             />
           ))}
         </div>
@@ -407,15 +404,19 @@ export default function DefenseCouncils() {
 
 // ─── Sub-components ────────────────────────────────────────
 
-function CouncilCard({
-  council,
+const ROLE_ORDER: Record<string, number> = { CHAIR: 0, SECRETARY: 1, MEMBER: 2 };
+
+function CommitteeCard({
+  committee,
   onClick,
 }: {
-  council: DefenseCouncil;
+  committee: DefenseCommittee;
   onClick: () => void;
 }) {
-  const sorted = [...council.members].sort((a, b) => a.position - b.position);
-  const thesisCount = council._count?.theses || 0;
+  const sorted = [...committee.members].sort(
+    (a, b) => (ROLE_ORDER[a.role] ?? 3) - (ROLE_ORDER[b.role] ?? 3),
+  );
+  const thesisCount = committee._count?.theses || 0;
 
   return (
     <button
@@ -423,7 +424,7 @@ function CouncilCard({
       className="bg-white rounded-lg border border-gray-200 p-4 text-left hover:shadow-md hover:border-gray-300 transition-all duration-150"
     >
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[15px] font-bold text-gray-900">{council.name}</h3>
+        <h3 className="text-[15px] font-bold text-gray-900">{committee.name}</h3>
         <span className="text-[11px] text-gray-400 font-medium">
           {thesisCount} thesis{thesisCount !== 1 ? 'es' : ''}
         </span>
@@ -432,9 +433,6 @@ function CouncilCard({
       <div className="space-y-1.5 mb-3">
         {sorted.map(member => (
           <div key={member.id} className="flex items-center gap-2">
-            <span className="text-xs text-gray-400 w-10 flex-shrink-0 tabular-nums">
-              #{member.position}
-            </span>
             <span className="text-sm text-gray-700 truncate flex-1">
               {member.user.academicTitle ? `${member.user.academicTitle} ` : ''}
               {member.user.fullName}
@@ -447,7 +445,7 @@ function CouncilCard({
       <div className="pt-2.5 border-t border-gray-100">
         <div className="flex items-center gap-2 text-xs text-gray-400">
           <Users className="h-3 w-3" strokeWidth={1.5} />
-          <span>{council.members.length} members</span>
+          <span>{committee.members.length} members</span>
           <span>·</span>
           <BookOpen className="h-3 w-3" strokeWidth={1.5} />
           <span>{thesisCount} theses</span>

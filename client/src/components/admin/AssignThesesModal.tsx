@@ -3,17 +3,17 @@ import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { ThesisStatus } from '../../types';
 import { useAllTheses } from '../../hooks';
-import { useAssignThesesToCouncil } from '../../hooks/useDefenseCouncils';
+import { useAssignThesesToCommittee } from '../../hooks/useDefenseCommittees';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { Search, FileText } from 'lucide-react';
 
 interface AssignThesesModalProps {
   isOpen: boolean;
   onClose: () => void;
-  councilId: string;
+  committeeId: string;
 }
 
-export default function AssignThesesModal({ isOpen, onClose, councilId }: AssignThesesModalProps) {
+export default function AssignThesesModal({ isOpen, onClose, committeeId }: AssignThesesModalProps) {
   const { currentPeriod } = usePeriod();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -24,7 +24,7 @@ export default function AssignThesesModal({ isOpen, onClose, councilId }: Assign
     limit: 100,
   });
 
-  const assignMutation = useAssignThesesToCouncil();
+  const assignMutation = useAssignThesesToCommittee();
 
   const theses = useMemo(() => {
     const data = thesesData?.data || [];
@@ -58,7 +58,7 @@ export default function AssignThesesModal({ isOpen, onClose, councilId }: Assign
     if (selectedIds.size === 0) return;
     try {
       await assignMutation.mutateAsync({
-        councilId,
+        committeeId,
         thesisIds: Array.from(selectedIds),
       });
       handleClose();

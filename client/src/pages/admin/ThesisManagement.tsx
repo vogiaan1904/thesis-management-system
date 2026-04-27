@@ -71,7 +71,7 @@ export default function ThesisManagement() {
           <li>In Progress → Submitted (admin bulk action)</li>
           <li>Submitted → Phase 1 Grading (auto on reviewer assign)</li>
           <li>Phase 1 → Eligible / Not Eligible (auto on grades)</li>
-          <li>Eligible → Defense Scheduled (auto on council assign)</li>
+          <li>Eligible → Defense Scheduled (auto on committee assign)</li>
           <li>Defense → Completed / Failed (auto on final grades)</li>
         </ul>
       </div>
@@ -327,7 +327,9 @@ export default function ThesisManagement() {
       <PageHeader title="Thesis Management">
         <button
           onClick={() => setShowPlanView(true)}
-          className="flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-3 py-1.5 rounded-md transition-colors"
+          disabled={(statsData?.submitted ?? 0) === 0}
+          title={(statsData?.submitted ?? 0) === 0 ? 'All submitted theses already have reviewers assigned' : undefined}
+          className="flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-3 py-1.5 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-gray-700 disabled:hover:bg-transparent"
         >
           <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.5} />
           Generate Reviewer Plan

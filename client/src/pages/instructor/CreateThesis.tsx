@@ -374,7 +374,7 @@ export default function CreateThesis() {
             onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
           />
           <p className="mt-1 text-xs text-gray-500">
-            Auto-populated from your profile. Used for reviewer and council matching.
+            Auto-populated from your profile. Used for reviewer and committee matching.
           </p>
         </div>
 

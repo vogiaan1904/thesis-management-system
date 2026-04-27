@@ -1,13 +1,13 @@
 import { useState, useMemo } from 'react';
 import {
   useGenerationOverview,
-  useGenerateDraftCouncils,
-} from '../../hooks/useDefenseCouncils';
+  useGenerateDraftCommittees,
+} from '../../hooks/useDefenseCommittees';
 import { useInstructors } from '../../hooks/useInstructors';
 import { usePeriod } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
-import { DraftCouncil, InstructorProfile } from '../../types';
+import { DraftCommittee, InstructorProfile } from '../../types';
 import { Zap, AlertTriangle, X, UserPlus, Users, Info } from 'lucide-react';
 
 interface ChairCandidate {
@@ -16,15 +16,15 @@ interface ChairCandidate {
 }
 
 interface Props {
-  onGenerated: (drafts: DraftCouncil[]) => void;
+  onGenerated: (drafts: DraftCommittee[]) => void;
 }
 
-export default function CouncilGenerationOverview({ onGenerated }: Props) {
+export default function CommitteeGenerationOverview({ onGenerated }: Props) {
   const { currentPeriod } = usePeriod();
   const { data: overview, isLoading } = useGenerationOverview(
     currentPeriod?.id || '',
   );
-  const generateMutation = useGenerateDraftCouncils();
+  const generateMutation = useGenerateDraftCommittees();
   const { data: allInstructors } = useInstructors(currentPeriod?.id);
 
   const [maxTheses, setMaxTheses] = useState(10);
@@ -179,7 +179,7 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
             <div className="flex items-center gap-2">
               <h4 className="text-xs font-semibold text-gray-700">Chair Candidates</h4>
               <span className="text-xs text-gray-400 tabular-nums">({chairCandidates.length})</span>
-              <span className="text-xs text-gray-400">(optional)</span>
+              <span className="text-xs text-amber-600">(required)</span>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -234,7 +234,7 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
             )}
           </div>
 
-          {/* Chair candidate list with max council setting */}
+          {/* Chair candidate list with max committee cap setting */}
           {chairCandidates.length > 0 ? (
             <div className="border border-gray-200 rounded-md overflow-hidden">
               <table className="min-w-full">
@@ -277,8 +277,8 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-gray-400 italic">
-              No chair candidates configured. Chair will be auto-selected by seniority.
+            <p className="text-xs text-amber-600 italic">
+              At least one chair candidate is required before generating committees.
             </p>
           )}
         </div>
@@ -287,7 +287,7 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
         <div className="flex items-end gap-3 justify-end">
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">
-              Max theses/council
+              Max theses/committee
             </label>
             <input
               type="number"
@@ -314,7 +314,7 @@ export default function CouncilGenerationOverview({ onGenerated }: Props) {
           </div>
           <Button
             onClick={handleGenerate}
-            disabled={!overview.canGenerate}
+            disabled={!overview.canGenerate || chairCandidates.length === 0}
             isLoading={generateMutation.isPending}
           >
             <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />

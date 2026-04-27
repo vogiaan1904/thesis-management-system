@@ -5,15 +5,15 @@ import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import PageHeader from '../../components/common/PageHeader';
 import GradeEntryForm from '../../components/instructor/GradeEntryForm';
 import GradingRoleTab from '../../components/instructor/GradingRoleTab';
-import CouncilGradeForm from '../../components/instructor/CouncilGradeForm';
+import CommitteeGradeForm from '../../components/instructor/CommitteeGradeForm';
 import {
   useMyPendingGrades,
   useSubmitSupervisorGrade,
   useSubmitReviewerGrade,
-  useSubmitCouncilGrade,
-  useCouncilCriteria,
+  useSubmitCommitteeGrade,
+  useCommitteeCriteria,
 } from '../../hooks';
-import { PendingGradeThesis, CouncilRole } from '../../types';
+import { PendingGradeThesis, CommitteeRole } from '../../types';
 import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield } from 'lucide-react';
 
 type GradingRole = 'supervisor' | 'reviewer' | 'council';
@@ -118,32 +118,31 @@ function GradingSection({
 }
 
 // ─── Council Card ──────────────────────────────────────────────────
-const ROLE_COLORS: Record<CouncilRole, string> = {
+const ROLE_COLORS: Record<CommitteeRole, string> = {
   CHAIR: 'bg-indigo-50 text-indigo-700 ring-indigo-600/10',
   SECRETARY: 'bg-blue-50 text-blue-700 ring-blue-600/10',
   MEMBER: 'bg-gray-100 text-gray-600 ring-gray-500/10',
 };
-const ROLE_LABELS: Record<CouncilRole, string> = {
+const ROLE_LABELS: Record<CommitteeRole, string> = {
   CHAIR: 'Chair',
   SECRETARY: 'Secretary',
   MEMBER: 'Member',
 };
 
-interface GroupedCouncil {
+interface GroupedCommittee {
   councilId: string;
   councilName: string;
-  councilRole: CouncilRole;
-  councilPosition: number;
+  councilRole: CommitteeRole;
   theses: PendingGradeThesis[];
   pendingCount: number;
   gradedCount: number;
 }
 
-function CouncilCard({
-  council,
+function CommitteeCard({
+  committee,
   onClick,
 }: {
-  council: GroupedCouncil;
+  committee: GroupedCommittee;
   onClick: () => void;
 }) {
   return (
@@ -152,37 +151,34 @@ function CouncilCard({
       className="bg-white rounded-lg border border-gray-200 p-4 text-left hover:shadow-md hover:border-gray-300 transition-all duration-150"
     >
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[15px] font-bold text-gray-900">{council.councilName}</h3>
+        <h3 className="text-[15px] font-bold text-gray-900">{committee.councilName}</h3>
         <span className="text-[11px] text-gray-400 font-medium">
-          {council.theses.length} thesis{council.theses.length !== 1 ? 'es' : ''}
+          {committee.theses.length} thesis{committee.theses.length !== 1 ? 'es' : ''}
         </span>
       </div>
 
       <div className="flex items-center gap-2 mb-3">
         <span className="text-xs text-gray-500">Your role:</span>
         <span
-          className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[council.councilRole]}`}
+          className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[committee.councilRole]}`}
         >
-          {ROLE_LABELS[council.councilRole]}
-        </span>
-        <span className="text-xs text-gray-400 tabular-nums">
-          (#{council.councilPosition})
+          {ROLE_LABELS[committee.councilRole]}
         </span>
       </div>
 
       <div className="pt-2.5 border-t border-gray-100">
         <div className="flex items-center gap-3 text-xs">
-          {council.pendingCount > 0 && (
+          {committee.pendingCount > 0 && (
             <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-medium">
-              {council.pendingCount} pending
+              {committee.pendingCount} pending
             </span>
           )}
-          {council.gradedCount > 0 && (
+          {committee.gradedCount > 0 && (
             <span className="px-2 py-0.5 rounded-md bg-green-100 text-green-700 font-medium">
-              {council.gradedCount} graded
+              {committee.gradedCount} graded
             </span>
           )}
-          {council.pendingCount === 0 && council.gradedCount === 0 && (
+          {committee.pendingCount === 0 && committee.gradedCount === 0 && (
             <span className="text-gray-400">No theses assigned</span>
           )}
         </div>
@@ -192,7 +188,7 @@ function CouncilCard({
 }
 
 // ─── Council Tab Content ───────────────────────────────────────────
-function CouncilSection({
+function CommitteeSection({
   theses,
   onSubmit,
   isSubmitting,
@@ -206,12 +202,12 @@ function CouncilSection({
   isSubmitting: boolean;
 }) {
   const navigate = useNavigate();
-  const [selectedCouncilId, setSelectedCouncilId] = useState<string | null>(null);
-  const { data: criteria } = useCouncilCriteria();
+  const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(null);
+  const { data: criteria } = useCommitteeCriteria();
 
-  // Group theses by council
-  const councils = useMemo(() => {
-    const map = new Map<string, GroupedCouncil>();
+  // Group theses by committee
+  const committees = useMemo(() => {
+    const map = new Map<string, GroupedCommittee>();
     for (const t of theses) {
       if (!t.councilId) continue;
       if (!map.has(t.councilId)) {
@@ -219,7 +215,6 @@ function CouncilSection({
           councilId: t.councilId,
           councilName: t.councilName || 'Unnamed Committee',
           councilRole: t.councilRole || 'MEMBER',
-          councilPosition: t.councilPosition || 0,
           theses: [],
           pendingCount: 0,
           gradedCount: 0,
@@ -236,14 +231,14 @@ function CouncilSection({
     return Array.from(map.values());
   }, [theses]);
 
-  const selectedCouncil = councils.find((c) => c.councilId === selectedCouncilId);
+  const selectedCommittee = committees.find((c) => c.councilId === selectedCommitteeId);
 
   // Drill-in view
-  if (selectedCouncil && criteria) {
+  if (selectedCommittee && criteria) {
     return (
       <div className="space-y-4">
         <button
-          onClick={() => setSelectedCouncilId(null)}
+          onClick={() => setSelectedCommitteeId(null)}
           className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -252,20 +247,20 @@ function CouncilSection({
 
         <div className="flex items-center gap-3">
           <h3 className="text-sm font-semibold text-gray-900">
-            {selectedCouncil.councilName}
+            {selectedCommittee.councilName}
           </h3>
           <span
-            className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[selectedCouncil.councilRole]}`}
+            className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[selectedCommittee.councilRole]}`}
           >
-            {ROLE_LABELS[selectedCouncil.councilRole]}
+            {ROLE_LABELS[selectedCommittee.councilRole]}
           </span>
           <span className="text-xs text-gray-400">
-            {selectedCouncil.theses.length} thesis{selectedCouncil.theses.length !== 1 ? 'es' : ''}
+            {selectedCommittee.theses.length} thesis{selectedCommittee.theses.length !== 1 ? 'es' : ''}
           </span>
         </div>
 
         <div className="space-y-3">
-          {selectedCouncil.theses.map((thesis) => (
+          {selectedCommittee.theses.map((thesis) => (
             <div
               key={thesis.id}
               className={`rounded-lg border p-4 ${
@@ -287,7 +282,7 @@ function CouncilSection({
                   <span>{thesis.studentUserId}</span>
                 </div>
               </div>
-              <CouncilGradeForm
+              <CommitteeGradeForm
                 thesisId={thesis.id}
                 criteria={criteria}
                 existingGrade={thesis.existingGrade}
@@ -302,7 +297,7 @@ function CouncilSection({
   }
 
   // Grid view
-  if (councils.length === 0) {
+  if (committees.length === 0) {
     return (
       <div className="py-8 text-center">
         <Shield className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
@@ -315,11 +310,11 @@ function CouncilSection({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-      {councils.map((council) => (
-        <CouncilCard
-          key={council.councilId}
-          council={council}
-          onClick={() => setSelectedCouncilId(council.councilId)}
+      {committees.map((committee) => (
+        <CommitteeCard
+          key={committee.councilId}
+          committee={committee}
+          onClick={() => setSelectedCommitteeId(committee.councilId)}
         />
       ))}
     </div>
@@ -349,7 +344,7 @@ export default function InstructorGrading() {
         <p className="text-xs font-semibold text-gray-900 mb-1.5">Auto-Calculation</p>
         <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
           <li>Phase 1: When both supervisor + reviewer grades are submitted, eligibility is auto-calculated (avg &ge; 50 = eligible)</li>
-          <li>Phase 2: When all council grades are in, final grade is auto-calculated</li>
+          <li>Phase 2: When all committee grades are in, final grade is auto-calculated</li>
         </ul>
       </div>
     </div>
@@ -357,7 +352,7 @@ export default function InstructorGrading() {
 
   const supervisorGrade = useSubmitSupervisorGrade();
   const reviewerGrade = useSubmitReviewerGrade();
-  const councilGrade = useSubmitCouncilGrade();
+  const committeeGrade = useSubmitCommitteeGrade();
 
   const counts = {
     supervisor: data?.asSupervisor.length || 0,
@@ -442,10 +437,10 @@ export default function InstructorGrading() {
             />
           )}
           {tab === 'council' && (
-            <CouncilSection
+            <CommitteeSection
               theses={data?.asCouncilMember || []}
-              onSubmit={(d) => councilGrade.mutate(d)}
-              isSubmitting={councilGrade.isPending}
+              onSubmit={(d) => committeeGrade.mutate(d)}
+              isSubmitting={committeeGrade.isPending}
             />
           )}
         </div>

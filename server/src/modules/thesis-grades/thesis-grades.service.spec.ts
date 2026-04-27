@@ -269,7 +269,6 @@ describe('ThesisGradesService', () => {
       prisma.councilMember.findFirst.mockResolvedValue({
         id: 'cm-1',
         userId: 'mem-1',
-        position: 1,
       });
       prisma.thesisGrade.upsert.mockResolvedValue(
         makeGrade({
@@ -549,7 +548,6 @@ describe('ThesisGradesService', () => {
       prisma.councilMember.findMany.mockResolvedValue([
         {
           role: 'CHAIR',
-          position: 1,
           council: {
             id: 'c1',
             name: 'Council Alpha',
@@ -583,7 +581,7 @@ describe('ThesisGradesService', () => {
       expect(result.asCouncilMember).toHaveLength(1);
       expect(result.asCouncilMember[0].councilName).toBe('Council Alpha');
       expect(result.asCouncilMember[0].councilRole).toBe('CHAIR');
-      expect(result.asCouncilMember[0].councilPosition).toBe(1);
+
       expect(result.asCouncilMember[0].existingGrade.score).toBe(85);
     });
 
@@ -623,7 +621,6 @@ describe('ThesisGradesService', () => {
       prisma.councilMember.findMany.mockResolvedValue([
         {
           role: 'CHAIR',
-          position: 1,
           council: {
             id: 'c1',
             name: 'Council 1',
@@ -645,7 +642,6 @@ describe('ThesisGradesService', () => {
         },
         {
           role: 'MEMBER',
-          position: 3,
           council: {
             id: 'c2',
             name: 'Council 2',
@@ -672,7 +668,7 @@ describe('ThesisGradesService', () => {
       expect(result.asCouncilMember).toHaveLength(2);
       expect(result.asCouncilMember[0].councilName).toBe('Council 1');
       expect(result.asCouncilMember[1].councilName).toBe('Council 2');
-      expect(result.asCouncilMember[1].councilPosition).toBe(3);
+
     });
   });
 

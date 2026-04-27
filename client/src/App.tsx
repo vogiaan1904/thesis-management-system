@@ -35,7 +35,7 @@ import VerificationDiscrepancies from "./pages/admin/VerificationDiscrepancies";
 import DomainManagement from "./pages/admin/DomainManagement";
 import InstructorDirectory from "./pages/admin/InstructorDirectory";
 import AdminThesisDetail from "./pages/admin/AdminThesisDetail";
-import DefenseCouncils from "./pages/admin/DefenseCouncils";
+import DefenseCommittees from "./pages/admin/DefenseCommittees";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -365,7 +365,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
-              <DefenseCouncils />
+              <DefenseCommittees />
             </Layout>
           </ProtectedRoute>
         }

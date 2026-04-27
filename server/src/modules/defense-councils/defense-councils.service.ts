@@ -49,12 +49,6 @@ export class DefenseCouncilsService {
       throw new BadRequestException('Council must have exactly 1 SECRETARY');
     }
 
-    // Validate no duplicate positions
-    const positions = dto.members.map((m) => m.position);
-    if (new Set(positions).size !== positions.length) {
-      throw new BadRequestException('Each member must have a unique position');
-    }
-
     // Validate no duplicate users
     const userIds = dto.members.map((m) => m.userId);
     if (new Set(userIds).size !== userIds.length) {
@@ -79,7 +73,6 @@ export class DefenseCouncilsService {
           create: dto.members.map((m) => ({
             userId: m.userId,
             role: m.role,
-            position: m.position,
           })),
         },
       },
@@ -95,7 +88,7 @@ export class DefenseCouncilsService {
               },
             },
           },
-          orderBy: { position: 'asc' },
+          orderBy: { role: 'asc' },
         },
       },
     });
@@ -224,7 +217,7 @@ export class DefenseCouncilsService {
               },
             },
           },
-          orderBy: { position: 'asc' },
+          orderBy: { role: 'asc' },
         },
         theses: {
           include: {
@@ -283,7 +276,7 @@ export class DefenseCouncilsService {
               },
             },
           },
-          orderBy: { position: 'asc' },
+          orderBy: { role: 'asc' },
         },
         _count: { select: { theses: true } },
       },
@@ -332,7 +325,7 @@ export class DefenseCouncilsService {
   /**
    * Replace a council member. Deletes the old member's grades for all theses
    * in the council, reverts any COMPLETED/FAILED theses back to DEFENSE_SCHEDULED,
-   * and assigns the new instructor to the same position/role.
+   * and assigns the new instructor to the same role.
    */
   async replaceMember(councilId: string, memberId: string, newUserId: string) {
     const council = await this.prisma.defenseCouncil.findUnique({
@@ -657,6 +650,13 @@ export class DefenseCouncilsService {
 
     // Load domain group map for tiered scoring
     const domainToGroups = await buildDomainGroupMap(this.prisma);
+
+    // Validate chair candidates are provided
+    if (!dto.chairCandidates || dto.chairCandidates.length === 0) {
+      throw new BadRequestException(
+        'At least one chair candidate must be configured before generating committees',
+      );
+    }
 
     // Pre-validation: check blocking conditions
     const overview = await this.getGenerationOverview(dto.periodId);
@@ -997,14 +997,13 @@ export class DefenseCouncilsService {
 
       return {
         name: `Council ${index + 1}`,
-        members: membersWithRoles.map((s, i) => ({
+        members: membersWithRoles.map((s) => ({
           userId: s.instructor.id,
           fullName: s.instructor.fullName,
           email: s.instructor.email,
           academicTitle: s.instructor.academicTitle,
           domains: s.instructor.instructorDomains.map((d) => d.domain),
           role: s.role,
-          position: i + 1,
           isSupervisor: s.isSupervisor,
           isReviewer: s.reviewerCount > 0,
           score: s.score,
@@ -1079,14 +1078,6 @@ export class DefenseCouncilsService {
         );
       }
 
-      // Unique positions
-      const positions = council.members.map((m) => m.position);
-      if (new Set(positions).size !== positions.length) {
-        throw new BadRequestException(
-          `Council "${council.name}": each member must have a unique position`,
-        );
-      }
-
       // No duplicate users within council
       const userIds = council.members.map((m) => m.userId);
       if (new Set(userIds).size !== userIds.length) {
@@ -1156,7 +1147,6 @@ export class DefenseCouncilsService {
               create: councilDto.members.map((m) => ({
                 userId: m.userId,
                 role: m.role,
-                position: m.position,
               })),
             },
           },
@@ -1172,7 +1162,7 @@ export class DefenseCouncilsService {
                   },
                 },
               },
-              orderBy: { position: 'asc' as const },
+              orderBy: { role: 'asc' },
             },
           },
         });

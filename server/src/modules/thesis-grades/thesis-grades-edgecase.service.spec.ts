@@ -111,7 +111,6 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         id: 'm1',
         userId: 'grader1',
         councilId: 'c1',
-        position: 1,
       });
       prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 75 });
       prisma.councilGradeCriteria.upsert.mockResolvedValue({});

@@ -242,7 +242,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
           <div className="flex items-center gap-2 px-1">
             <Shield className="h-4 w-4 text-indigo-500" strokeWidth={1.5} />
             <p className="text-sm text-gray-600">
-              Defense scheduled — council grading in progress.
+              Defense scheduled — committee grading in progress.
             </p>
           </div>
         )}

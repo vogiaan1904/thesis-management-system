@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DraftCouncil, DraftCouncilMember, CouncilRole } from '../../types';
+import { DraftCommittee, DraftCommitteeMember, CommitteeRole } from '../../types';
 import Dropdown from '../common/Dropdown';
 import {
   Trash2,
@@ -11,16 +11,22 @@ import {
   CheckCircle,
 } from 'lucide-react';
 
-const ROLES: { value: CouncilRole; label: string; short: string }[] = [
+const ROLES: { value: CommitteeRole; label: string; short: string }[] = [
   { value: 'CHAIR', label: 'Chair', short: 'C' },
   { value: 'SECRETARY', label: 'Secretary', short: 'S' },
   { value: 'MEMBER', label: 'Member', short: 'M' },
 ];
 
+const ROLE_ORDER: Record<CommitteeRole, number> = {
+  CHAIR: 0,
+  SECRETARY: 1,
+  MEMBER: 2,
+};
+
 interface Props {
-  council: DraftCouncil;
-  councilIndex?: number;
-  allCouncilNames: string[];
+  committee: DraftCommittee;
+  committeeIndex?: number;
+  allCommitteeNames: string[];
   availableInstructors: {
     id: string;
     fullName: string;
@@ -28,13 +34,13 @@ interface Props {
     academicTitle: string | null;
     domains: { id: string; name: string }[];
   }[];
-  onUpdate: (updated: DraftCouncil) => void;
-  onMoveThesis: (thesisId: string, targetCouncilName: string) => void;
+  onUpdate: (updated: DraftCommittee) => void;
+  onMoveThesis: (thesisId: string, targetCommitteeName: string) => void;
 }
 
-export default function DraftCouncilCard({
-  council,
-  allCouncilNames,
+export default function DraftCommitteeCard({
+  committee,
+  allCommitteeNames,
   availableInstructors,
   onUpdate,
   onMoveThesis,
@@ -44,76 +50,59 @@ export default function DraftCouncilCard({
   const [memberSearch, setMemberSearch] = useState('');
 
   // Validation
-  const chairs = council.members.filter((m) => m.role === 'CHAIR');
-  const secretaries = council.members.filter((m) => m.role === 'SECRETARY');
-  const positions = council.members.map((m) => m.position);
-  const hasDuplicatePositions = new Set(positions).size !== positions.length;
+  const chairs = committee.members.filter((m) => m.role === 'CHAIR');
+  const secretaries = committee.members.filter((m) => m.role === 'SECRETARY');
 
   const hasChair = chairs.length === 1;
   const hasSecretary = secretaries.length === 1;
   const validMemberCount =
-    council.members.length >= 3 && council.members.length <= 4;
+    committee.members.length >= 3 && committee.members.length <= 4;
   const isValid =
     hasChair &&
     hasSecretary &&
-    !hasDuplicatePositions &&
     validMemberCount;
 
   const updateName = (name: string) => {
-    onUpdate({ ...council, name });
+    onUpdate({ ...committee, name });
   };
 
-  const updateMemberRole = (userId: string, role: CouncilRole) => {
+  const updateMemberRole = (userId: string, role: CommitteeRole) => {
     onUpdate({
-      ...council,
-      members: council.members.map((m) =>
+      ...committee,
+      members: committee.members.map((m) =>
         m.userId === userId ? { ...m, role } : m,
-      ),
-    });
-  };
-
-  const updateMemberPosition = (userId: string, position: number) => {
-    onUpdate({
-      ...council,
-      members: council.members.map((m) =>
-        m.userId === userId ? { ...m, position } : m,
       ),
     });
   };
 
   const removeMember = (userId: string) => {
     onUpdate({
-      ...council,
-      members: council.members.filter((m) => m.userId !== userId),
+      ...committee,
+      members: committee.members.filter((m) => m.userId !== userId),
     });
   };
 
   const addMember = (instructor: (typeof availableInstructors)[0]) => {
-    const usedPositions = new Set(council.members.map((m) => m.position));
-    let nextPosition = 1;
-    while (usedPositions.has(nextPosition) && nextPosition <= 4) nextPosition++;
-
-    const newMember: DraftCouncilMember = {
+    const newMember: DraftCommitteeMember = {
       userId: instructor.id,
       fullName: instructor.fullName,
       email: instructor.email,
       academicTitle: instructor.academicTitle,
       domains: instructor.domains,
       role: 'MEMBER',
-      position: nextPosition,
       isSupervisor: false,
       score: 0,
     };
 
     onUpdate({
-      ...council,
-      members: [...council.members, newMember],
+      ...committee,
+      members: [...committee.members, newMember],
     });
     setShowAddMember(false);
     setMemberSearch('');
   };
 
-  const existingMemberIds = new Set(council.members.map((m) => m.userId));
+  const existingMemberIds = new Set(committee.members.map((m) => m.userId));
   const filteredInstructors = availableInstructors.filter(
     (inst) =>
       !existingMemberIds.has(inst.id) &&
@@ -122,8 +111,7 @@ export default function DraftCouncilCard({
         inst.email.toLowerCase().includes(memberSearch.toLowerCase())),
   );
 
-  const usedPositions = new Set(council.members.map((m) => m.position));
-  const otherCouncils = allCouncilNames.filter((n) => n !== council.name);
+  const otherCommittees = allCommitteeNames.filter((n) => n !== committee.name);
 
   return (
     <div className="bg-white rounded-lg shadow-sm overflow-hidden">
@@ -146,7 +134,7 @@ export default function DraftCouncilCard({
           )}
           <input
             type="text"
-            value={council.name}
+            value={committee.name}
             onChange={(e) => {
               e.stopPropagation();
               updateName(e.target.value);
@@ -171,27 +159,17 @@ export default function DraftCouncilCard({
                   ? 'Needs Chair'
                   : !hasSecretary
                     ? 'Needs Secretary'
-                    : !validMemberCount
-                      ? `${council.members.length} members (need 3-4)`
-                      : 'Fix positions'}
+                    : `${committee.members.length} members (need 3-4)`}
             </span>
           )}
           <span className="text-gray-200">|</span>
           <span className="text-xs text-gray-400 tabular-nums">
-            {council.members.length} members
+            {committee.members.length} members
           </span>
-          <span className="text-gray-200">·</span>
+          <span className="text-gray-200">&middot;</span>
           <span className="text-xs text-gray-400 tabular-nums">
-            {council.theses.length} theses
+            {committee.theses.length} theses
           </span>
-          {council.stats.supervisorsIncluded > 0 && (
-            <>
-              <span className="text-gray-200">·</span>
-              <span className="text-[11px] text-emerald-600 font-medium">
-                {council.stats.supervisorsIncluded} sup.
-              </span>
-            </>
-          )}
         </div>
       </button>
 
@@ -203,18 +181,14 @@ export default function DraftCouncilCard({
               Members
             </p>
             <div className="space-y-0">
-              {[...council.members]
-                .sort((a, b) => a.position - b.position)
+              {[...committee.members]
+                .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role])
                 .map((member) => (
                   <MemberRow
                     key={member.userId}
                     member={member}
-                    usedPositions={usedPositions}
                     onRoleChange={(role) =>
                       updateMemberRole(member.userId, role)
-                    }
-                    onPositionChange={(pos) =>
-                      updateMemberPosition(member.userId, pos)
                     }
                     onRemove={() => removeMember(member.userId)}
                   />
@@ -222,7 +196,7 @@ export default function DraftCouncilCard({
             </div>
 
             {/* Add Member */}
-            {council.members.length < 4 && (
+            {committee.members.length < 4 && (
               <div className="mt-2">
                 {showAddMember ? (
                   <div className="rounded-lg border border-gray-200 bg-gray-50/50 p-3 space-y-2">
@@ -291,15 +265,15 @@ export default function DraftCouncilCard({
           {/* Theses */}
           <div className="px-5 py-3 border-t border-gray-100">
             <p className="text-xs font-medium text-gray-500 mb-2">
-              Theses ({council.theses.length})
+              Theses ({committee.theses.length})
             </p>
-            {council.theses.length === 0 ? (
+            {committee.theses.length === 0 ? (
               <p className="text-xs text-gray-400 py-1">
-                No theses in this council.
+                No theses in this committee.
               </p>
             ) : (
               <div className="space-y-0.5">
-                {council.theses.map((thesis) => (
+                {committee.theses.map((thesis) => (
                   <div
                     key={thesis.id}
                     className="flex items-center justify-between gap-3 py-1.5 group"
@@ -312,13 +286,13 @@ export default function DraftCouncilCard({
                         <span className="truncate">
                           {thesis.studentName}
                         </span>
-                        <span className="text-gray-300">·</span>
+                        <span className="text-gray-300">&middot;</span>
                         <span className="flex-shrink-0">
                           Sup: {thesis.supervisorName}
                         </span>
                         {thesis.reviewerName && (
                           <>
-                            <span className="text-gray-300">·</span>
+                            <span className="text-gray-300">&middot;</span>
                             <span className="flex-shrink-0">
                               Rev: {thesis.reviewerName}
                             </span>
@@ -326,10 +300,10 @@ export default function DraftCouncilCard({
                         )}
                       </div>
                     </div>
-                    {otherCouncils.length > 0 && (
+                    {otherCommittees.length > 0 && (
                       <div className="flex-shrink-0">
                         <Dropdown
-                          options={otherCouncils.map((n) => ({
+                          options={otherCommittees.map((n) => ({
                             value: n,
                             label: n,
                           }))}
@@ -357,49 +331,21 @@ export default function DraftCouncilCard({
 
 function MemberRow({
   member,
-  usedPositions,
   onRoleChange,
-  onPositionChange,
   onRemove,
 }: {
-  member: DraftCouncilMember;
-  usedPositions: Set<number>;
-  onRoleChange: (role: CouncilRole) => void;
-  onPositionChange: (position: number) => void;
+  member: DraftCommitteeMember;
+  onRoleChange: (role: CommitteeRole) => void;
   onRemove: () => void;
 }) {
-  const availablePositions = [1, 2, 3, 4].filter(
-    (p) => p === member.position || !usedPositions.has(p),
-  );
-
   return (
     <div className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-b-0 group">
-      {/* Position */}
-      <div className="flex-shrink-0">
-        <Dropdown
-          options={availablePositions.map((p) => ({
-            value: String(p),
-            label: `#${p}`,
-          }))}
-          value={String(member.position)}
-          onChange={(v) => onPositionChange(Number(v))}
-          minWidth="56px"
-        />
-      </div>
-
       {/* Instructor info */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <p className="text-sm font-medium text-gray-900 truncate">
-            {member.academicTitle ? `${member.academicTitle} ` : ''}
-            {member.fullName}
-          </p>
-          {member.isSupervisor && (
-            <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10 flex-shrink-0">
-              Sup
-            </span>
-          )}
-        </div>
+        <p className="text-sm font-medium text-gray-900 truncate">
+          {member.academicTitle ? `${member.academicTitle} ` : ''}
+          {member.fullName}
+        </p>
         <p className="text-xs text-gray-400 truncate">{member.email}</p>
       </div>
 

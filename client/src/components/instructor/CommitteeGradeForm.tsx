@@ -1,16 +1,16 @@
 import { useState, useMemo } from 'react';
 import Button from '../common/Button';
 import { Check, Pencil, X, Minus, Plus } from 'lucide-react';
-import type { CouncilCriterion, CouncilCriteriaScore } from '../../types';
+import type { CommitteeCriterion, CommitteeCriteriaScore } from '../../types';
 
-interface CouncilGradeFormProps {
+interface CommitteeGradeFormProps {
   thesisId: string;
-  criteria: CouncilCriterion[];
+  criteria: CommitteeCriterion[];
   existingGrade: {
     score: number;
     comment?: string | null;
     gradedAt: string;
-    criteria?: CouncilCriteriaScore[];
+    criteria?: CommitteeCriteriaScore[];
   } | null;
   onSubmit: (data: {
     thesisId: string;
@@ -79,13 +79,13 @@ function CriterionStepper({
   );
 }
 
-export default function CouncilGradeForm({
+export default function CommitteeGradeForm({
   thesisId,
   criteria,
   existingGrade,
   onSubmit,
   isLoading,
-}: CouncilGradeFormProps) {
+}: CommitteeGradeFormProps) {
   const [isEditing, setIsEditing] = useState(!existingGrade);
   const [scores, setScores] = useState<Record<number, string>>(() => {
     if (existingGrade?.criteria) {
