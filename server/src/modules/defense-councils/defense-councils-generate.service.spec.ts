@@ -138,6 +138,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'extC' }],
       });
 
       // All 4 theses in ONE council (merged via shared reviewer links)
@@ -168,6 +169,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'revC' }],
       });
 
       expect(result).toHaveLength(1);
@@ -198,6 +200,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'revX' }],
       });
 
       // Must produce at least 2 councils (4 supervisors can't fit in one council of size 3)
@@ -238,6 +241,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'revC' }],
       });
 
       // Shared reviewer links them → one council
@@ -272,6 +276,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'revX' }],
       });
 
       // KEY INVARIANT: every thesis's supervisor is a member of its council
@@ -301,6 +306,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'revC' }],
       });
 
       const chair = result[0].members.find((m) => m.role === 'CHAIR');
@@ -325,6 +331,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'revC' }],
       });
 
       const secretary = result[0].members.find((m) => m.role === 'SECRETARY');
@@ -347,6 +354,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'extC' }],
       });
 
       for (const council of result) {
@@ -383,6 +391,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
         periodId: 'period-1',
         maxThesesPerCouncil: 8,
         councilSize: 3,
+        chairCandidates: [{ userId: 'extC' }],
       });
 
       // Can't merge (12 > 8), so 2 separate councils
@@ -416,6 +425,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
         periodId: 'period-1',
         maxThesesPerCouncil: 8,
         councilSize: 3,
+        chairCandidates: [{ userId: 'revB' }],
       });
 
       expect(result.length).toBe(2);
@@ -453,6 +463,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
         periodId: 'period-1',
         maxThesesPerCouncil: 8,
         councilSize: 3,
+        chairCandidates: [{ userId: 'extD' }],
       });
 
       // supA and supC share reviewer supB → merged (6 theses ≤ 8, 2 supervisors ≤ 3)
@@ -483,6 +494,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'extC' }],
       });
 
       // Without reviewer connections, each supervisor is isolated
@@ -508,6 +520,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'extC' }],
       });
 
       expect(result).toHaveLength(1);
@@ -528,6 +541,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
         service.generateDraftCouncils({
           periodId: 'period-1',
           councilSize: 3,
+          chairCandidates: [{ userId: 'revB' }],
         }),
       ).rejects.toThrow(BadRequestException);
     });
@@ -563,6 +577,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
         periodId: 'period-1',
         maxThesesPerCouncil: 10,
         councilSize: 3,
+        chairCandidates: [{ userId: 'phuong' }],
       });
 
       // Supervisor A + Supervisor B merged (shared reviewers), 9 theses ≤ 10, 2 supervisors ≤ 3
