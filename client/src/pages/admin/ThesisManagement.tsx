@@ -5,6 +5,7 @@ import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import { ThesisStatus, ThesisEnrollmentStatus } from '../../types';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import StatusBadge from '../../components/common/StatusBadge';
+import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
 import TableHeader from '../../components/common/TableHeader';
@@ -324,17 +325,18 @@ export default function ThesisManagement() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Thesis Management">
-        <button
+      <PageHeader title="Thesis Management" />
+      <div className="flex justify-end">
+        <Button
+          variant="danger"
           onClick={() => setShowPlanView(true)}
           disabled={(statsData?.submitted ?? 0) === 0}
           title={(statsData?.submitted ?? 0) === 0 ? 'All submitted theses already have reviewers assigned' : undefined}
-          className="flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-3 py-1.5 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-gray-700 disabled:hover:bg-transparent"
         >
-          <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <ClipboardList className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
           Generate Reviewer Plan
-        </button>
-      </PageHeader>
+        </Button>
+      </div>
 
       {/* Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3 space-y-2">
