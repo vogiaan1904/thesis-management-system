@@ -530,6 +530,9 @@ describe('DefenseCouncilsService', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'p1',
         councilSize: 3,
+        // i1, i2, i3 are all supervisors so none qualifies as chair in this council;
+        // the algorithm falls back to highest-title selection among members
+        chairCandidates: [{ userId: 'i1' }],
       });
 
       expect(result).toHaveLength(1);
@@ -558,6 +561,7 @@ describe('DefenseCouncilsService', () => {
         periodId: 'p1',
         maxThesesPerCouncil: 5,
         councilSize: 3,
+        chairCandidates: [{ userId: 'i3' }],
       });
 
       expect(result.length).toBeGreaterThanOrEqual(2);
@@ -585,6 +589,7 @@ describe('DefenseCouncilsService', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'p1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'i3' }],
       });
 
       expect(result).toHaveLength(1);
@@ -611,6 +616,7 @@ describe('DefenseCouncilsService', () => {
       const result = await service.generateDraftCouncils({
         periodId: 'p1',
         councilSize: 3,
+        chairCandidates: [{ userId: 'i2' }],
       });
 
       // New algorithm assigns CHAIR/SECRETARY/MEMBER roles based on reviewer network
@@ -631,7 +637,11 @@ describe('DefenseCouncilsService', () => {
       ]);
 
       await expect(
-        service.generateDraftCouncils({ periodId: 'p1', councilSize: 3 }),
+        service.generateDraftCouncils({
+          periodId: 'p1',
+          councilSize: 3,
+          chairCandidates: [{ userId: 'i2' }],
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -644,7 +654,10 @@ describe('DefenseCouncilsService', () => {
       prisma.domainGroupMember.findMany.mockResolvedValue([]);
 
       await expect(
-        service.generateDraftCouncils({ periodId: 'p1' }),
+        service.generateDraftCouncils({
+          periodId: 'p1',
+          chairCandidates: [{ userId: 'someId' }],
+        }),
       ).rejects.toThrow(BadRequestException);
     });
   });
