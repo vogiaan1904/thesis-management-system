@@ -95,10 +95,44 @@ export function useApplyReviewerPlan() {
       periodId: string;
       assignments: { thesisId: string; reviewerId: string }[];
     }) => thesisReviewerService.applyPlan(data),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["thesis-reviewer"] });
       queryClient.invalidateQueries({ queryKey: ["reviewer-workload"] });
       queryClient.invalidateQueries({ queryKey: ["thesis"] });
+      queryClient.invalidateQueries({ queryKey: ["reviewer-plan-draft", variables.periodId] });
+    },
+  });
+}
+
+export function useSaveReviewerPlanDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: {
+      periodId: string;
+      data: Record<string, unknown>;
+      config: Record<string, unknown>;
+    }) => thesisReviewerService.saveDraft(data),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["reviewer-plan-draft", variables.periodId] });
+    },
+  });
+}
+
+export function useReviewerPlanDraft(periodId: string) {
+  return useQuery({
+    queryKey: ["reviewer-plan-draft", periodId],
+    queryFn: () => thesisReviewerService.getDraft(periodId),
+    enabled: !!periodId,
+    staleTime: 30_000,
+  });
+}
+
+export function useDeleteReviewerPlanDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (periodId: string) => thesisReviewerService.deleteDraft(periodId),
+    onSuccess: (_data, periodId) => {
+      queryClient.invalidateQueries({ queryKey: ["reviewer-plan-draft", periodId] });
     },
   });
 }

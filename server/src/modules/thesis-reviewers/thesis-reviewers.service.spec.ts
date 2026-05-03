@@ -293,4 +293,167 @@ describe('ThesisReviewersService', () => {
       );
     });
   });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // applyReviewerPlan() — draft marking
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('applyReviewerPlan — draft marking', () => {
+    const makePlanDto = (thesisId: string, reviewerId: string) => ({
+      periodId: 'p1',
+      assignments: [{ thesisId, reviewerId }],
+    });
+
+    it('should mark draft APPLIED when at least one assignment succeeds', async () => {
+      prisma.thesis.findUnique.mockResolvedValue({
+        id: 't1',
+        status: 'SUBMITTED',
+        instructorId: 'i1',
+        periodId: 'p1',
+        reviewer: null,
+        thesisTitle: 'T1',
+        studentId: 's1',
+      });
+      prisma.user.findUnique.mockResolvedValue({ id: 'r1', role: 'INSTRUCTOR', fullName: 'Reviewer' });
+      prisma.$transaction.mockResolvedValue([{}, {}]);
+      prisma.suggestionDraft.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.applyReviewerPlan(makePlanDto('t1', 'r1'), 'admin-1');
+
+      expect(result.succeeded).toContain('t1');
+      expect(prisma.suggestionDraft.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ periodId: 'p1', type: 'REVIEWER_PLAN', status: 'SAVED' }),
+          data: { status: 'APPLIED' },
+        }),
+      );
+    });
+
+    it('should NOT mark draft APPLIED when all assignments fail', async () => {
+      prisma.thesis.findUnique.mockResolvedValue(null); // thesis not found — fails
+
+      const result = await service.applyReviewerPlan(makePlanDto('t1', 'r1'), 'admin-1');
+
+      expect(result.failed).toHaveLength(1);
+      expect(prisma.suggestionDraft.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // saveReviewerPlanDraft()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('saveReviewerPlanDraft', () => {
+    const dto = {
+      periodId: 'p1',
+      data: { reviewerGroups: [], unassigned: [], summary: { warnings: [] } },
+      config: {},
+    };
+
+    it('should upsert draft and return it', async () => {
+      const saved = {
+        id: 'd1',
+        periodId: 'p1',
+        type: 'REVIEWER_PLAN',
+        status: 'SAVED',
+        data: dto.data,
+        config: {},
+        createdBy: 'admin-1',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      prisma.suggestionDraft.upsert.mockResolvedValue(saved);
+
+      const result = await service.saveReviewerPlanDraft(dto, 'admin-1');
+
+      expect(result.type).toBe('REVIEWER_PLAN');
+      expect(result.status).toBe('SAVED');
+      expect(prisma.suggestionDraft.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { periodId_type: { periodId: 'p1', type: 'REVIEWER_PLAN' } },
+        }),
+      );
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // getReviewerPlanDraft()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('getReviewerPlanDraft', () => {
+    const makeDraft = (theses: { id: string; thesisTitle: string }[] = []) => ({
+      id: 'd1',
+      periodId: 'p1',
+      type: 'REVIEWER_PLAN',
+      status: 'SAVED',
+      data: {
+        reviewerGroups: [{ reviewer: { id: 'r1' }, theses }],
+        unassigned: [],
+        summary: { warnings: [] },
+      },
+      config: {},
+      createdBy: 'admin-1',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    it('should return null when no draft exists', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue(null);
+
+      const result = await service.getReviewerPlanDraft('p1');
+
+      expect(result).toBeNull();
+    });
+
+    it('should return draft with empty warnings when all theses are SUBMITTED', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue(
+        makeDraft([{ id: 't1', thesisTitle: 'T1' }]),
+      );
+      prisma.thesis.findMany.mockResolvedValue([
+        { id: 't1', thesisTitle: 'T1', status: 'SUBMITTED' },
+      ]);
+
+      const result = await service.getReviewerPlanDraft('p1');
+
+      expect(result!.warnings).toHaveLength(0);
+    });
+
+    it('should return warnings when a thesis has moved past SUBMITTED', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue(
+        makeDraft([{ id: 't1', thesisTitle: 'Thesis One' }]),
+      );
+      prisma.thesis.findMany.mockResolvedValue([
+        { id: 't1', thesisTitle: 'Thesis One', status: 'PHASE1_GRADING' },
+      ]);
+
+      const result = await service.getReviewerPlanDraft('p1');
+
+      expect(result!.warnings).toHaveLength(1);
+      expect(result!.warnings[0]).toContain('Thesis One');
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // deleteReviewerPlanDraft()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('deleteReviewerPlanDraft', () => {
+    it('should delete draft and return success', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue({ id: 'd1', periodId: 'p1' });
+      prisma.suggestionDraft.delete.mockResolvedValue({});
+
+      const result = await service.deleteReviewerPlanDraft('p1');
+
+      expect(result.deleted).toBe(true);
+      expect(prisma.suggestionDraft.delete).toHaveBeenCalledWith({ where: { id: 'd1' } });
+    });
+
+    it('should throw NotFoundException when no draft exists', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue(null);
+
+      await expect(service.deleteReviewerPlanDraft('p1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
 });

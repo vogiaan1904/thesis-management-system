@@ -287,7 +287,11 @@ npm run prisma:generate                       # Generate client
 
 ---
 
-**Last Updated**: April 25, 2026 — Reviewer & committee generation upgrades: `GenerateReviewerPlanDto` now accepts optional `availableReviewerIds` to restrict which instructors can be reviewers. `GenerateCouncilsDto` now accepts optional `chairCandidates` (array of `{ userId, maxCouncils? }`). Council algorithm: chair candidates are balanced (fewest-assigned-first for uncapped chairs), chair cannot be on a council where they supervise a student, external chair candidates can replace weakest non-supervisor filler if no eligible chair among existing members.
+**Last Updated**: May 3, 2026 — Save Draft feature for reviewer plans and committee suggestions. New `SuggestionDraft` model (`@@unique([periodId, type])`): 1 draft per type per period, upsert on save. New endpoints: `POST/GET/DELETE /thesis-reviewers/draft` and `POST/GET/DELETE /defense-councils/draft`. GET includes staleness warnings (thesis status checks) and `canApply` flag for committees. Draft marked APPLIED on `applyReviewerPlan` / `bulkCreate`. `getGenerationOverview` now returns `phase1GradingCount` and `canApply`; `generateDraftCouncils` includes PHASE1_GRADING theses and returns `{ councils, canApply }` instead of a plain array.
+
+**Last Updated (previous)**: May 3, 2026 — `GET /thesis/my-thesis` now accepts `?periodId=` (renamed from `?semesterId=`). Service defaults to the current period (`isCurrent=true`) when no `periodId` is supplied; returns `null` if no current period exists.
+
+**Last Updated (previous)**: April 25, 2026 — Reviewer & committee generation upgrades: `GenerateReviewerPlanDto` now accepts optional `availableReviewerIds` to restrict which instructors can be reviewers. `GenerateCouncilsDto` now accepts optional `chairCandidates` (array of `{ userId, maxCouncils? }`). Council algorithm: chair candidates are balanced (fewest-assigned-first for uncapped chairs), chair cannot be on a council where they supervise a student, external chair candidates can replace weakest non-supervisor filler if no eligible chair among existing members.
 
 **Last Updated (previous)**: April 25, 2026 — AI domain auto-classification: added `ai` module (Gemini API wrapper, domain classifier service, cron scheduler). New `Domain.needsGroupClassification` field. Cron runs every 30 min to classify new domains into groups via AI. Admin notified via `DOMAIN_AUTO_CLASSIFIED` event. `DomainGroupsService` clears flag on manual assignment.
 

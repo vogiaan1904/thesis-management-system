@@ -1,21 +1,23 @@
 import { useState, useMemo } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
-import { useApplyReviewerPlan } from '../../hooks/useThesisReviewers';
+import { useApplyReviewerPlan, useSaveReviewerPlanDraft } from '../../hooks/useThesisReviewers';
 import { ReviewerPlan, ReviewerPlanGroup, ReviewerPlanThesis } from '../../types';
 import Button from '../common/Button';
 import ConfirmModal from '../common/ConfirmModal';
 import Dropdown from '../common/Dropdown';
-import { ArrowLeft, CheckCircle, AlertCircle, BookOpen, UserCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle, AlertCircle, BookOpen, UserCheck, Save } from 'lucide-react';
 
 interface Props {
   plan: ReviewerPlan;
+  stalenessWarnings?: string[];
   onDiscard: () => void;
   onApplied: () => void;
 }
 
-export default function ReviewerPlanDraftPanel({ plan, onDiscard, onApplied }: Props) {
+export default function ReviewerPlanDraftPanel({ plan, stalenessWarnings = [], onDiscard, onApplied }: Props) {
   const { currentPeriod } = usePeriod();
   const applyMutation = useApplyReviewerPlan();
+  const saveDraftMutation = useSaveReviewerPlanDraft();
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [groups, setGroups] = useState<ReviewerPlanGroup[]>(() =>
     plan.reviewerGroups.map((g) => ({ ...g, theses: [...g.theses] }))
@@ -60,6 +62,19 @@ export default function ReviewerPlanDraftPanel({ plan, onDiscard, onApplied }: P
     });
   };
 
+  const handleSaveDraft = async () => {
+    if (!currentPeriod) return;
+    try {
+      await saveDraftMutation.mutateAsync({
+        periodId: currentPeriod.id,
+        data: plan as unknown as Record<string, unknown>,
+        config: {},
+      });
+    } catch {
+      // Error handled by interceptor
+    }
+  };
+
   const handleApply = async () => {
     if (!currentPeriod) return;
     try {
@@ -75,6 +90,22 @@ export default function ReviewerPlanDraftPanel({ plan, onDiscard, onApplied }: P
 
   return (
     <div className="space-y-4">
+      {/* Staleness warnings */}
+      {stalenessWarnings.length > 0 && (
+        <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-start gap-2">
+          <AlertCircle className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+          <div>
+            <p className="text-sm font-medium text-gray-900">Draft is stale</p>
+            <div className="mt-1 space-y-0.5">
+              {stalenessWarnings.map((w, i) => (
+                <p key={i} className="text-xs text-gray-500">{w}</p>
+              ))}
+            </div>
+            <p className="text-xs text-[#7C2946] mt-1.5 font-medium">Generate a new plan to get an up-to-date draft.</p>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white rounded-lg shadow-sm px-5 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -100,14 +131,26 @@ export default function ReviewerPlanDraftPanel({ plan, onDiscard, onApplied }: P
           </div>
         </div>
 
-        <Button
-          onClick={handleApply}
-          isLoading={applyMutation.isPending}
-          disabled={assignments.length === 0}
-        >
-          <CheckCircle className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-          Apply Plan
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleSaveDraft}
+            isLoading={saveDraftMutation.isPending}
+            disabled={saveDraftMutation.isPending}
+          >
+            <Save className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Save Draft
+          </Button>
+          <Button
+            onClick={handleApply}
+            isLoading={applyMutation.isPending}
+            disabled={assignments.length === 0 || stalenessWarnings.length > 0}
+            title={stalenessWarnings.length > 0 ? 'Generate a new plan to apply' : undefined}
+          >
+            <CheckCircle className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Apply Plan
+          </Button>
+        </div>
       </div>
 
       {/* Warnings */}

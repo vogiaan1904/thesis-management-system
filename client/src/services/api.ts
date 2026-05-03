@@ -1864,6 +1864,27 @@ export const thesisReviewerService = {
     }
     return response.data;
   },
+
+  async saveDraft(data: {
+    periodId: string;
+    data: Record<string, unknown>;
+    config: Record<string, unknown>;
+  }): Promise<void> {
+    await apiClient.post("/thesis-reviewers/draft", data);
+    toast.success("Reviewer plan draft saved");
+  },
+
+  async getDraft(periodId: string): Promise<import("../types").ReviewerPlanDraft | null> {
+    const response = await apiClient.get<import("../types").ReviewerPlanDraft | null>(
+      `/thesis-reviewers/draft?periodId=${periodId}`
+    );
+    return response.data;
+  },
+
+  async deleteDraft(periodId: string): Promise<void> {
+    await apiClient.delete(`/thesis-reviewers/draft?periodId=${periodId}`);
+    toast.success("Draft discarded");
+  },
 };
 
 // ============ THESIS GRADE SERVICE ============
@@ -2003,12 +2024,33 @@ export const defenseCommitteeService = {
     maxThesesPerCouncil?: number;
     councilSize?: number;
     chairCandidates?: { userId: string; maxCouncils?: number }[];
-  }): Promise<import("../types").DraftCommittee[]> {
-    const response = await apiClient.post<import("../types").DraftCommittee[]>(
+  }): Promise<import("../types").GenerateDraftResponse> {
+    const response = await apiClient.post<import("../types").GenerateDraftResponse>(
       "/defense-councils/generate",
       data
     );
     return response.data;
+  },
+
+  async saveDraft(data: {
+    periodId: string;
+    data: Record<string, unknown>[];
+    config: Record<string, unknown>;
+  }): Promise<void> {
+    await apiClient.post("/defense-councils/draft", data);
+    toast.success("Committee suggestion draft saved");
+  },
+
+  async getDraft(periodId: string): Promise<import("../types").CommitteeDraft | null> {
+    const response = await apiClient.get<import("../types").CommitteeDraft | null>(
+      `/defense-councils/draft?periodId=${periodId}`
+    );
+    return response.data;
+  },
+
+  async deleteDraft(periodId: string): Promise<void> {
+    await apiClient.delete(`/defense-councils/draft?periodId=${periodId}`);
+    toast.success("Draft discarded");
   },
 
   async bulkCreate(data: {

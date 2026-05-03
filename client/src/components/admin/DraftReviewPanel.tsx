@@ -1,16 +1,18 @@
 import { useMemo } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructors } from '../../hooks/useInstructors';
-import { useBulkCreateCommittees } from '../../hooks/useDefenseCommittees';
+import { useBulkCreateCommittees, useSaveCommitteeDraft } from '../../hooks/useDefenseCommittees';
 import { DraftCommittee } from '../../types';
 import Button from '../common/Button';
 import ConfirmModal from '../common/ConfirmModal';
 import DraftCommitteeCard from './DraftCommitteeCard';
 import { useState } from 'react';
-import { ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, AlertCircle, Save } from 'lucide-react';
 
 interface Props {
   drafts: DraftCommittee[];
+  canApply: boolean;
+  stalenessWarnings?: string[];
   onUpdateDrafts: (drafts: DraftCommittee[]) => void;
   onDiscard: () => void;
   onCreated: () => void;
@@ -18,6 +20,8 @@ interface Props {
 
 export default function DraftReviewPanel({
   drafts,
+  canApply,
+  stalenessWarnings = [],
   onUpdateDrafts,
   onDiscard,
   onCreated,
@@ -25,6 +29,7 @@ export default function DraftReviewPanel({
   const { currentPeriod } = usePeriod();
   const { data: instructorsData } = useInstructors();
   const bulkCreateMutation = useBulkCreateCommittees();
+  const saveDraftMutation = useSaveCommitteeDraft();
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   // Validate all committees
@@ -102,8 +107,21 @@ export default function DraftReviewPanel({
     onUpdateDrafts(newDrafts);
   };
 
+  const handleSaveDraft = async () => {
+    if (!currentPeriod) return;
+    try {
+      await saveDraftMutation.mutateAsync({
+        periodId: currentPeriod.id,
+        data: drafts as unknown as Record<string, unknown>[],
+        config: {},
+      });
+    } catch {
+      // Error handled by interceptor
+    }
+  };
+
   const handleBulkCreate = async () => {
-    if (!currentPeriod || !allValid) return;
+    if (!currentPeriod || !allValid || !canApply) return;
     try {
       await bulkCreateMutation.mutateAsync({
         periodId: currentPeriod.id,
@@ -127,6 +145,35 @@ export default function DraftReviewPanel({
 
   return (
     <div className="space-y-4">
+      {/* Staleness warnings */}
+      {stalenessWarnings.length > 0 && (
+        <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-start gap-2">
+          <AlertCircle className="h-4 w-4 text-[#7C2946] flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+          <div>
+            <p className="text-sm font-medium text-gray-900">Draft is stale</p>
+            <div className="mt-1 space-y-0.5">
+              {stalenessWarnings.map((w, i) => (
+                <p key={i} className="text-xs text-gray-500">{w}</p>
+              ))}
+            </div>
+            <p className="text-xs text-[#7C2946] mt-1.5 font-medium">Generate a new suggestion to get an up-to-date draft.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Phase 1 grading notice */}
+      {!canApply && stalenessWarnings.length === 0 && (
+        <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-start gap-2">
+          <AlertCircle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+          <div>
+            <p className="text-sm font-medium text-gray-900">Apply is not available yet</p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Some theses in this draft are still in Phase 1 grading. Save the draft and come back once all theses reach Eligible for Defense.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white rounded-lg shadow-sm px-5 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -159,9 +206,20 @@ export default function DraftReviewPanel({
           )}
 
           <Button
+            variant="secondary"
+            onClick={handleSaveDraft}
+            isLoading={saveDraftMutation.isPending}
+            disabled={saveDraftMutation.isPending}
+          >
+            <Save className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Save Draft
+          </Button>
+
+          <Button
             onClick={handleBulkCreate}
-            disabled={!allValid}
+            disabled={!allValid || !canApply || stalenessWarnings.length > 0}
             isLoading={bulkCreateMutation.isPending}
+            title={!canApply ? 'Not available until all theses reach Eligible for Defense' : undefined}
           >
             <CheckCircle className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
             Create All Committees

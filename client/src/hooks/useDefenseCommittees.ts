@@ -118,12 +118,44 @@ export function useBulkCreateCommittees() {
         thesisIds: string[];
       }[];
     }) => defenseCommitteeService.bulkCreate(data),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["defense-committees"] });
       queryClient.invalidateQueries({ queryKey: ["thesis"] });
-      queryClient.invalidateQueries({
-        queryKey: ["committee-generation-overview"],
-      });
+      queryClient.invalidateQueries({ queryKey: ["committee-generation-overview"] });
+      queryClient.invalidateQueries({ queryKey: ["committee-draft", variables.periodId] });
+    },
+  });
+}
+
+export function useSaveCommitteeDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: {
+      periodId: string;
+      data: Record<string, unknown>[];
+      config: Record<string, unknown>;
+    }) => defenseCommitteeService.saveDraft(data),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["committee-draft", variables.periodId] });
+    },
+  });
+}
+
+export function useCommitteeDraft(periodId: string) {
+  return useQuery({
+    queryKey: ["committee-draft", periodId],
+    queryFn: () => defenseCommitteeService.getDraft(periodId),
+    enabled: !!periodId,
+    staleTime: 30_000,
+  });
+}
+
+export function useDeleteCommitteeDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (periodId: string) => defenseCommitteeService.deleteDraft(periodId),
+    onSuccess: (_data, periodId) => {
+      queryClient.invalidateQueries({ queryKey: ["committee-draft", periodId] });
     },
   });
 }

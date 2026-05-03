@@ -57,13 +57,21 @@ export class ThesisService {
    * @param userUuid - The user's UUID (User.id), not the student ID string
    */
   async getMyThesis(userUuid: string, periodId?: string) {
+    let resolvedPeriodId = periodId;
+
+    if (!resolvedPeriodId) {
+      const currentPeriod = await this.prisma.period.findFirst({
+        where: { isCurrent: true },
+        select: { id: true },
+      });
+      if (!currentPeriod) return null;
+      resolvedPeriodId = currentPeriod.id;
+    }
+
     const whereClause: Prisma.ThesisWhereInput = {
       studentId: userUuid,
+      periodId: resolvedPeriodId,
     };
-
-    if (periodId) {
-      whereClause.periodId = periodId;
-    }
 
     const thesis = await this.prisma.thesis.findFirst({
       where: whereClause,

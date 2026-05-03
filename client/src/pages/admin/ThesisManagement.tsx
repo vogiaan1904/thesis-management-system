@@ -99,7 +99,7 @@ export default function ThesisManagement() {
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [singleAssignThesisId, setSingleAssignThesisId] = useState<string | null>(null);
   const [showPlanView, setShowPlanView] = useState(false);
-  const [reviewerPlan, setReviewerPlan] = useState<ReviewerPlan | null>(null);
+  const [reviewerPlanState, setReviewerPlanState] = useState<{ plan: ReviewerPlan; warnings: string[] } | null>(null);
 
   const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'desc' });
 
@@ -289,20 +289,21 @@ export default function ThesisManagement() {
   );
 
   // ─── Reviewer Plan Draft View ────────────────────────────
-  if (reviewerPlan) {
+  if (reviewerPlanState) {
     return (
       <div className="space-y-4">
         <PageHeader title="Thesis Management" />
         <Breadcrumb items={[
-          { label: 'Thesis list', onClick: () => { setReviewerPlan(null); setShowPlanView(false); } },
-          { label: 'Reviewer Configuration', onClick: () => setReviewerPlan(null) },
+          { label: 'Thesis list', onClick: () => { setReviewerPlanState(null); setShowPlanView(false); } },
+          { label: 'Reviewer Configuration', onClick: () => setReviewerPlanState(null) },
           { label: 'Reviewer Plan' },
         ]} />
         <ReviewerPlanDraftPanel
-          plan={reviewerPlan}
-          onDiscard={() => setReviewerPlan(null)}
+          plan={reviewerPlanState.plan}
+          stalenessWarnings={reviewerPlanState.warnings}
+          onDiscard={() => setReviewerPlanState(null)}
           onApplied={() => {
-            setReviewerPlan(null);
+            setReviewerPlanState(null);
             setShowPlanView(false);
           }}
         />
@@ -317,7 +318,7 @@ export default function ThesisManagement() {
         <PageHeader title="Thesis Management" />
         <ReviewerPlanOverview
           submittedCount={statsData?.submitted ?? 0}
-          onGenerated={(plan) => setReviewerPlan(plan)}
+          onGenerated={(result) => setReviewerPlanState(result)}
         />
       </div>
     );

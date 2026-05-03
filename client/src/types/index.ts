@@ -928,6 +928,7 @@ export interface CommitteeMemberSuggestion {
 
 export interface GenerationOverview {
   eligibleThesesCount: number;
+  phase1GradingCount: number;
   unresolvedCount: number;
   existingCouncilsCount: number;
   availableInstructorsCount: number;
@@ -937,8 +938,31 @@ export interface GenerationOverview {
     count: number;
   }[];
   canGenerate: boolean;
+  canApply: boolean;
   blockingReasons: string[];
 }
+
+export interface GenerateDraftResponse {
+  councils: DraftCommittee[];
+  canApply: boolean;
+  warnings?: string[];
+}
+
+export interface SuggestionDraft<T = unknown> {
+  id: string;
+  periodId: string;
+  type: 'REVIEWER_PLAN' | 'COMMITTEE_SUGGESTION';
+  status: 'SAVED' | 'APPLIED';
+  data: T;
+  config: Record<string, unknown>;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  warnings: string[];
+}
+
+export type ReviewerPlanDraft = SuggestionDraft<ReviewerPlan> & { warnings: string[] };
+export type CommitteeDraft = SuggestionDraft<DraftCommittee[]> & { warnings: string[]; canApply: boolean };
 
 export interface DraftCommitteeMember {
   userId: string;

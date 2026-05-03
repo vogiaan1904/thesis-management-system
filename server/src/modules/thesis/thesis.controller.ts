@@ -83,9 +83,9 @@ export class ThesisController {
   })
   async getMyThesis(
     @CurrentUser('id') studentId: string,
-    @Query('semesterId') semesterId?: string,
+    @Query('periodId') periodId?: string,
   ) {
-    return this.thesisService.getMyThesis(studentId, semesterId);
+    return this.thesisService.getMyThesis(studentId, periodId);
   }
 
   @Get(':id')
