@@ -10,9 +10,10 @@ import { AssignReviewerDto } from './dto/assign-reviewer.dto';
 import { BulkAssignReviewerDto } from './dto/bulk-assign-reviewer.dto';
 import { GenerateReviewerPlanDto } from './dto/generate-reviewer-plan.dto';
 import { ApplyReviewerPlanDto } from './dto/apply-reviewer-plan.dto';
+import { SaveReviewerPlanDraftDto } from './dto/save-reviewer-plan-draft.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ReviewerAssignedEvent } from '../notifications/notification-events';
-import { GradeType, ThesisStatus, UserRole } from '@prisma/client';
+import { GradeType, Prisma, SuggestionDraftStatus, SuggestionDraftType, ThesisStatus, UserRole } from '@prisma/client';
 import {
   buildDomainGroupMap,
   computeDomainMatchScore,
@@ -906,6 +907,110 @@ export class ThesisReviewersService {
       }
     }
 
+    // Mark draft as APPLIED if any assignments succeeded
+    if (succeeded.length > 0) {
+      await this.prisma.suggestionDraft.updateMany({
+        where: {
+          periodId: dto.periodId,
+          type: SuggestionDraftType.REVIEWER_PLAN,
+          status: SuggestionDraftStatus.SAVED,
+        },
+        data: { status: SuggestionDraftStatus.APPLIED },
+      });
+    }
+
     return { succeeded, failed };
+  }
+
+  // ============ Draft Methods ============
+
+  async saveReviewerPlanDraft(dto: SaveReviewerPlanDraftDto, adminId: string) {
+    return this.prisma.suggestionDraft.upsert({
+      where: {
+        periodId_type: {
+          periodId: dto.periodId,
+          type: SuggestionDraftType.REVIEWER_PLAN,
+        },
+      },
+      create: {
+        periodId: dto.periodId,
+        type: SuggestionDraftType.REVIEWER_PLAN,
+        status: SuggestionDraftStatus.SAVED,
+        data: dto.data as Prisma.InputJsonValue,
+        config: dto.config as Prisma.InputJsonValue,
+        createdBy: adminId,
+      },
+      update: {
+        status: SuggestionDraftStatus.SAVED,
+        data: dto.data as Prisma.InputJsonValue,
+        config: dto.config as Prisma.InputJsonValue,
+        createdBy: adminId,
+        updatedAt: new Date(),
+      },
+    });
+  }
+
+  async getReviewerPlanDraft(periodId: string) {
+    const draft = await this.prisma.suggestionDraft.findUnique({
+      where: {
+        periodId_type: {
+          periodId,
+          type: SuggestionDraftType.REVIEWER_PLAN,
+        },
+      },
+    });
+
+    if (!draft) return null;
+
+    // Extract all thesis IDs from draft to check staleness
+    const planData = draft.data as {
+      reviewerGroups?: { theses?: { id: string; thesisTitle: string }[] }[];
+      unassigned?: { thesisId: string; thesisTitle: string }[];
+    };
+
+    const draftThesisIds: string[] = [];
+    for (const group of planData.reviewerGroups ?? []) {
+      for (const thesis of group.theses ?? []) {
+        draftThesisIds.push(thesis.id);
+      }
+    }
+    for (const unassigned of planData.unassigned ?? []) {
+      draftThesisIds.push(unassigned.thesisId);
+    }
+
+    const warnings: string[] = [];
+    if (draftThesisIds.length > 0) {
+      const currentTheses = await this.prisma.thesis.findMany({
+        where: { id: { in: draftThesisIds } },
+        select: { id: true, thesisTitle: true, status: true },
+      });
+
+      const changedTheses = currentTheses.filter(
+        (t) => t.status !== ThesisStatus.SUBMITTED,
+      );
+      for (const t of changedTheses) {
+        warnings.push(
+          `Thesis "${t.thesisTitle}" is now ${t.status} — generate a new plan before applying`,
+        );
+      }
+    }
+
+    return { ...draft, warnings };
+  }
+
+  async deleteReviewerPlanDraft(periodId: string) {
+    const draft = await this.prisma.suggestionDraft.findUnique({
+      where: {
+        periodId_type: {
+          periodId,
+          type: SuggestionDraftType.REVIEWER_PLAN,
+        },
+      },
+    });
+    if (!draft) {
+      throw new NotFoundException('No reviewer plan draft found for this period');
+    }
+    await this.prisma.suggestionDraft.delete({ where: { id: draft.id } });
+    return { deleted: true };
   }
 }

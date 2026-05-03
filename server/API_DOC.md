@@ -1574,7 +1574,111 @@ periodId: string (required)
 - **400** Cannot delete — grades already submitted
 - **404** Defense council not found
 
-### 12.8 Replace Reviewer
+### 12.8 Save Committee Draft
+
+**POST** `/defense-councils/draft`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "data": [ /* array of DraftCommittee objects */ ],
+  "config": {}
+}
+```
+
+**Notes:**
+- Upserts a single draft per period (1-per-period constraint at DB level)
+- Overwrites any existing SAVED draft for this period
+
+**Response (201):** The saved `SuggestionDraft` object.
+
+---
+
+### 12.9 Get Committee Draft
+
+**GET** `/defense-councils/draft?periodId=<uuid>`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Notes:**
+- Returns the SAVED draft with staleness warnings and `canApply` flag
+- `warnings`: array of messages for theses that moved to a terminal/invalid state
+- `canApply`: false if any draft thesis is still in PHASE1_GRADING or if warnings exist
+- Returns `null` (200) if no draft exists
+
+**Response (200):** `SuggestionDraft & { warnings: string[], canApply: boolean }` or `null`.
+
+---
+
+### 12.10 Delete Committee Draft
+
+**DELETE** `/defense-councils/draft?periodId=<uuid>`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Response (200):** `{ "deleted": true }`
+
+**Error Responses:**
+- **404** No committee draft found for this period
+
+---
+
+### 12.11 Save Reviewer Plan Draft
+
+**POST** `/thesis-reviewers/draft`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:**
+
+```json
+{
+  "periodId": "string (UUID)",
+  "data": { /* ReviewerPlan object */ },
+  "config": {}
+}
+```
+
+**Notes:**
+- Upserts a single draft per period (1-per-period constraint at DB level)
+- Overwrites any existing SAVED draft
+
+**Response (201):** The saved `SuggestionDraft` object.
+
+---
+
+### 12.12 Get Reviewer Plan Draft
+
+**GET** `/thesis-reviewers/draft?periodId=<uuid>`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Notes:**
+- Returns draft with `warnings` array — each entry names a thesis that moved past SUBMITTED
+- Returns `null` (200) if no draft exists
+
+**Response (200):** `SuggestionDraft & { warnings: string[] }` or `null`.
+
+---
+
+### 12.13 Delete Reviewer Plan Draft
+
+**DELETE** `/thesis-reviewers/draft?periodId=<uuid>`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Response (200):** `{ "deleted": true }`
+
+**Error Responses:**
+- **404** No reviewer plan draft found for this period
+
+---
+
+### 12.14 Replace Reviewer
 
 **PATCH** `/thesis-reviewers/:thesisId/replace`
 

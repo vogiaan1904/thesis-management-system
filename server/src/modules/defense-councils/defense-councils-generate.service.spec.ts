@@ -93,6 +93,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
     prisma.period.findUnique.mockResolvedValue({ id: 'period-1' });
     prisma.thesis.count
       .mockResolvedValueOnce(theses.length) // eligibleThesesCount
+      .mockResolvedValueOnce(0) // phase1GradingCount
       .mockResolvedValueOnce(0) // unresolvedCount
       .mockResolvedValueOnce(0); // (extra safety)
     prisma.defenseCouncil.count.mockResolvedValue(0);
@@ -135,7 +136,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'extC' }],
@@ -166,7 +167,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'revC' }],
@@ -197,7 +198,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'revX' }],
@@ -238,7 +239,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'revC' }],
@@ -273,7 +274,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'revX' }],
@@ -303,7 +304,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'revC' }],
@@ -328,7 +329,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'revC' }],
@@ -351,7 +352,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'extC' }],
@@ -387,7 +388,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         maxThesesPerCouncil: 8,
         councilSize: 3,
@@ -421,7 +422,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         maxThesesPerCouncil: 8,
         councilSize: 3,
@@ -459,7 +460,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         maxThesesPerCouncil: 8,
         councilSize: 3,
@@ -491,7 +492,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'extC' }],
@@ -517,7 +518,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
         chairCandidates: [{ userId: 'extC' }],
@@ -573,7 +574,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       ];
       setupMocks(theses, instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         maxThesesPerCouncil: 10,
         councilSize: 3,

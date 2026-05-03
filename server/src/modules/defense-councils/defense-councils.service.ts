@@ -10,9 +10,10 @@ import { CreateCouncilDto } from './dto/create-council.dto';
 import { AssignThesesDto } from './dto/assign-theses.dto';
 import { GenerateCouncilsDto } from './dto/generate-councils.dto';
 import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
+import { SaveCommitteeDraftDto } from './dto/save-committee-draft.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ThesisAssignedToCouncilEvent } from '../notifications/notification-events';
-import { CouncilRole, GradeType, ThesisStatus, UserRole } from '@prisma/client';
+import { CouncilRole, GradeType, Prisma, SuggestionDraftStatus, SuggestionDraftType, ThesisStatus, UserRole } from '@prisma/client';
 import {
   buildDomainGroupMap,
   computeDomainMatchScore,
@@ -532,6 +533,7 @@ export class DefenseCouncilsService {
     // Count theses by relevant statuses
     const [
       eligibleThesesCount,
+      phase1GradingCount,
       unresolvedCount,
       existingCouncilsCount,
       availableInstructorsCount,
@@ -539,16 +541,15 @@ export class DefenseCouncilsService {
       this.prisma.thesis.count({
         where: { periodId, status: ThesisStatus.ELIGIBLE_FOR_DEFENSE },
       }),
+      // PHASE1_GRADING: reviewer assigned but grading still in progress
+      this.prisma.thesis.count({
+        where: { periodId, status: ThesisStatus.PHASE1_GRADING },
+      }),
+      // Truly unresolved: no reviewer assigned yet
       this.prisma.thesis.count({
         where: {
           periodId,
-          status: {
-            in: [
-              ThesisStatus.IN_PROGRESS,
-              ThesisStatus.SUBMITTED,
-              ThesisStatus.PHASE1_GRADING,
-            ],
-          },
+          status: { in: [ThesisStatus.IN_PROGRESS, ThesisStatus.SUBMITTED] },
         },
       }),
       this.prisma.defenseCouncil.count({ where: { periodId } }),
@@ -605,6 +606,8 @@ export class DefenseCouncilsService {
       .sort((a, b) => b.count - a.count);
 
     // Determine blocking reasons
+    // Note: PHASE1_GRADING theses (reviewer assigned, grading in progress) no longer block generation
+    // They are included in draft generation but Apply is disabled until all reach ELIGIBLE_FOR_DEFENSE
     const blockingReasons: string[] = [];
     if (existingCouncilsCount > 0) {
       blockingReasons.push(
@@ -613,20 +616,23 @@ export class DefenseCouncilsService {
     }
     if (unresolvedCount > 0) {
       blockingReasons.push(
-        `${unresolvedCount} theses still in unresolved states (must reach Eligible/Not Eligible/Dropped).`,
+        `${unresolvedCount} theses have no reviewer assigned yet (must be at least in Phase 1 grading).`,
       );
     }
-    if (eligibleThesesCount === 0) {
-      blockingReasons.push('No eligible theses to assign.');
+    if (eligibleThesesCount === 0 && phase1GradingCount === 0) {
+      blockingReasons.push('No theses with reviewers assigned found.');
     }
 
     return {
       eligibleThesesCount,
+      phase1GradingCount,
       unresolvedCount,
       existingCouncilsCount,
       availableInstructorsCount,
       domainDistribution,
       canGenerate: blockingReasons.length === 0,
+      // canApply is true only when all theses are fully graded (no PHASE1_GRADING theses)
+      canApply: blockingReasons.length === 0 && phase1GradingCount === 0,
       blockingReasons,
     };
   }
@@ -667,10 +673,13 @@ export class DefenseCouncilsService {
     }
 
     // Step 1: Fetch eligible theses with supervisor, reviewer, and domain info
+    // Includes both ELIGIBLE_FOR_DEFENSE and PHASE1_GRADING theses (reviewer assigned)
     const eligibleTheses = await this.prisma.thesis.findMany({
       where: {
         periodId: dto.periodId,
-        status: ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+        status: {
+          in: [ThesisStatus.ELIGIBLE_FOR_DEFENSE, ThesisStatus.PHASE1_GRADING],
+        },
       },
       select: {
         id: true,
@@ -1027,7 +1036,11 @@ export class DefenseCouncilsService {
       };
     });
 
-    return draftCouncils;
+    return {
+      councils: draftCouncils,
+      // Apply is only available when all included theses are ELIGIBLE_FOR_DEFENSE
+      canApply: overview.canApply,
+    };
   }
 
   /**
@@ -1227,7 +1240,126 @@ export class DefenseCouncilsService {
       }
     }
 
+    // Mark committee draft as APPLIED if one exists
+    await this.prisma.suggestionDraft.updateMany({
+      where: {
+        periodId: dto.periodId,
+        type: SuggestionDraftType.COMMITTEE_SUGGESTION,
+        status: SuggestionDraftStatus.SAVED,
+      },
+      data: { status: SuggestionDraftStatus.APPLIED },
+    });
+
     return createdCouncils;
+  }
+
+  // ============ Draft Methods ============
+
+  async saveCommitteeDraft(dto: SaveCommitteeDraftDto, adminId: string) {
+    return this.prisma.suggestionDraft.upsert({
+      where: {
+        periodId_type: {
+          periodId: dto.periodId,
+          type: SuggestionDraftType.COMMITTEE_SUGGESTION,
+        },
+      },
+      create: {
+        periodId: dto.periodId,
+        type: SuggestionDraftType.COMMITTEE_SUGGESTION,
+        status: SuggestionDraftStatus.SAVED,
+        data: dto.data as unknown as Prisma.InputJsonValue,
+        config: dto.config as Prisma.InputJsonValue,
+        createdBy: adminId,
+      },
+      update: {
+        status: SuggestionDraftStatus.SAVED,
+        data: dto.data as unknown as Prisma.InputJsonValue,
+        config: dto.config as Prisma.InputJsonValue,
+        createdBy: adminId,
+        updatedAt: new Date(),
+      },
+    });
+  }
+
+  async getCommitteeDraft(periodId: string) {
+    const draft = await this.prisma.suggestionDraft.findUnique({
+      where: {
+        periodId_type: {
+          periodId,
+          type: SuggestionDraftType.COMMITTEE_SUGGESTION,
+        },
+      },
+    });
+
+    if (!draft) return null;
+
+    // Extract all thesis IDs from draft committees to check staleness
+    const councilsData = draft.data as {
+      id?: string;
+      theses?: { id: string; thesisTitle: string }[];
+    }[];
+
+    const draftThesisIds: string[] = [];
+    for (const council of Array.isArray(councilsData) ? councilsData : []) {
+      for (const thesis of council.theses ?? []) {
+        draftThesisIds.push(thesis.id);
+      }
+    }
+
+    const warnings: string[] = [];
+    if (draftThesisIds.length > 0) {
+      const currentTheses = await this.prisma.thesis.findMany({
+        where: { id: { in: draftThesisIds } },
+        select: { id: true, thesisTitle: true, status: true },
+      });
+
+      // Stale if thesis is no longer in a state where committee assignment makes sense
+      const staleStatuses: ThesisStatus[] = [
+        ThesisStatus.NOT_ELIGIBLE,
+        ThesisStatus.DROPPED,
+        ThesisStatus.DEFENSE_SCHEDULED,
+        ThesisStatus.COMPLETED,
+        ThesisStatus.FAILED,
+      ];
+      const staleTheses = currentTheses.filter((t) =>
+        staleStatuses.includes(t.status),
+      );
+      for (const t of staleTheses) {
+        warnings.push(
+          `Thesis "${t.thesisTitle}" is now ${t.status} — generate a new suggestion before applying`,
+        );
+      }
+    }
+
+    // Compute canApply: all draft theses must be ELIGIBLE_FOR_DEFENSE
+    let canApply = warnings.length === 0;
+    if (canApply && draftThesisIds.length > 0) {
+      const phase1GradingTheses = await this.prisma.thesis.count({
+        where: {
+          id: { in: draftThesisIds },
+          status: ThesisStatus.PHASE1_GRADING,
+        },
+      });
+      if (phase1GradingTheses > 0) canApply = false;
+    }
+
+    return { ...draft, warnings, canApply };
+  }
+
+  async deleteCommitteeDraft(periodId: string) {
+    const draft = await this.prisma.suggestionDraft.findUnique({
+      where: {
+        periodId_type: {
+          periodId,
+          type: SuggestionDraftType.COMMITTEE_SUGGESTION,
+        },
+      },
+    });
+    if (!draft) {
+      throw new NotFoundException('No committee draft found for this period');
+    }
+    await this.prisma.suggestionDraft.delete({ where: { id: draft.id } });
+    return { deleted: true };
   }
 
   // ============ Private Helpers ============

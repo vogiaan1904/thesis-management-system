@@ -1,5 +1,6 @@
 /**
  * SQL Seed Generator for 219 Students + Theses (HK22526)
+ * + HK12627 pre-thesis applications test dataset
  *
  * Reads docs/real_data.txt and generates server/prisma/sql/seed-students.sql
  * All 219 theses are seeded into the current semester (HK22526) with real titles.
@@ -120,6 +121,11 @@ function userRef(userId) {
 /** Subquery: get thesis UUID by studentUserId + period */
 function thesisRef(studentUserId, periodCode) {
   return `(SELECT id FROM theses WHERE "studentUserId" = '${studentUserId}' AND "periodId" = ${periodRef(periodCode)})`;
+}
+
+/** Subquery: get pre-thesis topic UUID by topic code */
+function topicRef(topicCode) {
+  return `(SELECT id FROM pre_thesis_topics WHERE "topicCode" = '${topicCode}')`;
 }
 
 /** Subquery: reuse existing bcrypt hash from the demo student */
@@ -350,6 +356,47 @@ VALUES
   return sql;
 }
 
+function generateHK12627PreThesisApplications() {
+  // Reuse real students already seeded from real_data.txt / student_data.txt
+  const reusedStudents = [
+    'ITITIU21253', // Le Phuong Nghi
+    'ITITIU21200', // Le Duy Hieu
+    'ITCSIU22073', // Nguyen Dang Khoi
+    'ITITIU21296', // Le Ngoc Quy
+  ];
+
+  const applications = [
+    { studentUserId: reusedStudents[0], topicCode: 'S12627T001', motivation: 'Interested in privacy-preserving ML systems.' },
+    { studentUserId: reusedStudents[0], topicCode: 'S12627T002', motivation: 'Wants to work on Vietnamese legal NLP tasks.' },
+    { studentUserId: reusedStudents[1], topicCode: 'S12627T003', motivation: 'Focuses on real-time CV deployment at edge.' },
+    { studentUserId: reusedStudents[1], topicCode: 'S12627C001', motivation: 'Has prior experience with smart contracts.' },
+    { studentUserId: reusedStudents[2], topicCode: 'S12627C002', motivation: 'Strong IoT interest with embedded background.' },
+    { studentUserId: reusedStudents[2], topicCode: 'S12627T004', motivation: 'Interested in interpretable healthcare AI.' },
+    { studentUserId: reusedStudents[3], topicCode: 'S12627T001', motivation: 'Wants to compare FL with centralized training.' },
+    { studentUserId: reusedStudents[3], topicCode: 'S12627T003', motivation: 'Interested in object tracking optimization.' },
+    { studentUserId: reusedStudents[3], topicCode: 'S12627C001', motivation: 'Interested in credential verification platforms.' },
+  ];
+
+  let sql = `-- =============================================================================
+-- SECTION 5: HK12627 PRE-THESIS APPLICATIONS (${applications.length} rows, reused real students)
+-- =============================================================================
+
+INSERT INTO pre_thesis_applications (
+  id, "studentId", "periodId", "topicId",
+  status, "motivationLetter", "createdAt", "updatedAt"
+)
+VALUES
+`;
+
+  const appRows = applications.map((a, i) => {
+    const comma = i < applications.length - 1 ? ',' : '';
+    return `  (gen_random_uuid(), ${userRef(a.studentUserId)}, ${periodRef('HK12627')}, ${topicRef(a.topicCode)}, 'PENDING_INSTRUCTOR_REVIEW', '${escapeSQL(a.motivation)}', NOW(), NOW())${comma}`;
+  });
+
+  sql += appRows.join('\n') + `\nON CONFLICT ("studentId", "topicId") DO NOTHING;\n\n`;
+  return { sql, reusedStudentCount: reusedStudents.length, applicationCount: applications.length };
+}
+
 // ============ MAIN ============
 
 function main() {
@@ -397,6 +444,11 @@ BEGIN;
   console.log('[GENERATOR] Generating thesis domain assignments...');
   sql += generateThesisDomains(entries);
 
+  // Section 5: HK12627 pre-thesis applications
+  console.log('[GENERATOR] Generating HK12627 pre-thesis test applications...');
+  const { sql: hk12627PreThesisSql, reusedStudentCount: hk12627ReusedStudentCount, applicationCount: hk12627ApplicationCount } = generateHK12627PreThesisApplications();
+  sql += hk12627PreThesisSql;
+
   // Commit
   sql += `COMMIT;
 `;
@@ -416,7 +468,9 @@ BEGIN;
   console.log(`[GENERATOR] Theses (HK22526):       ${entries.length} (all SUBMITTED, ready for reviewer assignment)`);
   console.log(`[GENERATOR] Registration Forms:      ${entries.length}`);
   console.log(`[GENERATOR] Thesis Domains:          ${domainCount}`);
-  console.log(`[GENERATOR] Total rows:              ${entries.length + entries.length + entries.length + domainCount}`);
+  console.log(`[GENERATOR] HK12627 Reused Students: ${hk12627ReusedStudentCount}`);
+  console.log(`[GENERATOR] HK12627 Applications:    ${hk12627ApplicationCount}`);
+  console.log(`[GENERATOR] Total rows:              ${entries.length + entries.length + entries.length + domainCount + hk12627ApplicationCount}`);
   console.log(`\n[GENERATOR] SQL written to: ${outputPath}`);
 }
 

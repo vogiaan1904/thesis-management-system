@@ -1,22 +1,27 @@
 import { useState, useMemo } from 'react';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useInstructors } from '../../hooks/useInstructors';
-import { useGenerateReviewerPlan } from '../../hooks/useThesisReviewers';
+import { useGenerateReviewerPlan, useReviewerPlanDraft, useDeleteReviewerPlanDraft } from '../../hooks/useThesisReviewers';
 import Button from '../common/Button';
+import ConfirmModal from '../common/ConfirmModal';
 import { ReviewerPlan, InstructorProfile } from '../../types';
-import { Zap, AlertTriangle, X, UserPlus, Users, Info } from 'lucide-react';
+import { Zap, AlertTriangle, X, UserPlus, Users, Info, FolderOpen, AlertCircle } from 'lucide-react';
 
 interface Props {
   submittedCount: number;
-  onGenerated: (plan: ReviewerPlan) => void;
+  onGenerated: (result: { plan: ReviewerPlan; warnings: string[] }) => void;
 }
 
 export default function ReviewerPlanOverview({ submittedCount, onGenerated }: Props) {
   const { currentPeriod } = usePeriod();
   const generateMutation = useGenerateReviewerPlan();
+  const { data: existingDraft } = useReviewerPlanDraft(currentPeriod?.id || '');
+  const deleteDraftMutation = useDeleteReviewerPlanDraft();
   const [maxReviewLoad, setMaxReviewLoad] = useState<string>('');
   const [selectedReviewers, setSelectedReviewers] = useState<InstructorProfile[]>([]);
   const [searchInput, setSearchInput] = useState('');
+  const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
+  const [pendingGenerateData, setPendingGenerateData] = useState<Parameters<typeof generateMutation.mutateAsync>[0] | null>(null);
 
   const { data: allInstructors } = useInstructors(currentPeriod?.id);
 
@@ -66,24 +71,76 @@ export default function ReviewerPlanOverview({ submittedCount, onGenerated }: Pr
     setSelectedReviewers((prev) => prev.filter((r) => r.id !== id));
   };
 
-  const handleGenerate = async () => {
-    if (!currentPeriod) return;
+  const buildGenerateData = () => ({
+    periodId: currentPeriod!.id,
+    maxReviewLoad: maxReviewLoad ? Number(maxReviewLoad) : undefined,
+    availableReviewerIds: selectedReviewers.map((r) => r.id),
+  });
+
+  const doGenerate = async (data: Parameters<typeof generateMutation.mutateAsync>[0]) => {
     try {
-      const plan = await generateMutation.mutateAsync({
-        periodId: currentPeriod.id,
-        maxReviewLoad: maxReviewLoad ? Number(maxReviewLoad) : undefined,
-        availableReviewerIds: selectedReviewers.map((r) => r.id),
-      });
-      onGenerated(plan);
+      const plan = await generateMutation.mutateAsync(data);
+      onGenerated({ plan, warnings: [] });
     } catch {
       // Error handled by interceptor
     }
   };
 
+  const handleGenerate = async () => {
+    if (!currentPeriod) return;
+    if (existingDraft && existingDraft.status === 'SAVED') {
+      setPendingGenerateData(buildGenerateData());
+      setShowOverwriteConfirm(true);
+      return;
+    }
+    await doGenerate(buildGenerateData());
+  };
+
+  const handleLoadDraft = () => {
+    if (!existingDraft) return;
+    onGenerated({ plan: existingDraft.data as ReviewerPlan, warnings: existingDraft.warnings });
+  };
+
   const displayName = (inst: InstructorProfile) =>
     inst.academicTitle ? `${inst.academicTitle} ${inst.fullName}` : inst.fullName;
 
+  const hasSavedDraft = existingDraft && existingDraft.status === 'SAVED';
+
   return (
+    <div className="space-y-3">
+    {/* Saved draft banner */}
+    {hasSavedDraft && (
+      <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <FolderOpen className="h-4 w-4 text-[#7C2946] flex-shrink-0" strokeWidth={1.5} />
+          <div>
+            <p className="text-sm font-medium text-gray-900">Saved draft available</p>
+            {existingDraft.warnings.length > 0 ? (
+              <p className="text-xs text-[#7C2946] flex items-center gap-1 mt-0.5">
+                <AlertCircle className="h-3 w-3" strokeWidth={2} />
+                {existingDraft.warnings.length} stale thesis(es) — load to review warnings
+              </p>
+            ) : (
+              <p className="text-xs text-gray-500 mt-0.5">Ready to apply</p>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => deleteDraftMutation.mutate(currentPeriod?.id || '')}
+            className="text-xs text-gray-400 hover:text-[#7C2946] transition-colors"
+            disabled={deleteDraftMutation.isPending}
+          >
+            Discard
+          </button>
+          <Button size="sm" onClick={handleLoadDraft}>
+            <FolderOpen className="h-3 w-3 mr-1" strokeWidth={1.5} />
+            Load Draft
+          </Button>
+        </div>
+      </div>
+    )}
+
     <div className="bg-white rounded-lg shadow-sm overflow-hidden">
       {/* Description header */}
       <div className="px-5 py-4 border-b border-gray-100">
@@ -232,6 +289,20 @@ export default function ReviewerPlanOverview({ submittedCount, onGenerated }: Pr
           </div>
         )}
       </div>
+    </div>
+
+      <ConfirmModal
+        isOpen={showOverwriteConfirm}
+        onClose={() => { setShowOverwriteConfirm(false); setPendingGenerateData(null); }}
+        onConfirm={() => {
+          setShowOverwriteConfirm(false);
+          if (pendingGenerateData) doGenerate(pendingGenerateData);
+          setPendingGenerateData(null);
+        }}
+        title="Overwrite Saved Draft"
+        message="A saved draft already exists for this period. Generating a new plan will overwrite it. Continue?"
+        variant="warning"
+      />
     </div>
   );
 }

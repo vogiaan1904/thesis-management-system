@@ -33,6 +33,7 @@ export function useMyThesis(periodId?: string) {
     queryKey: thesisKeys.myThesis(periodId),
     queryFn: () => thesisService.getMyThesis(periodId),
     staleTime: 2 * 60 * 1000, // 2 minutes
+    enabled: !!periodId,
   });
 }
 

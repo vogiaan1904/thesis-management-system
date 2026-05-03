@@ -2,13 +2,16 @@ import { useState, useMemo } from 'react';
 import {
   useGenerationOverview,
   useGenerateDraftCommittees,
+  useCommitteeDraft,
+  useDeleteCommitteeDraft,
 } from '../../hooks/useDefenseCommittees';
 import { useInstructors } from '../../hooks/useInstructors';
 import { usePeriod } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
-import { DraftCommittee, InstructorProfile } from '../../types';
-import { Zap, AlertTriangle, X, UserPlus, Users, Info } from 'lucide-react';
+import ConfirmModal from '../common/ConfirmModal';
+import { DraftCommittee, GenerateDraftResponse, InstructorProfile } from '../../types';
+import { Zap, AlertTriangle, X, UserPlus, Users, Info, FolderOpen, AlertCircle } from 'lucide-react';
 
 interface ChairCandidate {
   instructor: InstructorProfile;
@@ -16,7 +19,7 @@ interface ChairCandidate {
 }
 
 interface Props {
-  onGenerated: (drafts: DraftCommittee[]) => void;
+  onGenerated: (result: GenerateDraftResponse) => void;
 }
 
 export default function CommitteeGenerationOverview({ onGenerated }: Props) {
@@ -25,12 +28,16 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
     currentPeriod?.id || '',
   );
   const generateMutation = useGenerateDraftCommittees();
+  const { data: existingDraft } = useCommitteeDraft(currentPeriod?.id || '');
+  const deleteDraftMutation = useDeleteCommitteeDraft();
   const { data: allInstructors } = useInstructors(currentPeriod?.id);
 
   const [maxTheses, setMaxTheses] = useState(10);
   const [councilSize, setCouncilSize] = useState(3);
   const [chairCandidates, setChairCandidates] = useState<ChairCandidate[]>([]);
   const [searchInput, setSearchInput] = useState('');
+  const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
+  const [pendingGenerateData, setPendingGenerateData] = useState<Parameters<typeof generateMutation.mutateAsync>[0] | null>(null);
 
   // Instructors supervising theses in the current period
   const activeInstructors = useMemo(
@@ -78,24 +85,45 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
     );
   };
 
+  const buildGenerateData = () => ({
+    periodId: currentPeriod!.id,
+    maxThesesPerCouncil: maxTheses,
+    councilSize,
+    chairCandidates: chairCandidates.length > 0
+      ? chairCandidates.map((c) => ({
+          userId: c.instructor.id,
+          maxCouncils: c.maxCouncils ? Number(c.maxCouncils) : undefined,
+        }))
+      : undefined,
+  });
+
   const handleGenerate = async () => {
     if (!currentPeriod) return;
+    // If a saved draft exists, confirm overwrite
+    if (existingDraft && existingDraft.status === 'SAVED') {
+      setPendingGenerateData(buildGenerateData());
+      setShowOverwriteConfirm(true);
+      return;
+    }
+    await doGenerate(buildGenerateData());
+  };
+
+  const doGenerate = async (data: Parameters<typeof generateMutation.mutateAsync>[0]) => {
     try {
-      const drafts = await generateMutation.mutateAsync({
-        periodId: currentPeriod.id,
-        maxThesesPerCouncil: maxTheses,
-        councilSize,
-        chairCandidates: chairCandidates.length > 0
-          ? chairCandidates.map((c) => ({
-              userId: c.instructor.id,
-              maxCouncils: c.maxCouncils ? Number(c.maxCouncils) : undefined,
-            }))
-          : undefined,
-      });
-      onGenerated(drafts);
+      const result = await generateMutation.mutateAsync(data);
+      onGenerated(result);
     } catch {
       // Error handled by interceptor
     }
+  };
+
+  const handleLoadDraft = () => {
+    if (!existingDraft) return;
+    onGenerated({
+      councils: existingDraft.data as DraftCommittee[],
+      canApply: existingDraft.canApply,
+      warnings: existingDraft.warnings,
+    });
   };
 
   const displayName = (inst: InstructorProfile) =>
@@ -103,7 +131,45 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
 
   if (isLoading || !overview) return null;
 
+  const hasSavedDraft = existingDraft && existingDraft.status === 'SAVED';
+
   return (
+    <div className="space-y-3">
+      {/* Saved draft banner */}
+      {hasSavedDraft && (
+        <div className="bg-white rounded-lg shadow-sm px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <FolderOpen className="h-4 w-4 text-[#7C2946] flex-shrink-0" strokeWidth={1.5} />
+            <div>
+              <p className="text-sm font-medium text-gray-900">Saved draft available</p>
+              {existingDraft.warnings.length > 0 ? (
+                <p className="text-xs text-[#7C2946] flex items-center gap-1 mt-0.5">
+                  <AlertCircle className="h-3 w-3" strokeWidth={2} />
+                  {existingDraft.warnings.length} stale thesis(es) — load to review warnings
+                </p>
+              ) : (
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {existingDraft.canApply ? 'Ready to apply' : 'Some theses still grading — save only'}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => deleteDraftMutation.mutate(currentPeriod?.id || '')}
+              className="text-xs text-gray-400 hover:text-[#7C2946] transition-colors"
+              disabled={deleteDraftMutation.isPending}
+            >
+              Discard
+            </button>
+            <Button size="sm" onClick={handleLoadDraft}>
+              <FolderOpen className="h-3 w-3 mr-1" strokeWidth={1.5} />
+              Load Draft
+            </Button>
+          </div>
+        </div>
+      )}
+
     <div className="bg-white rounded-lg shadow-sm overflow-hidden">
       {/* Header */}
       <div className="px-5 py-4 border-b border-gray-100">
@@ -336,7 +402,32 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
             </div>
           </div>
         )}
+
+        {/* Phase 1 grading notice */}
+        {overview.phase1GradingCount > 0 && overview.canGenerate && (
+          <div className="flex items-start gap-2 text-xs text-gray-500 bg-gray-50 rounded-md px-3 py-2">
+            <AlertCircle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-amber-500" strokeWidth={1.5} />
+            <p>
+              <span className="font-medium text-gray-700">{overview.phase1GradingCount}</span> theses still in Phase 1 grading.
+              You can generate and save a draft now, but applying will only be available once all theses reach Eligible for Defense.
+            </p>
+          </div>
+        )}
       </div>
+    </div>
+
+      <ConfirmModal
+        isOpen={showOverwriteConfirm}
+        onClose={() => { setShowOverwriteConfirm(false); setPendingGenerateData(null); }}
+        onConfirm={() => {
+          setShowOverwriteConfirm(false);
+          if (pendingGenerateData) doGenerate(pendingGenerateData);
+          setPendingGenerateData(null);
+        }}
+        title="Overwrite Saved Draft"
+        message="A saved draft already exists for this period. Generating a new suggestion will overwrite it. Continue?"
+        variant="warning"
+      />
     </div>
   );
 }

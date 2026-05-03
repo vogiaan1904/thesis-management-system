@@ -10,6 +10,7 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   ApiTags,
   ApiOperation,
@@ -26,6 +27,7 @@ import { AssignThesesDto } from './dto/assign-theses.dto';
 import { GenerateCouncilsDto } from './dto/generate-councils.dto';
 import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
 import { ReplaceMemberDto } from './dto/replace-member.dto';
+import { SaveCommitteeDraftDto } from './dto/save-committee-draft.dto';
 
 @ApiTags('defense-councils')
 @Controller('defense-councils')
@@ -89,6 +91,37 @@ export class DefenseCouncilsController {
   })
   suggestCouncilMembers(@Query('periodId') periodId: string) {
     return this.defenseCouncilsService.suggestCouncilMembers(periodId);
+  }
+
+  @Post('draft')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Save committee suggestion draft for a period (overwrites existing draft)',
+  })
+  @ApiResponse({ status: 201, description: 'Draft saved' })
+  saveDraft(
+    @Body() dto: SaveCommitteeDraftDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.defenseCouncilsService.saveCommitteeDraft(dto, adminId);
+  }
+
+  @Get('draft')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Get saved committee suggestion draft for a period (with staleness warnings)',
+  })
+  @ApiResponse({ status: 200, description: 'Draft or null if none exists' })
+  getDraft(@Query('periodId') periodId: string) {
+    return this.defenseCouncilsService.getCommitteeDraft(periodId);
+  }
+
+  @Delete('draft')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Discard saved committee suggestion draft for a period' })
+  @ApiResponse({ status: 200, description: 'Draft deleted' })
+  deleteDraft(@Query('periodId') periodId: string) {
+    return this.defenseCouncilsService.deleteCommitteeDraft(periodId);
   }
 
   @Get(':id')

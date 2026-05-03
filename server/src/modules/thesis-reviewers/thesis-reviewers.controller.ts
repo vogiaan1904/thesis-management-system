@@ -27,6 +27,7 @@ import { BulkAssignReviewerDto } from './dto/bulk-assign-reviewer.dto';
 import { ReplaceReviewerDto } from './dto/replace-reviewer.dto';
 import { GenerateReviewerPlanDto } from './dto/generate-reviewer-plan.dto';
 import { ApplyReviewerPlanDto } from './dto/apply-reviewer-plan.dto';
+import { SaveReviewerPlanDraftDto } from './dto/save-reviewer-plan-draft.dto';
 
 @ApiTags('thesis-reviewers')
 @Controller('thesis-reviewers')
@@ -144,5 +145,36 @@ export class ThesisReviewersController {
   @ApiOperation({ summary: 'Get reviewer workload summary' })
   getWorkload(@Query('periodId') periodId?: string) {
     return this.thesisReviewersService.getWorkloadSummary(periodId);
+  }
+
+  @Post('draft')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Save reviewer plan draft for a period (overwrites existing draft)',
+  })
+  @ApiResponse({ status: 201, description: 'Draft saved' })
+  saveDraft(
+    @Body() dto: SaveReviewerPlanDraftDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.thesisReviewersService.saveReviewerPlanDraft(dto, adminId);
+  }
+
+  @Get('draft')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Get saved reviewer plan draft for a period (with staleness warnings)',
+  })
+  @ApiResponse({ status: 200, description: 'Draft or null if none exists' })
+  getDraft(@Query('periodId') periodId: string) {
+    return this.thesisReviewersService.getReviewerPlanDraft(periodId);
+  }
+
+  @Delete('draft')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Discard saved reviewer plan draft for a period' })
+  @ApiResponse({ status: 200, description: 'Draft deleted' })
+  deleteDraft(@Query('periodId') periodId: string) {
+    return this.thesisReviewersService.deleteReviewerPlanDraft(periodId);
   }
 }

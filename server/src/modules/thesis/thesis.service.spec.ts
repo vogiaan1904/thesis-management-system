@@ -150,6 +150,7 @@ describe('ThesisService', () => {
   describe('getMyThesis', () => {
     it('should return thesis when user is the student', async () => {
       const thesis = makeThesisWithRelations();
+      prisma.period.findFirst.mockResolvedValue({ id: PERIOD_ID });
       prisma.thesis.findFirst.mockResolvedValue(thesis);
 
       const result = await service.getMyThesis(STUDENT_UUID);
@@ -186,13 +187,28 @@ describe('ThesisService', () => {
       );
     });
 
-    it('should not include periodId filter when not provided', async () => {
+    it('should resolve to current period when periodId not provided', async () => {
+      prisma.period.findFirst.mockResolvedValue({ id: 'current-period-id' });
       prisma.thesis.findFirst.mockResolvedValue(null);
 
       await service.getMyThesis(STUDENT_UUID);
 
-      const callArgs = prisma.thesis.findFirst.mock.calls[0][0];
-      expect(callArgs.where.periodId).toBeUndefined();
+      expect(prisma.thesis.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            periodId: 'current-period-id',
+          }),
+        }),
+      );
+    });
+
+    it('should return null when no periodId provided and no current period exists', async () => {
+      prisma.period.findFirst.mockResolvedValue(null);
+
+      const result = await service.getMyThesis(STUDENT_UUID);
+
+      expect(result).toBeNull();
+      expect(prisma.thesis.findFirst).not.toHaveBeenCalled();
     });
   });
 

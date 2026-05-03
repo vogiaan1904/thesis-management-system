@@ -15,7 +15,7 @@ import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import AssignThesesModal from '../../components/admin/AssignThesesModal';
 import CommitteeGenerationOverview from '../../components/admin/CommitteeGenerationOverview';
 import DraftReviewPanel from '../../components/admin/DraftReviewPanel';
-import { DefenseCommittee, DraftCommittee, CommitteeRole } from '../../types';
+import { DefenseCommittee, DraftCommittee, CommitteeRole, GenerateDraftResponse } from '../../types';
 import {
   Plus,
   ArrowLeft,
@@ -76,7 +76,11 @@ export default function DefenseCommittees() {
     committeeId: string;
     thesisId: string;
   } | null>(null);
-  const [draftCommittees, setDraftCommittees] = useState<DraftCommittee[] | null>(null);
+  const [draftState, setDraftState] = useState<{ drafts: DraftCommittee[]; canApply: boolean; warnings: string[] } | null>(null);
+
+  const handleGenerated = (result: GenerateDraftResponse) => {
+    setDraftState({ drafts: result.councils, canApply: result.canApply, warnings: result.warnings ?? [] });
+  };
   const [showConfigView, setShowConfigView] = useState(false);
 
   const { data: committees, isLoading } = useDefenseCommittees(currentPeriod?.id || '');
@@ -108,15 +112,17 @@ export default function DefenseCommittees() {
   };
 
   // ─── Draft Review View ──────────────────────────────────────
-  if (draftCommittees) {
+  if (draftState) {
     return (
       <div className="space-y-4">
         <PageHeader title="Defense Committees" />
         <DraftReviewPanel
-          drafts={draftCommittees}
-          onUpdateDrafts={setDraftCommittees}
-          onDiscard={() => setDraftCommittees(null)}
-          onCreated={() => { setDraftCommittees(null); setShowConfigView(false); }}
+          drafts={draftState.drafts}
+          canApply={draftState.canApply}
+          stalenessWarnings={draftState.warnings}
+          onUpdateDrafts={(drafts) => setDraftState((prev) => prev ? { ...prev, drafts } : null)}
+          onDiscard={() => setDraftState(null)}
+          onCreated={() => { setDraftState(null); setShowConfigView(false); }}
         />
       </div>
     );
@@ -127,7 +133,7 @@ export default function DefenseCommittees() {
     return (
       <div className="space-y-4">
         <PageHeader title="Defense Committees" />
-        <CommitteeGenerationOverview onGenerated={setDraftCommittees} />
+        <CommitteeGenerationOverview onGenerated={handleGenerated} />
       </div>
     );
   }

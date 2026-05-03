@@ -380,11 +380,17 @@ describe('DefenseCouncilsService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('getGenerationOverview', () => {
+    // Helper: 3 thesis.count calls — eligible, phase1Grading, unresolved
+    const setupOverviewCounts = (eligible: number, phase1Grading: number, unresolved: number) => {
+      prisma.thesis.count
+        .mockResolvedValueOnce(eligible)
+        .mockResolvedValueOnce(phase1Grading)
+        .mockResolvedValueOnce(unresolved);
+    };
+
     it('should return overview with canGenerate=true when conditions met', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count
-        .mockResolvedValueOnce(5) // eligible
-        .mockResolvedValueOnce(0); // unresolved
+      setupOverviewCounts(5, 0, 0);
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([
@@ -401,14 +407,30 @@ describe('DefenseCouncilsService', () => {
       expect(result.canGenerate).toBe(true);
       expect(result.blockingReasons).toHaveLength(0);
       expect(result.eligibleThesesCount).toBe(5);
+      expect(result.phase1GradingCount).toBe(0);
+      expect(result.canApply).toBe(true);
       expect(result.domainDistribution).toEqual([
         { domainId: 'd1', domainName: 'AI', count: 1 },
       ]);
     });
 
+    it('should return canApply=false when phase1Grading theses exist', async () => {
+      prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
+      setupOverviewCounts(5, 3, 0); // 3 still in phase1Grading
+      prisma.defenseCouncil.count.mockResolvedValue(0);
+      prisma.user.count.mockResolvedValue(10);
+      prisma.thesis.findMany.mockResolvedValue([]);
+
+      const result = await service.getGenerationOverview('p1');
+
+      expect(result.canGenerate).toBe(true);
+      expect(result.canApply).toBe(false);
+      expect(result.phase1GradingCount).toBe(3);
+    });
+
     it('should block when councils already exist', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count.mockResolvedValueOnce(5).mockResolvedValueOnce(0);
+      setupOverviewCounts(5, 0, 0);
       prisma.defenseCouncil.count.mockResolvedValue(2);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([]);
@@ -423,7 +445,7 @@ describe('DefenseCouncilsService', () => {
 
     it('should block when unresolved theses exist', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count.mockResolvedValueOnce(5).mockResolvedValueOnce(3);
+      setupOverviewCounts(5, 0, 3);
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([]);
@@ -432,13 +454,13 @@ describe('DefenseCouncilsService', () => {
 
       expect(result.canGenerate).toBe(false);
       expect(result.blockingReasons).toContainEqual(
-        expect.stringContaining('3 theses still in unresolved'),
+        expect.stringContaining('no reviewer assigned yet'),
       );
     });
 
     it('should block when no eligible theses', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+      setupOverviewCounts(0, 0, 0);
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValue([]);
@@ -447,7 +469,7 @@ describe('DefenseCouncilsService', () => {
 
       expect(result.canGenerate).toBe(false);
       expect(result.blockingReasons).toContainEqual(
-        expect.stringContaining('No eligible theses'),
+        expect.stringContaining('No theses with reviewers assigned'),
       );
     });
 
@@ -499,6 +521,7 @@ describe('DefenseCouncilsService', () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
       prisma.thesis.count
         .mockResolvedValueOnce(eligibleCount) // eligible
+        .mockResolvedValueOnce(0) // phase1GradingCount
         .mockResolvedValueOnce(0); // unresolved
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
@@ -527,7 +550,7 @@ describe('DefenseCouncilsService', () => {
       prisma.thesis.findMany.mockResolvedValueOnce(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'p1',
         councilSize: 3,
         // i1, i2, i3 are all supervisors so none qualifies as chair in this council;
@@ -557,7 +580,7 @@ describe('DefenseCouncilsService', () => {
       prisma.thesis.findMany.mockResolvedValueOnce(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'p1',
         maxThesesPerCouncil: 5,
         councilSize: 3,
@@ -586,7 +609,7 @@ describe('DefenseCouncilsService', () => {
       prisma.thesis.findMany.mockResolvedValueOnce(theses);
       prisma.user.findMany.mockResolvedValue(instructors);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'p1',
         councilSize: 3,
         chairCandidates: [{ userId: 'i3' }],
@@ -613,7 +636,7 @@ describe('DefenseCouncilsService', () => {
         makeInstructor('i3', ['d1']),
       ]);
 
-      const result = await service.generateDraftCouncils({
+      const { councils: result } = await service.generateDraftCouncils({
         periodId: 'p1',
         councilSize: 3,
         chairCandidates: [{ userId: 'i2' }],
@@ -647,7 +670,10 @@ describe('DefenseCouncilsService', () => {
 
     it('should throw when blocking conditions exist', async () => {
       prisma.period.findUnique.mockResolvedValue({ id: 'p1' });
-      prisma.thesis.count.mockResolvedValueOnce(5).mockResolvedValueOnce(2); // unresolved!
+      prisma.thesis.count
+        .mockResolvedValueOnce(5)  // eligible
+        .mockResolvedValueOnce(0)  // phase1Grading
+        .mockResolvedValueOnce(2); // unresolved — blocks generation
       prisma.defenseCouncil.count.mockResolvedValue(0);
       prisma.user.count.mockResolvedValue(10);
       prisma.thesis.findMany.mockResolvedValueOnce([]);
@@ -759,6 +785,9 @@ describe('DefenseCouncilsService', () => {
           { id: 't3', thesisTitle: 'T3', studentId: 's3', instructorId: 'i3' },
         ]);
 
+      // Draft marking after bulk create
+      prisma.suggestionDraft.updateMany.mockResolvedValue({ count: 0 });
+
       const result = await service.bulkCreate(validBulkDto);
 
       expect(result).toHaveLength(2);
@@ -842,6 +871,138 @@ describe('DefenseCouncilsService', () => {
       prisma.period.findUnique.mockResolvedValue(null);
 
       await expect(service.bulkCreate(validBulkDto)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // saveCommitteeDraft()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('saveCommitteeDraft', () => {
+    const dto = {
+      periodId: 'p1',
+      data: [{ name: 'Council 1', members: [], theses: [] }],
+      config: {},
+    };
+
+    it('should upsert draft and return it', async () => {
+      const saved = {
+        id: 'd1',
+        periodId: 'p1',
+        type: 'COMMITTEE_SUGGESTION',
+        status: 'SAVED',
+        data: dto.data,
+        config: {},
+        createdBy: 'admin-1',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      prisma.suggestionDraft.upsert.mockResolvedValue(saved);
+
+      const result = await service.saveCommitteeDraft(dto, 'admin-1');
+
+      expect(result.type).toBe('COMMITTEE_SUGGESTION');
+      expect(result.status).toBe('SAVED');
+      expect(prisma.suggestionDraft.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { periodId_type: { periodId: 'p1', type: 'COMMITTEE_SUGGESTION' } },
+        }),
+      );
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // getCommitteeDraft()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('getCommitteeDraft', () => {
+    const makeDraft = (theses: { id: string; thesisTitle: string }[] = []) => ({
+      id: 'd1',
+      periodId: 'p1',
+      type: 'COMMITTEE_SUGGESTION',
+      status: 'SAVED',
+      data: [{ name: 'Council 1', theses }],
+      config: {},
+      createdBy: 'admin-1',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    it('should return null when no draft exists', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue(null);
+
+      const result = await service.getCommitteeDraft('p1');
+
+      expect(result).toBeNull();
+    });
+
+    it('should return draft with empty warnings when all theses are eligible', async () => {
+      const draft = makeDraft([{ id: 't1', thesisTitle: 'T1' }, { id: 't2', thesisTitle: 'T2' }]);
+      prisma.suggestionDraft.findUnique.mockResolvedValue(draft);
+      prisma.thesis.findMany.mockResolvedValue([
+        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE' },
+        { id: 't2', thesisTitle: 'T2', status: 'ELIGIBLE_FOR_DEFENSE' },
+      ]);
+      prisma.thesis.count.mockResolvedValue(0); // phase1Grading count
+
+      const result = await service.getCommitteeDraft('p1');
+
+      expect(result!.warnings).toHaveLength(0);
+      expect(result!.canApply).toBe(true);
+    });
+
+    it('should return warnings for stale (non-eligible) theses', async () => {
+      const draft = makeDraft([{ id: 't1', thesisTitle: 'T1' }]);
+      prisma.suggestionDraft.findUnique.mockResolvedValue(draft);
+      prisma.thesis.findMany.mockResolvedValue([
+        { id: 't1', thesisTitle: 'T1', status: 'DROPPED' },
+      ]);
+      prisma.thesis.count.mockResolvedValue(0);
+
+      const result = await service.getCommitteeDraft('p1');
+
+      expect(result!.warnings).toHaveLength(1);
+      expect(result!.warnings[0]).toContain('T1');
+      expect(result!.canApply).toBe(false);
+    });
+
+    it('should return canApply=false when PHASE1_GRADING theses exist in draft', async () => {
+      const draft = makeDraft([{ id: 't1', thesisTitle: 'T1' }, { id: 't2', thesisTitle: 'T2' }]);
+      prisma.suggestionDraft.findUnique.mockResolvedValue(draft);
+      prisma.thesis.findMany.mockResolvedValue([
+        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE' },
+        { id: 't2', thesisTitle: 'T2', status: 'PHASE1_GRADING' },
+      ]);
+      prisma.thesis.count.mockResolvedValue(1); // 1 phase1Grading thesis
+
+      const result = await service.getCommitteeDraft('p1');
+
+      expect(result!.warnings).toHaveLength(0);
+      expect(result!.canApply).toBe(false);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // deleteCommitteeDraft()
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('deleteCommitteeDraft', () => {
+    it('should delete draft and return success', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue({ id: 'd1', periodId: 'p1' });
+      prisma.suggestionDraft.delete.mockResolvedValue({});
+
+      const result = await service.deleteCommitteeDraft('p1');
+
+      expect(result.deleted).toBe(true);
+      expect(prisma.suggestionDraft.delete).toHaveBeenCalledWith({ where: { id: 'd1' } });
+    });
+
+    it('should throw NotFoundException when no draft exists', async () => {
+      prisma.suggestionDraft.findUnique.mockResolvedValue(null);
+
+      await expect(service.deleteCommitteeDraft('p1')).rejects.toThrow(
         NotFoundException,
       );
     });
