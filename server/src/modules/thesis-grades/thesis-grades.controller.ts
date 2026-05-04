@@ -5,9 +5,11 @@ import {
   Body,
   Param,
   Query,
+  Res,
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -20,6 +22,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { UserRole } from '@prisma/client';
 import { ThesisGradesService } from './thesis-grades.service';
+import { GradeExportService } from './grade-export.service';
 import { SubmitGradeDto } from './dto/submit-grade.dto';
 import { SubmitCouncilCriteriaGradeDto } from './dto/submit-council-criteria-grade.dto';
 import { COUNCIL_GRADING_CRITERIA } from './council-criteria.constants';
@@ -29,7 +32,10 @@ import { COUNCIL_GRADING_CRITERIA } from './council-criteria.constants';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()
 export class ThesisGradesController {
-  constructor(private readonly thesisGradesService: ThesisGradesService) {}
+  constructor(
+    private readonly thesisGradesService: ThesisGradesService,
+    private readonly gradeExportService: GradeExportService,
+  ) {}
 
   @Post('supervisor')
   @Roles(UserRole.INSTRUCTOR)
@@ -92,6 +98,86 @@ export class ThesisGradesController {
   ) {
     return this.thesisGradesService.getMyPendingGrades(instructorId, periodId);
   }
+
+  // ─── Export endpoints (MUST be before :thesisId param route) ────────
+
+  @Get('export/phase1-summary')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Export Phase 1 grade summary as Excel (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Excel file generated' })
+  async exportPhase1Summary(
+    @Query('periodId') periodId: string,
+    @Res() res: Response,
+  ) {
+    const workbook =
+      await this.gradeExportService.generatePhase1GradeSummary(periodId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=phase1-grade-summary-${Date.now()}.xlsx`,
+    );
+    await workbook.xlsx.write(res);
+    res.end();
+  }
+
+  @Get('export/supervisor-form/:thesisId')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary: 'Export supervisor grading form as DOCX (Instructor)',
+  })
+  @ApiResponse({ status: 200, description: 'DOCX file generated' })
+  async exportSupervisorForm(
+    @Param('thesisId', ParseUUIDPipe) thesisId: string,
+    @CurrentUser('id') instructorId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.gradeExportService.generateSupervisorForm(
+      thesisId,
+      instructorId,
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=supervisor-grade-${Date.now()}.docx`,
+    );
+    res.send(buffer);
+  }
+
+  @Get('export/reviewer-form/:thesisId')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary: 'Export reviewer grading form as DOCX (Instructor)',
+  })
+  @ApiResponse({ status: 200, description: 'DOCX file generated' })
+  async exportReviewerForm(
+    @Param('thesisId', ParseUUIDPipe) thesisId: string,
+    @CurrentUser('id') instructorId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.gradeExportService.generateReviewerForm(
+      thesisId,
+      instructorId,
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=reviewer-grade-${Date.now()}.docx`,
+    );
+    res.send(buffer);
+  }
+
+  // ─── Data endpoints ──────────────────────────────────────────────────
 
   @Get('thesis/:thesisId')
   @ApiOperation({ summary: 'Get all grades for a thesis' })

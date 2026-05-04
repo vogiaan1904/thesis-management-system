@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
@@ -20,6 +20,7 @@ import { usePeriod } from '../../contexts/PeriodContext';
 import { ReviewerPlan } from '../../types';
 import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink, ClipboardList, ChevronRight } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { exportFromServer } from '../../utils/export';
 import {
   useAllTheses,
   useThesisStats,
@@ -263,6 +264,24 @@ export default function ThesisManagement() {
     }
   };
 
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExportGradeSummary = useCallback(async () => {
+    if (!currentPeriod?.id) return;
+    setIsExporting(true);
+    try {
+      await exportFromServer(
+        '/thesis-grades/export/phase1-summary',
+        { periodId: currentPeriod.id },
+        `phase1-grade-summary-${currentPeriod.code || currentPeriod.id}.xlsx`,
+      );
+      toast.success('Grade summary exported');
+    } catch {
+      toast.error('Failed to export grade summary');
+    } finally {
+      setIsExporting(false);
+    }
+  }, [currentPeriod]);
+
   const pageIds = theses.map((t) => t.id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => table.selectedIds.has(id));
   const somePageSelected = pageIds.some((id) => table.selectedIds.has(id));
@@ -476,10 +495,16 @@ export default function ThesisManagement() {
           </button>
           <span className="text-gray-200">|</span>
           <button
-            className="flex items-center gap-1.5 text-xs text-gray-700 hover:text-[#7C2946] hover:bg-gray-50 px-2 py-1.5 rounded-md transition-colors"
+            onClick={handleExportGradeSummary}
+            disabled={isExporting}
+            className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+              isExporting
+                ? 'text-gray-300 cursor-not-allowed'
+                : 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+            }`}
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-            <span>Export CSV</span>
+            <span>{isExporting ? 'Exporting...' : 'Export Grade Summary'}</span>
           </button>
         </div>
       </div>

@@ -1974,6 +1974,46 @@ Council grade submission body:
 
 `GET /thesis-grades/council-criteria` returns the criteria definitions array.
 
+### Grade Exports
+
+**Phase 1 Grade Summary (XLSX)**
+```
+GET /thesis-grades/export/phase1-summary?periodId=uuid
+Auth: ADMIN
+Response: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+```
+Exports all theses in the period with supervisor/reviewer grades. Ungraded theses get grade=0.
+
+**Supervisor Grade Form (DOCX)**
+```
+GET /thesis-grades/export/supervisor-form/:thesisId
+Auth: INSTRUCTOR (must be supervisor of the thesis)
+Response: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+```
+
+**Reviewer Grade Form (DOCX)**
+```
+GET /thesis-grades/export/reviewer-form/:thesisId
+Auth: INSTRUCTOR (must be reviewer of the thesis)
+Response: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+```
+
+**Committee Grade Summary (XLSX)**
+```
+GET /defense-councils/:id/export/grade-summary
+Auth: ADMIN, INSTRUCTOR
+Response: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+```
+Exports grade summary for all theses in a committee with member grades and averages.
+
+**Committee Member Grade Sheet (XLSX)**
+```
+GET /defense-councils/:id/export/member-grade
+Auth: INSTRUCTOR (must be a member of the committee)
+Response: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+```
+Multi-sheet XLSX with one sheet per thesis containing 7-criteria evaluation form for the requesting member.
+
 ---
 
 ## 14. Error Responses

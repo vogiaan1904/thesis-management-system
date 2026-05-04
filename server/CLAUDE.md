@@ -47,8 +47,8 @@ server/src/modules/
 ├── domain-groups/                 # Domain grouping for tiered matching (admin CRUD)
 ├── instructors/                   # Instructor profile, pre-registration, saved signature
 ├── thesis-reviewers/              # Reviewer assignment (single + bulk), suggestions, reviewer-centric batch plan
-├── thesis-grades/                 # HD/PB/UV grading, criteria-based council grading (7 criteria), auto-calculation
-├── defense-councils/              # Council management, generation, member replacement
+├── thesis-grades/                 # HD/PB/UV grading, criteria-based council grading (7 criteria), auto-calculation, grade exports (GradeExportService)
+├── defense-councils/              # Council management, generation, member replacement, grade summary export
 ├── ai/                            # AI integration (Gemini): domain auto-classification cron
 ├── documents/                     # DOCX generation
 └── notifications/                 # Persistent notifications (DB + Socket.io + Email)
@@ -287,7 +287,9 @@ npm run prisma:generate                       # Generate client
 
 ---
 
-**Last Updated**: May 3, 2026 — Save Draft feature for reviewer plans and committee suggestions. New `SuggestionDraft` model (`@@unique([periodId, type])`): 1 draft per type per period, upsert on save. New endpoints: `POST/GET/DELETE /thesis-reviewers/draft` and `POST/GET/DELETE /defense-councils/draft`. GET includes staleness warnings (thesis status checks) and `canApply` flag for committees. Draft marked APPLIED on `applyReviewerPlan` / `bulkCreate`. `getGenerationOverview` now returns `phase1GradingCount` and `canApply`; `generateDraftCouncils` includes PHASE1_GRADING theses and returns `{ councils, canApply }` instead of a plain array.
+**Last Updated**: May 3, 2026 — Grade export feature. New `GradeExportService` in `thesis-grades` module with 5 export methods: `generatePhase1GradeSummary` (XLSX), `generateSupervisorForm`/`generateReviewerForm` (DOCX via docxtemplater), `generateCommitteeGradeSummary` (XLSX), `generateMemberGradeSheet` (multi-sheet XLSX). New endpoints: `GET /thesis-grades/export/phase1-summary?periodId=` [ADMIN], `GET /thesis-grades/export/supervisor-form/:thesisId` [INSTRUCTOR], `GET /thesis-grades/export/reviewer-form/:thesisId` [INSTRUCTOR], `GET /defense-councils/:id/export/grade-summary` [ADMIN/INSTRUCTOR], `GET /defense-councils/:id/export/member-grade` [INSTRUCTOR]. `DefenseCouncilsModule` now imports `ThesisGradesModule` for `GradeExportService` access. Templates loaded from `docs/export_templates/`.
+
+**Last Updated (previous)**: May 3, 2026 — Save Draft feature for reviewer plans and committee suggestions. New `SuggestionDraft` model (`@@unique([periodId, type])`): 1 draft per type per period, upsert on save. New endpoints: `POST/GET/DELETE /thesis-reviewers/draft` and `POST/GET/DELETE /defense-councils/draft`. GET includes staleness warnings (thesis status checks) and `canApply` flag for committees. Draft marked APPLIED on `applyReviewerPlan` / `bulkCreate`. `getGenerationOverview` now returns `phase1GradingCount` and `canApply`; `generateDraftCouncils` includes PHASE1_GRADING theses and returns `{ councils, canApply }` instead of a plain array.
 
 **Last Updated (previous)**: May 3, 2026 — `GET /thesis/my-thesis` now accepts `?periodId=` (renamed from `?semesterId=`). Service defaults to the current period (`isCurrent=true`) when no `periodId` is supplied; returns `null` if no current period exists.
 

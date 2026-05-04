@@ -7,9 +7,11 @@ import {
   Body,
   Param,
   Query,
+  Res,
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   ApiTags,
@@ -22,6 +24,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
 import { DefenseCouncilsService } from './defense-councils.service';
+import { GradeExportService } from '../thesis-grades/grade-export.service';
 import { CreateCouncilDto } from './dto/create-council.dto';
 import { AssignThesesDto } from './dto/assign-theses.dto';
 import { GenerateCouncilsDto } from './dto/generate-councils.dto';
@@ -36,6 +39,7 @@ import { SaveCommitteeDraftDto } from './dto/save-committee-draft.dto';
 export class DefenseCouncilsController {
   constructor(
     private readonly defenseCouncilsService: DefenseCouncilsService,
+    private readonly gradeExportService: GradeExportService,
   ) {}
 
   @Post()
@@ -123,6 +127,63 @@ export class DefenseCouncilsController {
   deleteDraft(@Query('periodId') periodId: string) {
     return this.defenseCouncilsService.deleteCommitteeDraft(periodId);
   }
+
+  // ─── Export endpoints (MUST be before :id param route) ──────────────
+
+  @Get(':id/export/grade-summary')
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary: 'Export committee grade summary as Excel',
+  })
+  @ApiResponse({ status: 200, description: 'Excel file generated' })
+  async exportGradeSummary(
+    @Param('id', ParseUUIDPipe) councilId: string,
+    @Res() res: Response,
+  ) {
+    const workbook =
+      await this.gradeExportService.generateCommitteeGradeSummary(councilId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=committee-grade-summary-${Date.now()}.xlsx`,
+    );
+    await workbook.xlsx.write(res);
+    res.end();
+  }
+
+  @Get(':id/export/member-grade')
+  @Roles(UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary:
+      'Export committee member grading sheet as Excel (one sheet per thesis)',
+  })
+  @ApiResponse({ status: 200, description: 'Excel file generated' })
+  async exportMemberGrade(
+    @Param('id', ParseUUIDPipe) councilId: string,
+    @CurrentUser('id') memberId: string,
+    @Res() res: Response,
+  ) {
+    const workbook =
+      await this.gradeExportService.generateMemberGradeSheet(
+        councilId,
+        memberId,
+      );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=committee-member-grade-${Date.now()}.xlsx`,
+    );
+    await workbook.xlsx.write(res);
+    res.end();
+  }
+
+  // ─── Data endpoints ──────────────────────────────────────────────────
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
