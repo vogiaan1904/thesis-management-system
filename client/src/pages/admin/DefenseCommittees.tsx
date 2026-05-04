@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
+import { toast } from 'react-hot-toast';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import {
@@ -15,6 +16,7 @@ import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import AssignThesesModal from '../../components/admin/AssignThesesModal';
 import CommitteeGenerationOverview from '../../components/admin/CommitteeGenerationOverview';
 import DraftReviewPanel from '../../components/admin/DraftReviewPanel';
+import { exportFromServer } from '../../utils/export';
 import { DefenseCommittee, DraftCommittee, CommitteeRole, GenerateDraftResponse } from '../../types';
 import {
   Plus,
@@ -25,6 +27,7 @@ import {
   Shield,
   BookOpen,
   Settings,
+  Download,
 } from 'lucide-react';
 
 const ROLE_COLORS: Record<CommitteeRole, string> = {
@@ -77,6 +80,24 @@ export default function DefenseCommittees() {
     thesisId: string;
   } | null>(null);
   const [draftState, setDraftState] = useState<{ drafts: DraftCommittee[]; canApply: boolean; warnings: string[] } | null>(null);
+  const [isExportingSummary, setIsExportingSummary] = useState(false);
+
+  const handleExportGradeSummary = useCallback(async () => {
+    if (!selectedCommitteeId) return;
+    setIsExportingSummary(true);
+    try {
+      await exportFromServer(
+        `/defense-councils/${selectedCommitteeId}/export/grade-summary`,
+        {},
+        `committee-grade-summary-${selectedCommitteeId}.xlsx`,
+      );
+      toast.success('Grade summary exported');
+    } catch {
+      toast.error('Failed to export grade summary');
+    } finally {
+      setIsExportingSummary(false);
+    }
+  }, [selectedCommitteeId]);
 
   const handleGenerated = (result: GenerateDraftResponse) => {
     setDraftState({ drafts: result.councils, canApply: result.canApply, warnings: result.warnings ?? [] });
@@ -144,6 +165,15 @@ export default function DefenseCommittees() {
       <div className="space-y-4">
         <PageHeader title="Defense Committees">
           <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={handleExportGradeSummary}
+              isLoading={isExportingSummary}
+              disabled={isExportingSummary}
+            >
+              <Download className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+              Export Grade Summary
+            </Button>
             <Button onClick={() => setShowAssignModal(true)}>
               <Plus className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
               Assign Theses

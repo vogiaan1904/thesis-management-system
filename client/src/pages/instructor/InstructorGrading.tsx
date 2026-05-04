@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -13,8 +14,9 @@ import {
   useSubmitCommitteeGrade,
   useCommitteeCriteria,
 } from '../../hooks';
+import { exportFromServer } from '../../utils/export';
 import { PendingGradeThesis, CommitteeRole } from '../../types';
-import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield } from 'lucide-react';
+import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield, Download } from 'lucide-react';
 
 type GradingRole = 'supervisor' | 'reviewer' | 'council';
 
@@ -37,6 +39,22 @@ function GradingSection({
   emptyMessage: string;
 }) {
   const navigate = useNavigate();
+  const [exportingId, setExportingId] = useState<string | null>(null);
+
+  const handleExportForm = useCallback(async (thesisId: string) => {
+    const endpoint = gradeType === 'SUPERVISOR'
+      ? `/thesis-grades/export/supervisor-form/${thesisId}`
+      : `/thesis-grades/export/reviewer-form/${thesisId}`;
+    const prefix = gradeType === 'SUPERVISOR' ? 'supervisor' : 'reviewer';
+    setExportingId(thesisId);
+    try {
+      await exportFromServer(endpoint, {}, `${prefix}-grade-${Date.now()}.docx`);
+    } catch {
+      toast.error('Failed to export grade form');
+    } finally {
+      setExportingId(null);
+    }
+  }, [gradeType]);
 
   const pendingCount = theses.filter((t) => !t.existingGrade).length;
   const gradedCount = theses.filter((t) => t.existingGrade).length;
@@ -101,6 +119,14 @@ function GradingSection({
                     )}
                   </div>
                 </div>
+                <button
+                  onClick={() => handleExportForm(thesis.id)}
+                  disabled={exportingId === thesis.id}
+                  className="flex items-center gap-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-1 rounded-md hover:bg-gray-50 transition-colors flex-shrink-0"
+                  title="Export grade form"
+                >
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </button>
               </div>
               <GradeEntryForm
                 thesisId={thesis.id}
@@ -203,7 +229,23 @@ function CommitteeSection({
 }) {
   const navigate = useNavigate();
   const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(null);
+  const [isExportingSheet, setIsExportingSheet] = useState(false);
   const { data: criteria } = useCommitteeCriteria();
+
+  const handleExportMemberSheet = useCallback(async (councilId: string) => {
+    setIsExportingSheet(true);
+    try {
+      await exportFromServer(
+        `/defense-councils/${councilId}/export/member-grade`,
+        {},
+        `committee-member-grade-${Date.now()}.xlsx`,
+      );
+    } catch {
+      toast.error('Failed to export grading sheet');
+    } finally {
+      setIsExportingSheet(false);
+    }
+  }, []);
 
   // Group theses by committee
   const committees = useMemo(() => {
@@ -245,18 +287,32 @@ function CommitteeSection({
           Back to committees
         </button>
 
-        <div className="flex items-center gap-3">
-          <h3 className="text-sm font-semibold text-gray-900">
-            {selectedCommittee.councilName}
-          </h3>
-          <span
-            className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[selectedCommittee.councilRole]}`}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <h3 className="text-sm font-semibold text-gray-900">
+              {selectedCommittee.councilName}
+            </h3>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md ring-1 ring-inset ${ROLE_COLORS[selectedCommittee.councilRole]}`}
+            >
+              {ROLE_LABELS[selectedCommittee.councilRole]}
+            </span>
+            <span className="text-xs text-gray-400">
+              {selectedCommittee.theses.length} thesis{selectedCommittee.theses.length !== 1 ? 'es' : ''}
+            </span>
+          </div>
+          <button
+            onClick={() => handleExportMemberSheet(selectedCommittee.councilId)}
+            disabled={isExportingSheet}
+            className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md transition-colors ${
+              isExportingSheet
+                ? 'text-gray-300 cursor-not-allowed'
+                : 'text-gray-600 hover:text-[#7C2946] hover:bg-gray-50'
+            }`}
           >
-            {ROLE_LABELS[selectedCommittee.councilRole]}
-          </span>
-          <span className="text-xs text-gray-400">
-            {selectedCommittee.theses.length} thesis{selectedCommittee.theses.length !== 1 ? 'es' : ''}
-          </span>
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>{isExportingSheet ? 'Exporting...' : 'Export Grading Sheet'}</span>
+          </button>
         </div>
 
         <div className="space-y-3">
