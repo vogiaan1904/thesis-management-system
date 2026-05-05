@@ -112,8 +112,11 @@ export default function DraftReviewPanel({
     try {
       await saveDraftMutation.mutateAsync({
         periodId: currentPeriod.id,
-        data: drafts as unknown as Record<string, unknown>[],
-        config: {},
+        committees: drafts.map((d) => ({
+          name: d.name,
+          members: d.members.map((m) => ({ userId: m.userId, role: m.role })),
+          thesisIds: d.theses.map((t) => t.id),
+        })),
       });
     } catch {
       // Error handled by interceptor

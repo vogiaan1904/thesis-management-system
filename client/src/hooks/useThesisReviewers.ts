@@ -109,8 +109,8 @@ export function useSaveReviewerPlanDraft() {
   return useMutation({
     mutationFn: (data: {
       periodId: string;
-      data: Record<string, unknown>;
-      config: Record<string, unknown>;
+      assignments: { thesisId: string; reviewerId: string }[];
+      config?: { maxReviewLoad?: number; availableReviewerIds?: string[] };
     }) => thesisReviewerService.saveDraft(data),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["reviewer-plan-draft", variables.periodId] });

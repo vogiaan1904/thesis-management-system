@@ -1256,6 +1256,13 @@ export class DefenseCouncilsService {
   // ============ Draft Methods ============
 
   async saveCommitteeDraft(dto: SaveCommitteeDraftDto, adminId: string) {
+    // Store only IDs: committee structures with member user IDs and thesis IDs
+    const slimData = dto.committees.map((c) => ({
+      name: c.name,
+      members: c.members.map((m) => ({ userId: m.userId, role: m.role })),
+      thesisIds: c.thesisIds,
+    }));
+
     return this.prisma.suggestionDraft.upsert({
       where: {
         periodId_type: {
@@ -1267,14 +1274,14 @@ export class DefenseCouncilsService {
         periodId: dto.periodId,
         type: SuggestionDraftType.COMMITTEE_SUGGESTION,
         status: SuggestionDraftStatus.SAVED,
-        data: dto.data as unknown as Prisma.InputJsonValue,
-        config: dto.config as Prisma.InputJsonValue,
+        data: slimData as unknown as Prisma.InputJsonValue,
+        config: (dto.config ?? {}) as unknown as Prisma.InputJsonValue,
         createdBy: adminId,
       },
       update: {
         status: SuggestionDraftStatus.SAVED,
-        data: dto.data as unknown as Prisma.InputJsonValue,
-        config: dto.config as Prisma.InputJsonValue,
+        data: slimData as unknown as Prisma.InputJsonValue,
+        config: (dto.config ?? {}) as unknown as Prisma.InputJsonValue,
         createdBy: adminId,
         updatedAt: new Date(),
       },
@@ -1293,57 +1300,130 @@ export class DefenseCouncilsService {
 
     if (!draft) return null;
 
-    // Extract all thesis IDs from draft committees to check staleness
-    const councilsData = draft.data as {
-      id?: string;
-      theses?: { id: string; thesisTitle: string }[];
+    // Extract slim stored data
+    const storedData = draft.data as {
+      name: string;
+      members: { userId: string; role: string }[];
+      thesisIds: string[];
     }[];
 
-    const draftThesisIds: string[] = [];
-    for (const council of Array.isArray(councilsData) ? councilsData : []) {
-      for (const thesis of council.theses ?? []) {
-        draftThesisIds.push(thesis.id);
-      }
-    }
+    const committees = Array.isArray(storedData) ? storedData : [];
 
+    // Collect all unique IDs for hydration
+    const allThesisIds = committees.flatMap((c) => c.thesisIds);
+    const allMemberIds = [...new Set(committees.flatMap((c) => c.members.map((m) => m.userId)))];
+
+    // Hydrate thesis data
+    const theses = allThesisIds.length > 0
+      ? await this.prisma.thesis.findMany({
+          where: { id: { in: allThesisIds } },
+          select: {
+            id: true,
+            thesisTitle: true,
+            studentName: true,
+            status: true,
+            instructorId: true,
+            instructor: { select: { id: true, fullName: true } },
+            reviewer: {
+              select: {
+                reviewerId: true,
+                reviewer: { select: { id: true, fullName: true } },
+              },
+            },
+          },
+        })
+      : [];
+
+    // Hydrate member data
+    const members = allMemberIds.length > 0
+      ? await this.prisma.user.findMany({
+          where: { id: { in: allMemberIds } },
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            academicTitle: true,
+            instructorDomains: {
+              select: { domain: { select: { id: true, name: true } } },
+            },
+          },
+        })
+      : [];
+
+    const thesisMap = new Map(theses.map((t) => [t.id, t]));
+    const memberMap = new Map(members.map((m) => [m.id, m]));
+
+    // Compute staleness warnings
     const warnings: string[] = [];
-    if (draftThesisIds.length > 0) {
-      const currentTheses = await this.prisma.thesis.findMany({
-        where: { id: { in: draftThesisIds } },
-        select: { id: true, thesisTitle: true, status: true },
-      });
-
-      // Stale if thesis is no longer in a state where committee assignment makes sense
-      const staleStatuses: ThesisStatus[] = [
-        ThesisStatus.NOT_ELIGIBLE,
-        ThesisStatus.DROPPED,
-        ThesisStatus.DEFENSE_SCHEDULED,
-        ThesisStatus.COMPLETED,
-        ThesisStatus.FAILED,
-      ];
-      const staleTheses = currentTheses.filter((t) =>
-        staleStatuses.includes(t.status),
-      );
-      for (const t of staleTheses) {
+    const staleStatuses: ThesisStatus[] = [
+      ThesisStatus.NOT_ELIGIBLE,
+      ThesisStatus.DROPPED,
+      ThesisStatus.DEFENSE_SCHEDULED,
+      ThesisStatus.COMPLETED,
+      ThesisStatus.FAILED,
+    ];
+    for (const thesis of theses) {
+      if (staleStatuses.includes(thesis.status)) {
         warnings.push(
-          `Thesis "${t.thesisTitle}" is now ${t.status} — generate a new suggestion before applying`,
+          `Thesis "${thesis.thesisTitle}" is now ${thesis.status} — generate a new suggestion before applying`,
         );
       }
     }
 
     // Compute canApply: all draft theses must be ELIGIBLE_FOR_DEFENSE
     let canApply = warnings.length === 0;
-    if (canApply && draftThesisIds.length > 0) {
-      const phase1GradingTheses = await this.prisma.thesis.count({
-        where: {
-          id: { in: draftThesisIds },
-          status: ThesisStatus.PHASE1_GRADING,
-        },
-      });
+    if (canApply && allThesisIds.length > 0) {
+      const phase1GradingTheses = theses.filter(
+        (t) => t.status === ThesisStatus.PHASE1_GRADING,
+      ).length;
       if (phase1GradingTheses > 0) canApply = false;
     }
 
-    return { ...draft, warnings, canApply };
+    // Hydrate full committee objects (same shape as generateDraftCouncils output)
+    const hydratedData = committees.map((committee) => {
+      const committeeTheses = committee.thesisIds
+        .map((tid) => thesisMap.get(tid))
+        .filter((t): t is NonNullable<typeof t> => t !== null);
+
+      const supervisorIds = new Set(committeeTheses.map((t) => t.instructorId));
+
+      return {
+        name: committee.name,
+        members: committee.members
+          .map((m) => {
+            const user = memberMap.get(m.userId);
+            if (!user) return null;
+            return {
+              userId: user.id,
+              fullName: user.fullName,
+              email: user.email,
+              academicTitle: user.academicTitle,
+              domains: user.instructorDomains.map((d) => d.domain),
+              role: m.role,
+              isSupervisor: supervisorIds.has(user.id),
+              score: 0,
+            };
+          })
+          .filter((m): m is NonNullable<typeof m> => m !== null),
+        theses: committeeTheses.map((t) => ({
+          id: t.id,
+          thesisTitle: t.thesisTitle,
+          studentName: t.studentName,
+          supervisorName: t.instructor.fullName,
+          supervisorId: t.instructorId,
+          reviewerName: t.reviewer?.reviewer.fullName ?? null,
+          reviewerId: t.reviewer?.reviewerId ?? null,
+        })),
+        stats: {
+          thesisCount: committeeTheses.length,
+          supervisorsIncluded: committee.members.filter((m) =>
+            supervisorIds.has(m.userId),
+          ).length,
+        },
+      };
+    });
+
+    return { ...draft, data: hydratedData, warnings, canApply };
   }
 
   async deleteCommitteeDraft(periodId: string) {

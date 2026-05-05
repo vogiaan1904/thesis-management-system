@@ -925,6 +925,11 @@ export class ThesisReviewersService {
   // ============ Draft Methods ============
 
   async saveReviewerPlanDraft(dto: SaveReviewerPlanDraftDto, adminId: string) {
+    // Store only IDs: assignments + config
+    const slimData = {
+      assignments: dto.assignments,
+    };
+
     return this.prisma.suggestionDraft.upsert({
       where: {
         periodId_type: {
@@ -936,14 +941,14 @@ export class ThesisReviewersService {
         periodId: dto.periodId,
         type: SuggestionDraftType.REVIEWER_PLAN,
         status: SuggestionDraftStatus.SAVED,
-        data: dto.data as Prisma.InputJsonValue,
-        config: dto.config as Prisma.InputJsonValue,
+        data: slimData as unknown as Prisma.InputJsonValue,
+        config: (dto.config ?? {}) as unknown as Prisma.InputJsonValue,
         createdBy: adminId,
       },
       update: {
         status: SuggestionDraftStatus.SAVED,
-        data: dto.data as Prisma.InputJsonValue,
-        config: dto.config as Prisma.InputJsonValue,
+        data: slimData as unknown as Prisma.InputJsonValue,
+        config: (dto.config ?? {}) as unknown as Prisma.InputJsonValue,
         createdBy: adminId,
         updatedAt: new Date(),
       },
@@ -962,40 +967,147 @@ export class ThesisReviewersService {
 
     if (!draft) return null;
 
-    // Extract all thesis IDs from draft to check staleness
-    const planData = draft.data as {
-      reviewerGroups?: { theses?: { id: string; thesisTitle: string }[] }[];
-      unassigned?: { thesisId: string; thesisTitle: string }[];
+    // Extract assignments from slim stored data
+    const storedData = draft.data as {
+      assignments: { thesisId: string; reviewerId: string }[];
     };
+    const assignments = storedData.assignments ?? [];
 
-    const draftThesisIds: string[] = [];
-    for (const group of planData.reviewerGroups ?? []) {
-      for (const thesis of group.theses ?? []) {
-        draftThesisIds.push(thesis.id);
-      }
-    }
-    for (const unassigned of planData.unassigned ?? []) {
-      draftThesisIds.push(unassigned.thesisId);
-    }
+    const thesisIds = assignments.map((a) => a.thesisId);
+    const reviewerIds = [...new Set(assignments.map((a) => a.reviewerId))];
 
+    // Hydrate thesis data from DB
+    const theses = thesisIds.length > 0
+      ? await this.prisma.thesis.findMany({
+          where: { id: { in: thesisIds } },
+          select: {
+            id: true,
+            thesisTitle: true,
+            studentName: true,
+            status: true,
+            instructorId: true,
+            instructor: { select: { id: true, fullName: true } },
+            domains: {
+              select: { domain: { select: { id: true, name: true } } },
+            },
+          },
+        })
+      : [];
+
+    // Hydrate reviewer data from DB
+    const reviewers = reviewerIds.length > 0
+      ? await this.prisma.user.findMany({
+          where: { id: { in: reviewerIds } },
+          select: {
+            id: true,
+            fullName: true,
+            academicTitle: true,
+            instructorDomains: {
+              select: { domain: { select: { id: true, name: true } } },
+            },
+            reviewerAssignments: {
+              select: { id: true },
+            },
+          },
+        })
+      : [];
+
+    const thesisMap = new Map(theses.map((t) => [t.id, t]));
+    const reviewerMap = new Map(reviewers.map((r) => [r.id, r]));
+
+    // Compute domain match scores
+    const domainToGroups = await buildDomainGroupMap(this.prisma);
+
+    // Build staleness warnings
     const warnings: string[] = [];
-    if (draftThesisIds.length > 0) {
-      const currentTheses = await this.prisma.thesis.findMany({
-        where: { id: { in: draftThesisIds } },
-        select: { id: true, thesisTitle: true, status: true },
-      });
-
-      const changedTheses = currentTheses.filter(
-        (t) => t.status !== ThesisStatus.SUBMITTED,
-      );
-      for (const t of changedTheses) {
+    for (const thesis of theses) {
+      if (thesis.status !== ThesisStatus.SUBMITTED) {
         warnings.push(
-          `Thesis "${t.thesisTitle}" is now ${t.status} — generate a new plan before applying`,
+          `Thesis "${thesis.thesisTitle}" is now ${thesis.status} — generate a new plan before applying`,
         );
       }
     }
 
-    return { ...draft, warnings };
+    // Group assignments by reviewer (same shape as generate output)
+    const reviewerThesesMap = new Map<string, { thesisId: string; reviewerId: string }[]>();
+    for (const assignment of assignments) {
+      if (!reviewerThesesMap.has(assignment.reviewerId)) {
+        reviewerThesesMap.set(assignment.reviewerId, []);
+      }
+      reviewerThesesMap.get(assignment.reviewerId)!.push(assignment);
+    }
+
+    const reviewerGroups = [...reviewerThesesMap.entries()]
+      .map(([reviewerId, groupAssignments]) => {
+        const reviewer = reviewerMap.get(reviewerId);
+        if (!reviewer) return null;
+
+        const reviewerDomainIds = new Set<string>(
+          reviewer.instructorDomains.map((d) => d.domain.id),
+        );
+
+        return {
+          reviewer: {
+            id: reviewer.id,
+            fullName: reviewer.fullName,
+            academicTitle: reviewer.academicTitle,
+            domains: reviewer.instructorDomains.map((d) => d.domain),
+          },
+          currentWorkload: reviewer.reviewerAssignments.length,
+          newAssignments: groupAssignments.length,
+          theses: groupAssignments
+            .map((a) => {
+              const thesis = thesisMap.get(a.thesisId);
+              if (!thesis) return null;
+
+              const thesisDomainIds = new Set<string>(
+                thesis.domains.map((d) => d.domain.id),
+              );
+              const matchScore = computeDomainMatchScore(
+                thesisDomainIds,
+                reviewerDomainIds,
+                domainToGroups,
+              );
+
+              return {
+                id: thesis.id,
+                thesisTitle: thesis.thesisTitle,
+                studentName: thesis.studentName,
+                supervisor: thesis.instructor,
+                domainMatchCount: matchScore.exactCount,
+                domainGroupMatchCount: matchScore.groupCount,
+                domainScore: matchScore.tieredScore,
+                domains: thesis.domains.map((d) => d.domain),
+              };
+            })
+            .filter((t): t is NonNullable<typeof t> => t !== null),
+        };
+      })
+      .filter((g): g is NonNullable<typeof g> => g !== null)
+      .sort((a, b) => b.newAssignments - a.newAssignments);
+
+    // Build hydrated plan (same shape as generate-plan response)
+    const hydratedData = {
+      summary: {
+        totalTheses: thesisIds.length,
+        totalReviewers: reviewerGroups.length,
+        totalInstructors: reviewerIds.length,
+        averageLoad:
+          reviewerGroups.length > 0
+            ? Math.round((thesisIds.length / reviewerGroups.length) * 100) / 100
+            : 0,
+        maxReviewLoad: (draft.config as { maxReviewLoad?: number })?.maxReviewLoad ?? 0,
+        warnings: [],
+      },
+      reviewerGroups,
+      unassigned: [] as { thesisId: string; thesisTitle: string | null; supervisorId: string; reason: string }[],
+    };
+
+    return {
+      ...draft,
+      data: hydratedData,
+      warnings,
+    };
   }
 
   async deleteReviewerPlanDraft(periodId: string) {

@@ -346,8 +346,8 @@ describe('ThesisReviewersService', () => {
   describe('saveReviewerPlanDraft', () => {
     const dto = {
       periodId: 'p1',
-      data: { reviewerGroups: [], unassigned: [], summary: { warnings: [] } },
-      config: {},
+      assignments: [{ thesisId: 't1', reviewerId: 'r1' }],
+      config: { maxReviewLoad: 5 },
     };
 
     it('should upsert draft and return it', async () => {
@@ -356,8 +356,8 @@ describe('ThesisReviewersService', () => {
         periodId: 'p1',
         type: 'REVIEWER_PLAN',
         status: 'SAVED',
-        data: dto.data,
-        config: {},
+        data: { assignments: dto.assignments },
+        config: dto.config,
         createdBy: 'admin-1',
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -381,17 +381,13 @@ describe('ThesisReviewersService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('getReviewerPlanDraft', () => {
-    const makeDraft = (theses: { id: string; thesisTitle: string }[] = []) => ({
+    const makeDraft = (assignments: { thesisId: string; reviewerId: string }[] = []) => ({
       id: 'd1',
       periodId: 'p1',
       type: 'REVIEWER_PLAN',
       status: 'SAVED',
-      data: {
-        reviewerGroups: [{ reviewer: { id: 'r1' }, theses }],
-        unassigned: [],
-        summary: { warnings: [] },
-      },
-      config: {},
+      data: { assignments },
+      config: { maxReviewLoad: 5 },
       createdBy: 'admin-1',
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -407,10 +403,13 @@ describe('ThesisReviewersService', () => {
 
     it('should return draft with empty warnings when all theses are SUBMITTED', async () => {
       prisma.suggestionDraft.findUnique.mockResolvedValue(
-        makeDraft([{ id: 't1', thesisTitle: 'T1' }]),
+        makeDraft([{ thesisId: 't1', reviewerId: 'r1' }]),
       );
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'SUBMITTED' },
+        { id: 't1', thesisTitle: 'T1', status: 'SUBMITTED', studentName: 'Student', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Instructor' }, domains: [] },
+      ]);
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'r1', fullName: 'Reviewer', academicTitle: null, instructorDomains: [], reviewerAssignments: [] },
       ]);
 
       const result = await service.getReviewerPlanDraft('p1');
@@ -420,10 +419,13 @@ describe('ThesisReviewersService', () => {
 
     it('should return warnings when a thesis has moved past SUBMITTED', async () => {
       prisma.suggestionDraft.findUnique.mockResolvedValue(
-        makeDraft([{ id: 't1', thesisTitle: 'Thesis One' }]),
+        makeDraft([{ thesisId: 't1', reviewerId: 'r1' }]),
       );
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'Thesis One', status: 'PHASE1_GRADING' },
+        { id: 't1', thesisTitle: 'Thesis One', status: 'PHASE1_GRADING', studentName: 'Student', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Instructor' }, domains: [] },
+      ]);
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'r1', fullName: 'Reviewer', academicTitle: null, instructorDomains: [], reviewerAssignments: [] },
       ]);
 
       const result = await service.getReviewerPlanDraft('p1');
