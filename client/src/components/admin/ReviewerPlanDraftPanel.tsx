@@ -67,8 +67,7 @@ export default function ReviewerPlanDraftPanel({ plan, stalenessWarnings = [], o
     try {
       await saveDraftMutation.mutateAsync({
         periodId: currentPeriod.id,
-        data: plan as unknown as Record<string, unknown>,
-        config: {},
+        assignments,
       });
     } catch {
       // Error handled by interceptor

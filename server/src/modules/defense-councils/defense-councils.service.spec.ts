@@ -883,8 +883,8 @@ describe('DefenseCouncilsService', () => {
   describe('saveCommitteeDraft', () => {
     const dto = {
       periodId: 'p1',
-      data: [{ name: 'Council 1', members: [], theses: [] }],
-      config: {},
+      committees: [{ name: 'Council 1', members: [{ userId: 'u1', role: 'CHAIR' }], thesisIds: ['t1'] }],
+      config: { maxThesesPerCouncil: 8 },
     };
 
     it('should upsert draft and return it', async () => {
@@ -893,8 +893,8 @@ describe('DefenseCouncilsService', () => {
         periodId: 'p1',
         type: 'COMMITTEE_SUGGESTION',
         status: 'SAVED',
-        data: dto.data,
-        config: {},
+        data: [{ name: 'Council 1', members: [{ userId: 'u1', role: 'CHAIR' }], thesisIds: ['t1'] }],
+        config: dto.config,
         createdBy: 'admin-1',
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -918,12 +918,12 @@ describe('DefenseCouncilsService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('getCommitteeDraft', () => {
-    const makeDraft = (theses: { id: string; thesisTitle: string }[] = []) => ({
+    const makeDraft = (thesisIds: string[] = []) => ({
       id: 'd1',
       periodId: 'p1',
       type: 'COMMITTEE_SUGGESTION',
       status: 'SAVED',
-      data: [{ name: 'Council 1', theses }],
+      data: [{ name: 'Council 1', members: [{ userId: 'u1', role: 'CHAIR' }], thesisIds }],
       config: {},
       createdBy: 'admin-1',
       createdAt: new Date(),
@@ -939,13 +939,15 @@ describe('DefenseCouncilsService', () => {
     });
 
     it('should return draft with empty warnings when all theses are eligible', async () => {
-      const draft = makeDraft([{ id: 't1', thesisTitle: 'T1' }, { id: 't2', thesisTitle: 'T2' }]);
+      const draft = makeDraft(['t1', 't2']);
       prisma.suggestionDraft.findUnique.mockResolvedValue(draft);
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE' },
-        { id: 't2', thesisTitle: 'T2', status: 'ELIGIBLE_FOR_DEFENSE' },
+        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE', studentName: 'S1', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Inst' }, reviewer: null },
+        { id: 't2', thesisTitle: 'T2', status: 'ELIGIBLE_FOR_DEFENSE', studentName: 'S2', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Inst' }, reviewer: null },
       ]);
-      prisma.thesis.count.mockResolvedValue(0); // phase1Grading count
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'u1', fullName: 'Chair', email: 'c@e.com', academicTitle: 'TS', instructorDomains: [] },
+      ]);
 
       const result = await service.getCommitteeDraft('p1');
 
@@ -954,12 +956,14 @@ describe('DefenseCouncilsService', () => {
     });
 
     it('should return warnings for stale (non-eligible) theses', async () => {
-      const draft = makeDraft([{ id: 't1', thesisTitle: 'T1' }]);
+      const draft = makeDraft(['t1']);
       prisma.suggestionDraft.findUnique.mockResolvedValue(draft);
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'DROPPED' },
+        { id: 't1', thesisTitle: 'T1', status: 'DROPPED', studentName: 'S1', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Inst' }, reviewer: null },
       ]);
-      prisma.thesis.count.mockResolvedValue(0);
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'u1', fullName: 'Chair', email: 'c@e.com', academicTitle: 'TS', instructorDomains: [] },
+      ]);
 
       const result = await service.getCommitteeDraft('p1');
 
@@ -969,13 +973,15 @@ describe('DefenseCouncilsService', () => {
     });
 
     it('should return canApply=false when PHASE1_GRADING theses exist in draft', async () => {
-      const draft = makeDraft([{ id: 't1', thesisTitle: 'T1' }, { id: 't2', thesisTitle: 'T2' }]);
+      const draft = makeDraft(['t1', 't2']);
       prisma.suggestionDraft.findUnique.mockResolvedValue(draft);
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE' },
-        { id: 't2', thesisTitle: 'T2', status: 'PHASE1_GRADING' },
+        { id: 't1', thesisTitle: 'T1', status: 'ELIGIBLE_FOR_DEFENSE', studentName: 'S1', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Inst' }, reviewer: null },
+        { id: 't2', thesisTitle: 'T2', status: 'PHASE1_GRADING', studentName: 'S2', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Inst' }, reviewer: null },
       ]);
-      prisma.thesis.count.mockResolvedValue(1); // 1 phase1Grading thesis
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'u1', fullName: 'Chair', email: 'c@e.com', academicTitle: 'TS', instructorDomains: [] },
+      ]);
 
       const result = await service.getCommitteeDraft('p1');
 

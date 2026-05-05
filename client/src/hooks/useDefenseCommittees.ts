@@ -132,8 +132,8 @@ export function useSaveCommitteeDraft() {
   return useMutation({
     mutationFn: (data: {
       periodId: string;
-      data: Record<string, unknown>[];
-      config: Record<string, unknown>;
+      committees: { name: string; members: { userId: string; role: string }[]; thesisIds: string[] }[];
+      config?: { maxThesesPerCouncil?: number; councilSize?: number };
     }) => defenseCommitteeService.saveDraft(data),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["committee-draft", variables.periodId] });

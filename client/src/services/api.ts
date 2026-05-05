@@ -1867,8 +1867,8 @@ export const thesisReviewerService = {
 
   async saveDraft(data: {
     periodId: string;
-    data: Record<string, unknown>;
-    config: Record<string, unknown>;
+    assignments: { thesisId: string; reviewerId: string }[];
+    config?: { maxReviewLoad?: number; availableReviewerIds?: string[] };
   }): Promise<void> {
     await apiClient.post("/thesis-reviewers/draft", data);
     toast.success("Reviewer plan draft saved");
@@ -2034,8 +2034,8 @@ export const defenseCommitteeService = {
 
   async saveDraft(data: {
     periodId: string;
-    data: Record<string, unknown>[];
-    config: Record<string, unknown>;
+    committees: { name: string; members: { userId: string; role: string }[]; thesisIds: string[] }[];
+    config?: { maxThesesPerCouncil?: number; councilSize?: number };
   }): Promise<void> {
     await apiClient.post("/defense-councils/draft", data);
     toast.success("Committee suggestion draft saved");
