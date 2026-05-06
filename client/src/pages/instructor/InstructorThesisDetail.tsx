@@ -7,7 +7,7 @@ import { Thesis, RegistrationFormSignatureStatus } from '../../types';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import InstructorSignatureModal from '../../components/instructor/InstructorSignatureModal';
-import GradeEntryForm from '../../components/instructor/GradeEntryForm';
+import CriteriaGradeForm from '../../components/instructor/CriteriaGradeForm';
 import { FileText, ExternalLink, Download, Check, Pencil, PenTool, Award } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { format } from 'date-fns';
@@ -16,6 +16,7 @@ import {
   useThesisReviewer,
   useSubmitSupervisorGrade,
   useSubmitReviewerGrade,
+  useGradingCriteria,
   useMarkDropped,
 } from '../../hooks';
 
@@ -70,6 +71,7 @@ export default function InstructorThesisDetail() {
   const showGrades = thesis && GRADING_STATUSES.includes(thesis.status);
   const { data: gradesData } = useThesisGrades(showGrades ? id! : '');
   const { data: reviewerData } = useThesisReviewer(showGrades ? id! : '');
+  const { data: gradingCriteria } = useGradingCriteria();
   const supervisorGrade = useSubmitSupervisorGrade();
   const reviewerGrade = useSubmitReviewerGrade();
 
@@ -250,6 +252,30 @@ export default function InstructorThesisDetail() {
         </div>
       </div>
 
+      {/* Reviewer */}
+      {reviewerData && (
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Reviewer</h2>
+          </div>
+          <div className="px-6 py-4">
+            <div className="flex items-baseline gap-2">
+              <p className="text-sm font-medium text-gray-900">{reviewerData.reviewer.fullName}</p>
+              <span className="text-xs text-gray-400">{reviewerData.reviewer.userId}</span>
+            </div>
+            <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
+              <span>{reviewerData.reviewer.email}</span>
+              {reviewerData.assignedAt && (
+                <>
+                  <span className="text-gray-300">&middot;</span>
+                  <span>Assigned {format(new Date(reviewerData.assignedAt), 'PP')}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Registration Form */}
       {signatureStatus && (
         <div className="bg-white rounded-lg shadow-sm">
@@ -333,13 +359,13 @@ export default function InstructorThesisDetail() {
               </p>
               <div className="space-y-3">
                 {/* Supervisor Grade */}
-                {isSupervisor && thesis.status === 'PHASE1_GRADING' ? (
-                  <GradeEntryForm
+                {isSupervisor && thesis.status === 'PHASE1_GRADING' && gradingCriteria ? (
+                  <CriteriaGradeForm
                     thesisId={thesis.id}
-                    gradeType="SUPERVISOR"
+                    criteria={gradingCriteria}
                     existingGrade={
                       supervisorGradeData
-                        ? { score: supervisorGradeData.score, comment: supervisorGradeData.comment, gradedAt: supervisorGradeData.gradedAt }
+                        ? { score: supervisorGradeData.score, comment: supervisorGradeData.comment, gradedAt: supervisorGradeData.gradedAt, criteria: supervisorGradeData.criteria }
                         : null
                     }
                     onSubmit={(d) => supervisorGrade.mutate(d)}
@@ -364,13 +390,13 @@ export default function InstructorThesisDetail() {
                 )}
 
                 {/* Reviewer Grade */}
-                {isReviewer && thesis.status === 'PHASE1_GRADING' ? (
-                  <GradeEntryForm
+                {isReviewer && thesis.status === 'PHASE1_GRADING' && gradingCriteria ? (
+                  <CriteriaGradeForm
                     thesisId={thesis.id}
-                    gradeType="REVIEWER"
+                    criteria={gradingCriteria}
                     existingGrade={
                       reviewerGradeData
-                        ? { score: reviewerGradeData.score, comment: reviewerGradeData.comment, gradedAt: reviewerGradeData.gradedAt }
+                        ? { score: reviewerGradeData.score, comment: reviewerGradeData.comment, gradedAt: reviewerGradeData.gradedAt, criteria: reviewerGradeData.criteria }
                         : null
                     }
                     onSubmit={(d) => reviewerGrade.mutate(d)}

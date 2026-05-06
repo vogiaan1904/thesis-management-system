@@ -1892,7 +1892,7 @@ export const thesisReviewerService = {
 export const thesisGradeService = {
   async submitSupervisorGrade(data: {
     thesisId: string;
-    score: number;
+    criteria: { criterionIndex: number; score: number }[];
     comment?: string;
   }): Promise<void> {
     await apiClient.post("/thesis-grades/supervisor", data);
@@ -1901,7 +1901,7 @@ export const thesisGradeService = {
 
   async submitReviewerGrade(data: {
     thesisId: string;
-    score: number;
+    criteria: { criterionIndex: number; score: number }[];
     comment?: string;
   }): Promise<void> {
     await apiClient.post("/thesis-grades/reviewer", data);
@@ -1917,9 +1917,9 @@ export const thesisGradeService = {
     toast.success("Committee grade submitted");
   },
 
-  async getCouncilCriteria(): Promise<CommitteeCriterion[]> {
+  async getGradingCriteria(): Promise<CommitteeCriterion[]> {
     const response = await apiClient.get<CommitteeCriterion[]>(
-      "/thesis-grades/council-criteria"
+      "/thesis-grades/grading-criteria"
     );
     return response.data;
   },

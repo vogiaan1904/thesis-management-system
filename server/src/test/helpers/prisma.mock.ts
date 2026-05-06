@@ -65,7 +65,7 @@ export function createMockPrismaService() {
     defenseCouncil: createModelMock(),
     councilMember: createModelMock(),
     defenseCouncilThesis: createModelMock(),
-    councilGradeCriteria: createModelMock(),
+    gradeCriteria: createModelMock(),
 
     // Draft suggestions
     suggestionDraft: createModelMock(),

@@ -774,7 +774,7 @@ model ThesisGrade {
   gradedAt  DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  criteria CouncilGradeCriteria[] // Only populated for COUNCIL grades
+  criteria GradeCriteria[] // Criteria scores for all grade types (SUPERVISOR, REVIEWER, COUNCIL)
 
   @@unique([thesisId, gradeType, graderId]) // One grade per type per grader per thesis
   @@index([thesisId])
@@ -782,19 +782,19 @@ model ThesisGrade {
   @@map("thesis_grades")
 }
 
-// Individual criterion scores for council (Phase 2) grading
+// Individual criterion scores for thesis grading (all types: SUPERVISOR, REVIEWER, COUNCIL)
 // 7 criteria from the official university rubric, total = 100
-model CouncilGradeCriteria {
+model GradeCriteria {
   id             String      @id @default(uuid())
   thesisGradeId  String
   thesisGrade    ThesisGrade @relation(fields: [thesisGradeId], references: [id], onDelete: Cascade)
   criterionIndex Int // 1-7 (maps to hardcoded criteria constants)
   maxScore       Int // 15, 10, 20, 20, 10, 10, 15
-  score          Float // actual score given by council member
+  score          Float // actual score given by grader
 
   @@unique([thesisGradeId, criterionIndex])
   @@index([thesisGradeId])
-  @@map("council_grade_criteria")
+  @@map("grade_criteria")
 }
 
 // ============ COURSE ENROLLMENT MODELS ============

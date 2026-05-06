@@ -384,7 +384,7 @@ export class DefenseCouncilsService {
 
         if (oldGrades.length > 0) {
           const gradeIds = oldGrades.map((g) => g.id);
-          await tx.councilGradeCriteria.deleteMany({
+          await tx.gradeCriteria.deleteMany({
             where: { thesisGradeId: { in: gradeIds } },
           });
           await tx.thesisGrade.deleteMany({

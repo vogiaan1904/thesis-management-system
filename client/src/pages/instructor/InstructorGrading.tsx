@@ -4,21 +4,126 @@ import { toast } from 'react-hot-toast';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import PageHeader from '../../components/common/PageHeader';
-import GradeEntryForm from '../../components/instructor/GradeEntryForm';
 import GradingRoleTab from '../../components/instructor/GradingRoleTab';
-import CommitteeGradeForm from '../../components/instructor/CommitteeGradeForm';
+import CriteriaGradeForm from '../../components/instructor/CriteriaGradeForm';
 import {
   useMyPendingGrades,
   useSubmitSupervisorGrade,
   useSubmitReviewerGrade,
   useSubmitCommitteeGrade,
-  useCommitteeCriteria,
+  useGradingCriteria,
 } from '../../hooks';
 import { exportFromServer } from '../../utils/export';
 import { PendingGradeThesis, CommitteeRole } from '../../types';
-import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield, Download } from 'lucide-react';
+import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield, Download, Pencil } from 'lucide-react';
+import Modal from '../../components/common/Modal';
 
 type GradingRole = 'supervisor' | 'reviewer' | 'council';
+
+// ─── Thesis Row (shared between supervisor/reviewer/council) ─────
+function ThesisRow({
+  thesis,
+  criteriaDefinitions,
+  onGrade,
+  onExport,
+  isExporting,
+  showSupervisor,
+}: {
+  thesis: PendingGradeThesis;
+  criteriaDefinitions?: { index: number; maxScore: number; description: string }[];
+  onGrade: () => void;
+  onExport?: () => void;
+  isExporting?: boolean;
+  showSupervisor?: boolean;
+}) {
+  const navigate = useNavigate();
+  const graded = !!thesis.existingGrade;
+
+  return (
+    <tr className="hover:bg-gray-50/50 transition-colors">
+      <td className="px-4 py-2">
+        <button
+          onClick={() => navigate(`/instructor/thesis/${thesis.id}`)}
+          className="text-sm font-medium text-gray-900 hover:text-[#7C2946] transition-colors text-left truncate block max-w-sm"
+        >
+          {thesis.thesisTitle || 'Untitled Thesis'}
+        </button>
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+          <span>{thesis.studentName}</span>
+          <span className="text-gray-300">&middot;</span>
+          <span>{thesis.studentUserId}</span>
+          {showSupervisor && thesis.supervisorName && (
+            <>
+              <span className="text-gray-300">|</span>
+              <span className="text-gray-400">Supervisor: {thesis.supervisorName}</span>
+            </>
+          )}
+        </div>
+      </td>
+      {/* Criteria score cells */}
+      {criteriaDefinitions?.map((cd) => {
+        const scored = thesis.existingGrade?.criteria?.find(
+          (c) => c.criterionIndex === cd.index,
+        );
+        return (
+          <td key={cd.index} className="px-2 py-2 text-center whitespace-nowrap">
+            {scored ? (
+              <span className="text-xs tabular-nums font-medium text-gray-700">
+                {scored.score}<span className="text-gray-400">/{cd.maxScore}</span>
+              </span>
+            ) : (
+              <span className="text-xs tabular-nums text-gray-300">
+                —/{cd.maxScore}
+              </span>
+            )}
+          </td>
+        );
+      })}
+      {/* Total */}
+      <td className="px-3 py-2 text-center whitespace-nowrap">
+        {graded ? (
+          <span
+            className={`text-sm font-semibold tabular-nums ${
+              thesis.existingGrade!.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
+            }`}
+          >
+            {thesis.existingGrade!.score}
+          </span>
+        ) : (
+          <span className="text-xs text-gray-300">—</span>
+        )}
+      </td>
+      {/* Actions */}
+      <td className="px-3 py-2 text-right whitespace-nowrap">
+        <div className="flex items-center justify-end gap-1">
+          <button
+            onClick={onGrade}
+            className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md hover:bg-gray-50 transition-colors"
+            aria-label={graded ? 'Edit grade' : 'Grade thesis'}
+            title={graded ? 'Edit grade' : 'Grade'}
+          >
+            <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </button>
+          {onExport && (
+            <button
+              onClick={onExport}
+              disabled={isExporting}
+              className={`p-1.5 rounded-md transition-colors ${
+                isExporting
+                  ? 'text-gray-300 cursor-not-allowed'
+                  : 'text-gray-400 hover:text-[#7C2946] hover:bg-gray-50'
+              }`}
+              aria-label="Export grade form"
+              title="Export"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
 
 // ─── Shared Grading Section (supervisor/reviewer) ──────────────────
 function GradingSection({
@@ -26,6 +131,7 @@ function GradingSection({
   icon: Icon,
   theses,
   gradeType,
+  criteria,
   onSubmit,
   isLoading,
   emptyMessage,
@@ -34,12 +140,17 @@ function GradingSection({
   icon: React.ElementType;
   theses: PendingGradeThesis[];
   gradeType: 'SUPERVISOR' | 'REVIEWER';
-  onSubmit: (data: { thesisId: string; score: number; comment?: string }) => void;
+  criteria: { index: number; maxScore: number; description: string }[] | undefined;
+  onSubmit: (data: {
+    thesisId: string;
+    criteria: { criterionIndex: number; score: number }[];
+    comment?: string;
+  }) => void;
   isLoading: boolean;
   emptyMessage: string;
 }) {
-  const navigate = useNavigate();
   const [exportingId, setExportingId] = useState<string | null>(null);
+  const [gradingThesis, setGradingThesis] = useState<PendingGradeThesis | null>(null);
 
   const handleExportForm = useCallback(async (thesisId: string) => {
     const endpoint = gradeType === 'SUPERVISOR'
@@ -55,6 +166,11 @@ function GradingSection({
       setExportingId(null);
     }
   }, [gradeType]);
+
+  const handleSubmitAndClose = useCallback((data: Parameters<typeof onSubmit>[0]) => {
+    onSubmit(data);
+    setGradingThesis(null);
+  }, [onSubmit]);
 
   const pendingCount = theses.filter((t) => !t.existingGrade).length;
   const gradedCount = theses.filter((t) => t.existingGrade).length;
@@ -82,63 +198,64 @@ function GradingSection({
           )}
         </div>
       </div>
+
       {theses.length === 0 ? (
-        <p className="text-sm text-gray-400 italic text-center py-6">
-          {emptyMessage}
-        </p>
+        <p className="text-sm text-gray-400 italic text-center py-6">{emptyMessage}</p>
       ) : (
-        <div className="space-y-3">
-          {theses.map((thesis) => (
-            <div
-              key={thesis.id}
-              className={`rounded-lg border p-4 ${
-                thesis.existingGrade
-                  ? 'border-gray-100 bg-gray-50/50'
-                  : 'border-gray-200'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-4 mb-2">
-                <div className="min-w-0 flex-1">
-                  <button
-                    onClick={() => navigate(`/instructor/thesis/${thesis.id}`)}
-                    className="text-sm font-medium text-gray-900 hover:text-[#7C2946] transition-colors text-left truncate block max-w-md"
+        <div className="overflow-x-auto">
+          <table className="min-w-full">
+            <thead>
+              <tr className="border-b border-gray-200">
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Thesis</th>
+                {criteria?.map((c) => (
+                  <th
+                    key={c.index}
+                    className="px-2 py-2 text-center text-xs font-medium text-gray-500 w-14"
+                    title={c.description}
                   >
-                    {thesis.thesisTitle || 'Untitled Thesis'}
-                  </button>
-                  <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
-                    <span>{thesis.studentName}</span>
-                    <span className="text-gray-300">·</span>
-                    <span>{thesis.studentUserId}</span>
-                    {thesis.supervisorName && (
-                      <>
-                        <span className="text-gray-300">|</span>
-                        <span className="text-gray-400">
-                          Supervisor: {thesis.supervisorName}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleExportForm(thesis.id)}
-                  disabled={exportingId === thesis.id}
-                  className="flex items-center gap-1 text-xs text-gray-500 hover:text-[#7C2946] px-2 py-1 rounded-md hover:bg-gray-50 transition-colors flex-shrink-0"
-                  title="Export grade form"
-                >
-                  <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-                </button>
-              </div>
-              <GradeEntryForm
-                thesisId={thesis.id}
-                gradeType={gradeType}
-                existingGrade={thesis.existingGrade}
-                onSubmit={onSubmit}
-                isLoading={isLoading}
-              />
-            </div>
-          ))}
+                    C{c.index}
+                  </th>
+                ))}
+                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 w-16">Total</th>
+                <th className="px-3 py-2 w-20" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {theses.map((thesis) => (
+                <ThesisRow
+                  key={thesis.id}
+                  thesis={thesis}
+                  criteriaDefinitions={criteria}
+                  onGrade={() => setGradingThesis(thesis)}
+                  onExport={() => handleExportForm(thesis.id)}
+                  isExporting={exportingId === thesis.id}
+                  showSupervisor={gradeType === 'REVIEWER'}
+                />
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
+
+      {/* Grading modal */}
+      <Modal
+        isOpen={!!gradingThesis}
+        onClose={() => setGradingThesis(null)}
+        title={gradingThesis?.thesisTitle || 'Grade Thesis'}
+        size="2xl"
+      >
+        {gradingThesis && criteria && (
+          <CriteriaGradeForm
+            key={gradingThesis.id}
+            thesisId={gradingThesis.id}
+            criteria={criteria}
+            existingGrade={gradingThesis.existingGrade}
+            onSubmit={handleSubmitAndClose}
+            isLoading={isLoading}
+            defaultEditing
+          />
+        )}
+      </Modal>
     </div>
   );
 }
@@ -174,7 +291,7 @@ function CommitteeCard({
   return (
     <button
       onClick={onClick}
-      className="bg-white rounded-lg border border-gray-200 p-4 text-left hover:shadow-md hover:border-gray-300 transition-all duration-150"
+      className="bg-white rounded-lg shadow-sm p-4 text-left hover:shadow-md transition-all duration-150"
     >
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-[15px] font-bold text-gray-900">{committee.councilName}</h3>
@@ -216,10 +333,12 @@ function CommitteeCard({
 // ─── Council Tab Content ───────────────────────────────────────────
 function CommitteeSection({
   theses,
+  criteria,
   onSubmit,
   isSubmitting,
 }: {
   theses: PendingGradeThesis[];
+  criteria: { index: number; maxScore: number; description: string }[] | undefined;
   onSubmit: (data: {
     thesisId: string;
     criteria: { criterionIndex: number; score: number }[];
@@ -227,10 +346,14 @@ function CommitteeSection({
   }) => void;
   isSubmitting: boolean;
 }) {
-  const navigate = useNavigate();
   const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(null);
   const [isExportingSheet, setIsExportingSheet] = useState(false);
-  const { data: criteria } = useCommitteeCriteria();
+  const [gradingThesis, setGradingThesis] = useState<PendingGradeThesis | null>(null);
+
+  const handleSubmitAndClose = useCallback((data: Parameters<typeof onSubmit>[0]) => {
+    onSubmit(data);
+    setGradingThesis(null);
+  }, [onSubmit]);
 
   const handleExportMemberSheet = useCallback(async (councilId: string) => {
     setIsExportingSheet(true);
@@ -315,39 +438,56 @@ function CommitteeSection({
           </button>
         </div>
 
-        <div className="space-y-3">
-          {selectedCommittee.theses.map((thesis) => (
-            <div
-              key={thesis.id}
-              className={`rounded-lg border p-4 ${
-                thesis.existingGrade
-                  ? 'border-gray-100 bg-gray-50/50'
-                  : 'border-gray-200'
-              }`}
-            >
-              <div className="mb-3">
-                <button
-                  onClick={() => navigate(`/instructor/thesis/${thesis.id}`)}
-                  className="text-sm font-medium text-gray-900 hover:text-[#7C2946] transition-colors text-left truncate block max-w-md"
-                >
-                  {thesis.thesisTitle || 'Untitled Thesis'}
-                </button>
-                <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
-                  <span>{thesis.studentName}</span>
-                  <span className="text-gray-300">·</span>
-                  <span>{thesis.studentUserId}</span>
-                </div>
-              </div>
-              <CommitteeGradeForm
-                thesisId={thesis.id}
-                criteria={criteria}
-                existingGrade={thesis.existingGrade}
-                onSubmit={onSubmit}
-                isLoading={isSubmitting}
-              />
-            </div>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="min-w-full">
+            <thead>
+              <tr className="border-b border-gray-200">
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Thesis</th>
+                {criteria?.map((c) => (
+                  <th
+                    key={c.index}
+                    className="px-2 py-2 text-center text-xs font-medium text-gray-500 w-14"
+                    title={c.description}
+                  >
+                    C{c.index}
+                  </th>
+                ))}
+                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 w-16">Total</th>
+                <th className="px-3 py-2 w-20" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {selectedCommittee.theses.map((thesis) => (
+                <ThesisRow
+                  key={thesis.id}
+                  thesis={thesis}
+                  criteriaDefinitions={criteria}
+                  onGrade={() => setGradingThesis(thesis)}
+                />
+              ))}
+            </tbody>
+          </table>
         </div>
+
+        {/* Grading modal */}
+        <Modal
+          isOpen={!!gradingThesis}
+          onClose={() => setGradingThesis(null)}
+          title={gradingThesis?.thesisTitle || 'Grade Thesis'}
+          size="2xl"
+        >
+          {gradingThesis && criteria && (
+            <CriteriaGradeForm
+              key={gradingThesis.id}
+              thesisId={gradingThesis.id}
+              criteria={criteria}
+              existingGrade={gradingThesis.existingGrade}
+              onSubmit={handleSubmitAndClose}
+              isLoading={isSubmitting}
+              defaultEditing
+            />
+          )}
+        </Modal>
       </div>
     );
   }
@@ -391,8 +531,8 @@ export default function InstructorGrading() {
       <div>
         <p className="text-xs font-semibold text-gray-900 mb-1.5">Grade Types</p>
         <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
-          <li><strong>Supervisor</strong> — Grade for theses you supervise (Phase 1)</li>
-          <li><strong>Reviewer</strong> — Grade for theses you review (Phase 1)</li>
+          <li><strong>Supervisor</strong> — Grade for theses you supervise (Phase 1, 7 criteria)</li>
+          <li><strong>Reviewer</strong> — Grade for theses you review (Phase 1, 7 criteria)</li>
           <li><strong>Committee Member</strong> — Grade for theses in your defense committee (Phase 2, 7 criteria)</li>
         </ul>
       </div>
@@ -406,6 +546,7 @@ export default function InstructorGrading() {
     </div>
   ));
 
+  const { data: criteria } = useGradingCriteria();
   const supervisorGrade = useSubmitSupervisorGrade();
   const reviewerGrade = useSubmitReviewerGrade();
   const committeeGrade = useSubmitCommitteeGrade();
@@ -415,11 +556,6 @@ export default function InstructorGrading() {
     reviewer: data?.asReviewer.length || 0,
     council: data?.asCouncilMember.length || 0,
   };
-
-  const totalPending =
-    (data?.asSupervisor.filter((t) => !t.existingGrade).length || 0) +
-    (data?.asReviewer.filter((t) => !t.existingGrade).length || 0) +
-    (data?.asCouncilMember.filter((t) => !t.existingGrade).length || 0);
 
   if (isLoading) {
     return (
@@ -454,16 +590,7 @@ export default function InstructorGrading() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Grading"
-        badge={
-          totalPending > 0 ? (
-            <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-xs font-medium">
-              {totalPending} pending
-            </span>
-          ) : undefined
-        }
-      />
+      <PageHeader title="Grading" />
 
       <div className="bg-white rounded-lg shadow-sm">
         <div className="px-4 pt-3">
@@ -476,6 +603,7 @@ export default function InstructorGrading() {
               icon={BookOpen}
               theses={data?.asSupervisor || []}
               gradeType="SUPERVISOR"
+              criteria={criteria}
               onSubmit={(d) => supervisorGrade.mutate(d)}
               isLoading={supervisorGrade.isPending}
               emptyMessage="No theses pending your supervisor grade."
@@ -487,6 +615,7 @@ export default function InstructorGrading() {
               icon={ClipboardCheck}
               theses={data?.asReviewer || []}
               gradeType="REVIEWER"
+              criteria={criteria}
               onSubmit={(d) => reviewerGrade.mutate(d)}
               isLoading={reviewerGrade.isPending}
               emptyMessage="No theses pending your reviewer grade."
@@ -495,6 +624,7 @@ export default function InstructorGrading() {
           {tab === 'council' && (
             <CommitteeSection
               theses={data?.asCouncilMember || []}
+              criteria={criteria}
               onSubmit={(d) => committeeGrade.mutate(d)}
               isSubmitting={committeeGrade.isPending}
             />

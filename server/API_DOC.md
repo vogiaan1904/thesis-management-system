@@ -1938,12 +1938,14 @@ SECRETARY  # Council secretary (exactly 1 per council)
 ### GradeType
 
 ```
-SUPERVISOR  # Supervisor grade — Phase 1
-REVIEWER    # Reviewer grade — Phase 1
+SUPERVISOR  # Supervisor grade — Phase 1, uses 7-criteria rubric
+REVIEWER    # Reviewer grade — Phase 1, uses 7-criteria rubric
 COUNCIL     # Council member grade — Phase 2, uses 7-criteria rubric (1 per council member)
 ```
 
-### Council Grading Criteria (7 criteria, total = 100)
+### Grading Criteria (7 criteria, total = 100)
+
+All grade types (SUPERVISOR, REVIEWER, COUNCIL) use the same 7 criteria.
 
 | # | Max | Criteria |
 |---|-----|----------|
@@ -1955,7 +1957,7 @@ COUNCIL     # Council member grade — Phase 2, uses 7-criteria rubric (1 per co
 | 6 | 10 | Significance & applicability |
 | 7 | 15 | Oral presentation & defense |
 
-Council grade submission body:
+Grade submission body (same for all three endpoints):
 ```json
 {
   "thesisId": "uuid",
@@ -1972,7 +1974,7 @@ Council grade submission body:
 }
 ```
 
-`GET /thesis-grades/council-criteria` returns the criteria definitions array.
+`GET /thesis-grades/grading-criteria` returns the criteria definitions array (used by all grade types).
 
 ### Grade Exports
 

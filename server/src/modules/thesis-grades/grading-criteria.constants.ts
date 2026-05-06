@@ -1,9 +1,9 @@
 /**
- * Official university grading criteria for defense council evaluation (Phase 2).
- * All council members (Chair, Secretary, Member) use the same 7 criteria.
+ * Official university grading criteria used by all graders
+ * (Supervisor, Reviewer, and Committee members).
  * Total maximum score = 100.
  */
-export const COUNCIL_GRADING_CRITERIA = [
+export const GRADING_CRITERIA = [
   {
     index: 1,
     maxScore: 15,
@@ -47,4 +47,4 @@ export const COUNCIL_GRADING_CRITERIA = [
   },
 ] as const;
 
-export type CouncilCriterion = (typeof COUNCIL_GRADING_CRITERIA)[number];
+export type GradingCriterion = (typeof GRADING_CRITERIA)[number];

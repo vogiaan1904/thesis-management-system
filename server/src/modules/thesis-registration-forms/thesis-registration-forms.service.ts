@@ -44,7 +44,7 @@ interface ThesisDocxData {
 @Injectable()
 export class ThesisTopicRegistrationFormsService {
   private readonly templatePath =
-    'templates/documents/thesis-topic-registration.docx';
+    'templates/export/thesis-topic-registration.docx';
   private templateBuffer: Buffer; // Cached template in memory
 
   constructor(

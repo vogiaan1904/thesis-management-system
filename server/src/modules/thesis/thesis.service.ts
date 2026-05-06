@@ -1155,7 +1155,7 @@ export class ThesisService {
           select: { id: true },
         });
         if (grades.length > 0) {
-          await tx.councilGradeCriteria.deleteMany({
+          await tx.gradeCriteria.deleteMany({
             where: { thesisGradeId: { in: grades.map((g) => g.id) } },
           });
           await tx.thesisGrade.deleteMany({ where: { thesisId } });
@@ -1263,7 +1263,7 @@ export class ThesisService {
           select: { id: true },
         });
         if (grades.length > 0) {
-          await tx.councilGradeCriteria.deleteMany({
+          await tx.gradeCriteria.deleteMany({
             where: { thesisGradeId: { in: grades.map((g) => g.id) } },
           });
           await tx.thesisGrade.deleteMany({

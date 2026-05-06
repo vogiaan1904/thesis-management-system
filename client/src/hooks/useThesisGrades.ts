@@ -29,7 +29,7 @@ export function useSubmitSupervisorGrade() {
   return useMutation({
     mutationFn: (data: {
       thesisId: string;
-      score: number;
+      criteria: { criterionIndex: number; score: number }[];
       comment?: string;
     }) => thesisGradeService.submitSupervisorGrade(data),
     onSuccess: (_, variables) => {
@@ -48,7 +48,7 @@ export function useSubmitReviewerGrade() {
   return useMutation({
     mutationFn: (data: {
       thesisId: string;
-      score: number;
+      criteria: { criterionIndex: number; score: number }[];
       comment?: string;
     }) => thesisGradeService.submitReviewerGrade(data),
     onSuccess: (_, variables) => {
@@ -62,10 +62,10 @@ export function useSubmitReviewerGrade() {
   });
 }
 
-export function useCommitteeCriteria() {
+export function useGradingCriteria() {
   return useQuery({
-    queryKey: ["committee-criteria"],
-    queryFn: () => thesisGradeService.getCouncilCriteria(),
+    queryKey: ["grading-criteria"],
+    queryFn: () => thesisGradeService.getGradingCriteria(),
     staleTime: Infinity,
   });
 }
