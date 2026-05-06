@@ -794,6 +794,7 @@ export interface ThesisGrade {
     fullName: string;
     academicTitle?: string | null;
   };
+  criteria?: CommitteeCriteriaScore[];
 }
 
 export interface ThesisGradeSummary {

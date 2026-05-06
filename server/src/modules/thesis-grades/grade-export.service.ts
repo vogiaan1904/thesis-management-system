@@ -10,7 +10,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import PizZip from 'pizzip';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { COUNCIL_GRADING_CRITERIA } from './council-criteria.constants';
+import { GRADING_CRITERIA } from './grading-criteria.constants';
 
 @Injectable()
 export class GradeExportService {
@@ -22,21 +22,13 @@ export class GradeExportService {
   }
 
   private loadTemplates() {
-    const templatesDir = path.join(
-      process.cwd(),
-      'docs',
-      'export_templates',
+    const templatesDir = path.join(process.cwd(), 'templates', 'export');
+    this.supervisorTemplate = fs.readFileSync(
+      path.join(templatesDir, 'supervisor-grade.docx'),
     );
-    try {
-      this.supervisorTemplate = fs.readFileSync(
-        path.join(templatesDir, 'supervisor-grade.docx'),
-      );
-      this.reviewerTemplate = fs.readFileSync(
-        path.join(templatesDir, 'reviewer-grade.docx'),
-      );
-    } catch (error) {
-      console.error('Failed to load grade export DOCX templates:', error);
-    }
+    this.reviewerTemplate = fs.readFileSync(
+      path.join(templatesDir, 'reviewer-grade.docx'),
+    );
   }
 
   // ─── 1. Phase 1 Grade Summary (Admin) ────────────────────────────────
@@ -194,6 +186,7 @@ export class GradeExportService {
         student: { select: { userId: true, fullName: true } },
         grades: {
           where: { gradeType: GradeType.SUPERVISOR, graderId: instructorId },
+          include: { criteria: { orderBy: { criterionIndex: 'asc' } } },
         },
       },
     });
@@ -203,6 +196,7 @@ export class GradeExportService {
     }
 
     const grade = thesis.grades[0];
+    const criteriaScores = grade?.criteria ?? [];
     const templateData: Record<string, string> = {
       'student-full-name': thesis.studentName ?? thesis.student?.fullName ?? '',
       'student-id': thesis.student?.userId ?? thesis.studentUserId ?? '',
@@ -217,6 +211,10 @@ export class GradeExportService {
       'criteria-7-grade': '',
       'total-grade': grade ? String(grade.score) : '',
     };
+
+    for (const cs of criteriaScores) {
+      templateData[`criteria-${cs.criterionIndex}-grade`] = String(cs.score);
+    }
 
     return this.renderDocx(this.supervisorTemplate, templateData);
   }
@@ -236,6 +234,7 @@ export class GradeExportService {
         },
         grades: {
           where: { gradeType: GradeType.REVIEWER, graderId: instructorId },
+          include: { criteria: { orderBy: { criterionIndex: 'asc' } } },
         },
       },
     });
@@ -245,6 +244,7 @@ export class GradeExportService {
     }
 
     const grade = thesis.grades[0];
+    const criteriaScores = grade?.criteria ?? [];
     const templateData: Record<string, string> = {
       'student-full-name': thesis.studentName ?? thesis.student?.fullName ?? '',
       'student-id': thesis.student?.userId ?? thesis.studentUserId ?? '',
@@ -259,6 +259,10 @@ export class GradeExportService {
       'criteria-7-grade': '',
       'total-grade': grade ? String(grade.score) : '',
     };
+
+    for (const cs of criteriaScores) {
+      templateData[`criteria-${cs.criterionIndex}-grade`] = String(cs.score);
+    }
 
     return this.renderDocx(this.reviewerTemplate, templateData);
   }
@@ -697,7 +701,7 @@ export class GradeExportService {
       const grade = thesis.grades[0];
       const criteriaScores = grade?.criteria ?? [];
 
-      COUNCIL_GRADING_CRITERIA.forEach((criterion) => {
+      GRADING_CRITERIA.forEach((criterion) => {
         const criteriaRow = ws.addRow([]);
         const rowNum = criteriaRow.number;
         criteriaRow.getCell(2).value = criterion.index;

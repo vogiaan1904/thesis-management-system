@@ -30,7 +30,7 @@ export class CriterionScoreDto {
   score: number;
 }
 
-export class SubmitCouncilCriteriaGradeDto {
+export class SubmitCriteriaGradeDto {
   @ApiProperty({ description: 'Thesis ID' })
   @IsUUID()
   thesisId: string;

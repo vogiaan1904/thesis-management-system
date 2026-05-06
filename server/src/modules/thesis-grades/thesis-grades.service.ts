@@ -6,9 +6,8 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { SubmitGradeDto } from './dto/submit-grade.dto';
-import { SubmitCouncilCriteriaGradeDto } from './dto/submit-council-criteria-grade.dto';
-import { COUNCIL_GRADING_CRITERIA } from './council-criteria.constants';
+import { SubmitCriteriaGradeDto } from './dto/submit-criteria-grade.dto';
+import { GRADING_CRITERIA } from './grading-criteria.constants';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type {
   Phase1GradeSubmittedEvent,
@@ -26,188 +25,13 @@ export class ThesisGradesService {
   ) {}
 
   /**
-   * Supervisor submits HD grade.
+   * Validate criteria scores against their max values and compute total.
    */
-  async submitSupervisorGrade(dto: SubmitGradeDto, graderId: string) {
-    const thesis = await this.prisma.thesis.findUnique({
-      where: { id: dto.thesisId },
-    });
-
-    if (!thesis) {
-      throw new NotFoundException('Thesis not found');
-    }
-
-    if (thesis.instructorId !== graderId) {
-      throw new ForbiddenException(
-        'Only the thesis supervisor can submit the HD grade',
-      );
-    }
-
-    // Allow grading in PHASE1_GRADING, or correction in ELIGIBLE_FOR_DEFENSE / NOT_ELIGIBLE
-    const allowedForPhase1: ThesisStatus[] = [
-      ThesisStatus.PHASE1_GRADING,
-      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
-      ThesisStatus.NOT_ELIGIBLE,
-    ];
-    if (!allowedForPhase1.includes(thesis.status)) {
-      throw new BadRequestException(
-        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE.`,
-      );
-    }
-
-    const grade = await this.prisma.thesisGrade.upsert({
-      where: {
-        thesisId_gradeType_graderId: {
-          thesisId: dto.thesisId,
-          gradeType: GradeType.SUPERVISOR,
-          graderId,
-        },
-      },
-      create: {
-        thesisId: dto.thesisId,
-        graderId,
-        gradeType: GradeType.SUPERVISOR,
-        score: dto.score,
-        comment: dto.comment,
-      },
-      update: {
-        score: dto.score,
-        comment: dto.comment,
-        gradedAt: new Date(),
-      },
-    });
-
-    this.eventEmitter.emit(NOTIFICATION_EVENTS.PHASE1_GRADE_SUBMITTED, {
-      thesisId: thesis.id,
-      thesisTitle: thesis.thesisTitle,
-      graderId,
-      gradeType: 'SUPERVISOR',
-      score: dto.score,
-    } as Phase1GradeSubmittedEvent);
-
-    // Check if both Phase 1 grades are in (also handles recalculation for corrections)
-    await this.checkPhase1Completion(dto.thesisId);
-
-    return grade;
-  }
-
-  /**
-   * Reviewer submits PB grade.
-   */
-  async submitReviewerGrade(dto: SubmitGradeDto, graderId: string) {
-    const thesis = await this.prisma.thesis.findUnique({
-      where: { id: dto.thesisId },
-      include: { reviewer: true },
-    });
-
-    if (!thesis) {
-      throw new NotFoundException('Thesis not found');
-    }
-
-    if (!thesis.reviewer || thesis.reviewer.reviewerId !== graderId) {
-      throw new ForbiddenException(
-        'Only the assigned reviewer can submit the PB grade',
-      );
-    }
-
-    // Allow grading in PHASE1_GRADING, or correction in ELIGIBLE_FOR_DEFENSE / NOT_ELIGIBLE
-    const allowedForPhase1: ThesisStatus[] = [
-      ThesisStatus.PHASE1_GRADING,
-      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
-      ThesisStatus.NOT_ELIGIBLE,
-    ];
-    if (!allowedForPhase1.includes(thesis.status)) {
-      throw new BadRequestException(
-        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE.`,
-      );
-    }
-
-    const grade = await this.prisma.thesisGrade.upsert({
-      where: {
-        thesisId_gradeType_graderId: {
-          thesisId: dto.thesisId,
-          gradeType: GradeType.REVIEWER,
-          graderId,
-        },
-      },
-      create: {
-        thesisId: dto.thesisId,
-        graderId,
-        gradeType: GradeType.REVIEWER,
-        score: dto.score,
-        comment: dto.comment,
-      },
-      update: {
-        score: dto.score,
-        comment: dto.comment,
-        gradedAt: new Date(),
-      },
-    });
-
-    this.eventEmitter.emit(NOTIFICATION_EVENTS.PHASE1_GRADE_SUBMITTED, {
-      thesisId: thesis.id,
-      thesisTitle: thesis.thesisTitle,
-      graderId,
-      gradeType: 'REVIEWER',
-      score: dto.score,
-    } as Phase1GradeSubmittedEvent);
-
-    await this.checkPhase1Completion(dto.thesisId);
-
-    return grade;
-  }
-
-  /**
-   * Council member submits criteria-based grade (7 criteria, total = 100).
-   */
-  async submitCouncilGrade(
-    dto: SubmitCouncilCriteriaGradeDto,
-    graderId: string,
-  ) {
-    const thesis = await this.prisma.thesis.findUnique({
-      where: { id: dto.thesisId },
-      include: { defenseCouncilThesis: true },
-    });
-
-    if (!thesis) {
-      throw new NotFoundException('Thesis not found');
-    }
-
-    // Allow grading in DEFENSE_SCHEDULED, or correction in COMPLETED / FAILED
-    const allowedForPhase2: ThesisStatus[] = [
-      ThesisStatus.DEFENSE_SCHEDULED,
-      ThesisStatus.COMPLETED,
-      ThesisStatus.FAILED,
-    ];
-    if (!allowedForPhase2.includes(thesis.status)) {
-      throw new BadRequestException(
-        `Cannot submit council grade for thesis with status "${thesis.status}". Thesis must be DEFENSE_SCHEDULED, COMPLETED, or FAILED.`,
-      );
-    }
-
-    if (!thesis.defenseCouncilThesis) {
-      throw new BadRequestException('Thesis is not assigned to a council');
-    }
-
-    // Verify grader is a member of the council this thesis belongs to
-    const councilMember = await this.prisma.councilMember.findFirst({
-      where: {
-        councilId: thesis.defenseCouncilThesis.councilId,
-        userId: graderId,
-      },
-    });
-
-    if (!councilMember) {
-      throw new ForbiddenException(
-        'Only council members can submit grades for theses in their council',
-      );
-    }
-
-    // Validate each criterion score against its max
-    for (const c of dto.criteria) {
-      const def = COUNCIL_GRADING_CRITERIA.find(
-        (d) => d.index === c.criterionIndex,
-      );
+  private validateAndComputeTotal(
+    criteria: { criterionIndex: number; score: number }[],
+  ): number {
+    for (const c of criteria) {
+      const def = GRADING_CRITERIA.find((d) => d.index === c.criterionIndex);
       if (!def) {
         throw new BadRequestException(
           `Invalid criterion index: ${c.criterionIndex}`,
@@ -219,40 +43,48 @@ export class ThesisGradesService {
         );
       }
     }
+    return criteria.reduce((sum, c) => sum + c.score, 0);
+  }
 
-    // Compute total score from criteria
-    const totalScore = dto.criteria.reduce((sum, c) => sum + c.score, 0);
-
-    // Upsert grade + criteria in a transaction
-    const grade = await this.prisma.$transaction(async (tx) => {
+  /**
+   * Upsert a grade with criteria in a transaction.
+   */
+  private async upsertGradeWithCriteria(
+    thesisId: string,
+    graderId: string,
+    gradeType: GradeType,
+    totalScore: number,
+    criteria: { criterionIndex: number; score: number }[],
+    comment?: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
       const thesisGrade = await tx.thesisGrade.upsert({
         where: {
           thesisId_gradeType_graderId: {
-            thesisId: dto.thesisId,
-            gradeType: GradeType.COUNCIL,
+            thesisId,
+            gradeType,
             graderId,
           },
         },
         create: {
-          thesisId: dto.thesisId,
+          thesisId,
           graderId,
-          gradeType: GradeType.COUNCIL,
+          gradeType,
           score: totalScore,
-          comment: dto.comment,
+          comment,
         },
         update: {
           score: totalScore,
-          comment: dto.comment,
+          comment,
           gradedAt: new Date(),
         },
       });
 
-      // Upsert each criterion score
-      for (const c of dto.criteria) {
-        const def = COUNCIL_GRADING_CRITERIA.find(
+      for (const c of criteria) {
+        const def = GRADING_CRITERIA.find(
           (d) => d.index === c.criterionIndex,
         )!;
-        await tx.councilGradeCriteria.upsert({
+        await tx.gradeCriteria.upsert({
           where: {
             thesisGradeId_criterionIndex: {
               thesisGradeId: thesisGrade.id,
@@ -273,6 +105,166 @@ export class ThesisGradesService {
 
       return thesisGrade;
     });
+  }
+
+  /**
+   * Supervisor submits criteria-based grade.
+   */
+  async submitSupervisorGrade(dto: SubmitCriteriaGradeDto, graderId: string) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: dto.thesisId },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    if (thesis.instructorId !== graderId) {
+      throw new ForbiddenException(
+        'Only the thesis supervisor can submit the supervisor grade',
+      );
+    }
+
+    const allowedForPhase1: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+    ];
+    if (!allowedForPhase1.includes(thesis.status)) {
+      throw new BadRequestException(
+        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE.`,
+      );
+    }
+
+    const totalScore = this.validateAndComputeTotal(dto.criteria);
+
+    const grade = await this.upsertGradeWithCriteria(
+      dto.thesisId,
+      graderId,
+      GradeType.SUPERVISOR,
+      totalScore,
+      dto.criteria,
+      dto.comment,
+    );
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.PHASE1_GRADE_SUBMITTED, {
+      thesisId: thesis.id,
+      thesisTitle: thesis.thesisTitle,
+      graderId,
+      gradeType: 'SUPERVISOR',
+      score: totalScore,
+    } as Phase1GradeSubmittedEvent);
+
+    await this.checkPhase1Completion(dto.thesisId);
+
+    return grade;
+  }
+
+  /**
+   * Reviewer submits criteria-based grade.
+   */
+  async submitReviewerGrade(dto: SubmitCriteriaGradeDto, graderId: string) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: dto.thesisId },
+      include: { reviewer: true },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    if (!thesis.reviewer || thesis.reviewer.reviewerId !== graderId) {
+      throw new ForbiddenException(
+        'Only the assigned reviewer can submit the reviewer grade',
+      );
+    }
+
+    const allowedForPhase1: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+    ];
+    if (!allowedForPhase1.includes(thesis.status)) {
+      throw new BadRequestException(
+        `Cannot grade thesis with status "${thesis.status}". Thesis must be in PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE.`,
+      );
+    }
+
+    const totalScore = this.validateAndComputeTotal(dto.criteria);
+
+    const grade = await this.upsertGradeWithCriteria(
+      dto.thesisId,
+      graderId,
+      GradeType.REVIEWER,
+      totalScore,
+      dto.criteria,
+      dto.comment,
+    );
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.PHASE1_GRADE_SUBMITTED, {
+      thesisId: thesis.id,
+      thesisTitle: thesis.thesisTitle,
+      graderId,
+      gradeType: 'REVIEWER',
+      score: totalScore,
+    } as Phase1GradeSubmittedEvent);
+
+    await this.checkPhase1Completion(dto.thesisId);
+
+    return grade;
+  }
+
+  /**
+   * Council member submits criteria-based grade.
+   */
+  async submitCouncilGrade(dto: SubmitCriteriaGradeDto, graderId: string) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: dto.thesisId },
+      include: { defenseCouncilThesis: true },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    const allowedForPhase2: ThesisStatus[] = [
+      ThesisStatus.DEFENSE_SCHEDULED,
+      ThesisStatus.COMPLETED,
+      ThesisStatus.FAILED,
+    ];
+    if (!allowedForPhase2.includes(thesis.status)) {
+      throw new BadRequestException(
+        `Cannot submit council grade for thesis with status "${thesis.status}". Thesis must be DEFENSE_SCHEDULED, COMPLETED, or FAILED.`,
+      );
+    }
+
+    if (!thesis.defenseCouncilThesis) {
+      throw new BadRequestException('Thesis is not assigned to a council');
+    }
+
+    const councilMember = await this.prisma.councilMember.findFirst({
+      where: {
+        councilId: thesis.defenseCouncilThesis.councilId,
+        userId: graderId,
+      },
+    });
+
+    if (!councilMember) {
+      throw new ForbiddenException(
+        'Only council members can submit grades for theses in their council',
+      );
+    }
+
+    const totalScore = this.validateAndComputeTotal(dto.criteria);
+
+    const grade = await this.upsertGradeWithCriteria(
+      dto.thesisId,
+      graderId,
+      GradeType.COUNCIL,
+      totalScore,
+      dto.criteria,
+      dto.comment,
+    );
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.PHASE2_GRADE_SUBMITTED, {
       thesisId: thesis.id,
@@ -287,9 +279,8 @@ export class ThesisGradesService {
   }
 
   /**
-   * Check if both Phase 1 grades (HD + PB) are submitted.
+   * Check if both Phase 1 grades (supervisor + reviewer) are submitted.
    * If so, auto-calculate and transition status.
-   * Also handles recalculation when grades are corrected after initial calculation.
    */
   private async checkPhase1Completion(thesisId: string) {
     const grades = await this.prisma.thesisGrade.findMany({
@@ -306,7 +297,7 @@ export class ThesisGradesService {
       (g) => g.gradeType === GradeType.REVIEWER,
     );
 
-    if (!supervisorGrade || !reviewerGrade) return; // Not all grades submitted yet
+    if (!supervisorGrade || !reviewerGrade) return;
 
     const phase1Average = (supervisorGrade.score + reviewerGrade.score) / 2;
     const eligible = phase1Average >= 50;
@@ -314,7 +305,6 @@ export class ThesisGradesService {
       ? ThesisStatus.ELIGIBLE_FOR_DEFENSE
       : ThesisStatus.NOT_ELIGIBLE;
 
-    // Only update if status is in a Phase 1 result state
     const currentThesis = await this.prisma.thesis.findUnique({
       where: { id: thesisId },
     });
@@ -345,7 +335,6 @@ export class ThesisGradesService {
   /**
    * Check if all Phase 2 council grades are submitted.
    * If so, calculate final grade and transition status.
-   * Also handles recalculation when grades are corrected after initial calculation.
    */
   private async checkPhase2Completion(thesisId: string) {
     const thesis = await this.prisma.thesis.findUnique({
@@ -363,7 +352,6 @@ export class ThesisGradesService {
 
     if (!thesis?.defenseCouncilThesis) return;
 
-    // Only proceed if thesis is in a Phase 2 result state
     const phase2States: ThesisStatus[] = [
       ThesisStatus.DEFENSE_SCHEDULED,
       ThesisStatus.COMPLETED,
@@ -374,14 +362,12 @@ export class ThesisGradesService {
     const councilMemberCount =
       thesis.defenseCouncilThesis.council.members.length;
 
-    // Get all council grades for this thesis
     const councilGrades = await this.prisma.thesisGrade.findMany({
       where: { thesisId, gradeType: GradeType.COUNCIL },
     });
 
-    if (councilGrades.length < councilMemberCount) return; // Not all council members graded
+    if (councilGrades.length < councilMemberCount) return;
 
-    // Get all grades (supervisor + reviewer + council)
     const allGrades = await this.prisma.thesisGrade.findMany({
       where: { thesisId },
     });
@@ -411,7 +397,6 @@ export class ThesisGradesService {
 
   /**
    * Get theses pending grading for the current instructor.
-   * Groups by role: supervisor, reviewer, council member.
    */
   async getMyPendingGrades(instructorId: string, periodId?: string) {
     const periodFilter = periodId ? { periodId } : {};
@@ -432,7 +417,16 @@ export class ThesisGradesService {
         periodId: true,
         grades: {
           where: { gradeType: GradeType.SUPERVISOR, graderId: instructorId },
-          select: { id: true, score: true, comment: true, gradedAt: true },
+          select: {
+            id: true,
+            score: true,
+            comment: true,
+            gradedAt: true,
+            criteria: {
+              select: { criterionIndex: true, maxScore: true, score: true },
+              orderBy: { criterionIndex: 'asc' },
+            },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -461,7 +455,16 @@ export class ThesisGradesService {
             },
             grades: {
               where: { gradeType: GradeType.REVIEWER, graderId: instructorId },
-              select: { id: true, score: true, comment: true, gradedAt: true },
+              select: {
+                id: true,
+                score: true,
+                comment: true,
+                gradedAt: true,
+                criteria: {
+                  select: { criterionIndex: true, maxScore: true, score: true },
+                  orderBy: { criterionIndex: 'asc' },
+                },
+              },
             },
           },
         },
@@ -525,7 +528,6 @@ export class ThesisGradesService {
       },
     });
 
-    // Flatten council member results
     const councilTheses = councilMemberships.flatMap((membership) =>
       membership.council.theses.map((ct) => ({
         ...ct.thesis,

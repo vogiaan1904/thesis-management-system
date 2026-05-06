@@ -10,9 +10,29 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
   let prisma: ReturnType<typeof createMockPrismaService>;
   let eventEmitter: { emit: jest.Mock };
 
+  const validCriteria = [
+    { criterionIndex: 1, score: 14 },
+    { criterionIndex: 2, score: 9 },
+    { criterionIndex: 3, score: 18 },
+    { criterionIndex: 4, score: 18 },
+    { criterionIndex: 5, score: 8 },
+    { criterionIndex: 6, score: 8 },
+    { criterionIndex: 7, score: 15 },
+  ];
+
+  const makeLowCriteria = (factor: number) =>
+    validCriteria.map((c) => ({ ...c, score: Math.round(c.score * factor) }));
+
   beforeEach(async () => {
     prisma = createMockPrismaService();
     eventEmitter = { emit: jest.fn() };
+
+    (prisma as any).$transaction = jest.fn((cb: (tx: any) => Promise<any>) =>
+      cb(prisma),
+    );
+    (prisma as any).gradeCriteria = {
+      upsert: jest.fn().mockResolvedValue({}),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -36,11 +56,13 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         thesisTitle: 'Test',
         studentId: 's1',
       };
+      const lowCriteria = makeLowCriteria(0.3);
+      const lowTotal = lowCriteria.reduce((s, c) => s + c.score, 0);
+
       prisma.thesis.findUnique.mockResolvedValue(thesis);
-      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 30 });
-      // Mock for checkPhase1Completion
+      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: lowTotal });
       prisma.thesisGrade.findMany.mockResolvedValue([
-        { gradeType: 'SUPERVISOR', score: 30 },
+        { gradeType: 'SUPERVISOR', score: lowTotal },
         { gradeType: 'REVIEWER', score: 60 },
       ]);
       prisma.thesis.update.mockResolvedValue({
@@ -49,7 +71,7 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       });
 
       const result = await service.submitSupervisorGrade(
-        { thesisId: 't1', score: 30 },
+        { thesisId: 't1', criteria: lowCriteria },
         'sup1',
       );
 
@@ -66,9 +88,9 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         studentId: 's1',
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
-      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 70 });
+      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 90 });
       prisma.thesisGrade.findMany.mockResolvedValue([
-        { gradeType: 'SUPERVISOR', score: 70 },
+        { gradeType: 'SUPERVISOR', score: 90 },
         { gradeType: 'REVIEWER', score: 60 },
       ]);
       prisma.thesis.update.mockResolvedValue({
@@ -77,7 +99,7 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       });
 
       const result = await service.submitSupervisorGrade(
-        { thesisId: 't1', score: 70 },
+        { thesisId: 't1', criteria: validCriteria },
         'sup1',
       );
 
@@ -92,12 +114,25 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       });
 
       await expect(
-        service.submitSupervisorGrade({ thesisId: 't1', score: 70 }, 'sup1'),
+        service.submitSupervisorGrade(
+          { thesisId: 't1', criteria: validCriteria },
+          'sup1',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('submitCouncilGrade — correction', () => {
+    const councilCriteria = [
+      { criterionIndex: 1, score: 10 },
+      { criterionIndex: 2, score: 8 },
+      { criterionIndex: 3, score: 15 },
+      { criterionIndex: 4, score: 15 },
+      { criterionIndex: 5, score: 8 },
+      { criterionIndex: 6, score: 8 },
+      { criterionIndex: 7, score: 11 },
+    ];
+
     const setupCouncilGrade = (thesisStatus: string) => {
       prisma.thesis.findUnique.mockResolvedValue({
         id: 't1',
@@ -113,12 +148,10 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         councilId: 'c1',
       });
       prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 75 });
-      prisma.councilGradeCriteria.upsert.mockResolvedValue({});
     };
 
     it('should allow re-grading when thesis is COMPLETED', async () => {
       setupCouncilGrade('COMPLETED');
-      // checkPhase2Completion re-queries thesis with includes
       prisma.thesis.findUnique.mockResolvedValue({
         id: 't1',
         status: 'COMPLETED',
@@ -145,18 +178,8 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         ]);
       prisma.thesis.update.mockResolvedValue({ id: 't1', status: 'COMPLETED' });
 
-      const criteria = [
-        { criterionIndex: 1, score: 10 },
-        { criterionIndex: 2, score: 8 },
-        { criterionIndex: 3, score: 15 },
-        { criterionIndex: 4, score: 15 },
-        { criterionIndex: 5, score: 8 },
-        { criterionIndex: 6, score: 8 },
-        { criterionIndex: 7, score: 11 },
-      ];
-
       const result = await service.submitCouncilGrade(
-        { thesisId: 't1', criteria },
+        { thesisId: 't1', criteria: councilCriteria },
         'grader1',
       );
 
@@ -191,18 +214,8 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         ]);
       prisma.thesis.update.mockResolvedValue({ id: 't1', status: 'COMPLETED' });
 
-      const criteria = [
-        { criterionIndex: 1, score: 10 },
-        { criterionIndex: 2, score: 8 },
-        { criterionIndex: 3, score: 15 },
-        { criterionIndex: 4, score: 15 },
-        { criterionIndex: 5, score: 8 },
-        { criterionIndex: 6, score: 8 },
-        { criterionIndex: 7, score: 11 },
-      ];
-
       const result = await service.submitCouncilGrade(
-        { thesisId: 't1', criteria },
+        { thesisId: 't1', criteria: councilCriteria },
         'grader1',
       );
 
@@ -227,7 +240,8 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
 
   describe('checkPhase1Completion — status reversal', () => {
     it('should flip ELIGIBLE_FOR_DEFENSE to NOT_ELIGIBLE on corrected grade', async () => {
-      // First call from submitSupervisorGrade sets up the grade
+      const lowCriteria = makeLowCriteria(0.2);
+      const lowTotal = lowCriteria.reduce((s, c) => s + c.score, 0);
       const thesis = {
         id: 't1',
         instructorId: 'sup1',
@@ -236,11 +250,11 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         studentId: 's1',
       };
       prisma.thesis.findUnique
-        .mockResolvedValueOnce(thesis) // in submitSupervisorGrade
-        .mockResolvedValueOnce(thesis); // in checkPhase1Completion
-      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 20 });
+        .mockResolvedValueOnce(thesis)
+        .mockResolvedValueOnce(thesis);
+      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: lowTotal });
       prisma.thesisGrade.findMany.mockResolvedValue([
-        { gradeType: 'SUPERVISOR', score: 20 },
+        { gradeType: 'SUPERVISOR', score: lowTotal },
         { gradeType: 'REVIEWER', score: 30 },
       ]);
       prisma.thesis.update.mockResolvedValue({
@@ -249,11 +263,10 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       });
 
       await service.submitSupervisorGrade(
-        { thesisId: 't1', score: 20 },
+        { thesisId: 't1', criteria: lowCriteria },
         'sup1',
       );
 
-      // Verify the status was updated to NOT_ELIGIBLE (avg = 25 < 50)
       expect(prisma.thesis.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: { status: 'NOT_ELIGIBLE' },
@@ -272,9 +285,9 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       prisma.thesis.findUnique
         .mockResolvedValueOnce(thesis)
         .mockResolvedValueOnce(thesis);
-      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 80 });
+      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: 90 });
       prisma.thesisGrade.findMany.mockResolvedValue([
-        { gradeType: 'SUPERVISOR', score: 80 },
+        { gradeType: 'SUPERVISOR', score: 90 },
         { gradeType: 'REVIEWER', score: 60 },
       ]);
       prisma.thesis.update.mockResolvedValue({
@@ -283,7 +296,7 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       });
 
       await service.submitSupervisorGrade(
-        { thesisId: 't1', score: 80 },
+        { thesisId: 't1', criteria: validCriteria },
         'sup1',
       );
 

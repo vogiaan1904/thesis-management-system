@@ -61,7 +61,7 @@ npm run lint         # ESLint
 `AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `BulkAssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`, `ReviewerPlanOverview`, `ReviewerPlanDraftPanel`
 
 ### `src/components/instructor/`
-`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `GradeEntryForm`, `GradingRoleTab`, `CouncilGradeForm`
+`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `CriteriaGradeForm`, `GradingRoleTab`
 
 ### `src/components/student/`
 `ApplicationModal`, `TopicDetailModal`, `RegistrationFormSignatures`, `ThesisGradeCard`
@@ -88,7 +88,7 @@ npm run lint         # ESLint
 | `useDomainGroups.ts` | Domain group hooks: `useDomainGroups`, `useDomainGroup`, `useCreateDomainGroup`, `useUpdateDomainGroup`, `useDeleteDomainGroup`, `useAddDomainsToGroup`, `useRemoveDomainsFromGroup` |
 | `useInstructors.ts` | Instructor hooks: `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor` |
 | `useThesisReviewers.ts` | Reviewer hooks: `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer`, `useBulkReviewerSuggestions`, `useBulkAssignReviewer`, `useGenerateReviewerPlan`, `useApplyReviewerPlan` |
-| `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCouncilGrade`, `useCouncilCriteria` |
+| `useThesisGrades.ts` | Grade hooks: `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCommitteeGrade`, `useGradingCriteria` |
 | `useDefenseCouncils.ts` | Council hooks: `useDefenseCouncils`, `useDefenseCouncil`, `useCouncilSuggestions`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
 **Instructor saved signature** (`instructorService` in `api.ts`):
@@ -424,7 +424,7 @@ Axios instance with `baseURL: VITE_API_BASE_URL`.
 ['defense-councils', periodId]             // Councils for a period
 ['defense-council', id]                    // Single council detail
 ['council-suggestions', periodId]          // Council member suggestions (admin)
-['council-criteria']                        // 7 council grading criteria definitions (staleTime: Infinity)
+['grading-criteria']                        // 7 grading criteria definitions used by all grade types (staleTime: Infinity)
 ```
 Mutation pattern: invalidate related keys on `onSuccess`.
 `useUpdateEnrollmentCredits` invalidates: `course-enrollments`, `thesis`, `thesis-enrollment-stats`, `all-applications`, `verification-discrepancies`.
@@ -521,10 +521,11 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 // Enrollment types: src/types/enrollment.ts (CourseEnrollment[credits: number|null], EnrollmentBatch, VerificationDiscrepancy, DiscrepancyStatistics, DiscrepancyAction)
 // ThesisEnrollmentStatus includes PENDING_CREDIT_UPDATE
 // BulkAssignReviewerResponse: { succeeded: string[], failed: { id: string, reason: string }[] }
-// Council grading criteria types:
-// CouncilCriterion: { index, maxScore, description }
-// CouncilCriteriaScore: { criterionIndex, maxScore, score }
-// PendingGradeThesis.existingGrade now includes optional criteria?: CouncilCriteriaScore[]
+// Grading criteria types (used by all grade types: SUPERVISOR, REVIEWER, COUNCIL):
+// CommitteeCriterion: { index, maxScore, description }
+// CommitteeCriteriaScore: { criterionIndex, maxScore, score }
+// ThesisGrade.criteria?: CommitteeCriteriaScore[] — populated for all grade types
+// PendingGradeThesis.existingGrade now includes optional criteria?: CommitteeCriteriaScore[]
 // Domain fields: PreThesisTopic.domains?, Thesis.domains?, TopicTemplate.domains? — all { id, name }[]
 // Domain form fields: TopicFormData.domainIds?, TopicTemplateFormData.domainIds?, CreateManualThesisData.domainIds?, UpdateThesisInfoData.domainIds?
 // Domain: includes needsGroupClassification (boolean) — AI auto-classification pending flag

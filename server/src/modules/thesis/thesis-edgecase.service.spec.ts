@@ -207,7 +207,7 @@ describe('ThesisService — Edge Case Fixes', () => {
           enrollmentStatus: 'ADMIN_REVOKED',
         });
       prisma.thesisGrade.findMany.mockResolvedValue([{ id: 'g1' }]);
-      prisma.councilGradeCriteria.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.gradeCriteria.deleteMany.mockResolvedValue({ count: 0 });
       prisma.thesisGrade.deleteMany.mockResolvedValue({ count: 1 });
       prisma.defenseCouncilThesis.deleteMany.mockResolvedValue({ count: 0 });
       prisma.thesisReviewer.deleteMany.mockResolvedValue({ count: 1 });

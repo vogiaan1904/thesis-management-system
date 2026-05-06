@@ -23,9 +23,8 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { UserRole } from '@prisma/client';
 import { ThesisGradesService } from './thesis-grades.service';
 import { GradeExportService } from './grade-export.service';
-import { SubmitGradeDto } from './dto/submit-grade.dto';
-import { SubmitCouncilCriteriaGradeDto } from './dto/submit-council-criteria-grade.dto';
-import { COUNCIL_GRADING_CRITERIA } from './council-criteria.constants';
+import { SubmitCriteriaGradeDto } from './dto/submit-criteria-grade.dto';
+import { GRADING_CRITERIA } from './grading-criteria.constants';
 
 @ApiTags('thesis-grades')
 @Controller('thesis-grades')
@@ -40,11 +39,11 @@ export class ThesisGradesController {
   @Post('supervisor')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit supervisor grade for a thesis',
+    summary: 'Submit supervisor grade with criteria scores for a thesis',
   })
   @ApiResponse({ status: 201, description: 'Supervisor grade submitted' })
   submitSupervisorGrade(
-    @Body() dto: SubmitGradeDto,
+    @Body() dto: SubmitCriteriaGradeDto,
     @CurrentUser('id') graderId: string,
   ) {
     return this.thesisGradesService.submitSupervisorGrade(dto, graderId);
@@ -53,11 +52,11 @@ export class ThesisGradesController {
   @Post('reviewer')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit reviewer grade for an assigned thesis',
+    summary: 'Submit reviewer grade with criteria scores for an assigned thesis',
   })
   @ApiResponse({ status: 201, description: 'Reviewer grade submitted' })
   submitReviewerGrade(
-    @Body() dto: SubmitGradeDto,
+    @Body() dto: SubmitCriteriaGradeDto,
     @CurrentUser('id') graderId: string,
   ) {
     return this.thesisGradesService.submitReviewerGrade(dto, graderId);
@@ -71,19 +70,19 @@ export class ThesisGradesController {
   })
   @ApiResponse({ status: 201, description: 'Council grade submitted' })
   submitCouncilGrade(
-    @Body() dto: SubmitCouncilCriteriaGradeDto,
+    @Body() dto: SubmitCriteriaGradeDto,
     @CurrentUser('id') graderId: string,
   ) {
     return this.thesisGradesService.submitCouncilGrade(dto, graderId);
   }
 
-  @Get('council-criteria')
+  @Get('grading-criteria')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Get the 7 council grading criteria definitions',
+    summary: 'Get the 7 grading criteria definitions (used by all grade types)',
   })
-  getCouncilCriteria() {
-    return COUNCIL_GRADING_CRITERIA;
+  getGradingCriteria() {
+    return GRADING_CRITERIA;
   }
 
   @Get('my-pending')

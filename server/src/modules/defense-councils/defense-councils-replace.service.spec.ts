@@ -102,7 +102,7 @@ describe('DefenseCouncilsService', () => {
         { id: 'g1', graderId: 'old-user' },
         { id: 'g2', graderId: 'old-user' },
       ]);
-      prisma.councilGradeCriteria.deleteMany.mockResolvedValue({ count: 14 });
+      prisma.gradeCriteria.deleteMany.mockResolvedValue({ count: 14 });
       prisma.thesisGrade.deleteMany.mockResolvedValue({ count: 2 });
       prisma.thesis.updateMany.mockResolvedValue({ count: 1 });
       prisma.councilMember.update.mockResolvedValue({
@@ -113,7 +113,7 @@ describe('DefenseCouncilsService', () => {
       await service.replaceMember('c1', 'm1', 'new-user');
 
       // Should delete old grades criteria
-      expect(prisma.councilGradeCriteria.deleteMany).toHaveBeenCalledWith({
+      expect(prisma.gradeCriteria.deleteMany).toHaveBeenCalledWith({
         where: { thesisGradeId: { in: ['g1', 'g2'] } },
       });
 

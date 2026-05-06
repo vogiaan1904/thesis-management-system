@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react';
 import Button from '../common/Button';
-import { Check, Pencil, X, Minus, Plus } from 'lucide-react';
+import { Check, Pencil, Minus, Plus } from 'lucide-react';
 import type { CommitteeCriterion, CommitteeCriteriaScore } from '../../types';
 
-interface CommitteeGradeFormProps {
+interface CriteriaGradeFormProps {
   thesisId: string;
   criteria: CommitteeCriterion[];
   existingGrade: {
@@ -18,6 +18,7 @@ interface CommitteeGradeFormProps {
     comment?: string;
   }) => void;
   isLoading: boolean;
+  defaultEditing?: boolean;
 }
 
 function CriterionStepper({
@@ -79,14 +80,15 @@ function CriterionStepper({
   );
 }
 
-export default function CommitteeGradeForm({
+export default function CriteriaGradeForm({
   thesisId,
   criteria,
   existingGrade,
   onSubmit,
   isLoading,
-}: CommitteeGradeFormProps) {
-  const [isEditing, setIsEditing] = useState(!existingGrade);
+  defaultEditing,
+}: CriteriaGradeFormProps) {
+  const [isEditing, setIsEditing] = useState(defaultEditing ?? !existingGrade);
   const [scores, setScores] = useState<Record<number, string>>(() => {
     if (existingGrade?.criteria) {
       const map: Record<number, string> = {};
@@ -147,43 +149,66 @@ export default function CommitteeGradeForm({
   // Read-only view
   if (!isEditing && existingGrade) {
     return (
-      <div className="space-y-2">
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500">Committee Grade:</span>
-          <span
-            className={`text-sm font-semibold tabular-nums ${
-              existingGrade.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
-            }`}
-          >
-            {existingGrade.score}/100
-          </span>
-          {existingGrade.comment && (
-            <span className="text-xs text-gray-400 truncate max-w-[200px]">
-              — {existingGrade.comment}
+      <div className="space-y-4">
+        {/* Score header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-medium text-gray-500">Total Score</span>
+            <span
+              className={`text-lg font-bold tabular-nums ${
+                existingGrade.score >= 50 ? 'text-gray-900' : 'text-[#7C2946]'
+              }`}
+            >
+              {existingGrade.score}
+              <span className="text-sm font-medium text-gray-400 ml-0.5">/100</span>
             </span>
-          )}
+          </div>
           <button
             onClick={() => setIsEditing(true)}
-            className="p-1 text-gray-400 hover:text-[#7C2946] transition-colors"
-            title="Edit grade"
+            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#7C2946] px-2.5 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
           >
-            <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Pencil className="h-3 w-3" strokeWidth={1.5} />
+            Edit
           </button>
         </div>
+
+        {/* Criteria breakdown */}
         {existingGrade.criteria && existingGrade.criteria.length > 0 && (
-          <div className="grid grid-cols-7 gap-1">
-            {existingGrade.criteria.map((c) => (
-              <div
-                key={c.criterionIndex}
-                className="text-center"
-                title={`Criterion ${c.criterionIndex}`}
-              >
-                <span className="text-[10px] text-gray-400 block">C{c.criterionIndex}</span>
-                <span className="text-xs tabular-nums font-medium text-gray-700">
-                  {c.score}/{c.maxScore}
-                </span>
-              </div>
-            ))}
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-xs text-gray-500">
+                <th className="text-left font-medium py-1.5 w-8">#</th>
+                <th className="text-left font-medium py-1.5">Criteria</th>
+                <th className="text-right font-medium py-1.5 w-20">Score</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {existingGrade.criteria.map((c) => {
+                const criterion = criteria.find((cr) => cr.index === c.criterionIndex);
+                return (
+                  <tr key={c.criterionIndex}>
+                    <td className="py-1.5 text-xs text-gray-400 tabular-nums">{c.criterionIndex}</td>
+                    <td className="py-1.5 pr-3 text-xs text-gray-600">
+                      {criterion?.description || `Criterion ${c.criterionIndex}`}
+                    </td>
+                    <td className="py-1.5 text-right">
+                      <span className="text-xs tabular-nums font-medium text-gray-700">
+                        {c.score}
+                      </span>
+                      <span className="text-xs text-gray-400">/{c.maxScore}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {/* Comment */}
+        {existingGrade.comment && (
+          <div className="pt-3 border-t border-gray-100">
+            <p className="text-xs font-medium text-gray-500 mb-1">Comment</p>
+            <p className="text-sm text-gray-700">{existingGrade.comment}</p>
           </div>
         )}
       </div>
@@ -192,47 +217,49 @@ export default function CommitteeGradeForm({
 
   // Editing form
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-gray-500">
-            <th className="text-left font-medium py-1 w-8">#</th>
-            <th className="text-left font-medium py-1">Criteria</th>
-            <th className="text-center font-medium py-1 w-16">Max</th>
-            <th className="text-center font-medium py-1 w-28">Score</th>
+          <tr className="text-xs text-gray-500 border-b border-gray-100">
+            <th className="text-left font-medium py-2 w-8">#</th>
+            <th className="text-left font-medium py-2">Criteria</th>
+            <th className="text-center font-medium py-2 w-16">Max</th>
+            <th className="text-center font-medium py-2 w-28">Score</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-50">
           {criteria.map((c) => (
             <tr key={c.index}>
-              <td className="py-2 text-xs text-gray-400 tabular-nums">{c.index}</td>
-              <td className="py-2 pr-3">
+              <td className="py-2.5 text-xs text-gray-400 tabular-nums">{c.index}</td>
+              <td className="py-2.5 pr-3">
                 <p className="text-xs text-gray-700 leading-relaxed">{c.description}</p>
               </td>
-              <td className="py-2 text-center">
+              <td className="py-2.5 text-center">
                 <span className="text-xs font-medium text-gray-500 tabular-nums">
                   {c.maxScore}
                 </span>
               </td>
-              <td className="py-2 flex justify-center">
-                <CriterionStepper
-                  value={scores[c.index] || ''}
-                  max={c.maxScore}
-                  onChange={(v) => updateScore(c.index, v)}
-                />
+              <td className="py-2.5 text-center">
+                <div className="inline-flex justify-center">
+                  <CriterionStepper
+                    value={scores[c.index] || ''}
+                    max={c.maxScore}
+                    onChange={(v) => updateScore(c.index, v)}
+                  />
+                </div>
               </td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr className="border-t border-gray-200">
-            <td colSpan={2} className="py-2 text-sm font-semibold text-gray-900">
+            <td colSpan={2} className="py-2.5 text-sm font-semibold text-gray-900">
               Total
             </td>
-            <td className="py-2 text-center text-sm font-semibold text-gray-500 tabular-nums">
+            <td className="py-2.5 text-center text-sm font-semibold text-gray-500 tabular-nums">
               100
             </td>
-            <td className="py-2 text-center">
+            <td className="py-2.5 text-center">
               <span
                 className={`text-sm font-semibold tabular-nums ${
                   isValid && total >= 50 ? 'text-gray-900' : isValid ? 'text-[#7C2946]' : 'text-gray-400'
@@ -245,14 +272,31 @@ export default function CommitteeGradeForm({
         </tfoot>
       </table>
 
-      <div className="flex items-center gap-2">
+      {/* Comment */}
+      <div>
+        <label htmlFor="grade-comment" className="text-xs font-medium text-gray-500 mb-1.5 block">
+          Comment (optional)
+        </label>
         <input
+          id="grade-comment"
           type="text"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Comment (optional)"
-          className="flex-1 max-w-xs px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+          placeholder="Add a comment..."
+          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
         />
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+        {existingGrade && (
+          <button
+            onClick={handleCancel}
+            className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            Cancel
+          </button>
+        )}
         <Button
           size="sm"
           onClick={handleSubmit}
@@ -260,16 +304,8 @@ export default function CommitteeGradeForm({
           isLoading={isLoading}
         >
           <Check className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
-          Submit
+          Submit Grade
         </Button>
-        {existingGrade && (
-          <button
-            onClick={handleCancel}
-            className="p-1.5 text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-          </button>
-        )}
       </div>
     </div>
   );
