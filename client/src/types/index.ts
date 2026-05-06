@@ -899,6 +899,8 @@ export interface PendingGradeThesis {
     gradedAt: string;
     criteria?: CommitteeCriteriaScore[];
   } | null;
+  /** Whether the grade can still be submitted or updated. False when thesis has moved past the grading phase. */
+  isEditable: boolean;
   supervisorName?: string;
   councilId?: string;
   councilName?: string;

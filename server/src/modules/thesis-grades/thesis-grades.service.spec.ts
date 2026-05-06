@@ -488,11 +488,20 @@ describe('ThesisGradesService', () => {
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // getMyPendingGrades()
+  // getMyGrades()
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe('getMyPendingGrades', () => {
+  describe('getMyGrades', () => {
     const instructorId = 'ins-1';
+    const phase1Statuses = [
+      'PHASE1_GRADING',
+      'ELIGIBLE_FOR_DEFENSE',
+      'NOT_ELIGIBLE',
+      'DEFENSE_SCHEDULED',
+      'COMPLETED',
+      'FAILED',
+    ];
+    const phase2Statuses = ['DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'];
 
     beforeEach(() => {
       prisma.thesis.findMany.mockResolvedValue([]);
@@ -500,7 +509,7 @@ describe('ThesisGradesService', () => {
       prisma.councilMember.findMany.mockResolvedValue([]);
     });
 
-    it('should return supervisor theses with existing grade', async () => {
+    it('should return supervisor theses with existing grade and isEditable=true for PHASE1_GRADING', async () => {
       prisma.thesis.findMany.mockResolvedValue([
         {
           id: 't1',
@@ -515,16 +524,37 @@ describe('ThesisGradesService', () => {
         },
       ]);
 
-      const result = await service.getMyPendingGrades(instructorId, 'p1');
+      const result = await service.getMyGrades(instructorId, 'p1');
 
       expect(result.asSupervisor).toHaveLength(1);
       expect(result.asSupervisor[0].existingGrade).toBeTruthy();
       expect(result.asSupervisor[0].existingGrade.score).toBe(80);
+      expect(result.asSupervisor[0].isEditable).toBe(true);
       expect(result.asReviewer).toHaveLength(0);
       expect(result.asCouncilMember).toHaveLength(0);
     });
 
-    it('should return reviewer theses with supervisor name', async () => {
+    it('should return supervisor theses with isEditable=false for DEFENSE_SCHEDULED', async () => {
+      prisma.thesis.findMany.mockResolvedValue([
+        {
+          id: 't1',
+          thesisTitle: 'Thesis A',
+          status: 'DEFENSE_SCHEDULED',
+          studentUserId: 'S001',
+          studentName: 'Stu 1',
+          periodId: 'p1',
+          grades: [
+            { id: 'g1', score: 80, comment: null, gradedAt: new Date(), criteria: [] },
+          ],
+        },
+      ]);
+
+      const result = await service.getMyGrades(instructorId, 'p1');
+
+      expect(result.asSupervisor[0].isEditable).toBe(false);
+    });
+
+    it('should return reviewer theses with supervisor name and isEditable flag', async () => {
       prisma.thesisReviewer.findMany.mockResolvedValue([
         {
           thesis: {
@@ -540,14 +570,15 @@ describe('ThesisGradesService', () => {
         },
       ]);
 
-      const result = await service.getMyPendingGrades(instructorId, 'p1');
+      const result = await service.getMyGrades(instructorId, 'p1');
 
       expect(result.asReviewer).toHaveLength(1);
       expect(result.asReviewer[0].supervisorName).toBe('Dr. Smith');
       expect(result.asReviewer[0].existingGrade).toBeNull();
+      expect(result.asReviewer[0].isEditable).toBe(true);
     });
 
-    it('should return council member theses with council info', async () => {
+    it('should return council member theses with council info and isEditable=true', async () => {
       prisma.councilMember.findMany.mockResolvedValue([
         {
           role: 'CHAIR',
@@ -580,40 +611,41 @@ describe('ThesisGradesService', () => {
         },
       ]);
 
-      const result = await service.getMyPendingGrades(instructorId, 'p1');
+      const result = await service.getMyGrades(instructorId, 'p1');
 
       expect(result.asCouncilMember).toHaveLength(1);
       expect(result.asCouncilMember[0].councilName).toBe('Council Alpha');
       expect(result.asCouncilMember[0].councilRole).toBe('CHAIR');
       expect(result.asCouncilMember[0].existingGrade.score).toBe(85);
+      expect(result.asCouncilMember[0].isEditable).toBe(true);
     });
 
-    it('should return empty arrays when no pending grades', async () => {
-      const result = await service.getMyPendingGrades(instructorId);
+    it('should return empty arrays when no grading theses', async () => {
+      const result = await service.getMyGrades(instructorId);
 
       expect(result.asSupervisor).toHaveLength(0);
       expect(result.asReviewer).toHaveLength(0);
       expect(result.asCouncilMember).toHaveLength(0);
     });
 
-    it('should not include periodId filter when not provided', async () => {
-      await service.getMyPendingGrades(instructorId);
+    it('should query all phase1 statuses for supervisor and not filter by periodId when not provided', async () => {
+      await service.getMyGrades(instructorId);
 
       expect(prisma.thesis.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { instructorId: 'ins-1', status: 'PHASE1_GRADING' },
+          where: { instructorId: 'ins-1', status: { in: phase1Statuses } },
         }),
       );
     });
 
     it('should include periodId filter when provided', async () => {
-      await service.getMyPendingGrades(instructorId, 'p1');
+      await service.getMyGrades(instructorId, 'p1');
 
       expect(prisma.thesis.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             instructorId: 'ins-1',
-            status: 'PHASE1_GRADING',
+            status: { in: phase1Statuses },
             periodId: 'p1',
           },
         }),
@@ -666,7 +698,7 @@ describe('ThesisGradesService', () => {
         },
       ]);
 
-      const result = await service.getMyPendingGrades(instructorId, 'p1');
+      const result = await service.getMyGrades(instructorId, 'p1');
 
       expect(result.asCouncilMember).toHaveLength(2);
       expect(result.asCouncilMember[0].councilName).toBe('Council 1');
