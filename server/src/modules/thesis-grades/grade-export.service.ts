@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { GradeType } from '@prisma/client';
+import { GradeType, SuggestionDraftType } from '@prisma/client';
 import Docxtemplater from 'docxtemplater';
 import * as ExcelJS from 'exceljs';
 import * as fs from 'fs';
@@ -788,6 +788,218 @@ export class GradeExportService {
       dateRow.getCell(2).value = 'Date';
       dateRow.getCell(2).font = { italic: true, size: 10 };
     }
+
+    return workbook;
+  }
+
+  // ─── 6. Reviewer Assignment Summary (Applied — Admin XLSX) ───────────
+
+  async generateReviewerAssignmentSummary(
+    periodId: string,
+  ): Promise<ExcelJS.Workbook> {
+    const period = await this.prisma.period.findUnique({
+      where: { id: periodId },
+    });
+    if (!period) throw new NotFoundException('Period not found');
+
+    const theses = await this.prisma.thesis.findMany({
+      where: {
+        periodId,
+        reviewer: { isNot: null },
+      },
+      include: {
+        instructor: { select: { fullName: true } },
+        student: { select: { userId: true, fullName: true } },
+        reviewer: {
+          include: { reviewer: { select: { fullName: true } } },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return this.buildReviewerListWorkbook(period, theses.map((thesis, index) => {
+      let supervisorName = thesis.instructor?.fullName ?? '';
+      const extras = thesis.extraInstructors as Array<{ name?: string }> | null;
+      if (Array.isArray(extras) && extras.length > 0) {
+        const extraNames = extras.map((e) => e.name).filter(Boolean).join(' + ');
+        if (extraNames) supervisorName += ' + ' + extraNames;
+      }
+
+      return {
+        index: index + 1,
+        thesisTitle: thesis.thesisTitle,
+        studentUserId: thesis.student?.userId ?? thesis.studentUserId ?? '',
+        studentName: thesis.studentName ?? thesis.student?.fullName ?? '',
+        supervisorName,
+        reviewerName: thesis.reviewer?.reviewer?.fullName ?? '',
+      };
+    }));
+  }
+
+  // ─── 7. Reviewer Plan Export (Draft — Admin XLSX) ───────────────────
+
+  async generateReviewerPlanExport(
+    periodId: string,
+  ): Promise<ExcelJS.Workbook> {
+    const period = await this.prisma.period.findUnique({
+      where: { id: periodId },
+    });
+    if (!period) throw new NotFoundException('Period not found');
+
+    const draft = await this.prisma.suggestionDraft.findUnique({
+      where: {
+        periodId_type: {
+          periodId,
+          type: SuggestionDraftType.REVIEWER_PLAN,
+        },
+      },
+    });
+    if (!draft) throw new NotFoundException('No reviewer plan draft found for this period');
+
+    const planData = draft.data as {
+      reviewerGroups: Array<{
+        reviewer: { fullName: string; academicTitle?: string | null };
+        theses: Array<{
+          id: string;
+          thesisTitle: string | null;
+          studentName: string;
+          studentUserId?: string;
+          supervisor: { fullName: string };
+        }>;
+      }>;
+    };
+
+    // Collect thesis IDs to look up student IDs (draft may lack studentUserId for older drafts)
+    const thesisIds = planData.reviewerGroups.flatMap(
+      (g) => g.theses.map((t) => t.id),
+    );
+
+    const thesesWithStudentIds = await this.prisma.thesis.findMany({
+      where: { id: { in: thesisIds } },
+      select: {
+        id: true,
+        studentUserId: true,
+        student: { select: { userId: true } },
+      },
+    });
+    const studentIdMap = new Map(
+      thesesWithStudentIds.map((t) => [
+        t.id,
+        t.student?.userId ?? t.studentUserId ?? '',
+      ]),
+    );
+
+    let rowIndex = 0;
+    const rows = planData.reviewerGroups.flatMap((group) => {
+      const reviewerName = group.reviewer.academicTitle
+        ? `${group.reviewer.academicTitle} ${group.reviewer.fullName}`
+        : group.reviewer.fullName;
+
+      return group.theses.map((thesis) => ({
+        index: ++rowIndex,
+        thesisTitle: thesis.thesisTitle ?? '',
+        studentUserId: thesis.studentUserId || studentIdMap.get(thesis.id) || '',
+        studentName: thesis.studentName,
+        supervisorName: thesis.supervisor.fullName,
+        reviewerName,
+      }));
+    });
+
+    return this.buildReviewerListWorkbook(period, rows);
+  }
+
+  // ─── Shared: Build reviewer list Excel workbook ─────────────────────
+
+  private buildReviewerListWorkbook(
+    period: { semester: number | null; academicYear: string | null },
+    rows: Array<{
+      index: number;
+      thesisTitle: string | null;
+      studentUserId: string;
+      studentName: string;
+      supervisorName: string;
+      reviewerName: string;
+    }>,
+  ): ExcelJS.Workbook {
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet('Reviewer Assignments');
+
+    ws.columns = [
+      { width: 5 },   // A: No.
+      { width: 45 },  // B: Thesis Title
+      { width: 15 },  // C: Student ID
+      { width: 22 },  // D: Student Name
+      { width: 22 },  // E: Supervisor
+      { width: 22 },  // F: Reviewer
+    ];
+
+    // Row 1: empty
+    ws.addRow([]);
+
+    // Row 2: merged title
+    const semesterText = period.semester ?? '';
+    const academicYear = period.academicYear ?? '';
+    const titleText =
+      `REVIEWER ASSIGNMENT LIST\n` +
+      `Department of Computer Science & Engineering — HCMIU\n` +
+      `Semester ${semesterText}, Academic Year ${academicYear}`;
+    const titleRow = ws.addRow([titleText]);
+    ws.mergeCells('A2:F2');
+    titleRow.getCell(1).alignment = {
+      wrapText: true,
+      horizontal: 'center',
+      vertical: 'middle',
+    };
+    titleRow.getCell(1).font = { bold: true, size: 12 };
+    titleRow.height = 50;
+
+    // Row 3: empty
+    ws.addRow([]);
+
+    // Row 4: headers
+    const headers = [
+      'No.',
+      'Thesis Title',
+      'Student ID',
+      'Student Name',
+      'Supervisor',
+      'Reviewer',
+    ];
+    const headerRow = ws.addRow(headers);
+    headerRow.eachCell((cell) => {
+      cell.font = { bold: true, size: 11 };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = {
+        top: { style: 'thin' },
+        bottom: { style: 'thin' },
+        left: { style: 'thin' },
+        right: { style: 'thin' },
+      };
+    });
+
+    // Data rows
+    rows.forEach((row) => {
+      const dataRow = ws.addRow([
+        row.index,
+        row.thesisTitle,
+        row.studentUserId,
+        row.studentName,
+        row.supervisorName,
+        row.reviewerName,
+      ]);
+
+      dataRow.eachCell((cell) => {
+        cell.border = {
+          top: { style: 'thin' },
+          bottom: { style: 'thin' },
+          left: { style: 'thin' },
+          right: { style: 'thin' },
+        };
+        cell.alignment = { vertical: 'middle', wrapText: true };
+      });
+      // Center-align No. column
+      dataRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+    });
 
     return workbook;
   }

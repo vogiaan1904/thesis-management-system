@@ -265,6 +265,25 @@ export default function ThesisManagement() {
   };
 
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingReviewers, setIsExportingReviewers] = useState(false);
+
+  const handleExportReviewerAssignments = useCallback(async () => {
+    if (!currentPeriod?.id) return;
+    setIsExportingReviewers(true);
+    try {
+      await exportFromServer(
+        '/thesis-grades/export/reviewer-assignments',
+        { periodId: currentPeriod.id },
+        `reviewer-assignments-${currentPeriod.code || currentPeriod.id}.xlsx`,
+      );
+      toast.success('Reviewer assignments exported');
+    } catch {
+      toast.error('Failed to export reviewer assignments');
+    } finally {
+      setIsExportingReviewers(false);
+    }
+  }, [currentPeriod]);
+
   const handleExportGradeSummary = useCallback(async () => {
     if (!currentPeriod?.id) return;
     setIsExporting(true);
@@ -505,6 +524,18 @@ export default function ThesisManagement() {
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>{isExporting ? 'Exporting...' : 'Export Grade Summary'}</span>
+          </button>
+          <button
+            onClick={handleExportReviewerAssignments}
+            disabled={isExportingReviewers}
+            className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md transition-colors ${
+              isExportingReviewers
+                ? 'text-gray-300 cursor-not-allowed'
+                : 'text-gray-700 hover:text-[#7C2946] hover:bg-gray-50'
+            }`}
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>{isExportingReviewers ? 'Exporting...' : 'Export Reviewer List'}</span>
           </button>
         </div>
       </div>

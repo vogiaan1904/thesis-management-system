@@ -124,6 +124,54 @@ export class ThesisGradesController {
     res.end();
   }
 
+  @Get('export/reviewer-assignments')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Export reviewer assignment list as Excel (applied assignments)',
+  })
+  @ApiResponse({ status: 200, description: 'Excel file generated' })
+  async exportReviewerAssignments(
+    @Query('periodId') periodId: string,
+    @Res() res: Response,
+  ) {
+    const workbook =
+      await this.gradeExportService.generateReviewerAssignmentSummary(periodId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=reviewer-assignments-${Date.now()}.xlsx`,
+    );
+    await workbook.xlsx.write(res);
+    res.end();
+  }
+
+  @Get('export/reviewer-plan')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Export reviewer plan draft as Excel (from saved draft)',
+  })
+  @ApiResponse({ status: 200, description: 'Excel file generated' })
+  async exportReviewerPlan(
+    @Query('periodId') periodId: string,
+    @Res() res: Response,
+  ) {
+    const workbook =
+      await this.gradeExportService.generateReviewerPlanExport(periodId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=reviewer-plan-draft-${Date.now()}.xlsx`,
+    );
+    await workbook.xlsx.write(res);
+    res.end();
+  }
+
   @Get('export/supervisor-form/:thesisId')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
