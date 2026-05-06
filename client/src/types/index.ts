@@ -1004,6 +1004,7 @@ export interface ReviewerPlanThesis {
   id: string;
   thesisTitle: string | null;
   studentName: string;
+  studentUserId: string;
   supervisor: { id: string; fullName: string };
   domainMatchCount: number;
   domainGroupMatchCount: number;

@@ -574,6 +574,9 @@ export class ThesisReviewersService {
             fullName: true,
           },
         },
+        student: {
+          select: { userId: true },
+        },
         domains: {
           include: { domain: { select: { id: true, name: true } } },
         },
@@ -646,6 +649,7 @@ export class ThesisReviewersService {
         id: t.id,
         thesisTitle: t.thesisTitle,
         studentName: t.studentName,
+        studentUserId: t.student?.userId ?? t.studentUserId ?? '',
         supervisorId: t.instructorId,
         supervisor: { id: t.instructor.id, fullName: t.instructor.fullName },
         domainIds: thesisDomainIds,
@@ -764,6 +768,7 @@ export class ThesisReviewersService {
             id: t.id,
             thesisTitle: t.thesisTitle,
             studentName: t.studentName,
+            studentUserId: t.studentUserId,
             supervisor: t.supervisor,
             domainMatchCount: domainMatchCounts.get(t.id) ?? 0,
             domains: t.domains,

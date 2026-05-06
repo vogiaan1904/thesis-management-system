@@ -5,7 +5,9 @@ import { ReviewerPlan, ReviewerPlanGroup, ReviewerPlanThesis } from '../../types
 import Button from '../common/Button';
 import ConfirmModal from '../common/ConfirmModal';
 import Dropdown from '../common/Dropdown';
-import { ArrowLeft, CheckCircle, AlertCircle, BookOpen, UserCheck, Save } from 'lucide-react';
+import { ArrowLeft, CheckCircle, AlertCircle, BookOpen, UserCheck, Save, Download } from 'lucide-react';
+import { exportFromServer } from '../../utils/export';
+import toast from 'react-hot-toast';
 
 interface Props {
   plan: ReviewerPlan;
@@ -19,6 +21,7 @@ export default function ReviewerPlanDraftPanel({ plan, stalenessWarnings = [], o
   const applyMutation = useApplyReviewerPlan();
   const saveDraftMutation = useSaveReviewerPlanDraft();
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [groups, setGroups] = useState<ReviewerPlanGroup[]>(() =>
     plan.reviewerGroups.map((g) => ({ ...g, theses: [...g.theses] }))
   );
@@ -84,6 +87,28 @@ export default function ReviewerPlanDraftPanel({ plan, stalenessWarnings = [], o
     }
   };
 
+  const handleExportPlan = async () => {
+    if (!currentPeriod) return;
+    setIsExporting(true);
+    try {
+      // Save draft first to ensure export reflects current state
+      await saveDraftMutation.mutateAsync({
+        periodId: currentPeriod.id,
+        assignments,
+      });
+      await exportFromServer(
+        '/thesis-grades/export/reviewer-plan',
+        { periodId: currentPeriod.id },
+        `reviewer-plan-${currentPeriod.code || currentPeriod.id}.xlsx`,
+      );
+      toast.success('Reviewer plan exported');
+    } catch {
+      toast.error('Failed to export reviewer plan');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const totalTheses = groups.reduce((sum, g) => sum + g.theses.length, 0);
   const { summary, unassigned } = plan;
 
@@ -139,6 +164,15 @@ export default function ReviewerPlanDraftPanel({ plan, stalenessWarnings = [], o
           >
             <Save className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
             Save Draft
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={handleExportPlan}
+            isLoading={isExporting}
+            disabled={isExporting || assignments.length === 0}
+          >
+            <Download className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Export
           </Button>
           <Button
             onClick={handleApply}
