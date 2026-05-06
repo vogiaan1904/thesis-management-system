@@ -7,20 +7,40 @@ import PageHeader from '../../components/common/PageHeader';
 import GradingRoleTab from '../../components/instructor/GradingRoleTab';
 import CriteriaGradeForm from '../../components/instructor/CriteriaGradeForm';
 import {
-  useMyPendingGrades,
+  useMyGrades,
   useSubmitSupervisorGrade,
   useSubmitReviewerGrade,
   useSubmitCommitteeGrade,
   useGradingCriteria,
 } from '../../hooks';
 import { exportFromServer } from '../../utils/export';
-import { PendingGradeThesis, CommitteeRole } from '../../types';
-import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield, Download, Pencil } from 'lucide-react';
+import { PendingGradeThesis, CommitteeRole, ThesisStatus } from '../../types';
+import { ClipboardCheck, BookOpen, Award, ArrowLeft, Shield, Download, Pencil, Lock } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 
 type GradingRole = 'supervisor' | 'reviewer' | 'council';
 
-// ─── Thesis Row (shared between supervisor/reviewer/council) ─────
+// ─── Status Badge ─────────────────────────────────────────────────────────────
+const STATUS_BADGE_CONFIG: Partial<Record<ThesisStatus, { label: string; className: string }>> = {
+  PHASE1_GRADING:        { label: 'Grading',          className: 'bg-amber-100 text-amber-700' },
+  ELIGIBLE_FOR_DEFENSE:  { label: 'Eligible',          className: 'bg-green-100 text-green-700' },
+  NOT_ELIGIBLE:          { label: 'Not Eligible',      className: 'bg-[#7C2946]/10 text-[#7C2946]' },
+  DEFENSE_SCHEDULED:     { label: 'Defense Scheduled', className: 'bg-indigo-100 text-indigo-700' },
+  COMPLETED:             { label: 'Completed',          className: 'bg-green-100 text-green-700' },
+  FAILED:                { label: 'Failed',             className: 'bg-[#7C2946]/10 text-[#7C2946]' },
+};
+
+function ThesisStatusBadge({ status }: { status: ThesisStatus }) {
+  const config = STATUS_BADGE_CONFIG[status];
+  if (!config) return null;
+  return (
+    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${config.className}`}>
+      {config.label}
+    </span>
+  );
+}
+
+// ─── Thesis Row ────────────────────────────────────────────────────────────────
 function ThesisRow({
   thesis,
   criteriaDefinitions,
@@ -48,7 +68,7 @@ function ThesisRow({
         >
           {thesis.thesisTitle || 'Untitled Thesis'}
         </button>
-        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500 flex-wrap">
           <span>{thesis.studentName}</span>
           <span className="text-gray-300">&middot;</span>
           <span>{thesis.studentUserId}</span>
@@ -58,6 +78,7 @@ function ThesisRow({
               <span className="text-gray-400">Supervisor: {thesis.supervisorName}</span>
             </>
           )}
+          <ThesisStatusBadge status={thesis.status} />
         </div>
       </td>
       {/* Criteria score cells */}
@@ -96,14 +117,26 @@ function ThesisRow({
       {/* Actions */}
       <td className="px-3 py-2 text-right whitespace-nowrap">
         <div className="flex items-center justify-end gap-1">
-          <button
-            onClick={onGrade}
-            className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md hover:bg-gray-50 transition-colors"
-            aria-label={graded ? 'Edit grade' : 'Grade thesis'}
-            title={graded ? 'Edit grade' : 'Grade'}
-          >
-            <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
-          </button>
+          {thesis.isEditable ? (
+            <button
+              onClick={onGrade}
+              className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md hover:bg-gray-50 transition-colors"
+              aria-label={graded ? 'Edit grade' : 'Grade thesis'}
+              title={graded ? 'Edit grade' : 'Grade'}
+            >
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </button>
+          ) : (
+            <button
+              onClick={graded ? onGrade : undefined}
+              className="p-1.5 text-gray-300 rounded-md cursor-default"
+              aria-label="Grade locked — committee assigned"
+              title="Grade locked — committee has been assigned"
+              disabled={!graded}
+            >
+              <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </button>
+          )}
           {onExport && (
             <button
               onClick={onExport}
@@ -125,7 +158,7 @@ function ThesisRow({
   );
 }
 
-// ─── Shared Grading Section (supervisor/reviewer) ──────────────────
+// ─── Shared Grading Section (supervisor/reviewer) ──────────────────────────────
 function GradingSection({
   title,
   icon: Icon,
@@ -149,6 +182,7 @@ function GradingSection({
   isLoading: boolean;
   emptyMessage: string;
 }) {
+  const [filterPending, setFilterPending] = useState(false);
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [gradingThesis, setGradingThesis] = useState<PendingGradeThesis | null>(null);
 
@@ -174,6 +208,9 @@ function GradingSection({
 
   const pendingCount = theses.filter((t) => !t.existingGrade).length;
   const gradedCount = theses.filter((t) => t.existingGrade).length;
+  const lockedCount = theses.filter((t) => !t.isEditable).length;
+
+  const displayedTheses = filterPending ? theses.filter((t) => !t.existingGrade) : theses;
 
   return (
     <div>
@@ -196,11 +233,31 @@ function GradingSection({
               {gradedCount} graded
             </span>
           )}
+          {lockedCount > 0 && (
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-100 text-gray-500 font-medium">
+              <Lock className="h-2.5 w-2.5" strokeWidth={1.5} />
+              {lockedCount} locked
+            </span>
+          )}
+          {theses.length > 0 && (
+            <button
+              onClick={() => setFilterPending((v) => !v)}
+              className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
+                filterPending
+                  ? 'bg-[#7C2946]/10 text-[#7C2946]'
+                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+              }`}
+            >
+              {filterPending ? 'Pending only' : 'All'}
+            </button>
+          )}
         </div>
       </div>
 
-      {theses.length === 0 ? (
-        <p className="text-sm text-gray-400 italic text-center py-6">{emptyMessage}</p>
+      {displayedTheses.length === 0 ? (
+        <p className="text-sm text-gray-400 italic text-center py-6">
+          {filterPending ? 'No theses pending your grade.' : emptyMessage}
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full">
@@ -221,7 +278,7 @@ function GradingSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {theses.map((thesis) => (
+              {displayedTheses.map((thesis) => (
                 <ThesisRow
                   key={thesis.id}
                   thesis={thesis}
@@ -237,7 +294,7 @@ function GradingSection({
         </div>
       )}
 
-      {/* Grading modal */}
+      {/* Grading modal — only opens for editable theses */}
       <Modal
         isOpen={!!gradingThesis}
         onClose={() => setGradingThesis(null)}
@@ -252,7 +309,7 @@ function GradingSection({
             existingGrade={gradingThesis.existingGrade}
             onSubmit={handleSubmitAndClose}
             isLoading={isLoading}
-            defaultEditing
+            defaultEditing={gradingThesis.isEditable}
           />
         )}
       </Modal>
@@ -260,7 +317,7 @@ function GradingSection({
   );
 }
 
-// ─── Council Card ──────────────────────────────────────────────────
+// ─── Council Card ──────────────────────────────────────────────────────────────
 const ROLE_COLORS: Record<CommitteeRole, string> = {
   CHAIR: 'bg-indigo-50 text-indigo-700 ring-indigo-600/10',
   SECRETARY: 'bg-blue-50 text-blue-700 ring-blue-600/10',
@@ -330,7 +387,7 @@ function CommitteeCard({
   );
 }
 
-// ─── Council Tab Content ───────────────────────────────────────────
+// ─── Council Tab Content ───────────────────────────────────────────────────────
 function CommitteeSection({
   theses,
   criteria,
@@ -347,6 +404,7 @@ function CommitteeSection({
   isSubmitting: boolean;
 }) {
   const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(null);
+  const [filterPending, setFilterPending] = useState(false);
   const [isExportingSheet, setIsExportingSheet] = useState(false);
   const [gradingThesis, setGradingThesis] = useState<PendingGradeThesis | null>(null);
 
@@ -400,6 +458,13 @@ function CommitteeSection({
 
   // Drill-in view
   if (selectedCommittee && criteria) {
+    const displayedTheses = filterPending
+      ? selectedCommittee.theses.filter((t) => !t.existingGrade)
+      : selectedCommittee.theses;
+
+    const pendingCount = selectedCommittee.theses.filter((t) => !t.existingGrade).length;
+    const gradedCount = selectedCommittee.theses.filter((t) => t.existingGrade).length;
+
     return (
       <div className="space-y-4">
         <button
@@ -424,18 +489,45 @@ function CommitteeSection({
               {selectedCommittee.theses.length} thesis{selectedCommittee.theses.length !== 1 ? 'es' : ''}
             </span>
           </div>
-          <button
-            onClick={() => handleExportMemberSheet(selectedCommittee.councilId)}
-            disabled={isExportingSheet}
-            className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md transition-colors ${
-              isExportingSheet
-                ? 'text-gray-300 cursor-not-allowed'
-                : 'text-gray-600 hover:text-[#7C2946] hover:bg-gray-50'
-            }`}
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-            <span>{isExportingSheet ? 'Exporting...' : 'Export Grading Sheet'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Status summary + filter */}
+            <div className="flex items-center gap-2 text-xs">
+              {pendingCount > 0 && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-medium">
+                  {pendingCount} pending
+                </span>
+              )}
+              {gradedCount > 0 && (
+                <span className="px-2 py-0.5 rounded-md bg-green-100 text-green-700 font-medium">
+                  {gradedCount} graded
+                </span>
+              )}
+              {selectedCommittee.theses.length > 0 && (
+                <button
+                  onClick={() => setFilterPending((v) => !v)}
+                  className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
+                    filterPending
+                      ? 'bg-[#7C2946]/10 text-[#7C2946]'
+                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                  }`}
+                >
+                  {filterPending ? 'Pending only' : 'All'}
+                </button>
+              )}
+            </div>
+            <button
+              onClick={() => handleExportMemberSheet(selectedCommittee.councilId)}
+              disabled={isExportingSheet}
+              className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md transition-colors ${
+                isExportingSheet
+                  ? 'text-gray-300 cursor-not-allowed'
+                  : 'text-gray-600 hover:text-[#7C2946] hover:bg-gray-50'
+              }`}
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>{isExportingSheet ? 'Exporting...' : 'Export Grading Sheet'}</span>
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -457,14 +549,22 @@ function CommitteeSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {selectedCommittee.theses.map((thesis) => (
-                <ThesisRow
-                  key={thesis.id}
-                  thesis={thesis}
-                  criteriaDefinitions={criteria}
-                  onGrade={() => setGradingThesis(thesis)}
-                />
-              ))}
+              {displayedTheses.length === 0 ? (
+                <tr>
+                  <td colSpan={criteria ? criteria.length + 3 : 3} className="px-4 py-6 text-center text-sm text-gray-400 italic">
+                    No theses pending your grade.
+                  </td>
+                </tr>
+              ) : (
+                displayedTheses.map((thesis) => (
+                  <ThesisRow
+                    key={thesis.id}
+                    thesis={thesis}
+                    criteriaDefinitions={criteria}
+                    onGrade={() => setGradingThesis(thesis)}
+                  />
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -484,7 +584,7 @@ function CommitteeSection({
               existingGrade={gradingThesis.existingGrade}
               onSubmit={handleSubmitAndClose}
               isLoading={isSubmitting}
-              defaultEditing
+              defaultEditing={gradingThesis.isEditable}
             />
           )}
         </Modal>
@@ -517,16 +617,16 @@ function CommitteeSection({
   );
 }
 
-// ─── Main Page ─────────────────────────────────────────────────────
+// ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function InstructorGrading() {
   const { currentPeriod } = usePeriod();
-  const { data, isLoading } = useMyPendingGrades(currentPeriod?.id);
+  const { data, isLoading } = useMyGrades(currentPeriod?.id);
   const [tab, setTab] = useState<GradingRole>('supervisor');
 
   useSetNavbarInfo('Grading Dashboard', (
     <div className="space-y-4">
       <p className="text-xs text-gray-500">
-        Submit grades for theses you are involved in. Grades are organized by your role.
+        View and submit grades for all theses you are involved in. Use the filter toggle to show only pending grades.
       </p>
       <div>
         <p className="text-xs font-semibold text-gray-900 mb-1.5">Grade Types</p>
@@ -534,6 +634,13 @@ export default function InstructorGrading() {
           <li><strong>Supervisor</strong> — Grade for theses you supervise (Phase 1, 7 criteria)</li>
           <li><strong>Reviewer</strong> — Grade for theses you review (Phase 1, 7 criteria)</li>
           <li><strong>Committee Member</strong> — Grade for theses in your defense committee (Phase 2, 7 criteria)</li>
+        </ul>
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-gray-900 mb-1.5">Grade Locking</p>
+        <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
+          <li>Supervisor and reviewer grades are <strong>locked</strong> once a thesis is assigned to a defense committee</li>
+          <li>Locked grades are shown with a lock icon and cannot be edited</li>
         </ul>
       </div>
       <div>
@@ -581,7 +688,7 @@ export default function InstructorGrading() {
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">
           <Award className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
           <p className="text-sm text-gray-600">
-            No theses pending grading this semester.
+            No grading activity this semester.
           </p>
         </div>
       </div>
@@ -606,7 +713,7 @@ export default function InstructorGrading() {
               criteria={criteria}
               onSubmit={(d) => supervisorGrade.mutate(d)}
               isLoading={supervisorGrade.isPending}
-              emptyMessage="No theses pending your supervisor grade."
+              emptyMessage="No theses to grade as supervisor."
             />
           )}
           {tab === 'reviewer' && (
@@ -618,7 +725,7 @@ export default function InstructorGrading() {
               criteria={criteria}
               onSubmit={(d) => reviewerGrade.mutate(d)}
               isLoading={reviewerGrade.isPending}
-              emptyMessage="No theses pending your reviewer grade."
+              emptyMessage="No theses to grade as reviewer."
             />
           )}
           {tab === 'council' && (

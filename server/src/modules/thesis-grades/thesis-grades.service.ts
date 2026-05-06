@@ -396,16 +396,48 @@ export class ThesisGradesService {
   }
 
   /**
-   * Get theses pending grading for the current instructor.
+   * Determine if a supervisor/reviewer grade is still editable based on thesis status.
+   * Phase 1 grades are locked once a thesis reaches DEFENSE_SCHEDULED or beyond.
    */
-  async getMyPendingGrades(instructorId: string, periodId?: string) {
+  private isSupervisorReviewerEditable(status: ThesisStatus): boolean {
+    const editableStatuses: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+    ];
+    return editableStatuses.includes(status);
+  }
+
+  /**
+   * Get all grading theses for the current instructor (as supervisor, reviewer, or council member).
+   * Returns all theses involved in grading, including already-graded ones.
+   * Each thesis includes an `isEditable` flag indicating whether the grade can still be modified.
+   */
+  async getMyGrades(instructorId: string, periodId?: string) {
     const periodFilter = periodId ? { periodId } : {};
 
-    // 1. As Supervisor: PHASE1_GRADING theses where instructor is supervisor
+    // Phase 1 statuses: supervisor and reviewer can see theses in these states
+    const phase1Statuses: ThesisStatus[] = [
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+      ThesisStatus.DEFENSE_SCHEDULED,
+      ThesisStatus.COMPLETED,
+      ThesisStatus.FAILED,
+    ];
+
+    // Phase 2 statuses: council members can see theses in these states
+    const phase2Statuses: ThesisStatus[] = [
+      ThesisStatus.DEFENSE_SCHEDULED,
+      ThesisStatus.COMPLETED,
+      ThesisStatus.FAILED,
+    ];
+
+    // 1. As Supervisor: all phase1+ theses where instructor is supervisor
     const supervisorTheses = await this.prisma.thesis.findMany({
       where: {
         instructorId,
-        status: ThesisStatus.PHASE1_GRADING,
+        status: { in: phase1Statuses },
         ...periodFilter,
       },
       select: {
@@ -432,12 +464,12 @@ export class ThesisGradesService {
       orderBy: { createdAt: 'desc' },
     });
 
-    // 2. As Reviewer: PHASE1_GRADING theses where instructor is assigned reviewer
+    // 2. As Reviewer: all phase1+ theses where instructor is assigned reviewer
     const reviewerAssignments = await this.prisma.thesisReviewer.findMany({
       where: {
         reviewerId: instructorId,
         thesis: {
-          status: ThesisStatus.PHASE1_GRADING,
+          status: { in: phase1Statuses },
           ...periodFilter,
         },
       },
@@ -471,7 +503,7 @@ export class ThesisGradesService {
       },
     });
 
-    // 3. As Council Member: DEFENSE_SCHEDULED theses in instructor's councils
+    // 3. As Council Member: all phase2 theses in instructor's councils
     const councilMemberships = await this.prisma.councilMember.findMany({
       where: { userId: instructorId },
       select: {
@@ -483,7 +515,7 @@ export class ThesisGradesService {
             theses: {
               where: {
                 thesis: {
-                  status: ThesisStatus.DEFENSE_SCHEDULED,
+                  status: { in: phase2Statuses },
                   ...periodFilter,
                 },
               },
@@ -535,6 +567,9 @@ export class ThesisGradesService {
         councilName: membership.council.name,
         councilRole: membership.role,
         existingGrade: ct.thesis.grades[0] || null,
+        // Council grades are always editable within their allowed statuses;
+        // the backend enforces the actual status check on submit.
+        isEditable: true,
       })),
     );
 
@@ -547,6 +582,7 @@ export class ThesisGradesService {
         studentName: t.studentName,
         periodId: t.periodId,
         existingGrade: t.grades[0] || null,
+        isEditable: this.isSupervisorReviewerEditable(t.status),
       })),
       asReviewer: reviewerAssignments.map((ra) => ({
         id: ra.thesis.id,
@@ -557,6 +593,7 @@ export class ThesisGradesService {
         periodId: ra.thesis.periodId,
         supervisorName: ra.thesis.instructor?.fullName,
         existingGrade: ra.thesis.grades[0] || null,
+        isEditable: this.isSupervisorReviewerEditable(ra.thesis.status),
       })),
       asCouncilMember: councilTheses,
     };

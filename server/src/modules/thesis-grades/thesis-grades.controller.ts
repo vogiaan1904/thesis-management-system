@@ -85,17 +85,17 @@ export class ThesisGradesController {
     return GRADING_CRITERIA;
   }
 
-  @Get('my-pending')
+  @Get('my-grades')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
     summary:
-      'Get theses pending grading for the current instructor (as supervisor, reviewer, or council member)',
+      'Get all grading theses for the current instructor (as supervisor, reviewer, or council member). Returns all statuses from PHASE1_GRADING onward, including already-graded theses. Each thesis includes isEditable flag.',
   })
-  getMyPendingGrades(
+  getMyGrades(
     @CurrentUser('id') instructorId: string,
     @Query('periodId') periodId?: string,
   ) {
-    return this.thesisGradesService.getMyPendingGrades(instructorId, periodId);
+    return this.thesisGradesService.getMyGrades(instructorId, periodId);
   }
 
   // ─── Export endpoints (MUST be before :thesisId param route) ────────

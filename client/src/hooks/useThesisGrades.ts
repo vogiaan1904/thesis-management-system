@@ -1,10 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { thesisGradeService } from "../services/api";
 
-export function useMyPendingGrades(periodId?: string) {
+export function useMyGrades(periodId?: string) {
   return useQuery({
-    queryKey: ["my-pending-grades", periodId],
-    queryFn: () => thesisGradeService.getMyPendingGrades(periodId),
+    queryKey: ["my-grades", periodId],
+    queryFn: () => thesisGradeService.getMyGrades(periodId),
   });
 }
 
@@ -38,7 +38,7 @@ export function useSubmitSupervisorGrade() {
       });
       queryClient.invalidateQueries({ queryKey: ["thesis"] });
       queryClient.invalidateQueries({ queryKey: ["period-grade-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["my-pending-grades"] });
+      queryClient.invalidateQueries({ queryKey: ["my-grades"] });
     },
   });
 }
@@ -57,7 +57,7 @@ export function useSubmitReviewerGrade() {
       });
       queryClient.invalidateQueries({ queryKey: ["thesis"] });
       queryClient.invalidateQueries({ queryKey: ["period-grade-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["my-pending-grades"] });
+      queryClient.invalidateQueries({ queryKey: ["my-grades"] });
     },
   });
 }
@@ -84,7 +84,7 @@ export function useSubmitCommitteeGrade() {
       });
       queryClient.invalidateQueries({ queryKey: ["thesis"] });
       queryClient.invalidateQueries({ queryKey: ["period-grade-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["my-pending-grades"] });
+      queryClient.invalidateQueries({ queryKey: ["my-grades"] });
       queryClient.invalidateQueries({ queryKey: ["defense-committees"] });
     },
   });

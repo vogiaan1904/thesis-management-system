@@ -1924,10 +1924,10 @@ export const thesisGradeService = {
     return response.data;
   },
 
-  async getMyPendingGrades(periodId?: string): Promise<MyPendingGrades> {
+  async getMyGrades(periodId?: string): Promise<MyPendingGrades> {
     const params = periodId ? `?periodId=${periodId}` : "";
     const response = await apiClient.get<MyPendingGrades>(
-      `/thesis-grades/my-pending${params}`
+      `/thesis-grades/my-grades${params}`
     );
     return response.data;
   },
