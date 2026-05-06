@@ -81,9 +81,7 @@ export class ThesisGradesService {
       });
 
       for (const c of criteria) {
-        const def = GRADING_CRITERIA.find(
-          (d) => d.index === c.criterionIndex,
-        )!;
+        const def = GRADING_CRITERIA.find((d) => d.index === c.criterionIndex)!;
         await tx.gradeCriteria.upsert({
           where: {
             thesisGradeId_criterionIndex: {

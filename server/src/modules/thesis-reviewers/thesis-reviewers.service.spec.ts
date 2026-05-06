@@ -314,16 +314,27 @@ describe('ThesisReviewersService', () => {
         thesisTitle: 'T1',
         studentId: 's1',
       });
-      prisma.user.findUnique.mockResolvedValue({ id: 'r1', role: 'INSTRUCTOR', fullName: 'Reviewer' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'r1',
+        role: 'INSTRUCTOR',
+        fullName: 'Reviewer',
+      });
       prisma.$transaction.mockResolvedValue([{}, {}]);
       prisma.suggestionDraft.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.applyReviewerPlan(makePlanDto('t1', 'r1'), 'admin-1');
+      const result = await service.applyReviewerPlan(
+        makePlanDto('t1', 'r1'),
+        'admin-1',
+      );
 
       expect(result.succeeded).toContain('t1');
       expect(prisma.suggestionDraft.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ periodId: 'p1', type: 'REVIEWER_PLAN', status: 'SAVED' }),
+          where: expect.objectContaining({
+            periodId: 'p1',
+            type: 'REVIEWER_PLAN',
+            status: 'SAVED',
+          }),
           data: { status: 'APPLIED' },
         }),
       );
@@ -332,7 +343,10 @@ describe('ThesisReviewersService', () => {
     it('should NOT mark draft APPLIED when all assignments fail', async () => {
       prisma.thesis.findUnique.mockResolvedValue(null); // thesis not found — fails
 
-      const result = await service.applyReviewerPlan(makePlanDto('t1', 'r1'), 'admin-1');
+      const result = await service.applyReviewerPlan(
+        makePlanDto('t1', 'r1'),
+        'admin-1',
+      );
 
       expect(result.failed).toHaveLength(1);
       expect(prisma.suggestionDraft.updateMany).not.toHaveBeenCalled();
@@ -381,7 +395,9 @@ describe('ThesisReviewersService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('getReviewerPlanDraft', () => {
-    const makeDraft = (assignments: { thesisId: string; reviewerId: string }[] = []) => ({
+    const makeDraft = (
+      assignments: { thesisId: string; reviewerId: string }[] = [],
+    ) => ({
       id: 'd1',
       periodId: 'p1',
       type: 'REVIEWER_PLAN',
@@ -406,10 +422,24 @@ describe('ThesisReviewersService', () => {
         makeDraft([{ thesisId: 't1', reviewerId: 'r1' }]),
       );
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'T1', status: 'SUBMITTED', studentName: 'Student', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Instructor' }, domains: [] },
+        {
+          id: 't1',
+          thesisTitle: 'T1',
+          status: 'SUBMITTED',
+          studentName: 'Student',
+          instructorId: 'i1',
+          instructor: { id: 'i1', fullName: 'Instructor' },
+          domains: [],
+        },
       ]);
       prisma.user.findMany.mockResolvedValue([
-        { id: 'r1', fullName: 'Reviewer', academicTitle: null, instructorDomains: [], reviewerAssignments: [] },
+        {
+          id: 'r1',
+          fullName: 'Reviewer',
+          academicTitle: null,
+          instructorDomains: [],
+          reviewerAssignments: [],
+        },
       ]);
 
       const result = await service.getReviewerPlanDraft('p1');
@@ -422,10 +452,24 @@ describe('ThesisReviewersService', () => {
         makeDraft([{ thesisId: 't1', reviewerId: 'r1' }]),
       );
       prisma.thesis.findMany.mockResolvedValue([
-        { id: 't1', thesisTitle: 'Thesis One', status: 'PHASE1_GRADING', studentName: 'Student', instructorId: 'i1', instructor: { id: 'i1', fullName: 'Instructor' }, domains: [] },
+        {
+          id: 't1',
+          thesisTitle: 'Thesis One',
+          status: 'PHASE1_GRADING',
+          studentName: 'Student',
+          instructorId: 'i1',
+          instructor: { id: 'i1', fullName: 'Instructor' },
+          domains: [],
+        },
       ]);
       prisma.user.findMany.mockResolvedValue([
-        { id: 'r1', fullName: 'Reviewer', academicTitle: null, instructorDomains: [], reviewerAssignments: [] },
+        {
+          id: 'r1',
+          fullName: 'Reviewer',
+          academicTitle: null,
+          instructorDomains: [],
+          reviewerAssignments: [],
+        },
       ]);
 
       const result = await service.getReviewerPlanDraft('p1');
@@ -441,13 +485,18 @@ describe('ThesisReviewersService', () => {
 
   describe('deleteReviewerPlanDraft', () => {
     it('should delete draft and return success', async () => {
-      prisma.suggestionDraft.findUnique.mockResolvedValue({ id: 'd1', periodId: 'p1' });
+      prisma.suggestionDraft.findUnique.mockResolvedValue({
+        id: 'd1',
+        periodId: 'p1',
+      });
       prisma.suggestionDraft.delete.mockResolvedValue({});
 
       const result = await service.deleteReviewerPlanDraft('p1');
 
       expect(result.deleted).toBe(true);
-      expect(prisma.suggestionDraft.delete).toHaveBeenCalledWith({ where: { id: 'd1' } });
+      expect(prisma.suggestionDraft.delete).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+      });
     });
 
     it('should throw NotFoundException when no draft exists', async () => {

@@ -84,11 +84,17 @@ describe('ThesisGradesService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('submitSupervisorGrade', () => {
-    const dto = { thesisId: 'thesis-1', criteria: validCriteria, comment: 'Good work' };
+    const dto = {
+      thesisId: 'thesis-1',
+      criteria: validCriteria,
+      comment: 'Good work',
+    };
 
     it('should upsert supervisor grade with criteria and emit event', async () => {
       prisma.thesis.findUnique.mockResolvedValue(makeThesis());
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ score: criteriaTotal }));
+      prisma.thesisGrade.upsert.mockResolvedValue(
+        makeGrade({ score: criteriaTotal }),
+      );
       // checkPhase1Completion — only supervisor exists, reviewer missing
       prisma.thesisGrade.findMany.mockResolvedValue([
         makeGrade({ gradeType: 'SUPERVISOR', score: criteriaTotal }),
@@ -112,7 +118,10 @@ describe('ThesisGradesService', () => {
       expect((prisma as any).gradeCriteria.upsert).toHaveBeenCalledTimes(7);
       expect(eventEmitter.emit).toHaveBeenCalledWith(
         NOTIFICATION_EVENTS.PHASE1_GRADE_SUBMITTED,
-        expect.objectContaining({ gradeType: 'SUPERVISOR', score: criteriaTotal }),
+        expect.objectContaining({
+          gradeType: 'SUPERVISOR',
+          score: criteriaTotal,
+        }),
       );
     });
 
@@ -144,7 +153,9 @@ describe('ThesisGradesService', () => {
 
     it('should auto-transition to ELIGIBLE_FOR_DEFENSE when both grades in and avg >= 50', async () => {
       prisma.thesis.findUnique.mockResolvedValue(makeThesis());
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ score: criteriaTotal }));
+      prisma.thesisGrade.upsert.mockResolvedValue(
+        makeGrade({ score: criteriaTotal }),
+      );
       prisma.thesisGrade.findMany.mockResolvedValue([
         makeGrade({ gradeType: 'SUPERVISOR', score: criteriaTotal }),
         makeGrade({ gradeType: 'REVIEWER', score: 65 }),
@@ -167,12 +178,17 @@ describe('ThesisGradesService', () => {
     });
 
     it('should auto-transition to NOT_ELIGIBLE when phase1 avg < 50', async () => {
-      const lowCriteria = validCriteria.map((c) => ({ ...c, score: Math.floor(c.score * 0.3) }));
+      const lowCriteria = validCriteria.map((c) => ({
+        ...c,
+        score: Math.floor(c.score * 0.3),
+      }));
       const lowTotal = lowCriteria.reduce((s, c) => s + c.score, 0);
       const lowDto = { thesisId: 'thesis-1', criteria: lowCriteria };
 
       prisma.thesis.findUnique.mockResolvedValue(makeThesis());
-      prisma.thesisGrade.upsert.mockResolvedValue(makeGrade({ score: lowTotal }));
+      prisma.thesisGrade.upsert.mockResolvedValue(
+        makeGrade({ score: lowTotal }),
+      );
       prisma.thesisGrade.findMany.mockResolvedValue([
         makeGrade({ gradeType: 'SUPERVISOR', score: lowTotal }),
         makeGrade({ gradeType: 'REVIEWER', score: 40 }),
@@ -200,9 +216,9 @@ describe('ThesisGradesService', () => {
         ),
       };
 
-      await expect(service.submitSupervisorGrade(badDto, 'sup-1')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.submitSupervisorGrade(badDto, 'sup-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -218,7 +234,11 @@ describe('ThesisGradesService', () => {
         makeThesis({ reviewer: { reviewerId: 'rev-1' } }),
       );
       prisma.thesisGrade.upsert.mockResolvedValue(
-        makeGrade({ gradeType: 'REVIEWER', score: criteriaTotal, graderId: 'rev-1' }),
+        makeGrade({
+          gradeType: 'REVIEWER',
+          score: criteriaTotal,
+          graderId: 'rev-1',
+        }),
       );
       prisma.thesisGrade.findMany.mockResolvedValue([
         makeGrade({ gradeType: 'REVIEWER', score: criteriaTotal }),
@@ -349,8 +369,8 @@ describe('ThesisGradesService', () => {
 
       const badDto = {
         thesisId: 'thesis-1',
-        criteria: validCriteria.map(
-          (c) => (c.criterionIndex === 1 ? { ...c, score: 20 } : c),
+        criteria: validCriteria.map((c) =>
+          c.criterionIndex === 1 ? { ...c, score: 20 } : c,
         ),
       };
 
@@ -501,8 +521,6 @@ describe('ThesisGradesService', () => {
       'COMPLETED',
       'FAILED',
     ];
-    const phase2Statuses = ['DEFENSE_SCHEDULED', 'COMPLETED', 'FAILED'];
-
     beforeEach(() => {
       prisma.thesis.findMany.mockResolvedValue([]);
       prisma.thesisReviewer.findMany.mockResolvedValue([]);
@@ -519,7 +537,13 @@ describe('ThesisGradesService', () => {
           studentName: 'Stu 1',
           periodId: 'p1',
           grades: [
-            { id: 'g1', score: 80, comment: 'Good', gradedAt: new Date(), criteria: [] },
+            {
+              id: 'g1',
+              score: 80,
+              comment: 'Good',
+              gradedAt: new Date(),
+              criteria: [],
+            },
           ],
         },
       ]);
@@ -544,7 +568,13 @@ describe('ThesisGradesService', () => {
           studentName: 'Stu 1',
           periodId: 'p1',
           grades: [
-            { id: 'g1', score: 80, comment: null, gradedAt: new Date(), criteria: [] },
+            {
+              id: 'g1',
+              score: 80,
+              comment: null,
+              gradedAt: new Date(),
+              criteria: [],
+            },
           ],
         },
       ]);

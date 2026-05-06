@@ -20,7 +20,6 @@ export class BulkCouncilMemberDto {
   @ApiProperty({ enum: CouncilRole, description: 'Role in the council' })
   @IsEnum(CouncilRole)
   role: CouncilRole;
-
 }
 
 export class BulkCouncilItemDto {

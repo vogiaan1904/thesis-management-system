@@ -13,7 +13,14 @@ import { ApplyReviewerPlanDto } from './dto/apply-reviewer-plan.dto';
 import { SaveReviewerPlanDraftDto } from './dto/save-reviewer-plan-draft.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ReviewerAssignedEvent } from '../notifications/notification-events';
-import { GradeType, Prisma, SuggestionDraftStatus, SuggestionDraftType, ThesisStatus, UserRole } from '@prisma/client';
+import {
+  GradeType,
+  Prisma,
+  SuggestionDraftStatus,
+  SuggestionDraftType,
+  ThesisStatus,
+  UserRole,
+} from '@prisma/client';
 import {
   buildDomainGroupMap,
   computeDomainMatchScore,
@@ -590,7 +597,11 @@ export class ThesisReviewersService {
     }
 
     // 2. Fetch instructors eligible as reviewers (filtered if availableReviewerIds provided)
-    const instructorWhere: { role: UserRole; isActive: true; id?: { in: string[] } } = {
+    const instructorWhere: {
+      role: UserRole;
+      isActive: true;
+      id?: { in: string[] };
+    } = {
       role: UserRole.INSTRUCTOR,
       isActive: true,
     };
@@ -982,40 +993,42 @@ export class ThesisReviewersService {
     const reviewerIds = [...new Set(assignments.map((a) => a.reviewerId))];
 
     // Hydrate thesis data from DB
-    const theses = thesisIds.length > 0
-      ? await this.prisma.thesis.findMany({
-          where: { id: { in: thesisIds } },
-          select: {
-            id: true,
-            thesisTitle: true,
-            studentName: true,
-            status: true,
-            instructorId: true,
-            instructor: { select: { id: true, fullName: true } },
-            domains: {
-              select: { domain: { select: { id: true, name: true } } },
+    const theses =
+      thesisIds.length > 0
+        ? await this.prisma.thesis.findMany({
+            where: { id: { in: thesisIds } },
+            select: {
+              id: true,
+              thesisTitle: true,
+              studentName: true,
+              status: true,
+              instructorId: true,
+              instructor: { select: { id: true, fullName: true } },
+              domains: {
+                select: { domain: { select: { id: true, name: true } } },
+              },
             },
-          },
-        })
-      : [];
+          })
+        : [];
 
     // Hydrate reviewer data from DB
-    const reviewers = reviewerIds.length > 0
-      ? await this.prisma.user.findMany({
-          where: { id: { in: reviewerIds } },
-          select: {
-            id: true,
-            fullName: true,
-            academicTitle: true,
-            instructorDomains: {
-              select: { domain: { select: { id: true, name: true } } },
+    const reviewers =
+      reviewerIds.length > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: reviewerIds } },
+            select: {
+              id: true,
+              fullName: true,
+              academicTitle: true,
+              instructorDomains: {
+                select: { domain: { select: { id: true, name: true } } },
+              },
+              reviewerAssignments: {
+                select: { id: true },
+              },
             },
-            reviewerAssignments: {
-              select: { id: true },
-            },
-          },
-        })
-      : [];
+          })
+        : [];
 
     const thesisMap = new Map(theses.map((t) => [t.id, t]));
     const reviewerMap = new Map(reviewers.map((r) => [r.id, r]));
@@ -1034,7 +1047,10 @@ export class ThesisReviewersService {
     }
 
     // Group assignments by reviewer (same shape as generate output)
-    const reviewerThesesMap = new Map<string, { thesisId: string; reviewerId: string }[]>();
+    const reviewerThesesMap = new Map<
+      string,
+      { thesisId: string; reviewerId: string }[]
+    >();
     for (const assignment of assignments) {
       if (!reviewerThesesMap.has(assignment.reviewerId)) {
         reviewerThesesMap.set(assignment.reviewerId, []);
@@ -1101,11 +1117,17 @@ export class ThesisReviewersService {
           reviewerGroups.length > 0
             ? Math.round((thesisIds.length / reviewerGroups.length) * 100) / 100
             : 0,
-        maxReviewLoad: (draft.config as { maxReviewLoad?: number })?.maxReviewLoad ?? 0,
+        maxReviewLoad:
+          (draft.config as { maxReviewLoad?: number })?.maxReviewLoad ?? 0,
         warnings: [],
       },
       reviewerGroups,
-      unassigned: [] as { thesisId: string; thesisTitle: string | null; supervisorId: string; reason: string }[],
+      unassigned: [] as {
+        thesisId: string;
+        thesisTitle: string | null;
+        supervisorId: string;
+        reason: string;
+      }[],
     };
 
     return {
@@ -1125,7 +1147,9 @@ export class ThesisReviewersService {
       },
     });
     if (!draft) {
-      throw new NotFoundException('No reviewer plan draft found for this period');
+      throw new NotFoundException(
+        'No reviewer plan draft found for this period',
+      );
     }
     await this.prisma.suggestionDraft.delete({ where: { id: draft.id } });
     return { deleted: true };

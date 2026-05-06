@@ -50,7 +50,9 @@ export class GradeExportService {
           include: { reviewer: { select: { fullName: true } } },
         },
         grades: {
-          where: { gradeType: { in: [GradeType.SUPERVISOR, GradeType.REVIEWER] } },
+          where: {
+            gradeType: { in: [GradeType.SUPERVISOR, GradeType.REVIEWER] },
+          },
         },
       },
       orderBy: { createdAt: 'asc' },
@@ -61,14 +63,14 @@ export class GradeExportService {
 
     // Column widths matching template
     ws.columns = [
-      { width: 5 },   // A: STT
-      { width: 45 },  // B: Tên đề tài
-      { width: 15 },  // C: Mã số SV
-      { width: 22 },  // D: Tên SV
-      { width: 22 },  // E: GVHD
-      { width: 22 },  // F: GVPB
-      { width: 16 },  // G: Điểm Hướng dẫn
-      { width: 16 },  // H: Điểm Phản biện
+      { width: 5 }, // A: STT
+      { width: 45 }, // B: Tên đề tài
+      { width: 15 }, // C: Mã số SV
+      { width: 22 }, // D: Tên SV
+      { width: 22 }, // E: GVHD
+      { width: 22 }, // F: GVPB
+      { width: 16 }, // G: Điểm Hướng dẫn
+      { width: 16 }, // H: Điểm Phản biện
     ];
 
     // Row 1: empty
@@ -108,7 +110,11 @@ export class GradeExportService {
     const headerRow = ws.addRow(headers);
     headerRow.eachCell((cell) => {
       cell.font = { bold: true, size: 11 };
-      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+        wrapText: true,
+      };
       cell.border = {
         top: { style: 'thin' },
         bottom: { style: 'thin' },
@@ -162,9 +168,18 @@ export class GradeExportService {
         cell.alignment = { vertical: 'middle', wrapText: true };
       });
       // Center-align STT and grade columns
-      dataRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-      dataRow.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
-      dataRow.getCell(8).alignment = { horizontal: 'center', vertical: 'middle' };
+      dataRow.getCell(1).alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+      };
+      dataRow.getCell(7).alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+      };
+      dataRow.getCell(8).alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+      };
     });
 
     return workbook;
@@ -302,9 +317,7 @@ export class GradeExportService {
     // Separate members by role for display order
     const chair = members.find((m) => m.role === 'CHAIR');
     const secretary = members.find((m) => m.role === 'SECRETARY');
-    const regularMembers = members.filter(
-      (m) => m.role === 'MEMBER',
-    );
+    const regularMembers = members.filter((m) => m.role === 'MEMBER');
     // Council members who grade (all members)
     const gradingMembers = members;
 
@@ -333,12 +346,20 @@ export class GradeExportService {
     r1.getCell(1).value =
       'ĐẠI HỌC QUỐC GIA TP.HỒ CHÍ MINH\nTRƯỜNG ĐẠI HỌC QUỐC TẾ';
     r1.getCell(1).font = { bold: true, size: 11 };
-    r1.getCell(1).alignment = { wrapText: true, horizontal: 'center', vertical: 'middle' };
+    r1.getCell(1).alignment = {
+      wrapText: true,
+      horizontal: 'center',
+      vertical: 'middle',
+    };
     ws.mergeCells(1, 1, 1, 5); // A1:E1
     r1.getCell(6).value =
       'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc';
     r1.getCell(6).font = { bold: true, size: 11 };
-    r1.getCell(6).alignment = { wrapText: true, horizontal: 'center', vertical: 'middle' };
+    r1.getCell(6).alignment = {
+      wrapText: true,
+      horizontal: 'center',
+      vertical: 'middle',
+    };
     ws.mergeCells(1, 6, 1, totalCols);
     r1.height = 35;
 
@@ -361,7 +382,8 @@ export class GradeExportService {
 
     // Row 5: semester info
     const r5 = ws.addRow([]);
-    r5.getCell(1).value = `Khoa CNTT - Học kỳ ${period.semester ?? ''} năm học ${period.academicYear ?? ''}`;
+    r5.getCell(1).value =
+      `Khoa CNTT - Học kỳ ${period.semester ?? ''} năm học ${period.academicYear ?? ''}`;
     r5.getCell(1).font = { italic: true, size: 11 };
     r5.getCell(1).alignment = { horizontal: 'center' };
     ws.mergeCells(5, 1, 5, totalCols);
@@ -478,7 +500,11 @@ export class GradeExportService {
       for (let col = 1; col <= totalCols; col++) {
         const cell = row.getCell(col);
         cell.font = { bold: true, size: 10 };
-        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.alignment = {
+          horizontal: 'center',
+          vertical: 'middle',
+          wrapText: true,
+        };
         cell.border = {
           top: { style: 'thin' },
           bottom: { style: 'thin' },
@@ -501,15 +527,20 @@ export class GradeExportService {
       let supervisorName = thesis.instructor?.fullName ?? '';
       const extras = thesis.extraInstructors as Array<{ name?: string }> | null;
       if (extras && Array.isArray(extras) && extras.length > 0) {
-        const extraNames = extras.map((e) => e.name).filter(Boolean).join(' + ');
+        const extraNames = extras
+          .map((e) => e.name)
+          .filter(Boolean)
+          .join(' + ');
         if (extraNames) supervisorName += ' + ' + extraNames;
       }
 
       const dataRow = ws.addRow([]);
       const rowNum = dataRow.number;
       dataRow.getCell(1).value = index + 1;
-      dataRow.getCell(2).value = thesis.student?.userId ?? thesis.studentUserId ?? '';
-      dataRow.getCell(3).value = thesis.studentName ?? thesis.student?.fullName ?? '';
+      dataRow.getCell(2).value =
+        thesis.student?.userId ?? thesis.studentUserId ?? '';
+      dataRow.getCell(3).value =
+        thesis.studentName ?? thesis.student?.fullName ?? '';
       // Merge C-D for name, E-F for title
       ws.mergeCells(rowNum, 3, rowNum, 4);
       dataRow.getCell(5).value = thesis.thesisTitle;
@@ -550,7 +581,10 @@ export class GradeExportService {
         cell.alignment = { vertical: 'middle', wrapText: true };
       }
       // Center-align numeric columns
-      dataRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+      dataRow.getCell(1).alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+      };
       for (let col = gradeStartCol; col <= avgCol; col++) {
         dataRow.getCell(col).alignment = {
           horizontal: 'center',
@@ -627,14 +661,14 @@ export class GradeExportService {
 
       // Column widths matching template
       ws.columns = [
-        { width: 3 },   // A
-        { width: 8 },   // B: No.
-        { width: 12 },  // C: Criteria start
-        { width: 12 },  // D
-        { width: 12 },  // E
-        { width: 12 },  // F
-        { width: 16 },  // G: Maximum grade
-        { width: 16 },  // H: Reviewer's grade
+        { width: 3 }, // A
+        { width: 8 }, // B: No.
+        { width: 12 }, // C: Criteria start
+        { width: 12 }, // D
+        { width: 12 }, // E
+        { width: 12 }, // F
+        { width: 16 }, // G: Maximum grade
+        { width: 16 }, // H: Reviewer's grade
       ];
 
       // Row 1: empty
@@ -685,7 +719,11 @@ export class GradeExportService {
       for (let col = 2; col <= 8; col++) {
         const cell = headerRow.getCell(col);
         cell.font = { bold: true, size: 10 };
-        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.alignment = {
+          horizontal: 'center',
+          vertical: 'middle',
+          wrapText: true,
+        };
         cell.border = {
           top: { style: 'thin' },
           bottom: { style: 'thin' },
@@ -817,23 +855,31 @@ export class GradeExportService {
       orderBy: { createdAt: 'asc' },
     });
 
-    return this.buildReviewerListWorkbook(period, theses.map((thesis, index) => {
-      let supervisorName = thesis.instructor?.fullName ?? '';
-      const extras = thesis.extraInstructors as Array<{ name?: string }> | null;
-      if (Array.isArray(extras) && extras.length > 0) {
-        const extraNames = extras.map((e) => e.name).filter(Boolean).join(' + ');
-        if (extraNames) supervisorName += ' + ' + extraNames;
-      }
+    return this.buildReviewerListWorkbook(
+      period,
+      theses.map((thesis, index) => {
+        let supervisorName = thesis.instructor?.fullName ?? '';
+        const extras = thesis.extraInstructors as Array<{
+          name?: string;
+        }> | null;
+        if (Array.isArray(extras) && extras.length > 0) {
+          const extraNames = extras
+            .map((e) => e.name)
+            .filter(Boolean)
+            .join(' + ');
+          if (extraNames) supervisorName += ' + ' + extraNames;
+        }
 
-      return {
-        index: index + 1,
-        thesisTitle: thesis.thesisTitle,
-        studentUserId: thesis.student?.userId ?? thesis.studentUserId ?? '',
-        studentName: thesis.studentName ?? thesis.student?.fullName ?? '',
-        supervisorName,
-        reviewerName: thesis.reviewer?.reviewer?.fullName ?? '',
-      };
-    }));
+        return {
+          index: index + 1,
+          thesisTitle: thesis.thesisTitle,
+          studentUserId: thesis.student?.userId ?? thesis.studentUserId ?? '',
+          studentName: thesis.studentName ?? thesis.student?.fullName ?? '',
+          supervisorName,
+          reviewerName: thesis.reviewer?.reviewer?.fullName ?? '',
+        };
+      }),
+    );
   }
 
   // ─── 7. Reviewer Plan Export (Draft — Admin XLSX) ───────────────────
@@ -854,7 +900,10 @@ export class GradeExportService {
         },
       },
     });
-    if (!draft) throw new NotFoundException('No reviewer plan draft found for this period');
+    if (!draft)
+      throw new NotFoundException(
+        'No reviewer plan draft found for this period',
+      );
 
     const planData = draft.data as {
       reviewerGroups: Array<{
@@ -870,8 +919,8 @@ export class GradeExportService {
     };
 
     // Collect thesis IDs to look up student IDs (draft may lack studentUserId for older drafts)
-    const thesisIds = planData.reviewerGroups.flatMap(
-      (g) => g.theses.map((t) => t.id),
+    const thesisIds = planData.reviewerGroups.flatMap((g) =>
+      g.theses.map((t) => t.id),
     );
 
     const thesesWithStudentIds = await this.prisma.thesis.findMany({
@@ -898,7 +947,8 @@ export class GradeExportService {
       return group.theses.map((thesis) => ({
         index: ++rowIndex,
         thesisTitle: thesis.thesisTitle ?? '',
-        studentUserId: thesis.studentUserId || studentIdMap.get(thesis.id) || '',
+        studentUserId:
+          thesis.studentUserId || studentIdMap.get(thesis.id) || '',
         studentName: thesis.studentName,
         supervisorName: thesis.supervisor.fullName,
         reviewerName,
@@ -925,12 +975,12 @@ export class GradeExportService {
     const ws = workbook.addWorksheet('Reviewer Assignments');
 
     ws.columns = [
-      { width: 5 },   // A: No.
-      { width: 45 },  // B: Thesis Title
-      { width: 15 },  // C: Student ID
-      { width: 22 },  // D: Student Name
-      { width: 22 },  // E: Supervisor
-      { width: 22 },  // F: Reviewer
+      { width: 5 }, // A: No.
+      { width: 45 }, // B: Thesis Title
+      { width: 15 }, // C: Student ID
+      { width: 22 }, // D: Student Name
+      { width: 22 }, // E: Supervisor
+      { width: 22 }, // F: Reviewer
     ];
 
     // Row 1: empty
@@ -968,7 +1018,11 @@ export class GradeExportService {
     const headerRow = ws.addRow(headers);
     headerRow.eachCell((cell) => {
       cell.font = { bold: true, size: 11 };
-      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+        wrapText: true,
+      };
       cell.border = {
         top: { style: 'thin' },
         bottom: { style: 'thin' },
@@ -998,7 +1052,10 @@ export class GradeExportService {
         cell.alignment = { vertical: 'middle', wrapText: true };
       });
       // Center-align No. column
-      dataRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+      dataRow.getCell(1).alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+      };
     });
 
     return workbook;
@@ -1006,10 +1063,7 @@ export class GradeExportService {
 
   // ─── Helpers ──────────────────────────────────────────────────────────
 
-  private renderDocx(
-    template: Buffer,
-    data: Record<string, string>,
-  ): Buffer {
+  private renderDocx(template: Buffer, data: Record<string, string>): Buffer {
     const zip = new PizZip(template);
     const doc = new Docxtemplater(zip, {
       paragraphLoop: true,

@@ -60,7 +60,10 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       const lowTotal = lowCriteria.reduce((s, c) => s + c.score, 0);
 
       prisma.thesis.findUnique.mockResolvedValue(thesis);
-      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: lowTotal });
+      prisma.thesisGrade.upsert.mockResolvedValue({
+        id: 'g1',
+        score: lowTotal,
+      });
       prisma.thesisGrade.findMany.mockResolvedValue([
         { gradeType: 'SUPERVISOR', score: lowTotal },
         { gradeType: 'REVIEWER', score: 60 },
@@ -252,7 +255,10 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
       prisma.thesis.findUnique
         .mockResolvedValueOnce(thesis)
         .mockResolvedValueOnce(thesis);
-      prisma.thesisGrade.upsert.mockResolvedValue({ id: 'g1', score: lowTotal });
+      prisma.thesisGrade.upsert.mockResolvedValue({
+        id: 'g1',
+        score: lowTotal,
+      });
       prisma.thesisGrade.findMany.mockResolvedValue([
         { gradeType: 'SUPERVISOR', score: lowTotal },
         { gradeType: 'REVIEWER', score: 30 },

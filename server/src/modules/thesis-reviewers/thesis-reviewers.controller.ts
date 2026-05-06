@@ -150,7 +150,8 @@ export class ThesisReviewersController {
   @Post('draft')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Save reviewer plan draft for a period (overwrites existing draft)',
+    summary:
+      'Save reviewer plan draft for a period (overwrites existing draft)',
   })
   @ApiResponse({ status: 201, description: 'Draft saved' })
   saveDraft(
@@ -163,7 +164,8 @@ export class ThesisReviewersController {
   @Get('draft')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Get saved reviewer plan draft for a period (with staleness warnings)',
+    summary:
+      'Get saved reviewer plan draft for a period (with staleness warnings)',
   })
   @ApiResponse({ status: 200, description: 'Draft or null if none exists' })
   getDraft(@Query('periodId') periodId: string) {
