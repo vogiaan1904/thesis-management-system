@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -8,12 +8,11 @@ import AssignReviewerModal from '../../components/admin/AssignReviewerModal';
 import { useThesisById } from '../../hooks/useThesis';
 import { useThesisGrades } from '../../hooks/useThesisGrades';
 import { useThesisReviewer, useRemoveReviewer } from '../../hooks/useThesisReviewers';
-import { ArrowLeft, UserPlus, UserMinus } from 'lucide-react';
+import { UserPlus, UserMinus } from 'lucide-react';
 import type { ThesisStatus } from '../../types';
 
 export default function AdminThesisDetail() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
 
@@ -59,16 +58,9 @@ export default function AdminThesisDetail() {
     <div className="space-y-4">
       <PageHeader
         title="Thesis Management"
-        badge={<ThesisStatusBadge status={thesis.status} size="sm" />}
-      >
-        <button
-          onClick={() => navigate('/admin/thesis-management')}
-          className="flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-[#7C2946] transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Back to list
-        </button>
-      </PageHeader>
+        parentTitle="Thesis Management"
+        parentPath="/admin/thesis-management"
+      />
 
       <div className="max-w-4xl mx-auto space-y-4">
         {/* Thesis Header Card */}
