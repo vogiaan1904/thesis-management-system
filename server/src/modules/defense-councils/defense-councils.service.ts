@@ -13,7 +13,15 @@ import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
 import { SaveCommitteeDraftDto } from './dto/save-committee-draft.dto';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { ThesisAssignedToCouncilEvent } from '../notifications/notification-events';
-import { CouncilRole, GradeType, Prisma, SuggestionDraftStatus, SuggestionDraftType, ThesisStatus, UserRole } from '@prisma/client';
+import {
+  CouncilRole,
+  GradeType,
+  Prisma,
+  SuggestionDraftStatus,
+  SuggestionDraftType,
+  ThesisStatus,
+  UserRole,
+} from '@prisma/client';
 import {
   buildDomainGroupMap,
   computeDomainMatchScore,
@@ -762,7 +770,12 @@ export class DefenseCouncilsService {
 
     // Build chair candidate tracking if provided
     const chairCandidateMap = dto.chairCandidates
-      ? new Map(dto.chairCandidates.map((c) => [c.userId, { maxCouncils: c.maxCouncils, assigned: 0 }]))
+      ? new Map(
+          dto.chairCandidates.map((c) => [
+            c.userId,
+            { maxCouncils: c.maxCouncils, assigned: 0 },
+          ]),
+        )
       : null;
 
     const draftCouncils = clusters.map((cluster, index) => {
@@ -906,7 +919,11 @@ export class DefenseCouncilsService {
               // Chair cannot supervise any thesis in this council
               if (clusterSupervisorIds.has(m.instructor.id)) return false;
               // Respect maxCouncils cap
-              if (candidate.maxCouncils !== undefined && candidate.assigned >= candidate.maxCouncils) return false;
+              if (
+                candidate.maxCouncils !== undefined &&
+                candidate.assigned >= candidate.maxCouncils
+              )
+                return false;
               return true;
             })
             .sort((a, b) => {
@@ -922,7 +939,10 @@ export class DefenseCouncilsService {
                 }
               }
               // Tie-break by academic title (higher = better)
-              return titleRank(b.instructor.academicTitle) - titleRank(a.instructor.academicTitle);
+              return (
+                titleRank(b.instructor.academicTitle) -
+                titleRank(a.instructor.academicTitle)
+              );
             });
 
           // If no eligible chair among current members, try adding one from the candidate list
@@ -936,7 +956,11 @@ export class DefenseCouncilsService {
                 if (usedIds.has(userId)) return false;
                 // Cannot supervise any thesis in this council
                 if (clusterSupervisorIds.has(userId)) return false;
-                if (candidate.maxCouncils !== undefined && candidate.assigned >= candidate.maxCouncils) return false;
+                if (
+                  candidate.maxCouncils !== undefined &&
+                  candidate.assigned >= candidate.maxCouncils
+                )
+                  return false;
                 return instructorMap.has(userId);
               })
               .sort(([, a], [, b]) => {
@@ -951,16 +975,28 @@ export class DefenseCouncilsService {
               const extScored = scoreCandidate(extChairId);
               if (extScored) {
                 // Replace the lowest-scoring non-supervisor filler, or add if under councilSize
-                const nonSupervisorFillers = members.filter((m) => !m.isSupervisor);
-                if (members.length >= councilSize && nonSupervisorFillers.length > 0) {
-                  const weakest = nonSupervisorFillers.sort((a, b) => a.score - b.score)[0];
-                  const idx = members.findIndex((m) => m.instructor.id === weakest.instructor.id);
+                const nonSupervisorFillers = members.filter(
+                  (m) => !m.isSupervisor,
+                );
+                if (
+                  members.length >= councilSize &&
+                  nonSupervisorFillers.length > 0
+                ) {
+                  const weakest = nonSupervisorFillers.sort(
+                    (a, b) => a.score - b.score,
+                  )[0];
+                  const idx = members.findIndex(
+                    (m) => m.instructor.id === weakest.instructor.id,
+                  );
                   members[idx] = extScored;
                 } else {
                   members.push(extScored);
                 }
                 chairId = extChairId;
-                globalWorkload.set(extChairId, (globalWorkload.get(extChairId) ?? 0) + 1);
+                globalWorkload.set(
+                  extChairId,
+                  (globalWorkload.get(extChairId) ?? 0) + 1,
+                );
               }
             }
           }
@@ -1311,44 +1347,48 @@ export class DefenseCouncilsService {
 
     // Collect all unique IDs for hydration
     const allThesisIds = committees.flatMap((c) => c.thesisIds);
-    const allMemberIds = [...new Set(committees.flatMap((c) => c.members.map((m) => m.userId)))];
+    const allMemberIds = [
+      ...new Set(committees.flatMap((c) => c.members.map((m) => m.userId))),
+    ];
 
     // Hydrate thesis data
-    const theses = allThesisIds.length > 0
-      ? await this.prisma.thesis.findMany({
-          where: { id: { in: allThesisIds } },
-          select: {
-            id: true,
-            thesisTitle: true,
-            studentName: true,
-            status: true,
-            instructorId: true,
-            instructor: { select: { id: true, fullName: true } },
-            reviewer: {
-              select: {
-                reviewerId: true,
-                reviewer: { select: { id: true, fullName: true } },
+    const theses =
+      allThesisIds.length > 0
+        ? await this.prisma.thesis.findMany({
+            where: { id: { in: allThesisIds } },
+            select: {
+              id: true,
+              thesisTitle: true,
+              studentName: true,
+              status: true,
+              instructorId: true,
+              instructor: { select: { id: true, fullName: true } },
+              reviewer: {
+                select: {
+                  reviewerId: true,
+                  reviewer: { select: { id: true, fullName: true } },
+                },
               },
             },
-          },
-        })
-      : [];
+          })
+        : [];
 
     // Hydrate member data
-    const members = allMemberIds.length > 0
-      ? await this.prisma.user.findMany({
-          where: { id: { in: allMemberIds } },
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-            academicTitle: true,
-            instructorDomains: {
-              select: { domain: { select: { id: true, name: true } } },
+    const members =
+      allMemberIds.length > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: allMemberIds } },
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              academicTitle: true,
+              instructorDomains: {
+                select: { domain: { select: { id: true, name: true } } },
+              },
             },
-          },
-        })
-      : [];
+          })
+        : [];
 
     const thesisMap = new Map(theses.map((t) => [t.id, t]));
     const memberMap = new Map(members.map((m) => [m.id, m]));

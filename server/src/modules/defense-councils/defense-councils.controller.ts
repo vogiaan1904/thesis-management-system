@@ -100,7 +100,8 @@ export class DefenseCouncilsController {
   @Post('draft')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Save committee suggestion draft for a period (overwrites existing draft)',
+    summary:
+      'Save committee suggestion draft for a period (overwrites existing draft)',
   })
   @ApiResponse({ status: 201, description: 'Draft saved' })
   saveDraft(
@@ -113,7 +114,8 @@ export class DefenseCouncilsController {
   @Get('draft')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Get saved committee suggestion draft for a period (with staleness warnings)',
+    summary:
+      'Get saved committee suggestion draft for a period (with staleness warnings)',
   })
   @ApiResponse({ status: 200, description: 'Draft or null if none exists' })
   getDraft(@Query('periodId') periodId: string) {
@@ -122,7 +124,9 @@ export class DefenseCouncilsController {
 
   @Delete('draft')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Discard saved committee suggestion draft for a period' })
+  @ApiOperation({
+    summary: 'Discard saved committee suggestion draft for a period',
+  })
   @ApiResponse({ status: 200, description: 'Draft deleted' })
   deleteDraft(@Query('periodId') periodId: string) {
     return this.defenseCouncilsService.deleteCommitteeDraft(periodId);
@@ -166,11 +170,10 @@ export class DefenseCouncilsController {
     @CurrentUser('id') memberId: string,
     @Res() res: Response,
   ) {
-    const workbook =
-      await this.gradeExportService.generateMemberGradeSheet(
-        councilId,
-        memberId,
-      );
+    const workbook = await this.gradeExportService.generateMemberGradeSheet(
+      councilId,
+      memberId,
+    );
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

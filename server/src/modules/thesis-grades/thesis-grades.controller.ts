@@ -52,7 +52,8 @@ export class ThesisGradesController {
   @Post('reviewer')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({
-    summary: 'Submit reviewer grade with criteria scores for an assigned thesis',
+    summary:
+      'Submit reviewer grade with criteria scores for an assigned thesis',
   })
   @ApiResponse({ status: 201, description: 'Reviewer grade submitted' })
   submitReviewerGrade(
