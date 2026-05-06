@@ -66,10 +66,9 @@ export class GradeExportService {
       { width: 15 },  // C: Mã số SV
       { width: 22 },  // D: Tên SV
       { width: 22 },  // E: GVHD
-      { width: 22 },  // F: Reviewer
-      { width: 22 },  // G: GVPB
-      { width: 16 },  // H: Điểm Hướng dẫn
-      { width: 16 },  // I: Điểm Phản biện
+      { width: 22 },  // F: GVPB
+      { width: 16 },  // G: Điểm Hướng dẫn
+      { width: 16 },  // H: Điểm Phản biện
     ];
 
     // Row 1: empty
@@ -83,7 +82,7 @@ export class GradeExportService {
       `Đăng ký thực hiện Luận văn tốt nghiệp Khoa Công nghệ Thông tin - ngành Khoa học Máy tính, Công nghệ Thông tin, Khoa học Dữ liệu\n` +
       `Học kỳ ${semesterText} năm học ${academicYear}`;
     const titleRow = ws.addRow([titleText]);
-    ws.mergeCells('A2:I2');
+    ws.mergeCells('A2:H2');
     titleRow.getCell(1).alignment = {
       wrapText: true,
       horizontal: 'center',
@@ -102,7 +101,6 @@ export class GradeExportService {
       'Mã số SV',
       'Tên SV',
       'GVHD',
-      'Reviewer',
       'GVPB',
       'Điểm Hướng dẫn',
       'Điểm Phản biện',
@@ -150,7 +148,6 @@ export class GradeExportService {
         thesis.studentName ?? thesis.student?.fullName ?? '',
         supervisorName,
         reviewerName,
-        reviewerName, // GVPB is the same as Reviewer
         supervisorGrade?.score ?? 0,
         reviewerGrade?.score ?? 0,
       ]);
@@ -166,8 +163,8 @@ export class GradeExportService {
       });
       // Center-align STT and grade columns
       dataRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+      dataRow.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
       dataRow.getCell(8).alignment = { horizontal: 'center', vertical: 'middle' };
-      dataRow.getCell(9).alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
     return workbook;
