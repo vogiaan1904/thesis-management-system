@@ -78,7 +78,7 @@ export class ThesisGradesController {
   }
 
   @Get('grading-criteria')
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @ApiOperation({
     summary: 'Get the 7 grading criteria definitions (used by all grade types)',
   })
