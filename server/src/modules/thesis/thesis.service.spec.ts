@@ -27,7 +27,7 @@ const SUBMISSION_ID = 'submission-uuid-001';
 function makePeriod(overrides: Record<string, unknown> = {}) {
   return {
     id: PERIOD_ID,
-    code: 'HK22525',
+    code: 'SEM22525',
     name: 'Semester 2025-2',
     status: 'REGISTRATION',
     submissionDeadline: new Date('2099-12-31'),

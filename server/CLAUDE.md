@@ -81,7 +81,7 @@ Service → eventEmitter.emit(EVENT, payload)
 
 | Model | Key Fields | Notes |
 |-------|-----------|-------|
-| `Period` | code (auto: `HK{sem}{y1y2}`), status, dates, autoTransition | `semester` + `academicYear` immutable after creation |
+| `Period` | code (auto: `SEM{sem}{y1y2}`), status, dates, autoTransition | `semester` (1, 2, or 3=Summer) + `academicYear` immutable after creation |
 | `PreThesisTopic` | maxStudents, currentStudents, status (ACTIVE/INACTIVE/FULL) | Slot system: accept→++, revoke→-- |
 | `PreThesisApplication` | status (7 states), studentId, topicId, periodId | Status drives verification flow |
 | `PreThesis` | auto-created on VERIFIED, unique(periodId, studentId) | Work tracking, always IN_PROGRESS |

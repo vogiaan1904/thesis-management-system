@@ -24,7 +24,7 @@ This directory contains DOCX templates for generating documents using docxtempla
 - `{studentProgramLabel}` - Program label in Vietnamese
 
 #### Topic Information
-- `{topicCode}` - Topic code (e.g., HK251-DCLV-010)
+- `{topicCode}` - Topic code (e.g., SEM12526-DCLV-010)
 - `{topicTitleVn}` - Topic title in Vietnamese
 - `{topicTitleEn}` - Topic title in English (optional)
 - `{topicType}` - Topic type code (DCLV, DACN, etc.)
@@ -68,7 +68,7 @@ This directory contains DOCX templates for generating documents using docxtempla
 ```
 
 #### Period/Registration Information
-- `{periodCode}` - Period code (e.g., HK251)
+- `{periodCode}` - Period code (e.g., SEM12526)
 - `{periodName}` - Period name in Vietnamese
 - `{academicYear}` - Academic year (e.g., 2024-2025)
 - `{registrationDate}` - Date when student applied

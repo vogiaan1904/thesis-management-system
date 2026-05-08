@@ -21,7 +21,7 @@ export class PreThesisTopicsService {
 
   /**
    * Auto-generate a unique topic code: {periodCode}-{TYPE}-{NNN}
-   * e.g., HK12627-DATN-001
+   * e.g., SEM12627-DATN-001
    */
   private async generateTopicCode(
     periodId: string,

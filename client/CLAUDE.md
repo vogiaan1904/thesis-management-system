@@ -317,7 +317,7 @@ const table = useTableState({ defaultSortBy: 'createdAt', defaultSortOrder: 'des
 - Inline destructive icons: `text-gray-500 hover:text-[#7C2946]` — **never `text-red-*`**
 
 **Toast notifications (react-hot-toast):**
-- Position: `top-right` with `containerStyle: { top: 70 }` — toasts render **below** the navbar (56px + 14px gap), never overlapping the navbar or notification bell
+- Position: `bottom-right` — toasts render at the bottom-right corner of the viewport
 - Left border accent: success = `#16a34a` green, error = `#7C2946` maroon
 - Max width: `340px`, font size `13px`, border-radius `8px`
 - Duration: success 3s, error 5s, default 4s
@@ -569,9 +569,9 @@ interface AppNotification {
 
 Period creation uses structured dropdowns instead of free-text inputs:
 - **Academic Year**: dropdown (current year ± 1)
-- **Semester**: select (1 or 2), enabled after year selection
-- **Code**: auto-generated (`HK{semester}{y1last2}{y2last2}`), shown as read-only preview
-- **Name**: auto-generated on backend (`Semester {1|2}`), not in form
+- **Semester**: select (1, 2, or 3 for Summer), enabled after year selection
+- **Code**: auto-generated (`SEM{semester}{y1last2}{y2last2}`), shown as read-only preview
+- **Name**: auto-generated on backend (`Semester {1|2}` or `Summer Semester`), not in form
 
 `PeriodFormData` has `semester: number` and `academicYear: string` (no `code`/`name`). When editing, academic year and semester are read-only. `UpdatePeriodDto` excludes `semester` and `academicYear`.
 

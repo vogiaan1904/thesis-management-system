@@ -905,55 +905,74 @@ export class GradeExportService {
         'No reviewer plan draft found for this period',
       );
 
-    const planData = draft.data as {
-      reviewerGroups: Array<{
-        reviewer: { fullName: string; academicTitle?: string | null };
-        theses: Array<{
-          id: string;
-          thesisTitle: string | null;
-          studentName: string;
-          studentUserId?: string;
-          supervisor: { fullName: string };
-        }>;
-      }>;
+    // Draft is stored in slim format: { assignments: { thesisId, reviewerId }[] }
+    const storedData = draft.data as {
+      assignments: { thesisId: string; reviewerId: string }[];
     };
+    const assignments = storedData.assignments ?? [];
 
-    // Collect thesis IDs to look up student IDs (draft may lack studentUserId for older drafts)
-    const thesisIds = planData.reviewerGroups.flatMap((g) =>
-      g.theses.map((t) => t.id),
-    );
+    if (assignments.length === 0) {
+      return this.buildReviewerListWorkbook(period, []);
+    }
 
-    const thesesWithStudentIds = await this.prisma.thesis.findMany({
-      where: { id: { in: thesisIds } },
-      select: {
-        id: true,
-        studentUserId: true,
-        student: { select: { userId: true } },
-      },
-    });
-    const studentIdMap = new Map(
-      thesesWithStudentIds.map((t) => [
-        t.id,
-        t.student?.userId ?? t.studentUserId ?? '',
-      ]),
-    );
+    const thesisIds = assignments.map((a) => a.thesisId);
+    const reviewerIds = [...new Set(assignments.map((a) => a.reviewerId))];
+
+    // Hydrate thesis and reviewer data from DB
+    const [theses, reviewers] = await Promise.all([
+      this.prisma.thesis.findMany({
+        where: { id: { in: thesisIds } },
+        select: {
+          id: true,
+          thesisTitle: true,
+          studentName: true,
+          studentUserId: true,
+          student: { select: { userId: true } },
+          instructor: { select: { fullName: true } },
+        },
+      }),
+      this.prisma.user.findMany({
+        where: { id: { in: reviewerIds } },
+        select: { id: true, fullName: true, academicTitle: true },
+      }),
+    ]);
+
+    const thesisMap = new Map(theses.map((t) => [t.id, t]));
+    const reviewerMap = new Map(reviewers.map((r) => [r.id, r]));
+
+    // Group by reviewer to build rows
+    const reviewerThesesMap = new Map<string, string[]>();
+    for (const assignment of assignments) {
+      if (!reviewerThesesMap.has(assignment.reviewerId)) {
+        reviewerThesesMap.set(assignment.reviewerId, []);
+      }
+      reviewerThesesMap.get(assignment.reviewerId)!.push(assignment.thesisId);
+    }
 
     let rowIndex = 0;
-    const rows = planData.reviewerGroups.flatMap((group) => {
-      const reviewerName = group.reviewer.academicTitle
-        ? `${group.reviewer.academicTitle} ${group.reviewer.fullName}`
-        : group.reviewer.fullName;
+    const rows = [...reviewerThesesMap.entries()].flatMap(
+      ([reviewerId, groupThesisIds]) => {
+        const reviewer = reviewerMap.get(reviewerId);
+        const reviewerName = reviewer
+          ? reviewer.academicTitle
+            ? `${reviewer.academicTitle} ${reviewer.fullName}`
+            : reviewer.fullName
+          : '';
 
-      return group.theses.map((thesis) => ({
-        index: ++rowIndex,
-        thesisTitle: thesis.thesisTitle ?? '',
-        studentUserId:
-          thesis.studentUserId || studentIdMap.get(thesis.id) || '',
-        studentName: thesis.studentName,
-        supervisorName: thesis.supervisor.fullName,
-        reviewerName,
-      }));
-    });
+        return groupThesisIds.map((thesisId) => {
+          const thesis = thesisMap.get(thesisId);
+          return {
+            index: ++rowIndex,
+            thesisTitle: thesis?.thesisTitle ?? '',
+            studentUserId:
+              thesis?.student?.userId ?? thesis?.studentUserId ?? '',
+            studentName: thesis?.studentName ?? '',
+            supervisorName: thesis?.instructor?.fullName ?? '',
+            reviewerName,
+          };
+        });
+      },
+    );
 
     return this.buildReviewerListWorkbook(period, rows);
   }
