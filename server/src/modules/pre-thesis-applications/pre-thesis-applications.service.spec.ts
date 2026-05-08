@@ -30,7 +30,7 @@ const PERIOD_ID = 'period-uuid-1';
 function makePeriod(overrides: Record<string, unknown> = {}) {
   return {
     id: PERIOD_ID,
-    code: 'HK22525',
+    code: 'SEM22525',
     status: 'REGISTRATION',
     registrationStartDate: new Date('2020-01-01'),
     registrationEndDate: new Date('2099-12-31'),

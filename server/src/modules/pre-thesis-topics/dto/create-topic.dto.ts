@@ -27,7 +27,7 @@ export class CreatePreThesisTopicDto {
   @ApiPropertyOptional({
     description:
       'Semester code (legacy field - auto-populated from Period record if not provided)',
-    example: 'HK251',
+    example: 'SEM12526',
   })
   @IsOptional()
   @IsString()

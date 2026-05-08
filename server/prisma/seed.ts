@@ -102,12 +102,12 @@ async function main() {
   // ============ PERIODS ============
   console.log('[SEED] Creating 3 periods...');
 
-  // Period 1 (LAST): HK12526 — Semester 1 2025-2026 — EXECUTION (late stage, submission deadline passed)
+  // Period 1 (LAST): SEM12526 — Semester 1 2025-2026 — EXECUTION (late stage, submission deadline passed)
   const period1 = await prisma.period.upsert({
-    where: { code: 'HK12526' },
+    where: { code: 'SEM12526' },
     update: {},
     create: {
-      code: 'HK12526',
+      code: 'SEM12526',
       name: 'Semester 1',
       semester: 1,
       academicYear: '2025-2026',
@@ -125,15 +125,15 @@ async function main() {
     },
   });
 
-  // Period 2 (CURRENT): HK22526 — Semester 2 2025-2026 — EXECUTION (mid-semester)
+  // Period 2 (CURRENT): SEM22526 — Semester 2 2025-2026 — EXECUTION (mid-semester)
   const period2 = await prisma.period.upsert({
-    where: { code: 'HK22526' },
+    where: { code: 'SEM22526' },
     update: {
       status: PeriodStatus.EXECUTION,
       isCurrent: true,
     },
     create: {
-      code: 'HK22526',
+      code: 'SEM22526',
       name: 'Semester 2',
       semester: 2,
       academicYear: '2025-2026',
@@ -151,12 +151,12 @@ async function main() {
     },
   });
 
-  // Period 3 (NEXT): HK12627 — Semester 1 2026-2027 — PLANNING
+  // Period 3 (NEXT): SEM12627 — Semester 1 2026-2027 — PLANNING
   await prisma.period.upsert({
-    where: { code: 'HK12627' },
+    where: { code: 'SEM12627' },
     update: {},
     create: {
-      code: 'HK12627',
+      code: 'SEM12627',
       name: 'Semester 1',
       semester: 1,
       academicYear: '2026-2027',
@@ -173,7 +173,7 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 3 periods: HK12526 (last, EXECUTION), HK22526 (current, EXECUTION), HK12627 (next, PLANNING)');
+  console.log('[SEED] Created 3 periods: SEM12526 (last, EXECUTION), SEM22526 (current, EXECUTION), SEM12627 (next, PLANNING)');
 
   // ============ RESEARCH DOMAINS & DOMAIN GROUPS ============
   console.log('[SEED] Creating research domains and domain groups (ACM CCS-based taxonomy)...');
@@ -782,10 +782,10 @@ async function main() {
   }
   console.log(`[SEED] Assigned domains to ${5} templates`);
 
-  // ============ HK12526 (LAST) DATA ============
-  console.log('[SEED] Seeding HK12526 (last semester) data...');
+  // ============ SEM12526 (LAST) DATA ============
+  console.log('[SEED] Seeding SEM12526 (last semester) data...');
 
-  // --- HK12526 Pre-Thesis Topics (4) ---
+  // --- SEM12526 Pre-Thesis Topics (4) ---
   // Topic currentStudents reflects business rule:
   //   - incremented on INSTRUCTOR_ACCEPTED (and stays through VERIFIED/INVALID_CREDITS/etc.)
   //   - NOT incremented on INSTRUCTOR_DENIED
@@ -874,7 +874,7 @@ async function main() {
     },
   });
 
-  // Assign domains to HK12526 topics (matching their template domains)
+  // Assign domains to SEM12526 topics (matching their template domains)
   const hk12526TopicDomains = [
     // S12526C001 (Web System) → Software Engineering, Web Technologies
     { topicCode: 'S12526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
@@ -897,12 +897,12 @@ async function main() {
       }
     }
   }
-  console.log('[SEED]   HK12526: 4 topics with domains (no student data)');
+  console.log('[SEED]   SEM12526: 4 topics with domains (no student data)');
 
-  // ============ HK22526 (CURRENT) DATA ============
-  console.log('[SEED] Seeding HK22526 (current semester) data...');
+  // ============ SEM22526 (CURRENT) DATA ============
+  console.log('[SEED] Seeding SEM22526 (current semester) data...');
 
-  // --- HK22526 Pre-Thesis Topics (5) ---
+  // --- SEM22526 Pre-Thesis Topics (5) ---
   await prisma.preThesisTopic.upsert({
     where: { topicCode: 'S22526C001' },
     update: {},
@@ -1008,7 +1008,7 @@ async function main() {
     },
   });
 
-  // Assign domains to HK22526 topics
+  // Assign domains to SEM22526 topics
   const hk22526TopicDomains = [
     // S22526C001 (Web System) → Software Engineering, Web Technologies
     { topicCode: 'S22526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
@@ -1033,12 +1033,12 @@ async function main() {
       }
     }
   }
-  console.log('[SEED]   HK22526: 5 topics with domains (no student data)');
+  console.log('[SEED]   SEM22526: 5 topics with domains (no student data)');
 
-  // ============ HK12627 (NEXT) — PLANNING ============
-  console.log('[SEED] Seeding HK12627 (planning period) topics...');
+  // ============ SEM12627 (NEXT) — PLANNING ============
+  console.log('[SEED] Seeding SEM12627 (planning period) topics...');
 
-  const period3 = await prisma.period.findUnique({ where: { code: 'HK12627' } });
+  const period3 = await prisma.period.findUnique({ where: { code: 'SEM12627' } });
 
   await prisma.preThesisTopic.upsert({
     where: { topicCode: 'S12627T001' },
@@ -1184,7 +1184,7 @@ async function main() {
     },
   });
 
-  // Assign domains to HK12627 topics
+  // Assign domains to SEM12627 topics
   const hk12627TopicDomains = [
     // S12627T001 (Federated Learning) → Federated Learning, Machine Learning, Distributed Systems, Privacy Engineering
     { topicCode: 'S12627T001', domainIds: [domains['Federated Learning'], domains['Machine Learning'], domains['Distributed Systems'], domains['Privacy Engineering']] },
@@ -1211,13 +1211,13 @@ async function main() {
       }
     }
   }
-  console.log('[SEED]   HK12627: 6 topics with domains (planning period)');
+  console.log('[SEED]   SEM12627: 6 topics with domains (planning period)');
 
   // ============ BATCH CREDIT REQUIREMENTS ============
   // Coverage rule: for academic year Y1-Y2, need [Y1-7..Y1-2] × 5 majors.
-  // HK12526 (2025-2026): batches 2018..2023
-  // HK22526 (2025-2026): batches 2018..2023
-  // HK12627 (2026-2027): batches 2019..2024
+  // SEM12526 (2025-2026): batches 2018..2023
+  // SEM22526 (2025-2026): batches 2018..2023
+  // SEM12627 (2026-2027): batches 2019..2024
   // Union: 2018..2024 × 5 majors = 35 requirements
   console.log('[SEED] Creating batch credit requirements (2018-2024 × 5 majors)...');
 
@@ -1276,13 +1276,13 @@ async function main() {
   console.log('  e.g. instructor01@example.com, instructor05@example.com, instructor09@example.com');
   console.log('');
   console.log('[SEED] Periods:');
-  console.log('  HK12526 (Last)    — EXECUTION — Sem 1 2025-2026');
-  console.log('  HK22526 (Current) — EXECUTION — Sem 2 2025-2026 [isCurrent=true]');
-  console.log('  HK12627 (Next)    — PLANNING  — Sem 1 2026-2027');
+  console.log('  SEM12526 (Last)    — EXECUTION — Sem 1 2025-2026');
+  console.log('  SEM22526 (Current) — EXECUTION — Sem 2 2025-2026 [isCurrent=true]');
+  console.log('  SEM12627 (Next)    — PLANNING  — Sem 1 2026-2027');
   console.log('');
-  console.log('[SEED] HK12526 (last): 4 topics');
-  console.log('[SEED] HK22526 (current): 5 topics');
-  console.log('[SEED] HK12627 (next): 6 topics (PLANNING — 4 THESIS, 2 CAPSTONE)');
+  console.log('[SEED] SEM12526 (last): 4 topics');
+  console.log('[SEED] SEM22526 (current): 5 topics');
+  console.log('[SEED] SEM12627 (next): 6 topics (PLANNING — 4 THESIS, 2 CAPSTONE)');
   console.log('');
   console.log('[SEED] 1 demo student: student@student.hcmiu.edu.vn / student123');
   console.log('[SEED] Bulk students are seeded separately via SQL (prisma/sql/).');

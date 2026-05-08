@@ -6,7 +6,7 @@ import { PaginationDto } from '../../../common/dto/pagination.dto';
 export class PreThesisTopicFilterDto extends PaginationDto {
   @ApiPropertyOptional({
     description: 'Filter by semester code',
-    example: 'HK251',
+    example: 'SEM12526',
   })
   @IsOptional()
   @IsString()

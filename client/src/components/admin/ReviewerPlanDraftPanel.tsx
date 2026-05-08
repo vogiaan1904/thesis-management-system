@@ -72,6 +72,7 @@ export default function ReviewerPlanDraftPanel({ plan, stalenessWarnings = [], o
         periodId: currentPeriod.id,
         assignments,
       });
+      toast.success('Reviewer plan draft saved');
     } catch {
       // Error handled by interceptor
     }

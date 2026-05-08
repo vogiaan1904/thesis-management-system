@@ -1871,7 +1871,6 @@ export const thesisReviewerService = {
     config?: { maxReviewLoad?: number; availableReviewerIds?: string[] };
   }): Promise<void> {
     await apiClient.post("/thesis-reviewers/draft", data);
-    toast.success("Reviewer plan draft saved");
   },
 
   async getDraft(periodId: string): Promise<import("../types").ReviewerPlanDraft | null> {

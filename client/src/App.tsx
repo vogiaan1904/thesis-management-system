@@ -419,11 +419,8 @@ function App() {
               <NavbarInfoProvider>
                 <AppRoutes />
                 <Toaster
-                position="top-right"
+                position="bottom-right"
                 gutter={8}
-                containerStyle={{
-                  top: 70, // 56px navbar + 14px gap — prevents overlap with navbar
-                }}
                 toastOptions={{
                   duration: 4000,
                   style: {

@@ -13,12 +13,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreatePeriodDto {
   @ApiProperty({
-    description: 'Semester number (1 or 2)',
+    description: 'Semester number (1, 2, or 3 for Summer)',
     example: 1,
   })
   @IsInt()
   @Min(1)
-  @Max(2)
+  @Max(3)
   semester: number;
 
   @ApiProperty({
