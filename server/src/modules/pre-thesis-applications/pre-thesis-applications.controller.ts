@@ -18,6 +18,7 @@ import { ReviewApplicationDto } from './dto/review-application.dto';
 import { BulkReviewDto } from './dto/bulk-review.dto';
 import { ApplicationFilterDto } from './dto/application-filter.dto';
 import { UpdateApplicationDto } from './dto/update-application.dto';
+import { AdminUpdateApplicationDto } from './dto/admin-update-application.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -237,6 +238,19 @@ export class PreThesisApplicationsController {
   })
   getAllApplications(@Query() filterDto: ApplicationFilterDto) {
     return this.applicationsService.getAllApplications(filterDto);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Patch('admin/:id')
+  @ApiOperation({ summary: 'Admin update a pre-thesis application (Admin only)' })
+  @ApiResponse({ status: 200, description: 'Application updated' })
+  @ApiResponse({ status: 404, description: 'Application not found' })
+  adminUpdateApplication(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AdminUpdateApplicationDto,
+  ) {
+    return this.applicationsService.adminUpdateApplication(id, dto);
   }
 
   @UseGuards(RolesGuard)

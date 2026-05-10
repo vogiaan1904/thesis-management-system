@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { ThesisApplication } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import StatusBadge from '../common/StatusBadge';
-import { Mail, XCircle, Trash2 } from 'lucide-react';
+import EditApplicationModal from './EditApplicationModal';
+import { Mail, XCircle, Trash2, Pencil } from 'lucide-react';
 
 interface AdminApplicationDetailModalProps {
   isOpen: boolean;
@@ -21,6 +23,8 @@ export default function AdminApplicationDetailModal({
   onDelete,
   onEmail,
 }: AdminApplicationDetailModalProps) {
+  const [showEditModal, setShowEditModal] = useState(false);
+
   const canRevoke =
     application.status === 'INSTRUCTOR_ACCEPTED' ||
     application.status === 'VERIFIED' ||
@@ -139,6 +143,13 @@ export default function AdminApplicationDetailModal({
             <Mail className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
             Email
           </Button>
+          <Button
+            variant="secondary"
+            onClick={() => setShowEditModal(true)}
+          >
+            <Pencil className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Edit
+          </Button>
           {canRevoke && (
             <Button
               variant="danger"
@@ -163,6 +174,14 @@ export default function AdminApplicationDetailModal({
           </Button>
         </div>
       </div>
+
+      {showEditModal && (
+        <EditApplicationModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          application={application}
+        />
+      )}
     </Modal>
   );
 }

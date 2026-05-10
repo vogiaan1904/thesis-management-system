@@ -6,6 +6,8 @@ import {
   Post,
   Patch,
   Body,
+  Param,
+  ParseUUIDPipe,
   Query,
   Res,
   UploadedFile,
@@ -28,6 +30,7 @@ import { UserRole } from '@prisma/client';
 import { InstructorsService } from './instructors.service';
 import { PreRegisterInstructorDto } from './dto/pre-register-instructor.dto';
 import { UpdateInstructorProfileDto } from './dto/update-instructor-profile.dto';
+import { AdminUpdateInstructorDto } from './dto/admin-update-instructor.dto';
 
 @ApiTags('instructors')
 @Controller('instructors')
@@ -47,6 +50,22 @@ export class InstructorsController {
   @ApiResponse({ status: 409, description: 'Email or userId already exists' })
   preRegister(@Body() dto: PreRegisterInstructorDto) {
     return this.instructorsService.preRegister(dto);
+  }
+
+  @Patch('admin/:id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Update an instructor profile (Admin only)',
+    description: 'Admin can update fullName, email, academicTitle, and domains for any instructor.',
+  })
+  @ApiResponse({ status: 200, description: 'Instructor updated' })
+  @ApiResponse({ status: 404, description: 'Instructor not found' })
+  @ApiResponse({ status: 409, description: 'Email already in use' })
+  adminUpdateInstructor(
+    @Param('id', ParseUUIDPipe) instructorId: string,
+    @Body() dto: AdminUpdateInstructorDto,
+  ) {
+    return this.instructorsService.adminUpdateInstructor(instructorId, dto);
   }
 
   @Get()

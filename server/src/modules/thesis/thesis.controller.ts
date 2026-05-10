@@ -307,6 +307,20 @@ export class ThesisController {
 
   // ============ ADMIN ENROLLMENT VERIFICATION ============
 
+  @Patch('admin/:id/info')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Admin update thesis info (Admin only)',
+    description: 'Admin can update thesis info without membership check. Blocked if period is ARCHIVED.',
+  })
+  @ApiResponse({ status: 200, description: 'Thesis information updated' })
+  async adminUpdateThesisInfo(
+    @Param('id', ParseUUIDPipe) thesisId: string,
+    @Body() dto: UpdateThesisInfoDto,
+  ) {
+    return this.thesisService.adminUpdateThesisInfo(thesisId, dto);
+  }
+
   @Get('admin/enrollment-stats')
   @Roles(UserRole.ADMIN)
   @ApiOperation({

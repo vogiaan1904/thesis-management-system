@@ -598,10 +598,12 @@ export interface UpdateThesisInfoData {
   thesisTitle?: string;
   goals?: string;
   agreedRequirements?: string;
+  notes?: string;
   domainIds?: string[];
   // Student contact info
   studentPersonalEmail?: string;
   studentPhone?: string;
+  extraInstructors?: { name: string; email?: string; role?: string }[];
 }
 
 // Thesis statistics
