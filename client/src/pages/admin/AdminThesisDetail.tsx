@@ -5,16 +5,18 @@ import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import ThesisStatusBadge from '../../components/thesis/ThesisStatusBadge';
 import AssignReviewerModal from '../../components/admin/AssignReviewerModal';
+import EditThesisInfoModal from '../../components/admin/EditThesisInfoModal';
 import { useThesisById } from '../../hooks/useThesis';
 import { useThesisGrades } from '../../hooks/useThesisGrades';
 import { useThesisReviewer, useRemoveReviewer } from '../../hooks/useThesisReviewers';
-import { UserPlus, UserMinus } from 'lucide-react';
+import { UserPlus, UserMinus, Pencil } from 'lucide-react';
 import type { ThesisStatus } from '../../types';
 
 export default function AdminThesisDetail() {
   const { id } = useParams<{ id: string }>();
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   const { data: thesis, isLoading: thesisLoading } = useThesisById(id || '');
   const { data: gradeData, isLoading: gradesLoading } = useThesisGrades(id || '');
@@ -77,6 +79,13 @@ export default function AdminThesisDetail() {
                   <ThesisStatusBadge status={thesis.status} size="sm" />
                 </div>
               </div>
+              <button
+                onClick={() => setShowEditModal(true)}
+                className="p-1.5 rounded-md text-gray-400 hover:text-[#7C2946] hover:bg-gray-100 transition-colors flex-shrink-0"
+                title="Edit thesis information"
+              >
+                <Pencil className="h-4 w-4" strokeWidth={1.5} />
+              </button>
             </div>
           </div>
 
@@ -257,6 +266,15 @@ export default function AdminThesisDetail() {
         variant="warning"
         isLoading={removeMutation.isPending}
       />
+
+      {/* Edit Thesis Info Modal */}
+      {showEditModal && thesis && (
+        <EditThesisInfoModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          thesis={thesis}
+        />
+      )}
     </div>
   );
 }

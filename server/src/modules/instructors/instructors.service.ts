@@ -9,6 +9,7 @@ import { PrismaService } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
 import { PreRegisterInstructorDto } from './dto/pre-register-instructor.dto';
 import { UpdateInstructorProfileDto } from './dto/update-instructor-profile.dto';
+import { AdminUpdateInstructorDto } from './dto/admin-update-instructor.dto';
 import { UserRole } from '@prisma/client';
 
 @Injectable()
@@ -215,6 +216,69 @@ export class InstructorsService {
       domains: instructor.instructorDomains.map((id) => id.domain),
       instructorDomains: undefined,
     }));
+  }
+
+  /**
+   * Admin updates an instructor's profile (fullName, email, academicTitle, domains).
+   */
+  async adminUpdateInstructor(instructorId: string, dto: AdminUpdateInstructorDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: instructorId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Instructor not found');
+    }
+
+    if (user.role !== UserRole.INSTRUCTOR) {
+      throw new BadRequestException('Target user is not an instructor');
+    }
+
+    // Check email uniqueness if changing email
+    if (dto.email !== undefined && dto.email !== user.email) {
+      const existing = await this.prisma.user.findUnique({
+        where: { email: dto.email },
+      });
+      if (existing) {
+        throw new ConflictException(`Email "${dto.email}" is already registered`);
+      }
+    }
+
+    // Validate domains if provided
+    if (dto.domainIds !== undefined) {
+      if (dto.domainIds.length > 0) {
+        const domains = await this.prisma.domain.findMany({
+          where: { id: { in: dto.domainIds }, isActive: true },
+        });
+        if (domains.length !== dto.domainIds.length) {
+          throw new BadRequestException('One or more domain IDs are invalid');
+        }
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // Update user fields
+      const userUpdate: Record<string, unknown> = {};
+      if (dto.fullName !== undefined) userUpdate.fullName = dto.fullName;
+      if (dto.email !== undefined) userUpdate.email = dto.email;
+      if (dto.academicTitle !== undefined) userUpdate.academicTitle = dto.academicTitle;
+
+      if (Object.keys(userUpdate).length > 0) {
+        await tx.user.update({ where: { id: instructorId }, data: userUpdate });
+      }
+
+      // Replace domain assignments
+      if (dto.domainIds !== undefined) {
+        await tx.instructorDomain.deleteMany({ where: { instructorId } });
+        if (dto.domainIds.length > 0) {
+          await tx.instructorDomain.createMany({
+            data: dto.domainIds.map((domainId) => ({ instructorId, domainId })),
+          });
+        }
+      }
+    });
+
+    return this.getProfile(instructorId);
   }
 
   /**

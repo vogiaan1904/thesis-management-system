@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Users, UserPlus } from 'lucide-react';
+import { Users, UserPlus, Pencil } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import TableHeader from '../../components/common/TableHeader';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
+import EditInstructorModal from '../../components/admin/EditInstructorModal';
 import { useInstructors, usePreRegisterInstructor } from '../../hooks/useInstructors';
 import { usePeriod } from '../../contexts/PeriodContext';
+import type { InstructorProfile } from '../../types';
 
 export default function InstructorDirectory() {
   const { currentPeriod } = usePeriod();
@@ -13,6 +15,7 @@ export default function InstructorDirectory() {
   const preRegister = usePreRegisterInstructor();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form, setForm] = useState({ userId: '', fullName: '', email: '', academicTitle: '' });
+  const [editingInstructor, setEditingInstructor] = useState<InstructorProfile | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +62,7 @@ export default function InstructorDirectory() {
               <TableHeader title={currentPeriod ? `Committee memberships in ${currentPeriod.code}` : 'Committees (all periods)'}>
                 Committees{currentPeriod ? ` (${currentPeriod.code})` : ''}
               </TableHeader>
+              <TableHeader />
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -80,6 +84,15 @@ export default function InstructorDirectory() {
                 <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.thesesAsInstructor ?? 0}</td>
                 <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.reviewerAssignments ?? 0}</td>
                 <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.councilMemberships ?? 0}</td>
+                <td className="px-4 py-2 w-10">
+                  <button
+                    onClick={() => setEditingInstructor(instructor)}
+                    className="p-1.5 rounded-md text-gray-400 hover:text-[#7C2946] hover:bg-gray-100 transition-colors"
+                    title="Edit instructor"
+                  >
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -144,6 +157,14 @@ export default function InstructorDirectory() {
           </div>
         </form>
       </Modal>
+
+      {editingInstructor && (
+        <EditInstructorModal
+          isOpen={!!editingInstructor}
+          onClose={() => setEditingInstructor(null)}
+          instructor={editingInstructor}
+        />
+      )}
     </div>
   );
 }

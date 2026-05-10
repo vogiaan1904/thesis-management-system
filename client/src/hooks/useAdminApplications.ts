@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { applicationService } from "../services/api";
 import type { PreThesisApplicationStats } from "../types";
 
@@ -16,6 +16,26 @@ export function useAdminApplications(filters?: {
     queryFn: () => applicationService.getAll(filters),
     enabled: !!filters?.periodId,
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminUpdateApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: {
+        motivationLetter?: string;
+        adminComment?: string;
+        creditsClaimed?: number;
+      };
+    }) => applicationService.adminUpdate(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-applications"] });
+    },
   });
 }
 

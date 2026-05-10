@@ -650,6 +650,26 @@ export const applicationService = {
     return response.data;
   },
 
+  /**
+   * Admin update a pre-thesis application
+   * PATCH /pre-thesis-applications/admin/:id
+   */
+  async adminUpdate(
+    id: string,
+    data: {
+      motivationLetter?: string;
+      adminComment?: string;
+      creditsClaimed?: number;
+    }
+  ): Promise<PreThesisApplication> {
+    const response = await apiClient.patch<PreThesisApplication>(
+      `/pre-thesis-applications/admin/${id}`,
+      data,
+    );
+    toast.success("Application updated");
+    return response.data;
+  },
+
 };
 
 // Pre-Thesis APIs (verified pre-thesis records with submissions)
@@ -1052,6 +1072,19 @@ export const thesisService = {
       data,
     );
     toast.success("Thesis information updated successfully!");
+    return response.data;
+  },
+
+  // Admin: update thesis info without membership check
+  async adminUpdateThesisInfo(
+    thesisId: string,
+    data: import("../types").UpdateThesisInfoData,
+  ): Promise<Thesis> {
+    const response = await apiClient.patch<Thesis>(
+      `/thesis/admin/${thesisId}/info`,
+      data,
+    );
+    toast.success("Thesis information updated");
     return response.data;
   },
 };
@@ -1734,6 +1767,23 @@ export const instructorService = {
       data
     );
     toast.success("Instructor pre-registered");
+    return response.data;
+  },
+
+  async adminUpdate(
+    id: string,
+    data: {
+      fullName?: string;
+      email?: string;
+      academicTitle?: string;
+      domainIds?: string[];
+    }
+  ): Promise<InstructorProfile> {
+    const response = await apiClient.patch<InstructorProfile>(
+      `/instructors/admin/${id}`,
+      data
+    );
+    toast.success("Instructor updated");
     return response.data;
   },
 

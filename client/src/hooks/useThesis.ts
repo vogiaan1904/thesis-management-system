@@ -405,3 +405,21 @@ export function useUpdateThesisInfo() {
     },
   });
 }
+
+export function useAdminUpdateThesisInfo() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      thesisId,
+      data,
+    }: {
+      thesisId: string;
+      data: UpdateThesisInfoData;
+    }) => thesisService.adminUpdateThesisInfo(thesisId, data),
+    onSuccess: (_, { thesisId }) => {
+      queryClient.invalidateQueries({ queryKey: thesisKeys.byId(thesisId) });
+      queryClient.invalidateQueries({ queryKey: thesisKeys.adminAll() });
+    },
+  });
+}

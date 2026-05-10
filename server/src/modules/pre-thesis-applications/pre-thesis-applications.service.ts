@@ -34,6 +34,7 @@ import {
   ReviewDecision,
 } from './dto/review-application.dto';
 import { UpdateApplicationDto } from './dto/update-application.dto';
+import { AdminUpdateApplicationDto } from './dto/admin-update-application.dto';
 import { PreThesisApplicationsGateway } from './pre-thesis-applications.gateway';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
@@ -1082,6 +1083,55 @@ export class PreThesisApplicationsService {
       },
       orderBy: {
         createdAt: 'desc',
+      },
+    });
+  }
+
+  /**
+   * Admin: update a pre-thesis application's editable fields.
+   * Blocked if the period is ARCHIVED.
+   */
+  async adminUpdateApplication(applicationId: string, dto: AdminUpdateApplicationDto) {
+    const application = await this.prisma.preThesisApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        period: { select: { id: true, status: true, code: true } },
+        student: { select: { id: true, fullName: true, email: true } },
+        topic: { select: { id: true, title: true } },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    assertPeriodStatus(
+      application.period,
+      ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+      'update application',
+    );
+
+    const updateData: Prisma.PreThesisApplicationUpdateInput = {};
+    if (dto.motivationLetter !== undefined) updateData.motivationLetter = dto.motivationLetter;
+    if (dto.adminComment !== undefined) updateData.adminComment = dto.adminComment;
+    if (dto.creditsClaimed !== undefined) updateData.creditsClaimed = dto.creditsClaimed;
+
+    if (Object.keys(updateData).length === 0) {
+      throw new BadRequestException('No valid fields to update');
+    }
+
+    return this.prisma.preThesisApplication.update({
+      where: { id: applicationId },
+      data: updateData,
+      include: {
+        student: {
+          select: { id: true, userId: true, fullName: true, email: true },
+        },
+        topic: {
+          include: {
+            instructor: { select: { id: true, fullName: true, email: true } },
+          },
+        },
       },
     });
   }

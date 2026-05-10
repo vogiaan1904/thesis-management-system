@@ -35,6 +35,27 @@ export function useUpdateInstructorProfile() {
   });
 }
 
+export function useAdminUpdateInstructor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: {
+        fullName?: string;
+        email?: string;
+        academicTitle?: string;
+        domainIds?: string[];
+      };
+    }) => instructorService.adminUpdate(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["instructors"] });
+    },
+  });
+}
+
 export function usePreRegisterInstructor() {
   const queryClient = useQueryClient();
   return useMutation({

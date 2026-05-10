@@ -356,6 +356,84 @@ export class ThesisService {
   }
 
   /**
+   * Admin: update thesis info without membership check.
+   * Blocked if the period is ARCHIVED.
+   */
+  async adminUpdateThesisInfo(thesisId: string, dto: UpdateThesisInfoDto) {
+    const thesis = await this.prisma.thesis.findUnique({
+      where: { id: thesisId },
+      include: {
+        period: { select: { id: true, status: true, code: true } },
+        instructor: { select: { id: true, fullName: true } },
+        student: { select: { id: true, fullName: true } },
+      },
+    });
+
+    if (!thesis) {
+      throw new NotFoundException('Thesis not found');
+    }
+
+    assertPeriodStatus(
+      thesis.period,
+      ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+      'update thesis info',
+    );
+
+    const updateData: Prisma.ThesisUpdateInput = {};
+    if (dto.thesisTitle !== undefined) updateData.thesisTitle = dto.thesisTitle;
+    if (dto.goals !== undefined) updateData.goals = dto.goals;
+    if (dto.agreedRequirements !== undefined) updateData.agreedRequirements = dto.agreedRequirements;
+    if (dto.notes !== undefined) updateData.notes = dto.notes;
+    if (dto.extraInstructors !== undefined)
+      updateData.extraInstructors = dto.extraInstructors as unknown as Prisma.InputJsonValue;
+    if (dto.studentPersonalEmail !== undefined) updateData.studentPersonalEmail = dto.studentPersonalEmail;
+    if (dto.studentPhone !== undefined) updateData.studentPhone = dto.studentPhone;
+
+    if (dto.domainIds !== undefined && dto.domainIds.length > 0) {
+      const validDomains = await this.prisma.domain.findMany({
+        where: { id: { in: dto.domainIds }, isActive: true },
+        select: { id: true },
+      });
+      if (validDomains.length !== dto.domainIds.length) {
+        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+      }
+    }
+
+    if (Object.keys(updateData).length === 0 && dto.domainIds === undefined) {
+      throw new BadRequestException('No valid fields to update');
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (dto.domainIds !== undefined) {
+        await tx.thesisDomain.deleteMany({ where: { thesisId } });
+        if (dto.domainIds.length > 0) {
+          await tx.thesisDomain.createMany({
+            data: dto.domainIds.map((domainId) => ({ thesisId, domainId })),
+          });
+        }
+      }
+      return tx.thesis.update({ where: { id: thesisId }, data: updateData });
+    });
+
+    const updatedFields = [
+      ...Object.keys(updateData),
+      ...(dto.domainIds !== undefined ? ['domains'] : []),
+    ];
+
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.THESIS_INFO_UPDATED, {
+      thesisId,
+      thesisTitle: updated.thesisTitle || thesis.thesisTitle,
+      updatedById: thesis.instructorId,
+      updatedByName: 'Admin',
+      updatedFields,
+      studentId: thesis.studentId,
+      instructorId: thesis.instructorId,
+    } as ThesisInfoUpdatedEvent);
+
+    return updated;
+  }
+
+  /**
    * Look up a single student by userId for the create-thesis form.
    * Returns basic info if found, throws 404 if not.
    */
