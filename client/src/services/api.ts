@@ -421,6 +421,116 @@ export const topicService = {
     await apiClient.delete(`/pre-thesis-topics/${id}`);
     toast.success("Topic deleted successfully!");
   },
+
+  // Admin endpoints
+  async adminGetAll(filters?: {
+    periodId?: string;
+    topicType?: string;
+    status?: string;
+    instructorId?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: string;
+  }): Promise<PaginatedResponse<PreThesisTopic>> {
+    const params = new URLSearchParams();
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          params.append(key, String(value));
+        }
+      });
+    }
+    if (!params.has("page")) params.append("page", "1");
+    if (!params.has("limit")) params.append("limit", "20");
+    const response = await apiClient.get<PaginatedResponse<PreThesisTopic>>(
+      `/pre-thesis-topics/admin/all?${params.toString()}`,
+    );
+    return response.data;
+  },
+
+  async adminGetStats(
+    periodId: string,
+  ): Promise<{
+    total: number;
+    active: number;
+    inactive: number;
+    full: number;
+    thesisType: number;
+    capstoneType: number;
+  }> {
+    const response = await apiClient.get(
+      `/pre-thesis-topics/admin/stats?periodId=${periodId}`,
+    );
+    return response.data;
+  },
+
+  async adminUpdate(
+    id: string,
+    data: Partial<TopicFormData & { status?: string }>,
+  ): Promise<PreThesisTopic> {
+    const response = await apiClient.patch<PreThesisTopic>(
+      `/pre-thesis-topics/admin/${id}`,
+      data,
+    );
+    toast.success("Topic updated successfully!");
+    return response.data;
+  },
+
+  async adminDeactivate(id: string): Promise<PreThesisTopic> {
+    const response = await apiClient.patch<PreThesisTopic>(
+      `/pre-thesis-topics/admin/${id}/deactivate`,
+    );
+    toast.success("Topic deactivated successfully!");
+    return response.data;
+  },
+
+  async adminDelete(id: string): Promise<void> {
+    await apiClient.delete(`/pre-thesis-topics/admin/${id}`);
+    toast.success("Topic deleted successfully!");
+  },
+};
+
+// Admin Pre-Thesis Management APIs
+export const adminPreThesisService = {
+  async getAll(filters?: {
+    periodId?: string;
+    instructorId?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: string;
+  }): Promise<PaginatedResponse<PreThesis>> {
+    const params = new URLSearchParams();
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          params.append(key, String(value));
+        }
+      });
+    }
+    if (!params.has("page")) params.append("page", "1");
+    if (!params.has("limit")) params.append("limit", "20");
+    const response = await apiClient.get<PaginatedResponse<PreThesis>>(
+      `/pre-thesis/admin/all?${params.toString()}`,
+    );
+    return response.data;
+  },
+
+  async getStats(
+    periodId: string,
+  ): Promise<{
+    total: number;
+    withSubmissions: number;
+    withoutSubmissions: number;
+  }> {
+    const response = await apiClient.get(
+      `/pre-thesis/admin/stats?periodId=${periodId}`,
+    );
+    return response.data;
+  },
 };
 
 // Pre-Thesis Application APIs

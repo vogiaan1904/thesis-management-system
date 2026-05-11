@@ -87,7 +87,9 @@ export function getNavGroups(role: string): NavGroup[] {
         {
           label: 'Pre-Thesis',
           links: [
+            { path: '/admin/pre-thesis-topics', label: 'Topics', icon: BookOpen },
             { path: '/admin', label: 'Applications', icon: ClipboardList },
+            { path: '/admin/pre-thesis-management', label: 'Pre-Thesis Management', icon: GraduationCap },
           ],
         },
         {

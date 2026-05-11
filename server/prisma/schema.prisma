@@ -157,6 +157,10 @@ enum NotificationType {
 
   // Domain AI
   DOMAIN_AUTO_CLASSIFIED // AI auto-classified domain into groups
+
+  // Pre-thesis topic management
+  TOPIC_DEACTIVATED // Admin deactivated a topic
+  TOPIC_DELETED // Admin deleted a topic
 }
 
 enum NotificationPriority {

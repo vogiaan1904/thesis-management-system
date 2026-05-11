@@ -22,6 +22,8 @@ import {
   ApplicationWithdrawnEvent,
   ThesisInfoUpdatedEvent,
   DomainAutoClassifiedEvent,
+  TopicDeactivatedEvent,
+  TopicDeletedEvent,
 } from './notification-events';
 
 @Injectable()
@@ -461,6 +463,41 @@ export class NotificationListener {
       metadata: {
         domainName: event.domainName,
         groupNames: event.groupNames,
+      },
+    });
+  }
+
+  // ============ Pre-Thesis Topic Events ============
+
+  @OnEvent(NOTIFICATION_EVENTS.TOPIC_DEACTIVATED)
+  async handleTopicDeactivated(event: TopicDeactivatedEvent) {
+    await this.notificationsService.createAndSend({
+      userId: event.instructorId,
+      type: 'TOPIC_DEACTIVATED',
+      priority: 'MEDIUM',
+      title: 'Topic Deactivated',
+      message: `Your topic "${event.topicTitle}" (${event.topicCode}) has been deactivated by the department.`,
+      entityId: event.topicId,
+      entityType: 'pre-thesis-topic',
+      metadata: {
+        topicCode: event.topicCode,
+        topicTitle: event.topicTitle,
+      },
+    });
+  }
+
+  @OnEvent(NOTIFICATION_EVENTS.TOPIC_DELETED)
+  async handleTopicDeleted(event: TopicDeletedEvent) {
+    await this.notificationsService.createAndSend({
+      userId: event.instructorId,
+      type: 'TOPIC_DELETED',
+      priority: 'MEDIUM',
+      title: 'Topic Deleted',
+      message: `Your topic "${event.topicTitle}" (${event.topicCode}) has been deleted by the department.`,
+      entityType: 'pre-thesis-topic',
+      metadata: {
+        topicCode: event.topicCode,
+        topicTitle: event.topicTitle,
       },
     });
   }

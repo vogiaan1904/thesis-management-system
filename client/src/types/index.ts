@@ -244,7 +244,9 @@ export interface PreThesisTopic {
   } | null;
   domains?: { id: string; name: string }[];
   _count?: {
-    registrations: number;
+    registrations?: number;
+    applications?: number;
+    preTheses?: number;
   };
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -319,8 +321,15 @@ export interface PreThesis {
     period?: Period;
   };
   applicationId: string;
+  application?: {
+    id: string;
+    status: string;
+  };
   status: 'IN_PROGRESS';
   submissions?: PreThesisSubmission[];
+  _count?: {
+    submissions: number;
+  };
   createdAt: string | Date;
   updatedAt: string | Date;
 }

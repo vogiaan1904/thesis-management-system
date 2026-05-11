@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -23,6 +24,8 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { CreatePreThesisTopicDto } from './dto/create-topic.dto';
 import { PreThesisTopicFilterDto } from './dto/topic-filter.dto';
 import { UpdatePreThesisTopicDto } from './dto/update-topic.dto';
+import { AdminTopicFilterDto } from './dto/admin-topic-filter.dto';
+import { AdminUpdateTopicDto } from './dto/admin-update-topic.dto';
 import { PreThesisTopicsService } from './pre-thesis-topics.service';
 
 @ApiTags('pre-thesis-topics')
@@ -77,6 +80,67 @@ export class PreThesisTopicsController {
   ) {
     return this.preThesisTopicsService.findByInstructor(instructorId, periodId);
   }
+
+  // ============ ADMIN ENDPOINTS (before :id routes) ============
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin/all')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: Get all topics with filters and pagination' })
+  @ApiResponse({ status: 200, description: 'Topics retrieved successfully' })
+  adminFindAll(@Query() filterDto: AdminTopicFilterDto) {
+    return this.preThesisTopicsService.adminFindAll(filterDto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin/stats')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: Get topic statistics for a period' })
+  @ApiResponse({ status: 200, description: 'Stats retrieved successfully' })
+  adminGetStats(@Query('periodId', ParseUUIDPipe) periodId: string) {
+    return this.preThesisTopicsService.adminGetStats(periodId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Patch('admin/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: Update topic (no ownership check)' })
+  @ApiResponse({ status: 200, description: 'Topic updated successfully' })
+  @ApiResponse({ status: 404, description: 'Topic not found' })
+  adminUpdate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AdminUpdateTopicDto,
+  ) {
+    return this.preThesisTopicsService.adminUpdate(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Patch('admin/:id/deactivate')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: Deactivate topic' })
+  @ApiResponse({ status: 200, description: 'Topic deactivated successfully' })
+  @ApiResponse({ status: 404, description: 'Topic not found' })
+  adminDeactivate(@Param('id', ParseUUIDPipe) id: string) {
+    return this.preThesisTopicsService.adminDeactivate(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Delete('admin/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: Delete topic (blocked if verified applications exist)' })
+  @ApiResponse({ status: 200, description: 'Topic deleted successfully' })
+  @ApiResponse({ status: 400, description: 'Cannot delete topic with accepted/verified applications' })
+  @ApiResponse({ status: 404, description: 'Topic not found' })
+  adminRemove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.preThesisTopicsService.adminRemove(id);
+  }
+
+  // ============ PUBLIC / GENERAL ENDPOINTS ============
 
   @Get(':id')
   @ApiOperation({ summary: 'Get topic by ID' })

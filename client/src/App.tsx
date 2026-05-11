@@ -36,6 +36,8 @@ import DomainManagement from "./pages/admin/DomainManagement";
 import InstructorDirectory from "./pages/admin/InstructorDirectory";
 import AdminThesisDetail from "./pages/admin/AdminThesisDetail";
 import DefenseCommittees from "./pages/admin/DefenseCommittees";
+import PreThesisTopics from "./pages/admin/PreThesisTopics";
+import PreThesisManagement from "./pages/admin/PreThesisManagement";
 
 // Configure React Query client
 const queryClient = new QueryClient({
@@ -270,11 +272,31 @@ function AppRoutes() {
 
       {/* Admin Routes */}
       <Route
+        path="/admin/pre-thesis-topics"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <PreThesisTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin"
         element={
           <ProtectedRoute allowedRoles={["admin", "department"]}>
             <Layout>
               <PreThesisApplications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/pre-thesis-management"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "department"]}>
+            <Layout>
+              <PreThesisManagement />
             </Layout>
           </ProtectedRoute>
         }
