@@ -49,6 +49,10 @@ export const NOTIFICATION_EVENTS = {
   // Domain
   DOMAIN_REQUESTED: 'notification.domain.requested',
   DOMAIN_AUTO_CLASSIFIED: 'notification.domain.auto-classified',
+
+  // Pre-thesis topics (admin)
+  TOPIC_DEACTIVATED: 'notification.topic.deactivated',
+  TOPIC_DELETED: 'notification.topic.deleted',
 } as const;
 
 // ============ Event Payload Interfaces ============
@@ -279,4 +283,19 @@ export interface DomainAutoClassifiedEvent {
   domainName: string;
   groupNames: string[];
   groupCount: number;
+}
+
+// ============ Pre-Thesis Topic Events ============
+
+export interface TopicDeactivatedEvent {
+  topicId: string;
+  topicCode: string;
+  topicTitle: string;
+  instructorId: string;
+}
+
+export interface TopicDeletedEvent {
+  topicCode: string;
+  topicTitle: string;
+  instructorId: string;
 }

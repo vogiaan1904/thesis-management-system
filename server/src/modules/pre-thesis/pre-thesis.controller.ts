@@ -19,6 +19,7 @@ import { extname, join } from 'path';
 import { createReadStream, existsSync } from 'fs';
 import { PreThesisService } from './pre-thesis.service';
 import { CreatePreThesisSubmissionDto } from './dto/create-pre-thesis-submission.dto';
+import { AdminPreThesisFilterDto } from './dto/admin-pre-thesis-filter.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -86,6 +87,28 @@ export class PreThesisController {
   ) {
     return this.preThesisService.getMyPreThesis(studentId, periodId);
   }
+
+  // ============ ADMIN ENDPOINTS (before :id routes) ============
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin/all')
+  @ApiOperation({ summary: 'Admin: Get all pre-theses with filters and pagination' })
+  @ApiResponse({ status: 200, description: 'Pre-theses retrieved successfully' })
+  adminFindAll(@Query() filterDto: AdminPreThesisFilterDto) {
+    return this.preThesisService.adminFindAll(filterDto);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin/stats')
+  @ApiOperation({ summary: 'Admin: Get pre-thesis statistics for a period' })
+  @ApiResponse({ status: 200, description: 'Stats retrieved successfully' })
+  adminGetStats(@Query('periodId', ParseUUIDPipe) periodId: string) {
+    return this.preThesisService.adminGetStats(periodId);
+  }
+
+  // ============ GENERAL ENDPOINTS ============
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN)

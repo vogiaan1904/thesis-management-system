@@ -12,7 +12,13 @@ import { PrismaService } from '../../infra/prisma/prisma.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { DeliverableSubmittedEvent } from '../notifications/notification-events';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
+import {
+  createPaginationMeta,
+  getPaginationParams,
+  getSortParams,
+} from '../../common/utils/pagination.util';
 import { CreatePreThesisSubmissionDto } from './dto/create-pre-thesis-submission.dto';
+import { AdminPreThesisFilterDto } from './dto/admin-pre-thesis-filter.dto';
 
 @Injectable()
 export class PreThesisService {
@@ -355,5 +361,119 @@ export class PreThesisService {
     });
 
     return preTheses;
+  }
+
+  // ============ ADMIN ENDPOINTS ============
+
+  /**
+   * Admin: list all pre-theses with filters, pagination, and submission counts
+   */
+  async adminFindAll(filterDto: AdminPreThesisFilterDto) {
+    const { periodId, instructorId, search } = filterDto;
+
+    const where: Prisma.PreThesisWhereInput = {};
+
+    if (periodId) {
+      where.periodId = periodId;
+    }
+
+    if (instructorId) {
+      where.topic = { instructorId };
+    }
+
+    if (search) {
+      where.OR = [
+        { student: { fullName: { contains: search, mode: 'insensitive' } } },
+        { student: { userId: { contains: search, mode: 'insensitive' } } },
+        { topic: { title: { contains: search, mode: 'insensitive' } } },
+        { topic: { topicCode: { contains: search, mode: 'insensitive' } } },
+      ];
+    }
+
+    const { skip, take } = getPaginationParams(filterDto);
+    const orderBy = getSortParams(
+      filterDto,
+      ['createdAt', 'status'],
+      'createdAt',
+      'desc',
+    );
+
+    const [preTheses, total] = await Promise.all([
+      this.prisma.preThesis.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          student: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+              program: true,
+              major: true,
+            },
+          },
+          topic: {
+            include: {
+              instructor: {
+                select: {
+                  id: true,
+                  userId: true,
+                  fullName: true,
+                  email: true,
+                },
+              },
+              domains: {
+                include: { domain: { select: { id: true, name: true } } },
+              },
+            },
+          },
+          application: {
+            select: {
+              id: true,
+              status: true,
+            },
+          },
+          _count: {
+            select: {
+              submissions: true,
+            },
+          },
+        },
+        orderBy,
+      }),
+      this.prisma.preThesis.count({ where }),
+    ]);
+
+    return {
+      data: preTheses.map((pt) => ({
+        ...pt,
+        topic: {
+          ...pt.topic,
+          domains: pt.topic.domains.map((d) => d.domain),
+        },
+      })),
+      meta: createPaginationMeta(total, filterDto),
+    };
+  }
+
+  /**
+   * Admin: pre-thesis statistics for a period
+   */
+  async adminGetStats(periodId: string) {
+    const where = { periodId };
+
+    const [total, withSubmissions, withoutSubmissions] = await Promise.all([
+      this.prisma.preThesis.count({ where }),
+      this.prisma.preThesis.count({
+        where: { ...where, submissions: { some: {} } },
+      }),
+      this.prisma.preThesis.count({
+        where: { ...where, submissions: { none: {} } },
+      }),
+    ]);
+
+    return { total, withSubmissions, withoutSubmissions };
   }
 }

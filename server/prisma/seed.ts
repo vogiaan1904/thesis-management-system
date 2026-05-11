@@ -100,7 +100,7 @@ async function main() {
   console.log('[SEED] Created 1 admin, 23 instructors, 1 demo student');
 
   // ============ PERIODS ============
-  console.log('[SEED] Creating 3 periods...');
+  console.log('[SEED] Creating 4 periods...');
 
   // Period 1 (LAST): SEM12526 — Semester 1 2025-2026 — EXECUTION (late stage, submission deadline passed)
   const period1 = await prisma.period.upsert({
@@ -151,7 +151,30 @@ async function main() {
     },
   });
 
-  // Period 3 (NEXT): SEM12627 — Semester 1 2026-2027 — PLANNING
+  // Period 3 (SUMMER): SEM32526 — Summer Semester 2025-2026 — REGISTRATION
+  const periodSummer = await prisma.period.upsert({
+    where: { code: 'SEM32526' },
+    update: {},
+    create: {
+      code: 'SEM32526',
+      name: 'Summer Semester',
+      semester: 3,
+      academicYear: '2025-2026',
+      status: PeriodStatus.REGISTRATION,
+      planningStartDate: new Date('2026-06-15'),
+      planningEndDate: new Date('2026-07-05'),
+      registrationStartDate: new Date('2026-07-06'),
+      registrationEndDate: new Date('2026-07-20'),
+      reviewDeadline: new Date('2026-07-28'),
+      verificationDate: new Date('2026-08-03'),
+      submissionDeadline: new Date('2026-10-15'),
+      maxApplicationsPerStudent: 3,
+      isCurrent: false,
+      autoTransition: false,
+    },
+  });
+
+  // Period 4 (NEXT): SEM12627 — Semester 1 2026-2027 — PLANNING
   await prisma.period.upsert({
     where: { code: 'SEM12627' },
     update: {},
@@ -173,7 +196,7 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 3 periods: SEM12526 (last, EXECUTION), SEM22526 (current, EXECUTION), SEM12627 (next, PLANNING)');
+  console.log('[SEED] Created 4 periods: SEM12526 (last, EXECUTION), SEM22526 (current, EXECUTION), SEM32526 (summer, REGISTRATION), SEM12627 (next, PLANNING)');
 
   // ============ RESEARCH DOMAINS & DOMAIN GROUPS ============
   console.log('[SEED] Creating research domains and domain groups (ACM CCS-based taxonomy)...');
@@ -1035,6 +1058,137 @@ async function main() {
   }
   console.log('[SEED]   SEM22526: 5 topics with domains (no student data)');
 
+  // ============ SEM32526 (SUMMER) DATA ============
+  console.log('[SEED] Seeding SEM32526 (summer semester) data...');
+
+  // --- SEM32526 Pre-Thesis Topics (5, same as SEM22526) ---
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S32526C001' },
+    update: {},
+    create: {
+      topicCode: 'S32526C001',
+      periodId: periodSummer.id,
+      templateId: template2.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Enterprise Web Management System Development',
+      description: template2.description,
+      phase1Requirements: template2.phase1Requirements,
+      phase2Requirements: template2.phase2Requirements,
+      prerequisites: template2.prerequisites,
+      references: template2.references as any,
+      maxStudents: 3,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst9.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S32526T001' },
+    update: {},
+    create: {
+      topicCode: 'S32526T001',
+      periodId: periodSummer.id,
+      templateId: template1.id,
+      topicType: TopicType.THESIS,
+      title: 'Machine Learning Research and Application in Data Analysis',
+      description: template1.description,
+      phase1Requirements: template1.phase1Requirements,
+      phase2Requirements: template1.phase2Requirements,
+      prerequisites: template1.prerequisites,
+      references: template1.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst5.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S32526T002' },
+    update: {},
+    create: {
+      topicCode: 'S32526T002',
+      periodId: periodSummer.id,
+      templateId: template4.id,
+      topicType: TopicType.THESIS,
+      title: 'Cross-Platform Mobile Application Development',
+      description: template4.description,
+      phase1Requirements: template4.phase1Requirements,
+      phase2Requirements: template4.phase2Requirements,
+      prerequisites: template4.prerequisites,
+      references: template4.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst9.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S32526C002' },
+    update: {},
+    create: {
+      topicCode: 'S32526C002',
+      periodId: periodSummer.id,
+      templateId: template3.id,
+      topicType: TopicType.CAPSTONE,
+      title: 'Smart Environmental Monitoring IoT System',
+      description: template3.description,
+      phase1Requirements: template3.phase1Requirements,
+      phase2Requirements: template3.phase2Requirements,
+      prerequisites: template3.prerequisites,
+      references: template3.references as any,
+      maxStudents: 2,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst7.id,
+    },
+  });
+
+  await prisma.preThesisTopic.upsert({
+    where: { topicCode: 'S32526T003' },
+    update: {},
+    create: {
+      topicCode: 'S32526T003',
+      periodId: periodSummer.id,
+      templateId: template5.id,
+      topicType: TopicType.THESIS,
+      title: 'AI Application in Medical Diagnosis',
+      description: template5.description,
+      phase1Requirements: template5.phase1Requirements,
+      phase2Requirements: template5.phase2Requirements,
+      prerequisites: template5.prerequisites,
+      references: template5.references as any,
+      maxStudents: 1,
+      currentStudents: 0,
+      status: TopicStatus.ACTIVE,
+      instructorId: inst6.id,
+    },
+  });
+
+  // Assign domains to SEM32526 topics (same as SEM22526)
+  const hk32526TopicDomains = [
+    { topicCode: 'S32526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
+    { topicCode: 'S32526T001', domainIds: [domains['Artificial Intelligence'], domains['Machine Learning'], domains['Data Science']] },
+    { topicCode: 'S32526T002', domainIds: [domains['Mobile Computing'], domains['Cross-Platform Development']] },
+    { topicCode: 'S32526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems'], domains['Sensor Networks']] },
+    { topicCode: 'S32526T003', domainIds: [domains['Deep Learning'], domains['Computer Vision'], domains['Medical Imaging']] },
+  ];
+  for (const entry of hk32526TopicDomains) {
+    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    if (topic) {
+      for (const domainId of entry.domainIds) {
+        await prisma.preThesisTopicDomain.upsert({
+          where: { topicId_domainId: { topicId: topic.id, domainId } },
+          update: {},
+          create: { topicId: topic.id, domainId },
+        });
+      }
+    }
+  }
+  console.log('[SEED]   SEM32526: 5 topics with domains (student data seeded via SQL)');
+
   // ============ SEM12627 (NEXT) — PLANNING ============
   console.log('[SEED] Seeding SEM12627 (planning period) topics...');
 
@@ -1276,12 +1430,14 @@ async function main() {
   console.log('  e.g. dang.tam.nhan@hcmiu.edu.vn, ho.long.van@hcmiu.edu.vn, le.thanh.son@hcmiu.edu.vn');
   console.log('');
   console.log('[SEED] Periods:');
-  console.log('  SEM12526 (Last)    — EXECUTION — Sem 1 2025-2026');
-  console.log('  SEM22526 (Current) — EXECUTION — Sem 2 2025-2026 [isCurrent=true]');
-  console.log('  SEM12627 (Next)    — PLANNING  — Sem 1 2026-2027');
+  console.log('  SEM12526 (Last)    — EXECUTION    — Sem 1 2025-2026');
+  console.log('  SEM22526 (Current) — EXECUTION    — Sem 2 2025-2026 [isCurrent=true]');
+  console.log('  SEM32526 (Summer)  — REGISTRATION — Summer 2025-2026');
+  console.log('  SEM12627 (Next)    — PLANNING     — Sem 1 2026-2027');
   console.log('');
   console.log('[SEED] SEM12526 (last): 4 topics');
   console.log('[SEED] SEM22526 (current): 5 topics');
+  console.log('[SEED] SEM32526 (summer): 5 topics (same as SEM22526, student data via SQL)');
   console.log('[SEED] SEM12627 (next): 6 topics (PLANNING — 4 THESIS, 2 CAPSTONE)');
   console.log('');
   console.log('[SEED] 1 demo student: student@student.hcmiu.edu.vn / student123');

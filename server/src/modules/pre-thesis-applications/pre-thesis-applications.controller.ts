@@ -1,35 +1,35 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  UseGuards,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
   Query,
   Res,
-  ParseUUIDPipe,
+  UseGuards,
 } from '@nestjs/common';
-import { Response } from 'express';
-import { PreThesisApplicationsService } from './pre-thesis-applications.service';
-import { ApplyTopicDto } from './dto/apply-topic.dto';
-import { ReviewApplicationDto } from './dto/review-application.dto';
-import { BulkReviewDto } from './dto/bulk-review.dto';
-import { ApplicationFilterDto } from './dto/application-filter.dto';
-import { UpdateApplicationDto } from './dto/update-application.dto';
-import { AdminUpdateApplicationDto } from './dto/admin-update-application.dto';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { UserRole } from '@prisma/client';
 import {
-  ApiTags,
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
+  ApiTags,
 } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
+import { Response } from 'express';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { AdminUpdateApplicationDto } from './dto/admin-update-application.dto';
+import { ApplicationFilterDto } from './dto/application-filter.dto';
+import { ApplyTopicDto } from './dto/apply-topic.dto';
+import { BulkReviewDto } from './dto/bulk-review.dto';
+import { ReviewApplicationDto } from './dto/review-application.dto';
+import { UpdateApplicationDto } from './dto/update-application.dto';
+import { PreThesisApplicationsService } from './pre-thesis-applications.service';
 
 @ApiTags('pre-thesis-applications')
 @Controller('pre-thesis-applications')
@@ -243,7 +243,9 @@ export class PreThesisApplicationsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Patch('admin/:id')
-  @ApiOperation({ summary: 'Admin update a pre-thesis application (Admin only)' })
+  @ApiOperation({
+    summary: 'Admin update a pre-thesis application (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Application updated' })
   @ApiResponse({ status: 404, description: 'Application not found' })
   adminUpdateApplication(

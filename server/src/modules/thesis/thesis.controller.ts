@@ -311,7 +311,8 @@ export class ThesisController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: 'Admin update thesis info (Admin only)',
-    description: 'Admin can update thesis info without membership check. Blocked if period is ARCHIVED.',
+    description:
+      'Admin can update thesis info without membership check. Blocked if period is ARCHIVED.',
   })
   @ApiResponse({ status: 200, description: 'Thesis information updated' })
   async adminUpdateThesisInfo(
