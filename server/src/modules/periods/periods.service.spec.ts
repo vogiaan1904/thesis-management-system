@@ -20,7 +20,7 @@ import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 function makePeriod(overrides: Record<string, any> = {}) {
   return {
     id: 'period-1',
-    code: 'SEM12526',
+    code: 'SEM1-2526',
     name: 'Semester 1',
     academicYear: '2025-2026',
     status: 'PLANNING',
@@ -123,12 +123,12 @@ describe('PeriodsService', () => {
       expect(result.period).toEqual(created);
       expect(result.warnings).toBeDefined();
       expect(prisma.period.findUnique).toHaveBeenCalledWith({
-        where: { code: 'SEM12526' },
+        where: { code: 'SEM1-2526' },
       });
       expect(prisma.period.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            code: 'SEM12526',
+            code: 'SEM1-2526',
             name: 'Semester 1',
             semester: 1,
             academicYear: dto.academicYear,
@@ -151,7 +151,7 @@ describe('PeriodsService', () => {
 
       await expect(service.create(dto)).rejects.toThrow(ConflictException);
       await expect(service.create(dto)).rejects.toThrow(
-        'Period with code SEM12526 already exists',
+        'Period with code SEM1-2526 already exists',
       );
       expect(prisma.period.create).not.toHaveBeenCalled();
     });
@@ -236,7 +236,7 @@ describe('PeriodsService', () => {
   describe('findAll', () => {
     const periods = [
       makePeriod(),
-      makePeriod({ id: 'period-2', code: 'SEM22526' }),
+      makePeriod({ id: 'period-2', code: 'SEM2-2526' }),
     ];
 
     it('should return paginated periods without status filter', async () => {
@@ -467,11 +467,11 @@ describe('PeriodsService', () => {
       const period = makePeriod();
       prisma.period.findUnique.mockResolvedValue(period);
 
-      const result = await service.findByCode('SEM12526');
+      const result = await service.findByCode('SEM1-2526');
 
       expect(result).toEqual(period);
       expect(prisma.period.findUnique).toHaveBeenCalledWith({
-        where: { code: 'SEM12526' },
+        where: { code: 'SEM1-2526' },
         include: {
           _count: {
             select: { preThesisTopics: true, verificationBatches: true },
@@ -483,11 +483,11 @@ describe('PeriodsService', () => {
     it('should throw NotFoundException when code not found', async () => {
       prisma.period.findUnique.mockResolvedValue(null);
 
-      await expect(service.findByCode('SEM99999')).rejects.toThrow(
+      await expect(service.findByCode('SEM9-9999')).rejects.toThrow(
         NotFoundException,
       );
-      await expect(service.findByCode('SEM99999')).rejects.toThrow(
-        'Period with code SEM99999 not found',
+      await expect(service.findByCode('SEM9-9999')).rejects.toThrow(
+        'Period with code SEM9-9999 not found',
       );
     });
   });
@@ -706,7 +706,7 @@ describe('PeriodsService', () => {
           .mockResolvedValueOnce(0);
         const updated = makePeriod({
           status: 'REGISTRATION',
-          code: 'SEM12526',
+          code: 'SEM1-2526',
           name: 'Semester 1',
         });
         prisma.period.update.mockResolvedValue(updated);
@@ -1090,12 +1090,12 @@ describe('PeriodsService', () => {
     it('should throw when trying to replace REGISTRATION current with non-REGISTRATION period', async () => {
       const period = makePeriod({
         id: 'period-new',
-        code: 'SEM22526',
+        code: 'SEM2-2526',
         status: 'REVIEW',
       });
       const currentRegPeriod = makePeriod({
         id: 'period-old',
-        code: 'SEM12526',
+        code: 'SEM1-2526',
         status: 'REGISTRATION',
         isCurrent: true,
       });
@@ -1114,12 +1114,12 @@ describe('PeriodsService', () => {
     it('should allow replacing REGISTRATION current with another REGISTRATION period', async () => {
       const period = makePeriod({
         id: 'period-new',
-        code: 'SEM22526',
+        code: 'SEM2-2526',
         status: 'REGISTRATION',
       });
       const currentRegPeriod = makePeriod({
         id: 'period-old',
-        code: 'SEM12526',
+        code: 'SEM1-2526',
         status: 'REGISTRATION',
         isCurrent: true,
       });

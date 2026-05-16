@@ -280,8 +280,8 @@ model User {
 
 model Period {
   id           String       @id @default(uuid())
-  code         String       @unique // "SEM12526", "SEM32526"
-  name         String // "Semester 1", "Summer Semester"
+  code         String       @unique // "SEM1-2526", "SEM3-2526"
+  name         String // "Semester 1", "Semester 3"
   academicYear String // "2025-2026"
   semester     Int? // 1, 2, or 3 (Summer) — nullable for legacy periods
   status       PeriodStatus @default(PLANNING)
@@ -357,7 +357,7 @@ model PreThesisTopicTemplate {
 
 model PreThesisTopic {
   id                 String      @id @default(uuid())
-  topicCode          String      @unique // Format: SEM12526-DCLV-010
+  topicCode          String      @unique // Format: SEM1-2526-DCLV-010
   periodId           String
   period             Period      @relation(fields: [periodId], references: [id], onDelete: Cascade)
   topicType          TopicType

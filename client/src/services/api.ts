@@ -766,17 +766,13 @@ export const applicationService = {
    */
   async adminUpdate(
     id: string,
-    data: {
-      motivationLetter?: string;
-      adminComment?: string;
-      creditsClaimed?: number;
-    }
+    data: { adminComment: string }
   ): Promise<PreThesisApplication> {
     const response = await apiClient.patch<PreThesisApplication>(
       `/pre-thesis-applications/admin/${id}`,
       data,
     );
-    toast.success("Application updated");
+    toast.success("Comment saved");
     return response.data;
   },
 

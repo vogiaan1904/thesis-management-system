@@ -249,7 +249,7 @@ describe('NotificationsService', () => {
   describe('notifyPeriodTransition', () => {
     const baseEvent: PeriodTransitionedEvent = {
       periodId: 'period-1',
-      periodCode: 'SEM22525',
+      periodCode: 'SEM2-2525',
       periodName: 'Semester 2 2025',
       newStatus: 'REGISTRATION',
     };
@@ -417,7 +417,7 @@ describe('NotificationsService', () => {
           expect.objectContaining({
             title: 'Period Update: Registration',
             message:
-              'Period "Semester 2 2025" (SEM22525) has entered the Registration phase.',
+              'Period "Semester 2 2025" (SEM2-2525) has entered the Registration phase.',
           }),
         ],
       });

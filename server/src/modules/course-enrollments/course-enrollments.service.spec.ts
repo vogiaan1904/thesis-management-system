@@ -107,7 +107,7 @@ describe('CourseEnrollmentsService', () => {
 
   const makePeriod = (overrides?: Record<string, unknown>) => ({
     id: 'period-1',
-    code: 'SEM22525',
+    code: 'SEM2-2525',
     status: 'REVIEW',
     ...overrides,
   });

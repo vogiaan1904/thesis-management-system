@@ -111,7 +111,7 @@ export class PeriodsController {
   @Get('code/:code')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get period by code (e.g., SEM12526)' })
+  @ApiOperation({ summary: 'Get period by code (e.g., SEM1-2526)' })
   @ApiResponse({ status: 200, description: 'Period details' })
   @ApiResponse({ status: 404, description: 'Period not found' })
   findByCode(@Param('code') code: string) {

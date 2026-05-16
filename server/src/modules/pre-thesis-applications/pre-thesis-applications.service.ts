@@ -181,86 +181,102 @@ export class PreThesisApplicationsService {
       throw new BadRequestException('Topic is full');
     }
 
-    // Step 3: Check if student already applied to this topic
-    const existingApplication =
-      await this.prisma.preThesisApplication.findUnique({
-        where: {
-          studentId_topicId: {
-            studentId: studentId,
-            topicId: applyDto.topicId,
-          },
-        },
-      });
-
-    if (existingApplication) {
-      throw new ConflictException('Already applied to this topic');
-    }
-
-    // Step 4: Check maximum applications limit (per period if available)
+    // Steps 3-5 wrapped in a transaction to prevent race conditions on slot limits
     const maxApplications =
       topic.period?.maxApplicationsPerStudent ??
       this.configService.appConfig.maxApplicationsPerStudent;
 
-    // Count applications for same period (or global if no period)
-    const applicationCountWhere: Prisma.PreThesisApplicationWhereInput = {
-      studentId: studentId,
-      status: {
-        notIn: [
-          PreThesisApplicationStatus.INSTRUCTOR_DENIED,
-          PreThesisApplicationStatus.ADMIN_REVOKED,
-        ],
-      },
-    };
-
-    if (topic.periodId) {
-      applicationCountWhere.periodId = topic.periodId;
-    }
-
-    const applicationCount = await this.prisma.preThesisApplication.count({
-      where: applicationCountWhere,
-    });
-
-    if (applicationCount >= maxApplications) {
-      throw new BadRequestException(
-        `Maximum application limit (${maxApplications}) reached for this period`,
-      );
-    }
-
-    // Step 5: Create application
-    const application = await this.prisma.preThesisApplication.create({
-      data: {
-        studentId: studentId,
-        topicId: applyDto.topicId,
-        periodId: topic.periodId,
-        motivationLetter: applyDto.motivationLetter,
-        status: PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW,
-      },
-      include: {
-        student: {
-          select: {
-            id: true,
-            userId: true,
-            fullName: true,
-            email: true,
-            program: true,
+    const application = await this.prisma.$transaction(async (prisma) => {
+      // Step 3: Check if student already applied to this topic
+      const existingApplication =
+        await prisma.preThesisApplication.findUnique({
+          where: {
+            studentId_topicId: {
+              studentId: studentId,
+              topicId: applyDto.topicId,
+            },
           },
+        });
+
+      if (existingApplication) {
+        throw new ConflictException('Already applied to this topic');
+      }
+
+      // Step 4: Check maximum applications limit (per period if available)
+      const applicationCountWhere: Prisma.PreThesisApplicationWhereInput = {
+        studentId: studentId,
+        status: {
+          notIn: [
+            PreThesisApplicationStatus.INSTRUCTOR_DENIED,
+            PreThesisApplicationStatus.ADMIN_REVOKED,
+          ],
         },
-        topic: {
-          include: {
-            instructor: {
-              select: {
-                id: true,
-                userId: true,
-                fullName: true,
-                email: true,
+      };
+
+      if (topic.periodId) {
+        applicationCountWhere.periodId = topic.periodId;
+      }
+
+      const applicationCount = await prisma.preThesisApplication.count({
+        where: applicationCountWhere,
+      });
+
+      if (applicationCount >= maxApplications) {
+        throw new BadRequestException(
+          `Maximum application limit (${maxApplications}) reached for this period`,
+        );
+      }
+
+      // Re-check topic slot availability inside transaction
+      const freshTopic = await prisma.preThesisTopic.findUnique({
+        where: { id: applyDto.topicId },
+        select: { currentStudents: true, maxStudents: true, status: true },
+      });
+
+      if (!freshTopic || freshTopic.status !== TopicStatus.ACTIVE) {
+        throw new BadRequestException('Topic is not available for registration');
+      }
+
+      if (freshTopic.currentStudents >= freshTopic.maxStudents) {
+        throw new BadRequestException('Topic is full');
+      }
+
+      // Step 5: Create application
+      return prisma.preThesisApplication.create({
+        data: {
+          studentId: studentId,
+          topicId: applyDto.topicId,
+          periodId: topic.periodId,
+          motivationLetter: applyDto.motivationLetter,
+          status: PreThesisApplicationStatus.PENDING_INSTRUCTOR_REVIEW,
+        },
+        include: {
+          student: {
+            select: {
+              id: true,
+              userId: true,
+              fullName: true,
+              email: true,
+              program: true,
+            },
+          },
+          topic: {
+            include: {
+              instructor: {
+                select: {
+                  id: true,
+                  userId: true,
+                  fullName: true,
+                  email: true,
+                },
               },
             },
           },
         },
-      },
+      });
     });
 
-    // Step 6: Send notifications
+    // Step 6: Send notifications (outside transaction)
     this.applicationsGateway.notifyNewApplication(application);
     this.eventEmitter.emit(NOTIFICATION_EVENTS.APPLICATION_SUBMITTED, {
       applicationId: application.id,
@@ -693,19 +709,6 @@ export class PreThesisApplicationsService {
 
     if (filterDto?.status) {
       where.status = filterDto.status;
-    } else {
-      // By default, only show applications that have been processed by instructors
-      // Department admin should only see accepted applications and their verification results
-      // Exclude PENDING_INSTRUCTOR_REVIEW and INSTRUCTOR_DENIED
-      where.status = {
-        in: [
-          PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
-          PreThesisApplicationStatus.VERIFIED,
-          PreThesisApplicationStatus.INVALID_CREDITS,
-          PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
-          PreThesisApplicationStatus.ADMIN_REVOKED,
-        ],
-      };
     }
 
     // Search by student name, student ID, or topic title (including unaccented name)
@@ -960,11 +963,18 @@ export class PreThesisApplicationsService {
 
       // Decrement topic slot if was accepted/verified
       if (wasAccepted) {
+        const currentTopic = await prisma.preThesisTopic.findUnique({
+          where: { id: application.topic.id },
+          select: { status: true },
+        });
         await prisma.preThesisTopic.update({
           where: { id: application.topic.id },
           data: {
             currentStudents: { decrement: 1 },
-            status: TopicStatus.ACTIVE,
+            // Only restore to ACTIVE if the topic was FULL; preserve other statuses (e.g., INACTIVE)
+            ...(currentTopic?.status === TopicStatus.FULL && {
+              status: TopicStatus.ACTIVE,
+            }),
           },
         });
       }
@@ -1028,12 +1038,19 @@ export class PreThesisApplicationsService {
 
       // Restore topic slot if application had consumed one
       if (slotConsumed && application.topic) {
-        const newCount = Math.max(0, application.topic.currentStudents - 1);
+        const currentTopic = await prisma.preThesisTopic.findUnique({
+          where: { id: application.topic.id },
+          select: { status: true, currentStudents: true },
+        });
+        const newCount = Math.max(0, (currentTopic?.currentStudents ?? application.topic.currentStudents) - 1);
         await prisma.preThesisTopic.update({
           where: { id: application.topic.id },
           data: {
             currentStudents: newCount,
-            status: TopicStatus.ACTIVE,
+            // Only restore to ACTIVE if the topic was FULL; preserve other statuses (e.g., INACTIVE)
+            ...(currentTopic?.status === TopicStatus.FULL && {
+              status: TopicStatus.ACTIVE,
+            }),
           },
         });
       }
@@ -1108,21 +1125,12 @@ export class PreThesisApplicationsService {
     assertPeriodStatus(
       application.period,
       ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
-      'update application',
+      'add comment to application',
     );
-
-    const updateData: Prisma.PreThesisApplicationUpdateInput = {};
-    if (dto.motivationLetter !== undefined) updateData.motivationLetter = dto.motivationLetter;
-    if (dto.adminComment !== undefined) updateData.adminComment = dto.adminComment;
-    if (dto.creditsClaimed !== undefined) updateData.creditsClaimed = dto.creditsClaimed;
-
-    if (Object.keys(updateData).length === 0) {
-      throw new BadRequestException('No valid fields to update');
-    }
 
     return this.prisma.preThesisApplication.update({
       where: { id: applicationId },
-      data: updateData,
+      data: { adminComment: dto.adminComment },
       include: {
         student: {
           select: { id: true, userId: true, fullName: true, email: true },
