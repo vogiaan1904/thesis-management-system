@@ -104,50 +104,22 @@ export class PreThesisApplicationsService {
   }
 
   /**
-   * Check if registration is open based on period or global config
-   * Priority: Period-based > Global config
+   * Check if registration is open based on period status.
+   * Period status is the single source of truth — date fields are scheduling
+   * config for the auto-transition cron only.
    */
   private isRegistrationOpenForPeriod(
-    period: {
-      status: PeriodStatus;
-      registrationStartDate: Date | null;
-      registrationEndDate: Date | null;
-    } | null,
+    period: { status: PeriodStatus } | null,
   ): { open: boolean; reason?: string } {
-    // If period exists, use period-based validation
-    if (period) {
-      if (period.status !== 'REGISTRATION') {
-        return {
-          open: false,
-          reason: `Period is in ${period.status} phase, not REGISTRATION`,
-        };
-      }
-
-      const now = new Date();
-      if (period.registrationStartDate && now < period.registrationStartDate) {
-        return {
-          open: false,
-          reason: 'Registration period has not started yet',
-        };
-      }
-      if (period.registrationEndDate && now > period.registrationEndDate) {
-        return { open: false, reason: 'Registration period has ended' };
-      }
-
-      return { open: true };
+    if (!period) {
+      return { open: false, reason: 'No active period found' };
     }
-
-    // Fallback to global config
-    const now = new Date();
-    const startDate = new Date(
-      this.configService.appConfig.registrationStartDate,
-    );
-    const endDate = new Date(this.configService.appConfig.registrationEndDate);
-
-    if (now < startDate || now > endDate) {
-      return { open: false, reason: 'Registration period is closed' };
+    if (period.status !== 'REGISTRATION') {
+      return {
+        open: false,
+        reason: `Period is in ${period.status} phase, not REGISTRATION`,
+      };
     }
-
     return { open: true };
   }
 

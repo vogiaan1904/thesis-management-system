@@ -199,7 +199,7 @@ export default function PreThesisTopics() {
                 <TableHeader>Type</TableHeader>
                 <TableHeader>Status</TableHeader>
                 <SortableTableHeader label="Slots" field="currentStudents" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
-                <TableHeader>Applications</TableHeader>
+                <TableHeader>Apps</TableHeader>
                 <TableHeader>Domains</TableHeader>
                 <TableHeader className="w-24 sticky right-0 bg-gray-50 [box-shadow:-4px_0_6px_-4px_rgba(0,0,0,0.06)]" />
               </tr>
