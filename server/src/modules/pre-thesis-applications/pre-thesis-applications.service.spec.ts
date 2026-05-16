@@ -210,12 +210,9 @@ describe('PreThesisApplicationsService', () => {
       );
     });
 
-    it('should throw when registration has not started yet', async () => {
+    it('should throw when period status is PLANNING', async () => {
       const topic = makeTopic({
-        period: makePeriod({
-          status: 'REGISTRATION',
-          registrationStartDate: new Date('2099-01-01'),
-        }),
+        period: makePeriod({ status: 'PLANNING' }),
       });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
 
@@ -224,12 +221,9 @@ describe('PreThesisApplicationsService', () => {
       );
     });
 
-    it('should throw when registration has ended', async () => {
+    it('should throw when period status is EXECUTION', async () => {
       const topic = makeTopic({
-        period: makePeriod({
-          status: 'REGISTRATION',
-          registrationEndDate: new Date('2020-01-01'),
-        }),
+        period: makePeriod({ status: 'EXECUTION' }),
       });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
 
@@ -279,26 +273,10 @@ describe('PreThesisApplicationsService', () => {
       );
     });
 
-    it('should fall back to global config when topic has no period', async () => {
+    it('should throw BadRequestException when topic has no period', async () => {
+      // Service uses period status as the sole gate — no period means no active period
       const topic = makeTopic({ period: null, periodId: null });
       prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
-      prisma.preThesisApplication.findUnique.mockResolvedValue(null);
-      prisma.preThesisApplication.count.mockResolvedValue(0);
-
-      const created = makeApplication();
-      prisma.preThesisApplication.create.mockResolvedValue(created);
-
-      const result = await service.applyForTopic(STUDENT_ID, applyDto);
-
-      expect(result).toEqual(created);
-    });
-
-    it('should throw when global config dates are closed (no period)', async () => {
-      const topic = makeTopic({ period: null, periodId: null });
-      prisma.preThesisTopic.findUnique.mockResolvedValue(topic);
-
-      configService.appConfig.registrationStartDate = '2020-01-01';
-      configService.appConfig.registrationEndDate = '2020-02-01';
 
       await expect(service.applyForTopic(STUDENT_ID, applyDto)).rejects.toThrow(
         BadRequestException,
