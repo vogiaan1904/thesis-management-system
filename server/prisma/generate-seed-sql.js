@@ -1,10 +1,10 @@
 /**
- * SQL Seed Generator for 219 Students + Theses (SEM22526)
- * + SEM12627 pre-thesis applications test dataset
- * + SEM32526 (Summer) students + pre-thesis applications from real_data_sem3.txt
+ * SQL Seed Generator for 219 Students + Theses (SEM2-2526)
+ * + SEM1-2627 pre-thesis applications test dataset
+ * + SEM3-2526 (Summer) students + pre-thesis applications from real_data_sem3.txt
  *
  * Reads docs/real_data.txt and generates server/prisma/sql/seed-students.sql
- * All 219 theses are seeded into the current semester (SEM22526) with real titles.
+ * All 219 theses are seeded into the current semester (SEM2-2526) with real titles.
  *
  * Run AFTER npm run db:reset (which runs the Prisma seed first)
  *
@@ -27,7 +27,7 @@ const INSTRUCTORS = [
 const ADMIN_ID = 'ADMIN001';
 
 // Period code
-const PERIOD_HK22526 = 'SEM22526';
+const PERIOD_HK22526 = 'SEM2-2526';
 
 // Verification dates (matching existing seed)
 const VERIFY_DATE_HK22526 = '2026-03-09';
@@ -290,7 +290,7 @@ function generateTheses(entries) {
   }
 
   let sql = `-- =============================================================================
--- SECTION 2: THESES FOR SEM22526 - ${entries.length} theses with real titles
+-- SECTION 2: THESES FOR SEM2-2526 - ${entries.length} theses with real titles
 -- =============================================================================
 
 INSERT INTO theses (id, "periodId", "instructorId",
@@ -379,7 +379,7 @@ function generateHK12627PreThesisApplications() {
   ];
 
   let sql = `-- =============================================================================
--- SECTION 5: SEM12627 PRE-THESIS APPLICATIONS (${applications.length} rows, reused real students)
+-- SECTION 5: SEM1-2627 PRE-THESIS APPLICATIONS (${applications.length} rows, reused real students)
 -- =============================================================================
 
 INSERT INTO pre_thesis_applications (
@@ -391,14 +391,14 @@ VALUES
 
   const appRows = applications.map((a, i) => {
     const comma = i < applications.length - 1 ? ',' : '';
-    return `  (gen_random_uuid(), ${userRef(a.studentUserId)}, ${periodRef('SEM12627')}, ${topicRef(a.topicCode)}, 'PENDING_INSTRUCTOR_REVIEW', '${escapeSQL(a.motivation)}', NOW(), NOW())${comma}`;
+    return `  (gen_random_uuid(), ${userRef(a.studentUserId)}, ${periodRef('SEM1-2627')}, ${topicRef(a.topicCode)}, 'PENDING_INSTRUCTOR_REVIEW', '${escapeSQL(a.motivation)}', NOW(), NOW())${comma}`;
   });
 
   sql += appRows.join('\n') + `\nON CONFLICT ("studentId", "topicId") DO NOTHING;\n\n`;
   return { sql, reusedStudentCount: reusedStudents.length, applicationCount: applications.length };
 }
 
-// ============ SEM32526 (SUMMER) GENERATORS ============
+// ============ SEM3-2526 (SUMMER) GENERATORS ============
 
 /**
  * Parse real_data_sem3.txt to extract student entries for summer semester.
@@ -407,7 +407,7 @@ VALUES
 function parseSem3Data() {
   const filePath = path.join(__dirname, '../../docs/real_data_sem3.txt');
   if (!fs.existsSync(filePath)) {
-    console.warn('[WARN] real_data_sem3.txt not found, skipping SEM32526 seeding');
+    console.warn('[WARN] real_data_sem3.txt not found, skipping SEM3-2526 seeding');
     return [];
   }
   const content = fs.readFileSync(filePath, 'utf-8');
@@ -434,7 +434,7 @@ function generateSem3Users(entries) {
   if (entries.length === 0) return '';
 
   let sql = `-- =============================================================================
--- SECTION 6: INSERT ${entries.length} SUMMER SEMESTER (SEM32526) STUDENT USERS
+-- SECTION 6: INSERT ${entries.length} SUMMER SEMESTER (SEM3-2526) STUDENT USERS
 -- =============================================================================
 
 INSERT INTO users (id, "userId", "fullName", email, password, role, major, program, "authProvider", "createdAt", "updatedAt")
@@ -479,7 +479,7 @@ function generateSem3PreThesisApplications(sem3Students) {
   }
 
   let sql = `-- =============================================================================
--- SECTION 7: SEM32526 PRE-THESIS APPLICATIONS (${applications.length} rows, ${sem3Students.length} students)
+-- SECTION 7: SEM3-2526 PRE-THESIS APPLICATIONS (${applications.length} rows, ${sem3Students.length} students)
 -- =============================================================================
 
 INSERT INTO pre_thesis_applications (
@@ -491,7 +491,7 @@ VALUES
 
   const appRows = applications.map((a, i) => {
     const comma = i < applications.length - 1 ? ',' : '';
-    return `  (gen_random_uuid(), ${userRef(a.studentUserId)}, ${periodRef('SEM32526')}, ${topicRef(a.topicCode)}, 'PENDING_INSTRUCTOR_REVIEW', '${escapeSQL(a.motivation)}', NOW(), NOW())${comma}`;
+    return `  (gen_random_uuid(), ${userRef(a.studentUserId)}, ${periodRef('SEM3-2526')}, ${topicRef(a.topicCode)}, 'PENDING_INSTRUCTOR_REVIEW', '${escapeSQL(a.motivation)}', NOW(), NOW())${comma}`;
   });
 
   sql += appRows.join('\n') + `\nON CONFLICT ("studentId", "topicId") DO NOTHING;\n\n`;
@@ -517,7 +517,7 @@ function main() {
   console.log(`[GENERATOR] Supervisor distribution: ${Object.entries(supervisorCounts).map(([id, c]) => `${id}:${c}`).join(', ')}`);
 
   let sql = `-- =============================================================================
--- SQL Seed: ${entries.length} Students + Theses (SEM22526) from real_data.txt
+-- SQL Seed: ${entries.length} Students + Theses (SEM2-2526) from real_data.txt
 -- Generated by generate-seed-sql.js on ${new Date().toISOString().split('T')[0]}
 --
 -- Run AFTER npm run db:reset (which runs the Prisma seed first)
@@ -545,24 +545,24 @@ BEGIN;
   console.log('[GENERATOR] Generating thesis domain assignments...');
   sql += generateThesisDomains(entries);
 
-  // Section 5: SEM12627 pre-thesis applications
-  console.log('[GENERATOR] Generating SEM12627 pre-thesis test applications...');
+  // Section 5: SEM1-2627 pre-thesis applications
+  console.log('[GENERATOR] Generating SEM1-2627 pre-thesis test applications...');
   const { sql: hk12627PreThesisSql, reusedStudentCount: hk12627ReusedStudentCount, applicationCount: hk12627ApplicationCount } = generateHK12627PreThesisApplications();
   sql += hk12627PreThesisSql;
 
-  // Section 6 & 7: SEM32526 (Summer) students + pre-thesis applications
+  // Section 6 & 7: SEM3-2526 (Summer) students + pre-thesis applications
   console.log('[GENERATOR] Parsing real_data_sem3.txt for summer semester students...');
   const sem3Students = parseSem3Data();
   console.log(`[GENERATOR] Parsed ${sem3Students.length} summer semester students`);
 
   if (sem3Students.length > 0) {
-    console.log('[GENERATOR] Generating SEM32526 student users...');
+    console.log('[GENERATOR] Generating SEM3-2526 student users...');
     sql += generateSem3Users(sem3Students);
 
-    console.log('[GENERATOR] Generating SEM32526 pre-thesis applications...');
+    console.log('[GENERATOR] Generating SEM3-2526 pre-thesis applications...');
     const { sql: sem3AppSql, applicationCount: sem3AppCount } = generateSem3PreThesisApplications(sem3Students);
     sql += sem3AppSql;
-    console.log(`[GENERATOR] Generated ${sem3AppCount} SEM32526 applications for ${sem3Students.length} students`);
+    console.log(`[GENERATOR] Generated ${sem3AppCount} SEM3-2526 applications for ${sem3Students.length} students`);
   }
 
   // Commit
@@ -581,14 +581,14 @@ BEGIN;
   const domainCount = entries.reduce((sum, e) => sum + (INSTRUCTOR_DOMAINS[e.supervisorId] || []).length, 0);
   const sem3AppResult = sem3Students.length > 0 ? generateSem3PreThesisApplications(sem3Students) : { applicationCount: 0 };
   console.log('\n[GENERATOR] ========== SUMMARY ==========');
-  console.log(`[GENERATOR] Students (SEM22526):       ${entries.length}`);
-  console.log(`[GENERATOR] Theses (SEM22526):         ${entries.length} (all SUBMITTED, ready for reviewer assignment)`);
+  console.log(`[GENERATOR] Students (SEM2-2526):       ${entries.length}`);
+  console.log(`[GENERATOR] Theses (SEM2-2526):         ${entries.length} (all SUBMITTED, ready for reviewer assignment)`);
   console.log(`[GENERATOR] Registration Forms:        ${entries.length}`);
   console.log(`[GENERATOR] Thesis Domains:            ${domainCount}`);
-  console.log(`[GENERATOR] SEM12627 Reused Students:  ${hk12627ReusedStudentCount}`);
-  console.log(`[GENERATOR] SEM12627 Applications:     ${hk12627ApplicationCount}`);
-  console.log(`[GENERATOR] SEM32526 Students:         ${sem3Students.length}`);
-  console.log(`[GENERATOR] SEM32526 Applications:     ${sem3AppResult.applicationCount}`);
+  console.log(`[GENERATOR] SEM1-2627 Reused Students:  ${hk12627ReusedStudentCount}`);
+  console.log(`[GENERATOR] SEM1-2627 Applications:     ${hk12627ApplicationCount}`);
+  console.log(`[GENERATOR] SEM3-2526 Students:         ${sem3Students.length}`);
+  console.log(`[GENERATOR] SEM3-2526 Applications:     ${sem3AppResult.applicationCount}`);
   console.log(`[GENERATOR] Total rows:                ${entries.length + entries.length + entries.length + domainCount + hk12627ApplicationCount + sem3Students.length + sem3AppResult.applicationCount}`);
   console.log(`\n[GENERATOR] SQL written to: ${outputPath}`);
 }

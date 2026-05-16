@@ -33,8 +33,8 @@ export class PeriodsService {
 
   private generateCodeAndName(academicYear: string, semester: number) {
     const [y1Str, y2Str] = academicYear.split('-');
-    const code = `SEM${semester}${y1Str.substring(2)}${y2Str.substring(2)}`;
-    const name = semester === 3 ? 'Summer Semester' : `Semester ${semester}`;
+    const code = `SEM${semester}-${y1Str.substring(2)}${y2Str.substring(2)}`;
+    const name = `Semester ${semester}`;
     return { code, name };
   }
 

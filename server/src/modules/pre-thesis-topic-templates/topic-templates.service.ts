@@ -437,7 +437,7 @@ export class PreThesisTopicTemplatesService {
       },
     });
 
-    // Format: SEM12526-DCLV-001
+    // Format: SEM1-2526-DCLV-001
     const number = String(count + 1).padStart(3, '0');
     return `${periodCode}-${topicType}-${number}`;
   }

@@ -85,8 +85,8 @@ export const mockAdmins: Admin[] = [
 export const mockTopics: PreThesisTopic[] = [
   {
     id: 'topic-1',
-    topicCode: 'SEM12526-THESIS-001',
-    semester: 'SEM12526',
+    topicCode: 'SEM1-2526-THESIS-001',
+    semester: 'SEM1-2526',
     topicType: 'THESIS',
     title: 'Deep Learning for Medical Image Analysis',
     description:
@@ -115,8 +115,8 @@ export const mockTopics: PreThesisTopic[] = [
   },
   {
     id: 'topic-2',
-    topicCode: 'SEM12526-THESIS-002',
-    semester: 'SEM12526',
+    topicCode: 'SEM1-2526-THESIS-002',
+    semester: 'SEM1-2526',
     topicType: 'THESIS',
     title: 'Microservices Architecture Patterns',
     description:
@@ -145,8 +145,8 @@ export const mockTopics: PreThesisTopic[] = [
   },
   {
     id: 'topic-3',
-    topicCode: 'SEM12526-CAPSTONE-003',
-    semester: 'SEM12526',
+    topicCode: 'SEM1-2526-CAPSTONE-003',
+    semester: 'SEM1-2526',
     topicType: 'CAPSTONE',
     title: 'Real-time Data Processing with Apache Kafka',
     description:
@@ -175,8 +175,8 @@ export const mockTopics: PreThesisTopic[] = [
   },
   {
     id: 'topic-4',
-    topicCode: 'SEM12526-THESIS-004',
-    semester: 'SEM12526',
+    topicCode: 'SEM1-2526-THESIS-004',
+    semester: 'SEM1-2526',
     topicType: 'THESIS',
     title: 'Natural Language Processing for Sentiment Analysis',
     description:

@@ -27,11 +27,7 @@ export function useAdminUpdateApplication() {
       data,
     }: {
       id: string;
-      data: {
-        motivationLetter?: string;
-        adminComment?: string;
-        creditsClaimed?: number;
-      };
+      data: { adminComment: string };
     }) => applicationService.adminUpdate(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["all-applications"] });

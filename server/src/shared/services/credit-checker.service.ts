@@ -42,12 +42,12 @@ export class CreditCheckerService {
       return exactMatch;
     }
 
-    // Try wildcard match if exact match not found
+    // Try wildcard match if exact match not found (major: '*' covers all majors for a batch year)
     const wildcardMatch = await this.prisma.batchCreditRequirement.findUnique({
       where: {
         batchYear_major: {
           batchYear,
-          major,
+          major: '*',
         },
       },
     });

@@ -87,6 +87,8 @@ Example: 2019 IT batch
   minimumCredits = Math.ceil((126 - 10) × 0.9) = 105 credits required
 ```
 
+**Lookup:** Exact match by `(batchYear, major)`. If no exact match, falls back to wildcard `(batchYear, '*')` — useful when all majors in a batch year share the same requirements.
+
 **API:** `POST /batch-requirements` (Admin only)
 
 ### Step 0.2: Period Creation & Configuration
@@ -95,18 +97,19 @@ Admin creates a new period with all date boundaries and transitions it through s
 
 #### Period Code Format
 
-Period codes follow the pattern `SEMxYYYY`:
+Period codes follow the pattern `SEMx-YYYY`:
 - `SEM` — fixed prefix
-- `x` — semester digit (`1` = Semester 1, `2` = Semester 2, `3` = Summer Semester)
+- `x` — semester digit (`1` = Semester 1, `2` = Semester 2, `3` = Semester 3)
+- `-` — separator
 - `YYYY` — last 2 digits of `academicYear` Y1 concatenated with last 2 digits of Y2
 
-**Example:** Code `SEM12526` → Semester 1 of academic year `2025-2026`
+**Example:** Code `SEM1-2526` → Semester 1 of academic year `2025-2026`
 - Semester digit: `1`
 - Year part: `25` (from 2025) + `26` (from 2026) = `2526`
 
-**Example:** Code `SEM32526` → Summer Semester of academic year `2025-2026`
+**Example:** Code `SEM3-2526` → Semester 3 of academic year `2025-2026`
 
-**Code regex:** `/^SEM\d{5}$/` (validated by DTO)
+**Code regex:** `/^SEM\d-\d{4}$/` (validated by DTO)
 
 #### Academic Year Format
 
@@ -122,7 +125,7 @@ Invalid: `2024-2026`, `2020-2030`
 | Check | Severity | Bypassable? | Error example |
 |-------|----------|-------------|---------------|
 | Academic year consecutive (Y2 = Y1 + 1) | HARD BLOCK | No | `Academic year "2024-2026" is invalid — Y2 must be Y1 + 1 (expected "2025")` |
-| Code ↔ academic year consistency | HARD BLOCK | No | `Code "SEM12526" is inconsistent with academic year "2024-2025" — code year part must be "2425"` |
+| Code ↔ academic year consistency | HARD BLOCK | No | `Code "SEM1-2526" is inconsistent with academic year "2024-2025" — code year part must be "2425"` |
 | Date ordering (all 7 pairs) | HARD BLOCK | No | `Date ordering violation: registrationEndDate (2025-02-01) must be ≤ reviewDeadline (2025-01-15)` |
 | Registration window ≥ 7 days | HARD BLOCK | No | `Registration window must be at least 7 days (current: 3 day(s))` |
 | Batch credit requirements coverage | HARD BLOCK → warn if `force=true` | Yes (`force=true`) | `Missing batch credit requirements for 30 cohort(s)...` |
@@ -737,7 +740,8 @@ Thesis projects have no slot system — the instructor directly assigns students
 ### Rules:
 - Slots can never go negative
 - When `currentStudents >= maxStudents`, topic status → `FULL`
-- When a slot is freed and topic was `FULL`, status → `ACTIVE`
+- When a slot is freed and topic was `FULL`, status → `ACTIVE` (other statuses like `INACTIVE` are preserved)
+- Application creation (`applyForTopic`) is wrapped in a database transaction to prevent race conditions on concurrent applications to the same topic
 
 ---
 

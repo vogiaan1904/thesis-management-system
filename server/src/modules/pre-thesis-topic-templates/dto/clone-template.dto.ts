@@ -30,7 +30,7 @@ export class CloneTemplateDto {
 
   @ApiPropertyOptional({
     description: 'Custom topic code (auto-generated if not provided)',
-    example: 'SEM22526-THESIS-001',
+    example: 'SEM2-2526-THESIS-001',
   })
   @IsOptional()
   @IsString()

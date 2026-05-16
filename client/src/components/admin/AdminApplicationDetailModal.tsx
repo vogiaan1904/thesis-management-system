@@ -3,8 +3,8 @@ import { ThesisApplication } from '../../types';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import StatusBadge from '../common/StatusBadge';
-import EditApplicationModal from './EditApplicationModal';
-import { Mail, XCircle, Trash2, Pencil } from 'lucide-react';
+import { useAdminUpdateApplication } from '../../hooks/useAdminApplications';
+import { Mail, XCircle, Trash2, MessageSquare, Check, X } from 'lucide-react';
 
 interface AdminApplicationDetailModalProps {
   isOpen: boolean;
@@ -23,13 +23,33 @@ export default function AdminApplicationDetailModal({
   onDelete,
   onEmail,
 }: AdminApplicationDetailModalProps) {
-  const [showEditModal, setShowEditModal] = useState(false);
+  const [isEditingComment, setIsEditingComment] = useState(false);
+  const [commentDraft, setCommentDraft] = useState(application.adminComment || '');
+  const updateMutation = useAdminUpdateApplication();
 
   const canRevoke =
     application.status === 'INSTRUCTOR_ACCEPTED' ||
     application.status === 'VERIFIED' ||
     application.status === 'INVALID_CREDITS' ||
     application.status === 'NOT_ENROLLED_EDUSOFT';
+
+  const handleSaveComment = () => {
+    const trimmed = commentDraft.trim();
+    if (!trimmed) return;
+    updateMutation.mutate(
+      { id: application.id, data: { adminComment: trimmed } },
+      {
+        onSuccess: () => {
+          setIsEditingComment(false);
+        },
+      },
+    );
+  };
+
+  const handleCancelComment = () => {
+    setCommentDraft(application.adminComment || '');
+    setIsEditingComment(false);
+  };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Application Details" size="xl">
@@ -115,17 +135,61 @@ export default function AdminApplicationDetailModal({
           </div>
         )}
 
-        {/* Admin Comment */}
-        {application.adminComment && (
-          <div>
-            <p className="text-xs text-gray-500 mb-1.5">Admin Comment</p>
+        {/* Admin Comment — inline editable */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <p className="text-xs text-gray-500">Admin Comment</p>
+            {!isEditingComment && (
+              <button
+                onClick={() => {
+                  setCommentDraft(application.adminComment || '');
+                  setIsEditingComment(true);
+                }}
+                className="flex items-center gap-1 text-xs text-[#7C2946] hover:text-[#631d38] font-medium transition-colors"
+              >
+                <MessageSquare className="h-3 w-3" strokeWidth={1.5} />
+                {application.adminComment ? 'Edit' : 'Add Comment'}
+              </button>
+            )}
+          </div>
+          {isEditingComment ? (
+            <div className="space-y-2">
+              <textarea
+                value={commentDraft}
+                onChange={(e) => setCommentDraft(e.target.value)}
+                placeholder="Add a comment about this application..."
+                rows={3}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946] resize-none"
+                autoFocus
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  onClick={handleCancelComment}
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.5} />
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveComment}
+                  disabled={!commentDraft.trim() || updateMutation.isPending}
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-white bg-[#7C2946] hover:bg-[#631d38] rounded-md transition-colors disabled:opacity-50"
+                >
+                  <Check className="h-3 w-3" strokeWidth={1.5} />
+                  {updateMutation.isPending ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </div>
+          ) : application.adminComment ? (
             <div className="bg-gray-50 rounded-lg px-4 py-3">
               <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
                 {application.adminComment}
               </p>
             </div>
-          </div>
-        )}
+          ) : (
+            <p className="text-sm text-gray-400 italic">No comment yet</p>
+          )}
+        </div>
 
         {/* Timestamps */}
         <p className="text-xs text-gray-400">
@@ -142,13 +206,6 @@ export default function AdminApplicationDetailModal({
           >
             <Mail className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
             Email
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setShowEditModal(true)}
-          >
-            <Pencil className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-            Edit
           </Button>
           {canRevoke && (
             <Button
@@ -174,14 +231,6 @@ export default function AdminApplicationDetailModal({
           </Button>
         </div>
       </div>
-
-      {showEditModal && (
-        <EditApplicationModal
-          isOpen={showEditModal}
-          onClose={() => setShowEditModal(false)}
-          application={application}
-        />
-      )}
     </Modal>
   );
 }

@@ -45,58 +45,67 @@ export default function InstructorDirectory() {
       </PageHeader>
 
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-        <table className="min-w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <TableHeader>ID</TableHeader>
-              <TableHeader>Name</TableHeader>
-              <TableHeader>Title</TableHeader>
-              <TableHeader>Email</TableHeader>
-              <TableHeader>Domains</TableHeader>
-              <TableHeader title={currentPeriod ? `Theses supervised in ${currentPeriod.code}` : 'Theses (all periods)'}>
-                Theses{currentPeriod ? ` (${currentPeriod.code})` : ''}
-              </TableHeader>
-              <TableHeader title={currentPeriod ? `Reviewer assignments in ${currentPeriod.code}` : 'Reviews (all periods)'}>
-                Reviews{currentPeriod ? ` (${currentPeriod.code})` : ''}
-              </TableHeader>
-              <TableHeader title={currentPeriod ? `Committee memberships in ${currentPeriod.code}` : 'Committees (all periods)'}>
-                Committees{currentPeriod ? ` (${currentPeriod.code})` : ''}
-              </TableHeader>
-              <TableHeader />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {instructors?.map((instructor) => (
-              <tr key={instructor.id} className="hover:bg-gray-50">
-                <td className="px-4 py-2 text-sm text-gray-600">{instructor.userId}</td>
-                <td className="px-4 py-2 text-sm text-gray-900 font-medium">{instructor.fullName}</td>
-                <td className="px-4 py-2 text-sm text-gray-600">{instructor.academicTitle || '—'}</td>
-                <td className="px-4 py-2 text-sm text-gray-600">{instructor.email}</td>
-                <td className="px-4 py-2">
-                  <div className="flex flex-wrap gap-1">
-                    {instructor.domains.length > 0 ? instructor.domains.map((d) => (
-                      <span key={d.id} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-100 text-blue-800">
-                        {d.name}
-                      </span>
-                    )) : <span className="text-xs text-gray-400">No domains</span>}
-                  </div>
-                </td>
-                <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.thesesAsInstructor ?? 0}</td>
-                <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.reviewerAssignments ?? 0}</td>
-                <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{instructor._count?.councilMemberships ?? 0}</td>
-                <td className="px-4 py-2 w-10">
-                  <button
-                    onClick={() => setEditingInstructor(instructor)}
-                    className="p-1.5 rounded-md text-gray-400 hover:text-[#7C2946] hover:bg-gray-100 transition-colors"
-                    title="Edit instructor"
-                  >
-                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  </button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="min-w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <TableHeader>ID</TableHeader>
+                <TableHeader>Name</TableHeader>
+                <TableHeader>Title</TableHeader>
+                <TableHeader>Email</TableHeader>
+                <TableHeader>Domains</TableHeader>
+                <TableHeader title={currentPeriod ? `Theses supervised in ${currentPeriod.code}` : 'Theses (all periods)'}>
+                  Theses{currentPeriod ? ` (${currentPeriod.code})` : ''}
+                </TableHeader>
+                <TableHeader title={currentPeriod ? `Reviewer assignments in ${currentPeriod.code}` : 'Reviews (all periods)'}>
+                  Reviews{currentPeriod ? ` (${currentPeriod.code})` : ''}
+                </TableHeader>
+                <TableHeader title={currentPeriod ? `Committee memberships in ${currentPeriod.code}` : 'Committees (all periods)'}>
+                  Committees{currentPeriod ? ` (${currentPeriod.code})` : ''}
+                </TableHeader>
+                <TableHeader className="w-12 sticky right-0 bg-gray-50 [box-shadow:-4px_0_6px_-4px_rgba(0,0,0,0.06)]" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {instructors?.map((instructor) => (
+                <tr key={instructor.id} className="group hover:bg-gray-50/50">
+                  <td className="px-4 py-2 text-sm text-gray-600 whitespace-nowrap">{instructor.userId}</td>
+                  <td className="px-4 py-2 text-sm text-gray-900 font-medium whitespace-nowrap">{instructor.fullName}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600 whitespace-nowrap">{instructor.academicTitle || '—'}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600 whitespace-nowrap">{instructor.email}</td>
+                  <td className="px-4 py-2">
+                    {instructor.domains.length > 0 ? (
+                      <div className="flex flex-wrap gap-1" title={instructor.domains.map((d) => d.name).join(', ')}>
+                        {instructor.domains.slice(0, 3).map((d) => (
+                          <span key={d.id} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-[#7C2946]/10 text-[#7C2946] whitespace-nowrap">
+                            {d.name}
+                          </span>
+                        ))}
+                        {instructor.domains.length > 3 && (
+                          <span className="text-xs text-gray-400 self-center">+{instructor.domains.length - 3}</span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-gray-400">No domains</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2 text-sm text-gray-600 tabular-nums whitespace-nowrap">{instructor._count?.thesesAsInstructor ?? 0}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600 tabular-nums whitespace-nowrap">{instructor._count?.reviewerAssignments ?? 0}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600 tabular-nums whitespace-nowrap">{instructor._count?.councilMemberships ?? 0}</td>
+                  <td className="px-4 py-2 whitespace-nowrap sticky right-0 bg-white group-hover:bg-gray-50 [box-shadow:-4px_0_6px_-4px_rgba(0,0,0,0.06)]">
+                    <button
+                      onClick={() => setEditingInstructor(instructor)}
+                      className="p-1.5 rounded-md text-gray-400 hover:text-[#7C2946] hover:bg-gray-100 transition-colors"
+                      title="Edit instructor"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {(!instructors || instructors.length === 0) && (
           <div className="p-8 text-center">
             <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />

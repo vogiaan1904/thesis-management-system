@@ -104,7 +104,7 @@ export default function SemesterManagement() {
   const generatedCode = useMemo(() => {
     if (!formData.academicYear || !formData.semester) return '';
     const [y1, y2] = formData.academicYear.split('-');
-    return `SEM${formData.semester}${y1.substring(2)}${y2.substring(2)}`;
+    return `SEM${formData.semester}-${y1.substring(2)}${y2.substring(2)}`;
   }, [formData.academicYear, formData.semester]);
 
   const isEditMode = !!selectedSemester;
@@ -600,7 +600,7 @@ export default function SemesterManagement() {
                 options={[
                   { value: '1', label: 'Semester 1' },
                   { value: '2', label: 'Semester 2' },
-                  { value: '3', label: 'Summer Semester' },
+                  { value: '3', label: 'Semester 3' },
                 ]}
                 value={formData.semester ? String(formData.semester) : ''}
                 onChange={(val) => setFormData({ ...formData, semester: parseInt(val) })}

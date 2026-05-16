@@ -14,6 +14,8 @@ import Dropdown from '../../components/common/Dropdown';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
+import LongTextArea from '../../components/common/LongTextArea';
+import DomainSearchSelect from '../../components/instructor/DomainSearchSelect';
 import { usePeriod } from '../../contexts/PeriodContext';
 import {
   useAdminTopics,
@@ -199,7 +201,7 @@ export default function PreThesisTopics() {
                 <SortableTableHeader label="Slots" field="currentStudents" currentSortBy={table.sortBy} currentSortOrder={table.sortOrder} onSort={table.onSort} />
                 <TableHeader>Applications</TableHeader>
                 <TableHeader>Domains</TableHeader>
-                <TableHeader className="w-24" />
+                <TableHeader className="w-24 sticky right-0 bg-gray-50 [box-shadow:-4px_0_6px_-4px_rgba(0,0,0,0.06)]" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -222,7 +224,7 @@ export default function PreThesisTopics() {
                 </tr>
               ) : (
                 topics.map((topic) => (
-                  <tr key={topic.id} className="hover:bg-gray-50/50">
+                  <tr key={topic.id} className="group hover:bg-gray-50/50">
                     <td className="px-4 py-2 text-sm text-gray-600 font-mono whitespace-nowrap">{topic.topicCode}</td>
                     <td className="px-4 py-2 text-sm text-gray-900 font-medium max-w-xs truncate" title={topic.title}>
                       {topic.title}
@@ -241,10 +243,10 @@ export default function PreThesisTopics() {
                     </td>
                     <td className="px-4 py-2 text-sm text-gray-600 tabular-nums">{topic._count?.applications ?? 0}</td>
                     <td className="px-4 py-2">
-                      <div className="flex flex-wrap gap-1 max-w-[200px]">
+                      <div className="flex flex-wrap gap-1">
                         {topic.domains && topic.domains.length > 0 ? (
                           topic.domains.slice(0, 2).map((d) => (
-                            <span key={d.id} className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">
+                            <span key={d.id} className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600 whitespace-nowrap">
                               {d.name}
                             </span>
                           ))
@@ -252,11 +254,11 @@ export default function PreThesisTopics() {
                           <span className="text-xs text-gray-400">—</span>
                         )}
                         {topic.domains && topic.domains.length > 2 && (
-                          <span className="text-[10px] text-gray-400">+{topic.domains.length - 2}</span>
+                          <span className="text-[10px] text-gray-400" title={topic.domains.map((d) => d.name).join(', ')}>+{topic.domains.length - 2}</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-4 py-2 whitespace-nowrap sticky right-0 bg-white group-hover:bg-gray-50 [box-shadow:-4px_0_6px_-4px_rgba(0,0,0,0.06)]" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-0.5">
                         <button
                           onClick={() => setEditingTopic(topic)}
@@ -364,6 +366,9 @@ function EditTopicModal({
     phase2Requirements: topic.phase2Requirements || '',
     prerequisites: topic.prerequisites || '',
   });
+  const [domains, setDomains] = useState<{ id: string; name: string }[]>(
+    topic.domains || [],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -376,14 +381,24 @@ function EditTopicModal({
         phase1Requirements: form.phase1Requirements || undefined,
         phase2Requirements: form.phase2Requirements || undefined,
         prerequisites: form.prerequisites || undefined,
+        domainIds: domains.map((d) => d.id),
       },
     });
     onClose();
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Edit Topic" size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title="Edit Topic" size="xl">
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Topic info bar */}
+        <div className="flex items-center gap-3 text-xs text-gray-400 pb-3 border-b border-gray-100">
+          <span className="font-mono text-gray-600">{topic.topicCode}</span>
+          <span className="text-gray-300">&middot;</span>
+          <span>{topic.topicType === 'THESIS' ? 'Thesis' : 'Capstone'}</span>
+          <span className="text-gray-300">&middot;</span>
+          <span>{topic.instructor?.fullName ?? 'No instructor'}</span>
+        </div>
+
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
           <input
@@ -394,58 +409,71 @@ function EditTopicModal({
             required
           />
         </div>
+
+        <LongTextArea
+          label="Description"
+          value={form.description}
+          onChange={(val) => setForm((prev) => ({ ...prev, description: val }))}
+          placeholder="Topic description"
+          minRows={3}
+          maxRows={10}
+          required
+        />
+
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-          <textarea
-            value={form.description}
-            onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-            rows={3}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-            required
+          <label className="block text-sm font-medium text-gray-700 mb-1">Max Students</label>
+          <input
+            type="number"
+            value={form.maxStudents}
+            onChange={(e) => setForm((prev) => ({ ...prev, maxStudents: parseInt(e.target.value) || 1 }))}
+            min={topic.currentStudents || 1}
+            className="w-32 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
           />
+          {topic.currentStudents > 0 && (
+            <p className="text-xs text-gray-400 mt-0.5">Min: {topic.currentStudents} (current enrolled)</p>
+          )}
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Max Students</label>
-            <input
-              type="number"
-              value={form.maxStudents}
-              onChange={(e) => setForm((prev) => ({ ...prev, maxStudents: parseInt(e.target.value) || 1 }))}
-              min={topic.currentStudents || 1}
-              className="w-32 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-            />
-            {topic.currentStudents > 0 && (
-              <p className="text-xs text-gray-400 mt-0.5">Min: {topic.currentStudents} (current enrolled)</p>
-            )}
-          </div>
-        </div>
+
+        <LongTextArea
+          label="Phase 1 Requirements"
+          value={form.phase1Requirements}
+          onChange={(val) => setForm((prev) => ({ ...prev, phase1Requirements: val }))}
+          placeholder="Phase 1 requirements"
+          minRows={2}
+          maxRows={8}
+        />
+
+        <LongTextArea
+          label="Phase 2 Requirements"
+          value={form.phase2Requirements}
+          onChange={(val) => setForm((prev) => ({ ...prev, phase2Requirements: val }))}
+          placeholder="Phase 2 requirements"
+          minRows={2}
+          maxRows={8}
+        />
+
+        <LongTextArea
+          label="Prerequisites"
+          value={form.prerequisites}
+          onChange={(val) => setForm((prev) => ({ ...prev, prerequisites: val }))}
+          placeholder="Prerequisites for students"
+          minRows={2}
+          maxRows={8}
+        />
+
+        {/* Research Domains */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Phase 1 Requirements</label>
-          <textarea
-            value={form.phase1Requirements}
-            onChange={(e) => setForm((prev) => ({ ...prev, phase1Requirements: e.target.value }))}
-            rows={2}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+          <label className="block text-sm font-medium text-gray-700 mb-1">Research Domains</label>
+          <DomainSearchSelect
+            selectedDomains={domains}
+            onAdd={(domain) => setDomains((prev) => [...prev, domain])}
+            onRemove={(id) => setDomains((prev) => prev.filter((d) => d.id !== id))}
           />
+          <p className="mt-1 text-xs text-gray-500">
+            Used for reviewer and committee member matching.
+          </p>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Phase 2 Requirements</label>
-          <textarea
-            value={form.phase2Requirements}
-            onChange={(e) => setForm((prev) => ({ ...prev, phase2Requirements: e.target.value }))}
-            rows={2}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Prerequisites</label>
-          <textarea
-            value={form.prerequisites}
-            onChange={(e) => setForm((prev) => ({ ...prev, prerequisites: e.target.value }))}
-            rows={2}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-          />
-        </div>
+
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" isLoading={updateMutation.isPending}>

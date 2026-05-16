@@ -91,7 +91,7 @@ model PreThesisTopicTemplate {
 
 model PreThesisTopic {
   id                 String      @id @default(uuid())
-  topicCode          String      @unique // Format: SEM12526-DCLV-010
+  topicCode          String      @unique // Format: SEM1-2526-DCLV-010
   periodId           String
   period             Period      @relation(fields: [periodId], references: [id])
   topicType          TopicType
