@@ -766,7 +766,7 @@ describe('PreThesisApplicationsService', () => {
   // getAllApplications
   // ========================================================================
   describe('getAllApplications', () => {
-    it('should use default status filter when no status provided', async () => {
+    it('should not apply any default status filter when no status provided', async () => {
       prisma.preThesisApplication.findMany.mockResolvedValue([]);
       prisma.preThesisApplication.count.mockResolvedValue(0);
 
@@ -774,17 +774,7 @@ describe('PreThesisApplicationsService', () => {
 
       expect(prisma.preThesisApplication.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            status: {
-              in: [
-                PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
-                PreThesisApplicationStatus.VERIFIED,
-                PreThesisApplicationStatus.INVALID_CREDITS,
-                PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
-                PreThesisApplicationStatus.ADMIN_REVOKED,
-              ],
-            },
-          }),
+          where: {},
         }),
       );
     });
@@ -915,7 +905,7 @@ describe('PreThesisApplicationsService', () => {
   // revokeApplication
   // ========================================================================
   describe('revokeApplication', () => {
-    it('should revoke an accepted application with slot decrement', async () => {
+    it('should revoke an accepted application with slot decrement (topic FULL → ACTIVE)', async () => {
       const application = makeApplication({
         status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
         student: { id: STUDENT_ID, fullName: 'John Student' },
@@ -929,6 +919,8 @@ describe('PreThesisApplicationsService', () => {
       });
       prisma.preThesisApplication.findUnique.mockResolvedValue(application);
       prisma.period.findUnique.mockResolvedValue(makePeriod());
+      // Topic is FULL, so revoking should restore to ACTIVE
+      prisma.preThesisTopic.findUnique.mockResolvedValue({ status: TopicStatus.FULL });
 
       const updated = {
         ...application,
@@ -966,6 +958,38 @@ describe('PreThesisApplicationsService', () => {
           adminComment: 'Admin comment',
         }),
       );
+    });
+
+    it('should revoke an accepted application without changing status when topic is ACTIVE', async () => {
+      const application = makeApplication({
+        status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+        student: { id: STUDENT_ID, fullName: 'John Student' },
+        topic: {
+          id: TOPIC_ID,
+          topicCode: 'PT001',
+          title: 'Test Topic',
+          instructorId: INSTRUCTOR_ID,
+          periodId: PERIOD_ID,
+        },
+      });
+      prisma.preThesisApplication.findUnique.mockResolvedValue(application);
+      prisma.period.findUnique.mockResolvedValue(makePeriod());
+      // Topic is ACTIVE, so status should NOT be changed
+      prisma.preThesisTopic.findUnique.mockResolvedValue({ status: TopicStatus.ACTIVE });
+
+      const updated = {
+        ...application,
+        status: PreThesisApplicationStatus.ADMIN_REVOKED,
+      };
+      prisma.preThesisApplication.update.mockResolvedValue(updated);
+      prisma.preThesisTopic.update.mockResolvedValue({});
+
+      await service.revokeApplication(APPLICATION_ID);
+
+      expect(prisma.preThesisTopic.update).toHaveBeenCalledWith({
+        where: { id: TOPIC_ID },
+        data: { currentStudents: { decrement: 1 } },
+      });
     });
 
     it('should revoke a non-accepted revokable status without slot decrement', async () => {
