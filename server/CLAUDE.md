@@ -144,7 +144,7 @@ Helper: `assertPeriodStatus()` in `common/utils/period-status.util.ts`
 |-----------|-----------------|
 | Student applies | REGISTRATION |
 | Instructor reviews / creates thesis | REGISTRATION, REVIEW |
-| EDUSoft upload / manual credit update | REVIEW, VERIFICATION |
+| EDUSoft upload / manual credit update | REGISTRATION (preview), REVIEW, VERIFICATION |
 | Verify thesis enrollment | REVIEW, VERIFICATION |
 | Deliverable submission / mark completed | All except ARCHIVED |
 | Revoke enrollment | All except ARCHIVED (`force=true` if beyond IN_PROGRESS) |
@@ -156,6 +156,7 @@ minimumCredits = Math.ceil((totalRequiredCredits - thesisCourseCredits) × minim
 - `CourseEnrollment.credits` is nullable. Missing → `PENDING_CREDIT_UPDATE`
 - `PATCH /course-enrollments/:id/credits` auto re-triggers verification
 - Smart upsert on re-upload: preserves manually-set credits
+- **REGISTRATION preview mode**: EDUSoft upload during REGISTRATION runs in preview — only discrepancy detection executes; `verifyPreThesisApplications` / `verifyThesisEnrollments` are skipped so no app status transitions or `PreThesis` auto-creations happen. Verification runs normally when the period advances to REVIEW (admin can re-upload, or manual credit edits trigger it per record).
 
 ### EDUSoft Column Headers (EN + VI aliases)
 Student ID: `Student ID` / `MSSV` / `Mã Số Sinh Viên` · Full Name: `Full Name` / `HoTen` / `Họ Tên` · Credits: `Credits` / `SoTCTL` / `Số Tín Chỉ`
