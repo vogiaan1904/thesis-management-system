@@ -33,7 +33,7 @@ import {
 import { VerificationDiscrepanciesService } from '../verification-discrepancies/verification-discrepancies.service';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
 
-const ALLOWED_ENROLLMENT_STATUSES = ['REVIEW', 'VERIFICATION'];
+const ALLOWED_ENROLLMENT_STATUSES = ['REGISTRATION', 'REVIEW', 'VERIFICATION'];
 
 @Injectable()
 export class CourseEnrollmentsService {
@@ -437,14 +437,27 @@ export class CourseEnrollmentsService {
         status: BatchStatus.COMPLETED,
       });
 
-      // Perform verification based on course type
-      if (batch.courseType === CourseType.PRE_THESIS) {
+      // Skip application/enrollment verification during REGISTRATION so that
+      // uploads in the open phase act as a preview: discrepancies are detected
+      // but no app status transitions or PreThesis records are created until
+      // the period advances to REVIEW.
+      const period = await this.prisma.period.findUnique({
+        where: { id: batch.periodId },
+        select: { status: true },
+      });
+      const isPreviewMode = period?.status === 'REGISTRATION';
+
+      if (isPreviewMode) {
+        this.logger.log(
+          `Period ${batch.periodId} is in REGISTRATION — running in preview mode (discrepancy detection only, no verification)`,
+        );
+      } else if (batch.courseType === CourseType.PRE_THESIS) {
         await this.verifyPreThesisApplications(batch.periodId, enrollments);
       } else if (batch.courseType === CourseType.THESIS) {
         await this.verifyThesisEnrollments(batch.periodId, enrollments);
       }
 
-      // Trigger verification discrepancy detection
+      // Discrepancy detection always runs — it's a pure set-difference report.
       await this.verificationDiscrepanciesService.detectDiscrepancies(batchId);
     } catch (error) {
       this.logger.error(`Failed to process batch ${batchId}:`, error);

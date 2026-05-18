@@ -175,10 +175,32 @@ describe('CourseEnrollmentsService', () => {
       ).rejects.toThrow(`Period ${periodId} not found`);
     });
 
-    it('should throw BadRequestException if period status is not REVIEW or VERIFICATION', async () => {
+    it('should allow upload when period status is REGISTRATION', async () => {
       prisma.enrollmentBatch.findFirst.mockResolvedValue(null);
       prisma.period.findUnique.mockResolvedValue(
         makePeriod({ status: 'REGISTRATION' }),
+      );
+      const batch = makeBatch();
+      prisma.enrollmentBatch.create.mockResolvedValue(batch);
+
+      const result = await service.uploadExcel(
+        makeMockFile(),
+        periodId,
+        courseType,
+        uploadedBy,
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          batchId: batch.id,
+        }),
+      );
+    });
+
+    it('should throw BadRequestException if period status is PLANNING', async () => {
+      prisma.enrollmentBatch.findFirst.mockResolvedValue(null);
+      prisma.period.findUnique.mockResolvedValue(
+        makePeriod({ status: 'PLANNING' }),
       );
 
       await expect(
@@ -613,7 +635,7 @@ describe('CourseEnrollmentsService', () => {
         ).rejects.toThrow(BadRequestException);
       });
 
-      it('should throw BadRequestException if period status is not REVIEW or VERIFICATION', async () => {
+      it('should throw BadRequestException if period status is EXECUTION', async () => {
         prisma.courseEnrollment.findUnique.mockResolvedValue(
           makeCourseEnrollment(),
         );
