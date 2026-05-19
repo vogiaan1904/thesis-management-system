@@ -136,50 +136,49 @@ export default function MyTopics() {
           </div>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="bg-white rounded-lg shadow-sm divide-y divide-gray-100">
           {filteredTemplates.map((template) => {
             const usageCount = template._count?.derivedTopics || 0;
 
             return (
               <div
                 key={template.id}
-                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 px-5 py-3.5"
+                className="px-5 py-4 hover:bg-gray-50/50 transition-colors"
               >
-                {/* Single header line: title + actions */}
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
+                    {/* Title row */}
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="text-[15px] font-bold text-gray-900 truncate">
+                      <h3 className="text-sm font-medium text-gray-900 truncate">
                         {template.title}
                       </h3>
+                      <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded ring-1 ring-inset bg-gray-50 text-gray-600 ring-gray-200/80">
+                        {template.topicType}
+                      </span>
                     </div>
+
+                    {/* Description */}
+                    {template.description && (
+                      <p className="text-xs text-gray-500 mb-2 truncate">
+                        {template.description}
+                      </p>
+                    )}
+
                     {/* Inline metadata */}
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <span className="font-medium text-gray-500">{template.topicType}</span>
-                      <span>·</span>
+                    <div className="flex items-center gap-2.5 text-xs text-gray-500">
                       <span>{getTopicTypeLabel(template.topicType)}</span>
-                      <span>·</span>
-                      <span className="inline-flex items-center gap-1">
+                      <span className="text-gray-300">·</span>
+                      <span className="inline-flex items-center gap-1.5">
                         <span className={`w-1.5 h-1.5 rounded-full ${template.isActive ? 'bg-green-500' : 'bg-gray-400'}`} />
                         {template.isActive ? 'Active' : 'Inactive'}
                       </span>
-                      <span>·</span>
+                      <span className="text-gray-300">·</span>
                       <span className="inline-flex items-center gap-1">
-                        <Users className="h-3 w-3" strokeWidth={1.5} />
+                        <Users className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
                         Max {template.defaultMaxStudents}
                       </span>
-                      {usageCount > 0 && (
-                        <>
-                          <span>·</span>
-                          <span>Used {usageCount}x</span>
-                        </>
-                      )}
-                      {template.description && (
-                        <>
-                          <span>·</span>
-                          <span className="truncate max-w-xs text-gray-400">{template.description}</span>
-                        </>
-                      )}
+                      <span className="text-gray-300">·</span>
+                      <span className="tabular-nums">Used {usageCount}x</span>
                     </div>
                   </div>
 

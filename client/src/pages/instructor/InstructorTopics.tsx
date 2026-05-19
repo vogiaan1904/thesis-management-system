@@ -135,7 +135,7 @@ export default function InstructorTopics() {
           </div>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="bg-white rounded-lg shadow-sm divide-y divide-gray-100">
           {filteredTopics.map((topic) => {
             // Determine effective status considering semester status
             const isExecutionSemester = currentPeriod?.status === 'EXECUTION';
@@ -158,68 +158,70 @@ export default function InstructorTopics() {
             return (
               <div
                 key={topic.id}
-                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 px-5 py-3.5"
+                className="px-5 py-4 hover:bg-gray-50/50 transition-colors"
               >
-                {/* Single header line: title + actions */}
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
+                    {/* Title row */}
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="text-[15px] font-bold text-gray-900 truncate">
+                      <h3 className="text-sm font-medium text-gray-900 truncate">
                         {topic.title}
                       </h3>
+                      <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded ring-1 ring-inset bg-gray-50 text-gray-600 ring-gray-200/80 font-mono">
+                        {topic.topicCode}
+                      </span>
                     </div>
+
+                    {/* Description */}
+                    {topic.description && (
+                      <p className="text-xs text-gray-500 mb-2 truncate">
+                        {topic.description}
+                      </p>
+                    )}
+
                     {/* Inline metadata */}
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <span className="font-mono font-medium text-gray-500">{topic.topicCode}</span>
-                      <span>·</span>
+                    <div className="flex items-center gap-2.5 text-xs text-gray-500">
                       <span>{topic.topicType}</span>
-                      <span>·</span>
-                      <span className="inline-flex items-center gap-1">
+                      <span className="text-gray-300">·</span>
+                      <span className="inline-flex items-center gap-1.5">
                         <span className={`w-1.5 h-1.5 rounded-full ${statusDot[effectiveStatus] || statusDot.INACTIVE}`} />
                         {statusLabel[effectiveStatus] || 'Inactive'}
                       </span>
-                      {topic.description && (
-                        <>
-                          <span>·</span>
-                          <span className="truncate max-w-xs text-gray-400">{topic.description}</span>
-                        </>
-                      )}
+                      <span className="text-gray-300">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3 w-3 text-gray-400" strokeWidth={1.5} />
+                        <span className="tabular-nums">
+                          <span className="font-medium text-gray-700">{topic.currentStudents}</span>
+                          <span className="text-gray-400">/{topic.maxStudents}</span>
+                        </span>
+                      </span>
                     </div>
                   </div>
 
-                  {/* Right side: students count + actions */}
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <div className="flex items-center gap-1.5 text-sm tabular-nums">
-                      <Users className="h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-                      <span className="font-medium text-gray-900">{topic.currentStudents}</span>
-                      <span className="text-gray-400">/</span>
-                      <span className="text-gray-500">{topic.maxStudents}</span>
-                    </div>
-                    <div className="w-px h-5 bg-gray-200" />
-                    <div className="flex items-center gap-0.5">
-                      <button
-                        onClick={() => handleEditTopic(topic)}
-                        disabled={!canManageTopics}
-                        className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={!canManageTopics ? 'Can only edit during PLANNING phase' : 'Edit topic'}
-                      >
-                        <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteClick(topic)}
-                        disabled={!canManageTopics || topic.currentStudents > 0}
-                        className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={
-                          !canManageTopics
-                            ? 'Can only delete during PLANNING phase'
-                            : topic.currentStudents > 0
-                            ? 'Cannot delete topic with students'
-                            : 'Delete topic'
-                        }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      </button>
-                    </div>
+                  {/* Right side: actions */}
+                  <div className="flex items-center gap-0.5 flex-shrink-0">
+                    <button
+                      onClick={() => handleEditTopic(topic)}
+                      disabled={!canManageTopics}
+                      className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={!canManageTopics ? 'Can only edit during PLANNING phase' : 'Edit topic'}
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteClick(topic)}
+                      disabled={!canManageTopics || topic.currentStudents > 0}
+                      className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={
+                        !canManageTopics
+                          ? 'Can only delete during PLANNING phase'
+                          : topic.currentStudents > 0
+                          ? 'Cannot delete topic with students'
+                          : 'Delete topic'
+                      }
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                   </div>
                 </div>
               </div>

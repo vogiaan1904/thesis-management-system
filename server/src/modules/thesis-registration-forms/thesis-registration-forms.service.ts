@@ -22,6 +22,11 @@ import type {
 // eslint-disable-next-line @typescript-eslint/no-require-imports, no-undef
 const ImageModule = require('docxtemplater-image-module-free');
 
+interface ExtraInstructorEntry {
+  name?: string;
+  title?: string;
+}
+
 interface ThesisDocxData {
   studentUserId: string;
   studentName: string;
@@ -31,14 +36,10 @@ interface ThesisDocxData {
   student?: {
     email?: string;
     major?: string | null;
-    program?: string | null;
   } | null;
   thesisTitle: string;
-  goals: string;
-  agreedRequirements?: string | null;
-  notes?: string | null;
-  instructor?: { fullName?: string; email?: string } | null;
-  period?: { code?: string; name?: string; academicYear?: string } | null;
+  instructor?: { fullName?: string } | null;
+  extraInstructors?: unknown;
 }
 
 @Injectable()
@@ -517,47 +518,44 @@ export class ThesisTopicRegistrationFormsService {
     const templateContent =
       this.templateBuffer || fs.readFileSync(this.templatePath);
 
-    // Prepare data for template
-    const templateData: Record<string, string | boolean> = {
-      // Student info
-      student1Id: thesis.studentUserId,
-      student1Name: thesis.studentName,
-      student1Email: thesis.student?.email || '',
-      student1PersonalEmail: thesis.studentPersonalEmail || '',
-      student1Phone: thesis.studentPhone || '',
-      student1Major: thesis.student?.major || 'N/A',
-      student1Program: thesis.student?.program || 'N/A',
+    // Resolve optional second supervisor from extraInstructors[0]
+    const extras = Array.isArray(thesis.extraInstructors)
+      ? (thesis.extraInstructors as ExtraInstructorEntry[])
+      : [];
+    const supervisor2 = extras[0];
+    const supervisor2Name = supervisor2
+      ? [supervisor2.title, supervisor2.name].filter(Boolean).join(' ').trim()
+      : '';
 
-      // No second student
-      hasStudent2: false,
-      student2Id: '',
-      student2Name: '',
-      student2Email: '',
-      student2PersonalEmail: '',
-      student2Phone: '',
-      student2Major: '',
-      student2Program: '',
+    // Prepare data for template
+    const templateData: Record<string, string> = {
+      // Student info (top section)
+      studentName: thesis.studentName,
+      studentId: thesis.studentUserId,
+      studentEmail: thesis.student?.email || thesis.studentPersonalEmail || '',
+      studentPhone: thesis.studentPhone || '',
+      major: thesis.student?.major || '',
 
       // Thesis info
-      thesisTitle: thesis.thesisTitle,
-      goals: thesis.goals,
-      agreedRequirements: thesis.agreedRequirements || '',
-      notes: thesis.notes || '',
+      ThesisTitle: thesis.thesisTitle,
 
-      // Instructor info
-      instructorName: thesis.instructor?.fullName || '',
-      instructorEmail: thesis.instructor?.email || '',
+      // Signature labels (always rendered; signature images attached below)
+      supervisor1Name: thesis.instructor?.fullName || '',
+      supervisor2Name,
+      student1Name: thesis.studentName,
+      dateOfSignedSupervisor1:
+        instructorSignedAt?.toLocaleDateString('en-GB') || '',
+      dateOfSignedSupervisor2: '',
+      dateOfSignedStudent1:
+        studentSignedAt?.toLocaleDateString('en-GB') || '',
 
-      // Period info
-      periodCode: thesis.period?.code || '',
-      periodName: thesis.period?.name || '',
-      academicYear: thesis.period?.academicYear || '',
-
-      // Metadata
-      currentDate: new Date().toLocaleDateString('vi-VN'),
+      // Signature placeholders (text fallback when no image is rendered)
+      signatureSupervisor1: '',
+      signatureSupervisor2: '',
+      signatureStudent1: '',
     };
 
-    // If no signatures, generate simple DOCX
+    // If no signatures, render plain DOCX (no image module needed)
     if (!studentSignatureBuffer && !instructorSignatureBuffer) {
       const zip = new PizZip(templateContent);
       const doc = new Docxtemplater(zip, { paragraphLoop: true });
@@ -565,19 +563,28 @@ export class ThesisTopicRegistrationFormsService {
       return doc.getZip().generate({ type: 'nodebuffer' });
     }
 
-    // Generate DOCX with signatures using ImageModule
+    // Render with signatures via ImageModule.
+    // Image module activates on {%tag} placeholders; getImage receives tagValue.
+    // We pass a per-signer marker string and switch on it.
+    if (studentSignatureBuffer) {
+      templateData.signatureStudent1 = 'student1';
+    }
+    if (instructorSignatureBuffer) {
+      templateData.signatureSupervisor1 = 'supervisor1';
+    }
+
     const imageModule = new ImageModule({
       centered: false,
       getImage: (tagValue: string) => {
-        if (tagValue === 'student1Signature' && studentSignatureBuffer) {
+        if (tagValue === 'student1' && studentSignatureBuffer) {
           return studentSignatureBuffer;
         }
-        if (tagValue === 'instructorSignature' && instructorSignatureBuffer) {
+        if (tagValue === 'supervisor1' && instructorSignatureBuffer) {
           return instructorSignatureBuffer;
         }
         return null;
       },
-      getSize: () => [150, 50], // Width x Height in pixels
+      getSize: () => [150, 50],
     });
 
     const zip = new PizZip(templateContent);
@@ -585,19 +592,6 @@ export class ThesisTopicRegistrationFormsService {
       modules: [imageModule],
       paragraphLoop: true,
     });
-
-    // Add signature-specific data
-    if (studentSignatureBuffer) {
-      templateData.student1Signature = 'student1Signature';
-      templateData.student1SignedDate =
-        studentSignedAt?.toLocaleDateString('vi-VN') || '';
-    }
-
-    if (instructorSignatureBuffer) {
-      templateData.instructorSignature = 'instructorSignature';
-      templateData.instructorSignedDate =
-        instructorSignedAt?.toLocaleDateString('vi-VN') || '';
-    }
 
     doc.render(templateData);
     return doc.getZip().generate({ type: 'nodebuffer' });

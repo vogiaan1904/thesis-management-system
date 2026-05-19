@@ -2,13 +2,13 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { thesisService, registrationFormService } from '../../services/api';
-import { Thesis, RegistrationFormSignatureStatus } from '../../types';
+import { thesisService } from '../../services/api';
+import { Thesis } from '../../types';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
-import InstructorSignatureModal from '../../components/instructor/InstructorSignatureModal';
+import InstructorRegistrationFormCard from '../../components/instructor/InstructorRegistrationFormCard';
 import CriteriaGradeForm from '../../components/instructor/CriteriaGradeForm';
-import { FileText, ExternalLink, Download, Check, Pencil, PenTool, Award } from 'lucide-react';
+import { FileText, ExternalLink, Download, Pencil, Award } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { format } from 'date-fns';
 import {
@@ -29,21 +29,15 @@ export default function InstructorThesisDetail() {
   const { user } = useAuth();
 
   const [thesis, setThesis] = useState<Thesis | null>(null);
-  const [signatureStatus, setSignatureStatus] = useState<RegistrationFormSignatureStatus | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
   const [showDropModal, setShowDropModal] = useState(false);
 
   const fetchData = async () => {
     if (!id) return;
     try {
       setLoading(true);
-      const [thesisData, sigStatus] = await Promise.all([
-        thesisService.getById(id),
-        registrationFormService.getSignatureStatus(id).catch(() => null),
-      ]);
+      const thesisData = await thesisService.getById(id);
       setThesis(thesisData);
-      setSignatureStatus(sigStatus);
     } catch {
       console.error('Failed to fetch thesis');
     } finally {
@@ -54,15 +48,6 @@ export default function InstructorThesisDetail() {
   useEffect(() => {
     fetchData();
   }, [id]);
-
-  const handleDownloadForm = async () => {
-    if (!id) return;
-    try {
-      await registrationFormService.downloadFormWithSignatures(id);
-    } catch {
-      console.error('Failed to download form');
-    }
-  };
 
   const submissionDeadline = currentPeriod?.submissionDeadline;
   const submissions = thesis?.submissions || [];
@@ -117,25 +102,6 @@ export default function InstructorThesisDetail() {
           <Pencil className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
           Edit Info
         </Button>
-        {signatureStatus && !signatureStatus.instructorSigned && (
-          <Button
-            size="sm"
-            onClick={() => setIsSignatureModalOpen(true)}
-          >
-            <PenTool className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-            Sign Form
-          </Button>
-        )}
-        {signatureStatus?.allSigned && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleDownloadForm}
-          >
-            <Download className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
-            Download PDF
-          </Button>
-        )}
         {canDrop && (
           <Button
             variant="danger"
@@ -235,9 +201,6 @@ export default function InstructorThesisDetail() {
             <div className="flex items-baseline gap-2">
               <p className="text-sm font-medium text-gray-900">{thesis.studentName}</p>
               <span className="text-xs text-gray-400">{thesis.studentUserId}</span>
-              {signatureStatus?.studentSigned && (
-                <span className="text-[11px] text-[#7C2946] font-medium">(signed)</span>
-              )}
             </div>
             <div className="flex items-center gap-x-3 text-xs text-gray-500 mt-0.5">
               <span>{thesis.studentPersonalEmail || <span className="text-gray-400 italic">No email</span>}</span>
@@ -277,48 +240,7 @@ export default function InstructorThesisDetail() {
       )}
 
       {/* Registration Form */}
-      {signatureStatus && (
-        <div className="bg-white rounded-lg shadow-sm">
-          <div className="px-6 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-900">Registration Form</h2>
-          </div>
-          <div className="px-6 py-4 space-y-4">
-            {/* All signed notice */}
-            {signatureStatus.allSigned && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50">
-                <Check className="h-3.5 w-3.5 text-[#7C2946] flex-shrink-0" strokeWidth={2} />
-                <p className="text-xs text-gray-600">All signatures collected — form is ready for download.</p>
-              </div>
-            )}
-
-            {/* Download options */}
-            <div>
-              <p className="text-xs font-medium text-gray-500 mb-3">Download</p>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={async () => {
-                    try {
-                      await registrationFormService.downloadFormWithoutSignatures(thesis.id);
-                    } catch { /* handled by interceptor */ }
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  Unsigned Form
-                </button>
-                <button
-                  onClick={handleDownloadForm}
-                  disabled={!signatureStatus.studentSigned && !signatureStatus.instructorSigned}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#7C2946] bg-[#7C2946]/5 border border-[#7C2946]/20 rounded-lg hover:bg-[#7C2946]/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  With Signatures
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <InstructorRegistrationFormCard thesisId={thesis.id} />
 
       {/* Grading Section */}
       {showGrades && (
@@ -515,20 +437,6 @@ export default function InstructorThesisDetail() {
           )}
         </div>
       </div>
-
-      {/* Signature Modal */}
-      {thesis && signatureStatus && (
-        <InstructorSignatureModal
-          isOpen={isSignatureModalOpen}
-          onClose={() => setIsSignatureModalOpen(false)}
-          thesis={thesis}
-          signatureStatus={signatureStatus}
-          onSuccess={() => {
-            setIsSignatureModalOpen(false);
-            fetchData();
-          }}
-        />
-      )}
 
       {/* Drop Thesis Confirmation */}
       <ConfirmModal
