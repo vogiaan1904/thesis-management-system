@@ -586,7 +586,7 @@ export default function ThesisManagement() {
                     onSort={table.onSort}
                   />
                   <TableHeader>Enrollment</TableHeader>
-                  <TableHeader className="w-48" />
+                  <TableHeader className="w-32 sticky right-0 bg-gray-50 [box-shadow:-4px_0_6px_-4px_rgba(0,0,0,0.06)]" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -595,7 +595,7 @@ export default function ThesisManagement() {
                   return (
                     <tr
                       key={thesis.id}
-                      className={`${isSelected ? 'bg-[#7C2946]/5' : 'hover:bg-gray-50'} cursor-pointer`}
+                      className={`group ${isSelected ? 'bg-[#7C2946]/5' : 'hover:bg-gray-50'} cursor-pointer`}
                       onClick={() => navigate(`/admin/thesis-management/${thesis.id}`)}
                     >
                       <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>
@@ -604,7 +604,7 @@ export default function ThesisManagement() {
                           onChange={() => table.toggleRow(thesis.id)}
                         />
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <div className="text-sm font-medium text-gray-900 leading-tight">
                           {thesis.studentName}
                         </div>
@@ -612,17 +612,17 @@ export default function ThesisManagement() {
                           {thesis.studentUserId}
                         </div>
                       </td>
-                      <td className="px-4 py-2 max-w-[200px]">
+                      <td className="px-4 py-2 w-full max-w-0">
                         <div className="text-sm text-gray-900 truncate" title={thesis.thesisTitle || 'Untitled'}>
                           {thesis.thesisTitle || 'Untitled'}
                         </div>
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <div className="text-sm text-gray-700">
                           {thesis.instructor?.fullName || thesis.instructorName || '—'}
                         </div>
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <ReviewerCell thesis={thesis} />
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
@@ -635,7 +635,12 @@ export default function ThesisManagement() {
                           <span className="text-sm text-gray-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className={`px-4 py-2 whitespace-nowrap sticky right-0 [box-shadow:-4px_0_6px_-4px_rgba(0,0,0,0.06)] ${
+                          isSelected ? 'bg-[#7C2946]/5' : 'bg-white group-hover:bg-gray-50'
+                        }`}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center gap-1">
                           {thesis.enrollmentStatus !== 'VERIFIED' && thesis.enrollmentStatus !== 'ADMIN_REVOKED' && (
                             <button

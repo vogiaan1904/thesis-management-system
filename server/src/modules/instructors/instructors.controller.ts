@@ -134,14 +134,14 @@ export class InstructorsController {
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Get saved default signature (PNG image)' })
   @ApiResponse({ status: 200, description: 'Returns PNG image' })
-  @ApiResponse({ status: 404, description: 'No saved signature' })
+  @ApiResponse({ status: 204, description: 'No saved signature exists' })
   async getSavedSignature(
     @CurrentUser('id') userId: string,
     @Res() res: Response,
   ) {
     const buffer = await this.instructorsService.getSavedSignature(userId);
     if (!buffer) {
-      res.status(404).json({ message: 'No saved signature found' });
+      res.status(204).send();
       return;
     }
     res.set({
