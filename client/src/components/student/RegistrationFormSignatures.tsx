@@ -233,20 +233,20 @@ export default function RegistrationFormSignatures({
             <p className="text-xs font-medium text-gray-500 mb-3">
               Download
             </p>
-            <div className="flex flex-col items-start gap-2">
+            <div className="flex flex-col gap-2">
               <button
                 onClick={handleDownloadBase}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
               >
-                <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Download className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
                 Unsigned Form
               </button>
               <button
                 onClick={handleDownloadSigned}
                 disabled={!hasAnySignature}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#7C2946] bg-[#7C2946]/5 border border-[#7C2946]/20 rounded-lg hover:bg-[#7C2946]/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#7C2946] bg-[#7C2946]/5 border border-[#7C2946]/20 rounded-lg hover:bg-[#7C2946]/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Download className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
                 With Signatures
               </button>
             </div>

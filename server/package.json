@@ -24,6 +24,7 @@
     "prisma:seed": "ts-node prisma/seed.ts",
     "prisma:reset": "prisma db push --force-reset && prisma db seed",
     "db:reset": "npm run prisma:reset",
+    "db:demo": "npm run prisma:reset && npx prisma db execute --file prisma/sql/seed-students.sql --schema prisma/schema.prisma && npx prisma db execute --file prisma/sql/seed-reviewers.sql --schema prisma/schema.prisma && npx prisma db execute --file prisma/sql/seed-phase1-grades.sql --schema prisma/schema.prisma",
     "db:fresh": "npm run prisma:reset && npm run start:dev"
   },
   "prisma": {

@@ -61,10 +61,7 @@ export default function MyThesis() {
 
   return (
     <>
-      <PageHeader
-        title="My Thesis"
-        badge={<ThesisStatusBadge status={thesis.status} size="sm" />}
-      />
+      <PageHeader title="My Thesis" />
     <div className="max-w-4xl mx-auto space-y-5">
       {/* Deadline Banner */}
       <ThesisDeadlineBanner submissionDeadline={submissionDeadline} currentStatus={thesis.status} />
@@ -73,9 +70,12 @@ export default function MyThesis() {
       <div className="bg-white rounded-lg shadow-sm px-6 py-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold text-gray-900 leading-tight">
-              {thesis.thesisTitle || 'Untitled Thesis'}
-            </h1>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-xl font-bold text-gray-900 leading-tight">
+                {thesis.thesisTitle || 'Untitled Thesis'}
+              </h1>
+              <ThesisStatusBadge status={thesis.status} size="sm" />
+            </div>
             <div className="flex items-center gap-3 mt-2 text-xs text-gray-400">
               <span>
                 Semester <span className="text-gray-600 font-medium">{thesis.period?.code || '—'}</span>

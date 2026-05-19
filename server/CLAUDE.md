@@ -247,6 +247,8 @@ npm run prisma:generate                       # Generate client
 
 ---
 
-**Last Updated**: May 10, 2026 — Admin pre-thesis topics and pre-thesis management. New endpoints: `GET/PATCH/DELETE /pre-thesis-topics/admin/*` [ADMIN] — list, stats, update, deactivate, delete with notifications. `GET /pre-thesis/admin/all|stats` [ADMIN] — pre-thesis list with submission counts and stats. New DTOs: `AdminTopicFilterDto`, `AdminUpdateTopicDto`, `AdminPreThesisFilterDto`. New notification events: `TOPIC_DEACTIVATED`, `TOPIC_DELETED`.
+**Last Updated**: May 18, 2026 — Thesis registration form template simplified. Removed long-form fields (goals, agreedRequirements, notes, period info) — students now write these by hand on the printed form. New template placeholders: `{studentName}`, `{studentId}`, `{studentEmail}`, `{studentPhone}`, `{ThesisTitle}`, `{major}`, `{supervisor1Name}`, `{supervisor2Name}`, `{student1Name}`, `{dateOfSignedSupervisor1|2}`, `{dateOfSignedStudent1}`, image placeholders `{%signatureSupervisor1|2}`, `{%signatureStudent1}`. Supervisor 2 (optional) is populated from `Thesis.extraInstructors[0]` (name + title); no signature/date is tracked for the extra instructor. Signature image module unchanged (`docxtemplater-image-module-free`, inline `centered: false` mode).
+
+**May 10, 2026** — Admin pre-thesis topics and pre-thesis management. New endpoints: `GET/PATCH/DELETE /pre-thesis-topics/admin/*` [ADMIN] — list, stats, update, deactivate, delete with notifications. `GET /pre-thesis/admin/all|stats` [ADMIN] — pre-thesis list with submission counts and stats. New DTOs: `AdminTopicFilterDto`, `AdminUpdateTopicDto`, `AdminPreThesisFilterDto`. New notification events: `TOPIC_DEACTIVATED`, `TOPIC_DELETED`.
 
 _Full API documentation: `API_DOC.md` | Full schema: `prisma/schema.prisma` | Business rules: `DOCUMENT.md`_

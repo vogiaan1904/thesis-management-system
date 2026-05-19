@@ -56,33 +56,33 @@ const BatchRequirementDetailModal: React.FC<
         </div>
 
         {/* Hero threshold */}
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          <p className="text-3xl font-bold text-gray-900 tabular-nums tracking-tight">
-            ≥ {minCredits}
-            <span className="text-base font-medium text-gray-400 ml-1.5">credits required</span>
+        <div className="bg-gray-50 rounded-lg px-4 py-3">
+          <p className="text-sm text-gray-500">
+            Minimum required:{" "}
+            <span className="text-base font-semibold text-gray-900 tabular-nums">≥ {minCredits} credits</span>
           </p>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-xs text-gray-400 mt-0.5">
             {pct}% of {nonThesis} non-thesis credits to be eligible for thesis registration
           </p>
         </div>
 
         {/* Credit breakdown */}
         <div className="grid grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden">
-          <div className="bg-white px-3 py-3 text-center">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Total Credits</p>
-            <p className="text-xl font-bold text-gray-900 tabular-nums">{requirement.totalRequiredCredits}</p>
+          <div className="bg-white px-3 py-2.5 text-center">
+            <p className="text-xs text-gray-400 mb-0.5">Total Credits</p>
+            <p className="text-sm font-semibold text-gray-900 tabular-nums">{requirement.totalRequiredCredits}</p>
           </div>
-          <div className="bg-white px-3 py-3 text-center">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Thesis Credits</p>
-            <p className="text-xl font-bold text-gray-900 tabular-nums">{requirement.thesisCourseCredits}</p>
+          <div className="bg-white px-3 py-2.5 text-center">
+            <p className="text-xs text-gray-400 mb-0.5">Thesis Credits</p>
+            <p className="text-sm font-semibold text-gray-900 tabular-nums">{requirement.thesisCourseCredits}</p>
           </div>
-          <div className="bg-white px-3 py-3 text-center">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Non-Thesis</p>
-            <p className="text-xl font-bold text-gray-900 tabular-nums">{nonThesis}</p>
+          <div className="bg-white px-3 py-2.5 text-center">
+            <p className="text-xs text-gray-400 mb-0.5">Non-Thesis</p>
+            <p className="text-sm font-semibold text-gray-900 tabular-nums">{nonThesis}</p>
           </div>
-          <div className="bg-white px-3 py-3 text-center">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Threshold</p>
-            <p className="text-xl font-bold text-[#7C2946] tabular-nums">{pct}%</p>
+          <div className="bg-white px-3 py-2.5 text-center">
+            <p className="text-xs text-gray-400 mb-0.5">Threshold</p>
+            <p className="text-sm font-semibold text-[#7C2946] tabular-nums">{pct}%</p>
           </div>
         </div>
 
