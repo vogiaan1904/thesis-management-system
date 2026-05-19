@@ -1906,6 +1906,9 @@ export const instructorService = {
       const response = await apiClient.get("/instructors/saved-signature", {
         responseType: "blob",
       });
+      if (response.status === 204 || !response.data || (response.data as Blob).size === 0) {
+        return null;
+      }
       return response.data;
     } catch {
       return null;

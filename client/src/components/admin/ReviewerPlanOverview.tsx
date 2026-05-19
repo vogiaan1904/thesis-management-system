@@ -224,28 +224,37 @@ export default function ReviewerPlanOverview({ submittedCount, onGenerated }: Pr
           )}
         </div>
 
-        {/* Selected reviewer chips */}
+        {/* Selected reviewer list */}
         {selectedReviewers.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+          <ul
+            role="list"
+            className="border border-gray-200 rounded-md divide-y divide-gray-100 max-h-72 overflow-y-auto bg-white"
+          >
             {selectedReviewers.map((inst) => (
-              <span
+              <li
                 key={inst.id}
-                className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-md bg-gray-50 text-gray-600 ring-1 ring-inset ring-gray-200"
+                className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-gray-50/70 transition-colors"
               >
-                {displayName(inst)}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-gray-700 truncate">{displayName(inst)}</p>
+                  <p className="text-xs text-gray-400 truncate">{inst.email}</p>
+                </div>
                 <button
                   onClick={() => handleRemove(inst.id)}
-                  className="text-gray-400 hover:text-[#7C2946] transition-colors"
+                  aria-label={`Remove ${displayName(inst)}`}
+                  className="flex-shrink-0 p-1 text-gray-400 hover:text-[#7C2946] hover:bg-gray-100 rounded transition-colors"
                 >
-                  <X className="h-3 w-3" strokeWidth={1.5} />
+                  <X className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </button>
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
-          <p className="text-xs text-gray-400 italic">
-            No reviewers selected. Use "Add all active" or search to add instructors.
-          </p>
+          <div className="border border-dashed border-gray-200 rounded-md px-3 py-6 text-center">
+            <p className="text-xs text-gray-400">
+              No reviewers selected. Use "Add all active" or search to add instructors.
+            </p>
+          </div>
         )}
       </div>
 
