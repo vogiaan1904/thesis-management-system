@@ -91,6 +91,7 @@ export default function DraftCommitteeCard({
       domains: instructor.domains,
       role: 'MEMBER',
       isSupervisor: false,
+      isReviewer: false,
       score: 0,
     };
 

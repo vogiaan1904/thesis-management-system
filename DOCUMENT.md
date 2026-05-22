@@ -574,42 +574,53 @@ Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
 
 **Council Generation Algorithm (`POST /defense-councils/generate`):**
 
-The generation algorithm produces draft councils (not persisted) using a supervisor/reviewer-based clustering approach that mirrors real department practice.
+The generation algorithm produces draft councils (not persisted) using a reviewer-centric clustering approach.
+
+**Membership rules:**
+- **Reviewer MUST be in the committee** — every thesis's Phase 1 reviewer is a mandatory member of the defense council that judges that thesis. Hard constraint; generation throws if it cannot be satisfied.
+- **Supervisor SHOULD be in the committee** — every thesis's supervisor is a preferred council filler. The supervisor is included whenever a free seat remains after all reviewers; if the reviewer count alone fills the council, the supervisor is dropped.
 
 *Parameters:*
 - `maxThesesPerCouncil`: default 8, range 3-20
-- `councilSize`: default 3, range 3-5
+- `councilSize`: **maximum** members per council, default 5 (UI) / range 3-5. The algorithm treats this as a ceiling — councils may be smaller (down to a floor of 3) when fewer natural members exist; they will never exceed it.
 - `chairCandidates`: **required** array of `{ userId, maxCouncils? }`. Restricts who can be assigned the CHAIR role. The backend throws `BadRequestException` if this array is empty or omitted.
   - Only instructors in this list can be chair
   - `maxCouncils` caps how many councils that instructor can chair (omit = no cap)
   - Among uncapped chairs, assignments are balanced (fewest-assigned-first)
-  - **Chair-supervisor exclusion rule**: a chair cannot sit on a council that includes any thesis they supervise
-  - If no eligible chair is found among current council members, the algorithm attempts to inject a chair candidate from the list (replacing the weakest non-supervisor filler)
+  - **Chair-supervisor exclusion rule**: a chair cannot sit on a council that includes any thesis they supervise (a chair may, however, be the reviewer of a thesis on the council)
+  - If no eligible chair is found among current council members, the algorithm injects a chair candidate from the list, displacing only the weakest non-mandatory filler — a mandatory reviewer is never displaced
 
-*Step 1 — Cluster by supervisor:*
-- Group all eligible theses by their supervisor (`instructorId`)
+*Step 1 — Cluster by reviewer:*
+- Group all eligible theses by their assigned Phase 1 reviewer
+- Constraint per cluster: unique reviewers ≤ `councilSize` (so every reviewer fits as a mandatory council member)
+- Oversized reviewer groups (one reviewer with more than `maxThesesPerCouncil` theses) are split into chunks of `maxThesesPerCouncil`; the reviewer appears as mandatory member in each resulting council
 
-*Step 2 — Merge clusters via reviewer links (Union-Find):*
-- If a thesis's reviewer is also a supervisor of another group, those groups are connected
-- If the same reviewer reviews theses across different supervisor groups, those groups are connected
-- Merging respects `maxThesesPerCouncil` — groups are not merged if the combined size would exceed the limit
+*Step 2 — Merge reviewer clusters:*
+- Strong signal: clusters sharing the same supervisor (avoids spreading a supervisor across multiple councils when avoidable)
+- Medium signal: one cluster's reviewer is supervisor in the other (cross-link)
+- Weak signal: domain overlap between the clusters' thesis domains
+- Merging respects `combined reviewers ≤ councilSize` and `combined theses ≤ maxThesesPerCouncil`
 
-*Step 3 — Split oversized clusters:*
-- If a merged cluster exceeds `maxThesesPerCouncil`, it is split back into supervisor subgroups and greedily packed into chunks
-
-*Step 4 — Merge tiny clusters (1-2 theses):*
-- Tiny clusters are merged into the most compatible larger cluster, prioritizing supervisor/reviewer overlap, then domain overlap
-
-*Step 5 — Select council members per cluster:*
-- Scoring prioritizes instructors already involved in Phase 1 grading:
-  - `supervisorCount × 3` — supervises theses in this cluster
-  - `reviewerCount × 2` — reviewed theses in this cluster during Phase 1
-  - `domainCoverage × 1` — domain overlap with cluster's thesis domains
+*Step 3 — Select members per cluster:*
+- Mandatory: every distinct reviewer in the cluster (MUST)
+- Fillers (in order of preference, bounded above by `councilSize`):
+  1. Supervisors of theses in the cluster (SHOULD): greedily included — every cluster supervisor that fits under the cap joins the council
+  2. Domain-matched outsiders: added **only** when total members are still below the floor of 3, or to host a required external chair candidate. Above the floor, empty seats are acceptable — `councilSize` is a max, not a target.
+- Scoring (used to rank candidates within each tier):
+  - `reviewerCount × 3` — reviewed theses in this cluster during Phase 1
+  - `supervisorCount × 2` — supervises theses in this cluster
+  - `domainCoverage × 1` — tiered domain overlap with cluster's thesis domains (exact = 1.0, same-group = 0.5)
   - `-workloadPenalty × 0.5` — existing council memberships in this period
-- Top N instructors by score are selected (N = `councilSize`)
 - Workload is tracked globally across councils to ensure balance
 
-*Design rationale:* In real department practice, a defense council is typically formed around the supervisors and reviewers who are already familiar with the theses from Phase 1 grading. For example, if Instructor A supervises 5 theses and Instructor B supervises 4 theses, and they also review each other's theses, all 9 theses go into one council with A, B, and possibly a third domain-related instructor.
+*Step 4 — Validate:*
+- After all councils are generated, the algorithm verifies that:
+  1. Every thesis's reviewer is on its council (reviewer = MUST)
+  2. No council exceeds `councilSize` members (max ceiling)
+  3. No council has fewer than 3 members (regulation floor)
+- Any violation throws — guarding against silent rule violations.
+
+*Design rationale:* The reviewer is the council member with the most up-to-date judgment of the thesis from Phase 1, so the defense council benefits most from their presence at the oral defense. The supervisor adds context but is not strictly required; supervisor grades were already collected in Phase 1.
 
 **Reviewer Assignment:**
 

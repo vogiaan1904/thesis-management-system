@@ -27,6 +27,9 @@ import {
   computeDomainMatchScore,
 } from '../../common/utils/domain-scoring.util';
 
+// Defense councils must have at least 3 members (HCMIU practice + DTO @Min(3)).
+const MIN_COUNCIL_SIZE = 3;
+
 @Injectable()
 export class DefenseCouncilsService {
   constructor(
@@ -646,15 +649,19 @@ export class DefenseCouncilsService {
   }
 
   /**
-   * Generate draft councils using supervisor-centric clustering.
+   * Generate draft councils using reviewer-centric clustering.
    *
-   * The algorithm groups theses by supervisor and merges supervisor groups
-   * into clusters (constrained to ≤ councilSize unique supervisors per cluster).
-   * Merging prefers groups linked through shared reviewers or domain overlap.
+   * The algorithm groups theses by reviewer and merges reviewer groups
+   * into clusters (constrained to ≤ councilSize unique reviewers per cluster).
+   * Merging prefers groups linked through shared supervisors or domain overlap.
    *
-   * All supervisors in a cluster become mandatory council members. Remaining
-   * seats are filled by reviewers from the cluster, then domain-matched outsiders.
-   * This guarantees each thesis's supervisor sits on the council.
+   * Business rules:
+   *  - Reviewer of every thesis MUST sit on the council (hard constraint).
+   *  - Supervisor of every thesis SHOULD sit on the council (preferred filler).
+   *  - councilSize is the MAX (ceiling), not a hard target. Councils may be
+   *    smaller than councilSize when fewer natural members exist.
+   *  - Every council has at least MIN_COUNCIL_SIZE (3) members — domain-matched
+   *    outsiders are added only to reach this floor.
    *
    * Returns draft data without persisting anything.
    */
@@ -742,15 +749,15 @@ export class DefenseCouncilsService {
       );
     }
 
-    // Step 2: Cluster theses by supervisor, merging groups with shared reviewers/domains
-    const clusters = this.clusterThesesBySupervisor(
+    // Step 2: Cluster theses by reviewer, merging groups with shared supervisors/domains
+    const clusters = this.clusterThesesByReviewer(
       eligibleTheses,
       maxPerCouncil,
       councilSize,
       domainToGroups,
     );
 
-    // Step 3: Select members from each cluster's reviewer network
+    // Step 3: Select members from each cluster: reviewers mandatory, supervisors preferred
     const instructorMap = new Map(instructors.map((inst) => [inst.id, inst]));
     const globalWorkload = new Map<string, number>();
     for (const inst of instructors) {
@@ -825,11 +832,12 @@ export class DefenseCouncilsService {
           score: revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5,
           workload,
           isSupervisor: clusterSupervisorIds.has(instId),
+          isReviewer: clusterReviewerIds.has(instId),
         };
       };
 
-      // Mandatory: all supervisors in this cluster
-      const mandatoryMembers = [...clusterSupervisorIds]
+      // Mandatory: all reviewers in this cluster (MUST be in council)
+      const mandatoryMembers = [...clusterReviewerIds]
         .map((id) => scoreCandidate(id))
         .filter(
           (m): m is NonNullable<ReturnType<typeof scoreCandidate>> =>
@@ -837,24 +845,33 @@ export class DefenseCouncilsService {
         );
 
       const selectedIds = new Set(mandatoryMembers.map((m) => m.instructor.id));
+      // councilSize is the MAX (ceiling). Council size is naturally driven by
+      // mandatory reviewers + SHOULD-filler supervisors, bounded above by
+      // councilSize and below by MIN_COUNCIL_SIZE.
       const remainingSeats = Math.max(0, councilSize - mandatoryMembers.length);
 
-      // Fill remaining seats: prefer reviewers from cluster, then domain-matched outsiders
       type ScoredMember = NonNullable<ReturnType<typeof scoreCandidate>>;
       let fillers: ScoredMember[] = [];
 
       if (remainingSeats > 0) {
-        // Reviewers from this cluster who aren't already selected as supervisors
-        const reviewerCandidates = [...clusterReviewerIds]
-          .filter((rid) => !selectedIds.has(rid))
-          .map((rid) => scoreCandidate(rid))
+        // SHOULD: include all cluster supervisors that fit under the cap.
+        // Greedy fill (up to remainingSeats), best-scored first.
+        const supervisorCandidates = [...clusterSupervisorIds]
+          .filter((sid) => !selectedIds.has(sid))
+          .map((sid) => scoreCandidate(sid))
           .filter((m): m is ScoredMember => m !== null)
           .sort((a, b) => b.score - a.score || a.workload - b.workload);
 
-        fillers = reviewerCandidates.slice(0, remainingSeats);
+        fillers = supervisorCandidates.slice(0, remainingSeats);
 
-        // If still not enough, fill from domain-matched outsiders
-        if (fillers.length < remainingSeats) {
+        // Outsiders are added ONLY to reach the floor (MIN_COUNCIL_SIZE).
+        // councilSize is a max, not a target — empty seats are fine above the
+        // floor.
+        const currentSize = mandatoryMembers.length + fillers.length;
+        const seatsToFloor = Math.max(0, MIN_COUNCIL_SIZE - currentSize);
+        const outsiderCap = Math.min(seatsToFloor, remainingSeats - fillers.length);
+
+        if (outsiderCap > 0) {
           const usedIds = new Set([
             ...selectedIds,
             ...fillers.map((f) => f.instructor.id),
@@ -879,14 +896,12 @@ export class DefenseCouncilsService {
                 score: domainCoverage - workload * 0.5,
                 workload,
                 isSupervisor: false,
+                isReviewer: false,
               };
             })
             .sort((a, b) => b.score - a.score || a.workload - b.workload);
 
-          fillers = [
-            ...fillers,
-            ...outsiders.slice(0, remainingSeats - fillers.length),
-          ];
+          fillers = [...fillers, ...outsiders.slice(0, outsiderCap)];
         }
       }
 
@@ -974,29 +989,44 @@ export class DefenseCouncilsService {
               const [extChairId] = externalChairs[0];
               const extScored = scoreCandidate(extChairId);
               if (extScored) {
-                // Replace the lowest-scoring non-supervisor filler, or add if under councilSize
-                const nonSupervisorFillers = members.filter(
-                  (m) => !m.isSupervisor,
-                );
-                if (
-                  members.length >= councilSize &&
-                  nonSupervisorFillers.length > 0
-                ) {
-                  const weakest = nonSupervisorFillers.sort(
-                    (a, b) => a.score - b.score,
-                  )[0];
-                  const idx = members.findIndex(
-                    (m) => m.instructor.id === weakest.instructor.id,
-                  );
-                  members[idx] = extScored;
-                } else {
+                // Stay within councilSize. Prefer displacing pure fillers
+                // (neither reviewer nor supervisor); if none, downgrade SHOULD
+                // and displace the weakest supervisor filler. Mandatory
+                // reviewers (MUST) are never displaced.
+                if (members.length < councilSize) {
                   members.push(extScored);
+                  chairId = extChairId;
+                  globalWorkload.set(
+                    extChairId,
+                    (globalWorkload.get(extChairId) ?? 0) + 1,
+                  );
+                } else {
+                  const pureFillers = members.filter(
+                    (m) => !m.isReviewer && !m.isSupervisor,
+                  );
+                  const supervisorFillers = members.filter(
+                    (m) => !m.isReviewer && m.isSupervisor,
+                  );
+                  const pool =
+                    pureFillers.length > 0 ? pureFillers : supervisorFillers;
+                  if (pool.length > 0) {
+                    const weakest = [...pool].sort(
+                      (a, b) => a.score - b.score,
+                    )[0];
+                    const idx = members.findIndex(
+                      (m) => m.instructor.id === weakest.instructor.id,
+                    );
+                    members[idx] = extScored;
+                    chairId = extChairId;
+                    globalWorkload.set(
+                      extChairId,
+                      (globalWorkload.get(extChairId) ?? 0) + 1,
+                    );
+                  }
+                  // Else: all seats held by mandatory reviewers — cannot inject
+                  // an external chair without exceeding councilSize. Fall
+                  // through to the fallback chair selector below.
                 }
-                chairId = extChairId;
-                globalWorkload.set(
-                  extChairId,
-                  (globalWorkload.get(extChairId) ?? 0) + 1,
-                );
               }
             }
           }
@@ -1071,6 +1101,32 @@ export class DefenseCouncilsService {
         },
       };
     });
+
+    // Invariant: every thesis's reviewer is on its council (reviewer = MUST).
+    // Throws if the clustering produced a council that violates this — defends
+    // against silent breakage of the hard business rule.
+    for (const council of draftCouncils) {
+      const memberIds = new Set(council.members.map((m) => m.userId));
+      for (const t of council.theses) {
+        if (t.reviewerId && !memberIds.has(t.reviewerId)) {
+          throw new Error(
+            `Generation invariant violated: reviewer of thesis "${t.thesisTitle}" is not on its council`,
+          );
+        }
+      }
+      // Invariant: council size never exceeds the requested councilSize (max).
+      if (council.members.length > councilSize) {
+        throw new Error(
+          `Generation invariant violated: council "${council.name}" has ${council.members.length} members (max councilSize=${councilSize})`,
+        );
+      }
+      // Invariant: council size is at least MIN_COUNCIL_SIZE (regulation floor).
+      if (council.members.length < MIN_COUNCIL_SIZE) {
+        throw new Error(
+          `Generation invariant violated: council "${council.name}" has ${council.members.length} members (min ${MIN_COUNCIL_SIZE})`,
+        );
+      }
+    }
 
     return {
       councils: draftCouncils,
@@ -1426,6 +1482,11 @@ export class DefenseCouncilsService {
         .filter((t): t is NonNullable<typeof t> => t !== null);
 
       const supervisorIds = new Set(committeeTheses.map((t) => t.instructorId));
+      const reviewerIds = new Set(
+        committeeTheses
+          .map((t) => t.reviewer?.reviewerId)
+          .filter((id): id is string => !!id),
+      );
 
       return {
         name: committee.name,
@@ -1441,6 +1502,7 @@ export class DefenseCouncilsService {
               domains: user.instructorDomains.map((d) => d.domain),
               role: m.role,
               isSupervisor: supervisorIds.has(user.id),
+              isReviewer: reviewerIds.has(user.id),
               score: 0,
             };
           })
@@ -1458,6 +1520,9 @@ export class DefenseCouncilsService {
           thesisCount: committeeTheses.length,
           supervisorsIncluded: committee.members.filter((m) =>
             supervisorIds.has(m.userId),
+          ).length,
+          reviewersIncluded: committee.members.filter((m) =>
+            reviewerIds.has(m.userId),
           ).length,
         },
       };
@@ -1485,17 +1550,21 @@ export class DefenseCouncilsService {
   // ============ Private Helpers ============
 
   /**
-   * Cluster theses by supervisor, merging supervisor groups that share
-   * reviewers or domain overlap.
+   * Cluster theses by reviewer, merging reviewer groups that share
+   * supervisors or domain overlap.
    *
    * Constraints per cluster:
-   *  - unique supervisors ≤ councilSize (so all supervisors fit as council members)
+   *  - unique reviewers ≤ councilSize (so all reviewers fit as mandatory council members)
    *  - thesis count ≤ maxPerCluster
    *
-   * Oversized supervisor groups (one supervisor with too many theses) are
-   * split into chunks; the supervisor appears in each resulting council.
+   * Oversized reviewer groups (one reviewer with more than maxPerCluster theses)
+   * are split into chunks of maxPerCluster; the reviewer appears in each
+   * resulting council.
+   *
+   * Reviewer is mandatory (MUST). Supervisor is preferred (SHOULD) but may
+   * be dropped if the cluster's reviewers already fill all council seats.
    */
-  private clusterThesesBySupervisor<
+  private clusterThesesByReviewer<
     T extends {
       id: string;
       instructorId: string;
@@ -1509,30 +1578,37 @@ export class DefenseCouncilsService {
     councilSize: number,
     domainToGroups: Map<string, Set<string>>,
   ): T[][] {
-    // Step 1: Group theses by supervisor
-    const supervisorGroups = new Map<string, T[]>();
+    // Step 1: Group theses by reviewer.
+    // Theses without a reviewer are blocked earlier by getGenerationOverview,
+    // but defensively treat them as their own singleton cluster keyed by thesis id.
+    const reviewerGroups = new Map<string, T[]>();
     for (const t of theses) {
-      if (!supervisorGroups.has(t.instructorId)) {
-        supervisorGroups.set(t.instructorId, []);
+      const key = t.reviewer ? t.reviewer.reviewerId : `__no_reviewer__:${t.id}`;
+      if (!reviewerGroups.has(key)) {
+        reviewerGroups.set(key, []);
       }
-      supervisorGroups.get(t.instructorId)!.push(t);
+      reviewerGroups.get(key)!.push(t);
     }
 
-    // Step 2: Create initial clusters — one per supervisor, split oversized ones
-    type Cluster = { supervisorIds: Set<string>; theses: T[] };
+    // Step 2: Create initial clusters — one per reviewer, split oversized ones
+    type Cluster = { reviewerIds: Set<string>; theses: T[] };
     const clusters: Cluster[] = [];
 
-    for (const [supId, group] of supervisorGroups) {
+    for (const [revId, group] of reviewerGroups) {
+      // Skip the placeholder key for theses without reviewer when seeding reviewerIds
+      const seedIds = revId.startsWith('__no_reviewer__:')
+        ? new Set<string>()
+        : new Set([revId]);
       if (group.length <= maxPerCluster) {
         clusters.push({
-          supervisorIds: new Set([supId]),
+          reviewerIds: seedIds,
           theses: [...group],
         });
       } else {
-        // Split into chunks of maxPerCluster; supervisor is mandatory in each
+        // Split into chunks of maxPerCluster; reviewer is mandatory in each
         for (let i = 0; i < group.length; i += maxPerCluster) {
           clusters.push({
-            supervisorIds: new Set([supId]),
+            reviewerIds: new Set(seedIds),
             theses: group.slice(i, i + maxPerCluster),
           });
         }
@@ -1540,28 +1616,25 @@ export class DefenseCouncilsService {
     }
 
     // Step 3: Iteratively merge best pair of clusters
-    // Constraints: combined unique supervisors ≤ councilSize, combined theses ≤ maxPerCluster
+    // Constraints: combined unique reviewers ≤ councilSize, combined theses ≤ maxPerCluster
     const computeMergeScore = (a: Cluster, b: Cluster): number => {
-      const aReviewerIds = new Set(
-        a.theses.filter((t) => t.reviewer).map((t) => t.reviewer!.reviewerId),
-      );
-      const bReviewerIds = new Set(
-        b.theses.filter((t) => t.reviewer).map((t) => t.reviewer!.reviewerId),
-      );
+      const aSupervisorIds = new Set(a.theses.map((t) => t.instructorId));
+      const bSupervisorIds = new Set(b.theses.map((t) => t.instructorId));
 
       let score = 0;
 
-      // Shared reviewers between clusters (strong signal)
-      for (const rid of bReviewerIds) {
-        if (aReviewerIds.has(rid)) score += 3;
+      // Shared supervisors between clusters (strong signal — keeps a supervisor
+      // from being spread across multiple councils when avoidable)
+      for (const sid of bSupervisorIds) {
+        if (aSupervisorIds.has(sid)) score += 3;
       }
 
-      // Cross-links: one cluster's supervisor is reviewer in the other
-      for (const supId of b.supervisorIds) {
-        if (aReviewerIds.has(supId)) score += 2;
+      // Cross-links: one cluster's reviewer is supervisor in the other
+      for (const revId of b.reviewerIds) {
+        if (aSupervisorIds.has(revId)) score += 2;
       }
-      for (const supId of a.supervisorIds) {
-        if (bReviewerIds.has(supId)) score += 2;
+      for (const revId of a.reviewerIds) {
+        if (bSupervisorIds.has(revId)) score += 2;
       }
 
       // Domain overlap as secondary signal
@@ -1597,11 +1670,11 @@ export class DefenseCouncilsService {
       for (let i = 0; i < clusters.length; i++) {
         for (let j = i + 1; j < clusters.length; j++) {
           // Check constraints
-          const combinedSupervisors = new Set([
-            ...clusters[i].supervisorIds,
-            ...clusters[j].supervisorIds,
+          const combinedReviewers = new Set([
+            ...clusters[i].reviewerIds,
+            ...clusters[j].reviewerIds,
           ]);
-          if (combinedSupervisors.size > councilSize) continue;
+          if (combinedReviewers.size > councilSize) continue;
           if (
             clusters[i].theses.length + clusters[j].theses.length >
             maxPerCluster
@@ -1619,8 +1692,8 @@ export class DefenseCouncilsService {
 
       if (bestI >= 0 && bestJ >= 0 && bestScore > 0) {
         // Merge j into i
-        for (const id of clusters[bestJ].supervisorIds) {
-          clusters[bestI].supervisorIds.add(id);
+        for (const id of clusters[bestJ].reviewerIds) {
+          clusters[bestI].reviewerIds.add(id);
         }
         clusters[bestI].theses.push(...clusters[bestJ].theses);
         clusters.splice(bestJ, 1);

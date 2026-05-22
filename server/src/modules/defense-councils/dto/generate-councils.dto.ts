@@ -44,7 +44,8 @@ export class GenerateCouncilsDto {
   maxThesesPerCouncil?: number;
 
   @ApiPropertyOptional({
-    description: 'Number of members per council (default 3)',
+    description:
+      'Maximum number of members per council (default 3). Councils may be smaller (down to a floor of 3) when fewer natural members exist; they will never exceed this value.',
     minimum: 3,
     maximum: 5,
     default: 3,
