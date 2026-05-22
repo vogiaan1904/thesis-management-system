@@ -986,6 +986,7 @@ export interface DraftCommitteeMember {
   domains: { id: string; name: string }[];
   role: CommitteeRole;
   isSupervisor: boolean;
+  isReviewer: boolean;
   score: number;
 }
 
@@ -1006,6 +1007,7 @@ export interface DraftCommittee {
   stats: {
     thesisCount: number;
     supervisorsIncluded: number;
+    reviewersIncluded?: number;
   };
 }
 

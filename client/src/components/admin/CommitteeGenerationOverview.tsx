@@ -33,7 +33,7 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
   const { data: allInstructors } = useInstructors(currentPeriod?.id);
 
   const [maxTheses, setMaxTheses] = useState(10);
-  const [councilSize, setCouncilSize] = useState(3);
+  const [councilSize, setCouncilSize] = useState(5);
   const [chairCandidates, setChairCandidates] = useState<ChairCandidate[]>([]);
   const [searchInput, setSearchInput] = useState('');
   const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
@@ -170,7 +170,7 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
         </div>
       )}
 
-    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+    <div className="bg-white rounded-lg shadow-sm">
       {/* Header */}
       <div className="px-5 py-4 border-b border-gray-100">
         <h3 className="text-sm font-semibold text-gray-900">Committee Configuration</h3>
@@ -180,7 +180,7 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-4 gap-px bg-gray-100">
+      <div className="grid grid-cols-4 gap-px bg-gray-100 overflow-hidden">
         <div className="bg-white px-4 py-3">
           <p className="text-xs font-medium text-gray-500 mb-0.5">
             Eligible theses
@@ -247,57 +247,57 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
               <span className="text-xs text-gray-400 tabular-nums">({chairCandidates.length})</span>
               <span className="text-xs text-amber-600">(required)</span>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleAddAllActive}
-                className="flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-[#7C2946] hover:bg-gray-50 px-2 py-1 rounded-md transition-colors"
-                title="Add all instructors currently supervising theses in this period"
-              >
-                <Users className="h-3 w-3" strokeWidth={1.5} />
-                Add all active
-              </button>
-              <div className="group relative">
-                <Info className="h-3 w-3 text-gray-400 cursor-help" strokeWidth={1.5} />
-                <div className="absolute right-0 top-5 z-10 hidden group-hover:block w-56 px-2.5 py-2 text-[11px] text-gray-500 bg-white rounded-md shadow-lg border border-gray-200">
-                  <p className="mb-1">Restrict who can be assigned the Chair role. Each chair can have an optional max committee cap.</p>
-                  <p>Adds all instructors currently supervising theses in this period ({activeInstructors.length} instructors).</p>
-                  <p className="mt-1 text-gray-400">A chair cannot sit on a committee including students they supervise.</p>
-                </div>
+            <div className="group relative">
+              <Info className="h-3 w-3 text-gray-400 cursor-help" strokeWidth={1.5} />
+              <div className="absolute right-0 top-5 z-10 hidden group-hover:block w-56 px-2.5 py-2 text-[11px] text-gray-500 bg-white rounded-md shadow-lg border border-gray-200">
+                <p className="mb-1">Restrict who can be assigned the Chair role. Each chair can have an optional max committee cap.</p>
+                <p>Adds all instructors currently supervising theses in this period ({activeInstructors.length} instructors).</p>
+                <p className="mt-1 text-gray-400">A chair cannot sit on a committee including students they supervise.</p>
               </div>
             </div>
           </div>
 
           {/* Search to add individual instructors */}
-          <div className="relative mb-3">
-            <div className="relative">
-              <UserPlus className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search instructors to add as chair candidate..."
-                className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
-              />
+          <div className="flex items-center gap-2 mb-3">
+            <div className="relative max-w-sm flex-1">
+              <div className="relative">
+                <UserPlus className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search instructors..."
+                  className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
+                />
+              </div>
+              {searchInput.trim() && availableInstructors.length > 0 && (
+                <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-40 overflow-y-auto">
+                  {availableInstructors.slice(0, 10).map((inst) => (
+                    <button
+                      key={inst.id}
+                      onClick={() => handleAdd(inst)}
+                      className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center justify-between"
+                    >
+                      <span>{displayName(inst)}</span>
+                      <span className="text-xs text-gray-400">{inst.email}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {searchInput.trim() && availableInstructors.length === 0 && (
+                <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg px-3 py-2 text-xs text-gray-500">
+                  No matching instructors found
+                </div>
+              )}
             </div>
-            {searchInput.trim() && availableInstructors.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-40 overflow-y-auto">
-                {availableInstructors.slice(0, 10).map((inst) => (
-                  <button
-                    key={inst.id}
-                    onClick={() => handleAdd(inst)}
-                    className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center justify-between"
-                  >
-                    <span>{displayName(inst)}</span>
-                    <span className="text-xs text-gray-400">{inst.email}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {searchInput.trim() && availableInstructors.length === 0 && (
-              <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg px-3 py-2 text-xs text-gray-500">
-                No matching instructors found
-              </div>
-            )}
+            <button
+              onClick={handleAddAllActive}
+              className="flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-[#7C2946] hover:bg-gray-50 px-2 py-1.5 rounded-md transition-colors whitespace-nowrap"
+              title="Add all instructors currently supervising theses in this period"
+            >
+              <Users className="h-3 w-3" strokeWidth={1.5} />
+              Add all active
+            </button>
           </div>
 
           {/* Chair candidate list with max committee cap setting */}
@@ -365,13 +365,14 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Committee size
+            <label className="block text-xs font-medium text-gray-500 mb-1" title="Maximum members per committee. Committees may be smaller (down to 3) when fewer natural members exist.">
+              Max committee size
             </label>
             <Dropdown
               options={[
-                { value: '3', label: '3 members' },
-                { value: '4', label: '4 members' },
+                { value: '3', label: 'Up to 3' },
+                { value: '4', label: 'Up to 4' },
+                { value: '5', label: 'Up to 5' },
               ]}
               value={String(councilSize)}
               onChange={(v) => setCouncilSize(Number(v))}
