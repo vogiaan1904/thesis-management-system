@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
 import { MicrosoftStrategy } from './strategies/microsoft.strategy';
+import { PasswordAuthGuard } from '../../common/guards/password-auth.guard';
 import { PrismaModule } from '../../infra/prisma/prisma.module';
 
 @Module({
@@ -24,7 +25,13 @@ import { PrismaModule } from '../../infra/prisma/prisma.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, LocalStrategy, MicrosoftStrategy],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    LocalStrategy,
+    MicrosoftStrategy,
+    PasswordAuthGuard,
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

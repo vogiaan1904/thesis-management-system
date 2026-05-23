@@ -77,9 +77,11 @@ Authorization: Bearer <access_token>
 
 ## 1. Authentication Endpoints
 
-### 1.1 Login
+### 1.1 Login (password — dev/staging only)
 
 **POST** `/auth/login`
+
+Returns **403** in production (`PASSWORD_AUTH_ENABLED=false`). Use Microsoft OAuth instead.
 
 **Request Body:**
 
@@ -107,29 +109,47 @@ Authorization: Bearer <access_token>
 }
 ```
 
-### 1.2 Register
-
-**POST** `/auth/register`
-
-**Request Body:**
-
-```json
-{
-  "userId": "string",
-  "password": "string",
-  "fullName": "string",
-  "email": "string",
-  "role": "STUDENT" | "INSTRUCTOR",
-  "major": "string (optional)",
-  "program": "string (optional)"
-}
-```
-
-### 1.3 Get Profile
+### 1.2 Get Profile
 
 **GET** `/auth/profile`
 
 **Headers:** `Authorization: Bearer <token>`
+
+### 1.3 Auth methods status
+
+**GET** `/auth/oauth/status`
+
+**Response (200):**
+
+```json
+{
+  "passwordAuthEnabled": false,
+  "microsoft": {
+    "enabled": true,
+    "studentDomain": "student.hcmiu.edu.vn",
+    "instructorDomain": "hcmiu.edu.vn"
+  }
+}
+```
+
+Use this from the frontend to decide whether to render the password form and which domains to mention in the Microsoft OAuth helper text.
+
+### 1.4 Microsoft OAuth
+
+**GET** `/auth/microsoft` — initiates the OAuth flow (redirects to Microsoft).
+
+**GET** `/auth/microsoft/callback` — handles the redirect from Microsoft; on success redirects to `FRONTEND_CALLBACK_URL?token=<jwt>&user=<json>`.
+
+Role assignment on OAuth (resolved server-side in `AuthService.findOrCreateOAuthUser`):
+
+| Email matches | Resulting role |
+|---|---|
+| `ADMIN_EMAILS` (whitelist, non-empty) | `ADMIN` (promotes existing user; demotes existing `ADMIN`s not on the list) |
+| `@<MICROSOFT_INSTRUCTOR_DOMAIN>` | `INSTRUCTOR` — rejected if `INSTRUCTOR_REQUIRE_PRE_REGISTRATION=true` and no User row exists |
+| `@<MICROSOFT_STUDENT_DOMAIN>` | `STUDENT` (auto-provisioned) |
+| anything else | 401 |
+
+Admin self-provisioning via `POST /auth/register` was removed. Provision admins via `ADMIN_EMAILS`, instructors via `POST /instructors/pre-register`.
 
 ---
 

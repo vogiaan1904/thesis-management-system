@@ -176,6 +176,27 @@ Thesis only. Student + Instructor. `allSigned` when both present. Storage: `{the
 | GRANT_EXEMPTION | B | Revert to pre-verification status |
 | AWAITING_STUDENT | B | Keep PENDING, save note |
 
+### Auth & Role Assignment
+
+Login methods: Microsoft OAuth (always supported) and password login (dev only). All routes are JWT-protected except those marked `@Public()`.
+
+| Env var | Default (prod) | Default (dev) | Purpose |
+|---------|---------------|---------------|---------|
+| `PASSWORD_AUTH_ENABLED` | `false` | `true` | Gates `POST /auth/login`. `false` → 403 from `PasswordAuthGuard`. |
+| `INSTRUCTOR_REQUIRE_PRE_REGISTRATION` | `true` | `false` | When `true`, an `@hcmiu.edu.vn` OAuth login with no existing User row is rejected — admin must `POST /instructors/pre-register` first. |
+| `ADMIN_EMAILS` | empty | empty | Comma-separated whitelist. When non-empty, listed emails resolve to `ADMIN`; existing `ADMIN`s not in the list are demoted on next OAuth login. Must be on `@<MICROSOFT_INSTRUCTOR_DOMAIN>`. |
+
+Role resolution inside `AuthService.findOrCreateOAuthUser` (single source of truth — `MicrosoftStrategy` only extracts the profile):
+
+1. `ADMIN_EMAILS` is checked first when non-empty — promotes listed emails to `ADMIN`, demotes others that currently hold `ADMIN`.
+2. `@<MICROSOFT_INSTRUCTOR_DOMAIN>` → `INSTRUCTOR`. New users are rejected when `INSTRUCTOR_REQUIRE_PRE_REGISTRATION=true`.
+3. `@<MICROSOFT_STUDENT_DOMAIN>` → `STUDENT`. Auto-provisioned; an existing User with the same extracted `userId` (e.g. bulk-imported) is linked rather than duplicated.
+4. Any other domain → 401.
+
+`POST /auth/register` was removed (anyone could self-provision with arbitrary `role`). Provision admins via `ADMIN_EMAILS`, instructors via `POST /instructors/pre-register`, students via OAuth (auto-create) or bulk import.
+
+`GET /auth/oauth/status` returns `{ passwordAuthEnabled, microsoft: { enabled, studentDomain, instructorDomain } }` so the frontend can hide the password form when password auth is off.
+
 ### Grading Criteria (7 criteria, total = 100)
 Hardcoded in `grading-criteria.constants.ts`. All grade types (SUPERVISOR, REVIEWER, COUNCIL) use the same criteria.
 
@@ -246,6 +267,8 @@ npm run prisma:generate                       # Generate client
 3. Run `npx tsc --noEmit`
 
 ---
+
+**May 22, 2026 (prod auth hardening)** — Production now requires Microsoft OAuth: `POST /auth/login` is gated by `PasswordAuthGuard` (env `PASSWORD_AUTH_ENABLED`, default `false` in prod), and `POST /auth/register` was removed entirely (it accepted an arbitrary `role` from the request body, allowing self-provisioning). New envs `ADMIN_EMAILS` (whitelist that drives ADMIN promotion/demotion on OAuth) and `INSTRUCTOR_REQUIRE_PRE_REGISTRATION` (rejects unprovisioned `@hcmiu.edu.vn` logins, default `true` in prod) close the "any `@hcmiu.edu.vn` mail auto-becomes INSTRUCTOR" hole. `MicrosoftStrategy` no longer decides roles — all resolution lives in `AuthService.findOrCreateOAuthUser`. `GET /auth/oauth/status` extended with `passwordAuthEnabled` so the frontend can hide the password form. See "Auth & Role Assignment" section above. `deploy/.env.example`, `deploy/docker-compose.prod.yml`, and `server/.env.example` updated. 587 tests pass.
 
 **Last Updated**: May 22, 2026 — Frontend default `councilSize` raised from 3 to 5 (`CommitteeGenerationOverview.tsx`) so the MAX semantics (introduced May 20) have room to operate; with the default at 3, the floor `MIN_COUNCIL_SIZE=3` equaled the ceiling and every council was pinned at exactly 3 members. A short-lived experimental per-reviewer cap (`MAX_THESES_PER_REVIEWER_PER_COUNCIL=4`) was added then reverted — it did not change the structural "one reviewer per council" pattern (still 100% same-reviewer per resulting council), and implicitly overrode the admin's `maxThesesPerCouncil` setting.
 

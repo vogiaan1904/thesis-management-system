@@ -144,6 +144,42 @@ export class AppConfigService {
     };
   }
 
+  // Auth method controls (prod-hardening)
+  //
+  // - passwordAuthEnabled: gates POST /auth/login. Defaults to false in prod, true elsewhere.
+  // - adminEmails: whitelist of emails that resolve to UserRole.ADMIN on OAuth login.
+  //   When non-empty it is authoritative: matching users are promoted to ADMIN; existing
+  //   ADMINs not in the list are demoted on next OAuth login (per implementation decision).
+  //   When empty the list is treated as "not configured" — role assignment falls back to
+  //   email-domain rules and existing roles are left untouched.
+  // - instructorRequirePreRegistration: when true, an @hcmiu.edu.vn OAuth attempt with no
+  //   existing User row is rejected (admin must POST /instructors/pre-register first).
+  //   Defaults to true in prod.
+  get authConfig() {
+    const passwordRaw = this.get('PASSWORD_AUTH_ENABLED');
+    const preRegRaw = this.get('INSTRUCTOR_REQUIRE_PRE_REGISTRATION');
+    const adminEmails = (this.get('ADMIN_EMAILS') || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    return {
+      passwordAuthEnabled:
+        passwordRaw === 'true'
+          ? true
+          : passwordRaw === 'false'
+            ? false
+            : !this.isProd,
+      instructorRequirePreRegistration:
+        preRegRaw === 'true'
+          ? true
+          : preRegRaw === 'false'
+            ? false
+            : this.isProd,
+      adminEmails,
+    };
+  }
+
   // Microsoft OAuth Configuration
   get microsoftOAuthConfig() {
     return {

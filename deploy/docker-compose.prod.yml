@@ -148,8 +148,15 @@ services:
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-common}
       MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI}
-      MICROSOFT_ALLOWED_DOMAIN: ${MICROSOFT_ALLOWED_DOMAIN:-student.hcmiu.edu.vn}
+      MICROSOFT_STUDENT_DOMAIN: ${MICROSOFT_STUDENT_DOMAIN:-student.hcmiu.edu.vn}
+      MICROSOFT_INSTRUCTOR_DOMAIN: ${MICROSOFT_INSTRUCTOR_DOMAIN:-hcmiu.edu.vn}
       FRONTEND_CALLBACK_URL: ${FRONTEND_CALLBACK_URL}
+
+      # Auth hardening (prod defaults: password auth off, instructor pre-registration on,
+      # admin role driven by ADMIN_EMAILS whitelist — see deploy/.env.example)
+      PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-false}
+      INSTRUCTOR_REQUIRE_PRE_REGISTRATION: ${INSTRUCTOR_REQUIRE_PRE_REGISTRATION:-true}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
 
       # Business rules (optional overrides; defaults are usually fine)
       REGISTRATION_START_DATE: ${REGISTRATION_START_DATE:-}
