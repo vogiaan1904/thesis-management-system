@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  CanActivate,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, CanActivate, ForbiddenException } from '@nestjs/common';
 import { AppConfigService } from '../../shared/services/config.service';
 
 @Injectable()

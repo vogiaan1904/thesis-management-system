@@ -869,7 +869,10 @@ export class DefenseCouncilsService {
         // floor.
         const currentSize = mandatoryMembers.length + fillers.length;
         const seatsToFloor = Math.max(0, MIN_COUNCIL_SIZE - currentSize);
-        const outsiderCap = Math.min(seatsToFloor, remainingSeats - fillers.length);
+        const outsiderCap = Math.min(
+          seatsToFloor,
+          remainingSeats - fillers.length,
+        );
 
         if (outsiderCap > 0) {
           const usedIds = new Set([
@@ -1583,7 +1586,9 @@ export class DefenseCouncilsService {
     // but defensively treat them as their own singleton cluster keyed by thesis id.
     const reviewerGroups = new Map<string, T[]>();
     for (const t of theses) {
-      const key = t.reviewer ? t.reviewer.reviewerId : `__no_reviewer__:${t.id}`;
+      const key = t.reviewer
+        ? t.reviewer.reviewerId
+        : `__no_reviewer__:${t.id}`;
       if (!reviewerGroups.has(key)) {
         reviewerGroups.set(key, []);
       }

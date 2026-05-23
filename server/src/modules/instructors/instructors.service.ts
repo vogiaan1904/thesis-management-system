@@ -221,7 +221,10 @@ export class InstructorsService {
   /**
    * Admin updates an instructor's profile (fullName, email, academicTitle, domains).
    */
-  async adminUpdateInstructor(instructorId: string, dto: AdminUpdateInstructorDto) {
+  async adminUpdateInstructor(
+    instructorId: string,
+    dto: AdminUpdateInstructorDto,
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id: instructorId },
     });
@@ -240,7 +243,9 @@ export class InstructorsService {
         where: { email: dto.email },
       });
       if (existing) {
-        throw new ConflictException(`Email "${dto.email}" is already registered`);
+        throw new ConflictException(
+          `Email "${dto.email}" is already registered`,
+        );
       }
     }
 
@@ -261,7 +266,8 @@ export class InstructorsService {
       const userUpdate: Record<string, unknown> = {};
       if (dto.fullName !== undefined) userUpdate.fullName = dto.fullName;
       if (dto.email !== undefined) userUpdate.email = dto.email;
-      if (dto.academicTitle !== undefined) userUpdate.academicTitle = dto.academicTitle;
+      if (dto.academicTitle !== undefined)
+        userUpdate.academicTitle = dto.academicTitle;
 
       if (Object.keys(userUpdate).length > 0) {
         await tx.user.update({ where: { id: instructorId }, data: userUpdate });

@@ -101,7 +101,11 @@ function makeThesis(overrides: Record<string, any> = {}) {
     thesisTopicRegistrationForm: null,
     student: { email: 'alice@hcmiu.edu.vn', major: 'CS', program: 'CQ' },
     instructor: { fullName: 'Dr. Smith', email: 'smith@hcmiu.edu.vn' },
-    period: { code: 'SEM2-2525', name: 'Semester 1', academicYear: '2025-2026' },
+    period: {
+      code: 'SEM2-2525',
+      name: 'Semester 1',
+      academicYear: '2025-2026',
+    },
     ...overrides,
   };
 }

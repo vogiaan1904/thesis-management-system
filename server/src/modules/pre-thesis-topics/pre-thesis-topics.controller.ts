@@ -87,7 +87,9 @@ export class PreThesisTopicsController {
   @Roles(UserRole.ADMIN)
   @Get('admin/all')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Admin: Get all topics with filters and pagination' })
+  @ApiOperation({
+    summary: 'Admin: Get all topics with filters and pagination',
+  })
   @ApiResponse({ status: 200, description: 'Topics retrieved successfully' })
   adminFindAll(@Query() filterDto: AdminTopicFilterDto) {
     return this.preThesisTopicsService.adminFindAll(filterDto);
@@ -132,9 +134,14 @@ export class PreThesisTopicsController {
   @Roles(UserRole.ADMIN)
   @Delete('admin/:id')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Admin: Delete topic (blocked if verified applications exist)' })
+  @ApiOperation({
+    summary: 'Admin: Delete topic (blocked if verified applications exist)',
+  })
   @ApiResponse({ status: 200, description: 'Topic deleted successfully' })
-  @ApiResponse({ status: 400, description: 'Cannot delete topic with accepted/verified applications' })
+  @ApiResponse({
+    status: 400,
+    description: 'Cannot delete topic with accepted/verified applications',
+  })
   @ApiResponse({ status: 404, description: 'Topic not found' })
   adminRemove(@Param('id', ParseUUIDPipe) id: string) {
     return this.preThesisTopicsService.adminRemove(id);

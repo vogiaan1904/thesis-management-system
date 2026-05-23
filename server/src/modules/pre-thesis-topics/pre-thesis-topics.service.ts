@@ -14,13 +14,22 @@ import {
 } from '../../common/utils/pagination.util';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
-import type { TopicDeactivatedEvent, TopicDeletedEvent } from '../notifications/notification-events';
+import type {
+  TopicDeactivatedEvent,
+  TopicDeletedEvent,
+} from '../notifications/notification-events';
 import { CreatePreThesisTopicDto } from './dto/create-topic.dto';
 import { UpdatePreThesisTopicDto } from './dto/update-topic.dto';
 import { PreThesisTopicFilterDto } from './dto/topic-filter.dto';
 import { AdminTopicFilterDto } from './dto/admin-topic-filter.dto';
 import { AdminUpdateTopicDto } from './dto/admin-update-topic.dto';
-import { Prisma, PeriodStatus, TopicType, TopicStatus, PreThesisApplicationStatus } from '@prisma/client';
+import {
+  Prisma,
+  PeriodStatus,
+  TopicType,
+  TopicStatus,
+  PreThesisApplicationStatus,
+} from '@prisma/client';
 
 @Injectable()
 export class PreThesisTopicsService {
@@ -543,11 +552,21 @@ export class PreThesisTopicsService {
     const [total, active, inactive, full, thesisType, capstoneType] =
       await Promise.all([
         this.prisma.preThesisTopic.count({ where }),
-        this.prisma.preThesisTopic.count({ where: { ...where, status: TopicStatus.ACTIVE } }),
-        this.prisma.preThesisTopic.count({ where: { ...where, status: TopicStatus.INACTIVE } }),
-        this.prisma.preThesisTopic.count({ where: { ...where, status: TopicStatus.FULL } }),
-        this.prisma.preThesisTopic.count({ where: { ...where, topicType: 'THESIS' } }),
-        this.prisma.preThesisTopic.count({ where: { ...where, topicType: 'CAPSTONE' } }),
+        this.prisma.preThesisTopic.count({
+          where: { ...where, status: TopicStatus.ACTIVE },
+        }),
+        this.prisma.preThesisTopic.count({
+          where: { ...where, status: TopicStatus.INACTIVE },
+        }),
+        this.prisma.preThesisTopic.count({
+          where: { ...where, status: TopicStatus.FULL },
+        }),
+        this.prisma.preThesisTopic.count({
+          where: { ...where, topicType: 'THESIS' },
+        }),
+        this.prisma.preThesisTopic.count({
+          where: { ...where, topicType: 'CAPSTONE' },
+        }),
       ]);
 
     return { total, active, inactive, full, thesisType, capstoneType };
@@ -575,7 +594,10 @@ export class PreThesisTopicsService {
     );
 
     // Validate maxStudents is not less than currentStudents
-    if (dto.maxStudents !== undefined && dto.maxStudents < topic.currentStudents) {
+    if (
+      dto.maxStudents !== undefined &&
+      dto.maxStudents < topic.currentStudents
+    ) {
       throw new BadRequestException(
         `Cannot set maxStudents to ${dto.maxStudents} — topic already has ${topic.currentStudents} enrolled students`,
       );
@@ -611,7 +633,8 @@ export class PreThesisTopicsService {
         data: {
           ...restData,
           ...(extraInstructors !== undefined && {
-            extraInstructors: extraInstructors as unknown as Prisma.InputJsonValue,
+            extraInstructors:
+              extraInstructors as unknown as Prisma.InputJsonValue,
           }),
         },
         include: {
