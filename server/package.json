@@ -22,6 +22,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:seed:staging": "ts-node prisma/seed.staging.ts",
     "prisma:reset": "prisma db push --force-reset && prisma db seed",
     "db:reset": "npm run prisma:reset",
     "db:fresh": "npm run prisma:reset && npm run start:dev"
