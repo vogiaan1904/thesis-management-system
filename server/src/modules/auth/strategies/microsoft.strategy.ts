@@ -31,13 +31,13 @@ export class MicrosoftStrategy extends PassportStrategy(
       passReqToCallback: false,
       loggingLevel: 'error',
       loggingNoPII: false,
-      // Use express-session for OAuth state management (CSRF protection)
-      // Session is configured in main.ts with express-session middleware
     };
 
     super(options);
   }
 
+  // Domain validation and role resolution live in AuthService.findOrCreateOAuthUser;
+  // this strategy only extracts the profile and delegates.
   async validate(profile: IProfile): Promise<any> {
     const email =
       profile._json?.email || profile._json?.preferred_username || profile.upn;
@@ -48,25 +48,10 @@ export class MicrosoftStrategy extends PassportStrategy(
       throw new UnauthorizedException('No email found in Microsoft profile');
     }
 
-    // Validate email domain — students use @student.hcmiu.edu.vn, instructors use @hcmiu.edu.vn
-    const { studentDomain, instructorDomain } =
-      this.appConfigService.microsoftOAuthConfig;
-    const isStudent = email.endsWith(`@${studentDomain}`);
-    const isInstructor = email.endsWith(`@${instructorDomain}`);
-    if (!isStudent && !isInstructor) {
-      throw new UnauthorizedException(
-        `Only @${studentDomain} or @${instructorDomain} email addresses are allowed`,
-      );
-    }
-
-    // Find or create user — role is determined by email domain
-    const user = await this.authService.findOrCreateOAuthUser({
+    return this.authService.findOrCreateOAuthUser({
       email,
       microsoftId,
       fullName,
-      role: isInstructor ? 'INSTRUCTOR' : 'STUDENT',
     });
-
-    return user;
   }
 }

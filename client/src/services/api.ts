@@ -174,18 +174,6 @@ export const authService = {
     return data;
   },
 
-  async register(data: {
-    userId: string;
-    email: string;
-    password: string;
-    fullName: string;
-    role: string;
-    major?: string;
-  }): Promise<any> {
-    const response = await apiClient.post("/auth/register", data);
-    return response.data;
-  },
-
   async getProfile(): Promise<any> {
     const response = await apiClient.get("/auth/profile");
     const profile = response.data;

@@ -6,36 +6,54 @@ import { AlertCircle } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
+interface AuthStatus {
+  passwordAuthEnabled: boolean;
+  microsoft: {
+    enabled: boolean;
+    studentDomain: string;
+    instructorDomain: string;
+  };
+}
+
+// Optimistic defaults: assume both methods are available until the server tells us
+// otherwise. Once the request resolves the UI re-renders with the real flags.
+const DEFAULT_STATUS: AuthStatus = {
+  passwordAuthEnabled: true,
+  microsoft: { enabled: false, studentDomain: '', instructorDomain: '' },
+};
+
 export default function Login() {
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [oauthStatus, setOauthStatus] = useState<{ enabled: boolean; allowedDomain: string } | null>(null);
+  const [authStatus, setAuthStatus] = useState<AuthStatus>(DEFAULT_STATUS);
 
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  // Check OAuth status on mount
   useEffect(() => {
-    const checkOAuthStatus = async () => {
+    const checkAuthStatus = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/auth/oauth/status`);
         if (response.ok) {
-          const data = await response.json();
-          setOauthStatus(data.microsoft);
+          const data: AuthStatus = await response.json();
+          setAuthStatus(data);
         }
-      } catch (e) {
-        console.log('OAuth status check failed, OAuth not available');
+      } catch {
+        // Network error — keep optimistic defaults.
       }
     };
-    checkOAuthStatus();
+    checkAuthStatus();
   }, []);
 
+  const isDev = import.meta.env.DEV;
+  const showPasswordForm = authStatus.passwordAuthEnabled;
+  // Show the Microsoft button when prod OAuth is on, or in dev so the mock-oauth fallback works.
+  const showMicrosoftButton = authStatus.microsoft.enabled || isDev;
+
   const handleMicrosoftLogin = () => {
-    // For testing, use mock-oauth endpoint in development
-    const isDev = import.meta.env.DEV;
-    if (isDev && !oauthStatus?.enabled) {
+    if (isDev && !authStatus.microsoft.enabled) {
       window.location.href = `${API_BASE_URL}/auth/mock-oauth`;
     } else {
       window.location.href = `${API_BASE_URL}/auth/microsoft`;
@@ -125,59 +143,62 @@ export default function Login() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label
-                htmlFor="userId"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                User ID
-              </label>
-              <input
-                type="text"
-                id="userId"
-                value={userId}
-                onChange={(e) => setUserId(e.target.value)}
-                required
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
-                placeholder="Student ID or Employee ID"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Password
-              </label>
-              <input
-                type="password"
-                id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
-                placeholder="Enter your password"
-              />
-            </div>
-
-            <Button type="submit" className="w-full mt-6" isLoading={loading}>
-              Sign In
-            </Button>
-          </form>
-
-          {/* Microsoft OAuth Login */}
-          {oauthStatus && (
-            <>
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-300"></div>
-                </div>
-                <div className="relative flex justify-center text-xs">
-                  <span className="px-3 bg-white text-gray-500">Or continue with</span>
-                </div>
+          {showPasswordForm && (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <label
+                  htmlFor="userId"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
+                  User ID
+                </label>
+                <input
+                  type="text"
+                  id="userId"
+                  value={userId}
+                  onChange={(e) => setUserId(e.target.value)}
+                  required
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
+                  placeholder="Student ID or Employee ID"
+                />
               </div>
+
+              <div>
+                <label
+                  htmlFor="password"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
+                  Password
+                </label>
+                <input
+                  type="password"
+                  id="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
+                  placeholder="Enter your password"
+                />
+              </div>
+
+              <Button type="submit" className="w-full mt-6" isLoading={loading}>
+                Sign In
+              </Button>
+            </form>
+          )}
+
+          {showMicrosoftButton && (
+            <>
+              {showPasswordForm && (
+                <div className="relative my-6">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-gray-300"></div>
+                  </div>
+                  <div className="relative flex justify-center text-xs">
+                    <span className="px-3 bg-white text-gray-500">Or continue with</span>
+                  </div>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -193,10 +214,18 @@ export default function Login() {
                 <span>Sign in with Microsoft</span>
               </button>
 
-              <p className="text-xs text-gray-500 text-center mt-3">
-                Use your @{oauthStatus.allowedDomain} account
-              </p>
+              {authStatus.microsoft.studentDomain && authStatus.microsoft.instructorDomain && (
+                <p className="text-xs text-gray-500 text-center mt-3">
+                  Use your @{authStatus.microsoft.studentDomain} or @{authStatus.microsoft.instructorDomain} account
+                </p>
+              )}
             </>
+          )}
+
+          {!showPasswordForm && !showMicrosoftButton && (
+            <p className="text-sm text-gray-600 text-center py-6">
+              No login methods are currently available. Please contact the administrator.
+            </p>
           )}
         </div>
 

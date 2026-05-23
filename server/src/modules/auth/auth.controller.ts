@@ -12,8 +12,8 @@ import {
 import { Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PasswordAuthGuard } from '../../common/guards/password-auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AppConfigService } from '../../shared/services/config.service';
@@ -33,49 +33,27 @@ export class AuthController {
     private configService: AppConfigService,
   ) {}
 
+  // Gated by PasswordAuthGuard: returns 403 when PASSWORD_AUTH_ENABLED=false (prod default).
   @Public()
-  @UseGuards(AuthGuard('local'))
+  @UseGuards(PasswordAuthGuard, AuthGuard('local'))
   @Post('login')
-  @ApiOperation({ summary: 'User login' })
+  @ApiOperation({ summary: 'User login (disabled in production)' })
+  @ApiResponse({ status: 200, description: 'Login successful' })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
   @ApiResponse({
-    status: 200,
-    description: 'Login successful',
+    status: 403,
+    description: 'Password auth disabled — use Microsoft OAuth',
   })
-  @ApiResponse({
-    status: 401,
-    description: 'Invalid credentials',
-  })
-  async login(@Body() loginDto: LoginDto, @Request() req) {
+  async login(@Body() _loginDto: LoginDto, @Request() req) {
     return this.authService.login(req.user);
-  }
-
-  @Public()
-  @Post('register')
-  @ApiOperation({ summary: 'User registration' })
-  @ApiResponse({
-    status: 201,
-    description: 'User registered successfully',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'User ID or email already exists',
-  })
-  async register(@Body() registerDto: RegisterDto) {
-    return this.authService.register(registerDto);
   }
 
   @UseGuards(JwtAuthGuard)
   @Get('profile')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user profile' })
-  @ApiResponse({
-    status: 200,
-    description: 'Profile retrieved successfully',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized',
-  })
+  @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getProfile(@CurrentUser('id') userId: string) {
     return this.authService.getProfile(userId);
   }
@@ -84,14 +62,18 @@ export class AuthController {
 
   @Public()
   @Get('oauth/status')
-  @ApiOperation({ summary: 'Get OAuth providers status' })
+  @ApiOperation({
+    summary: 'Get enabled auth methods (password + Microsoft OAuth)',
+  })
   async getOAuthStatus() {
-    const config = this.configService.microsoftOAuthConfig;
+    const ms = this.configService.microsoftOAuthConfig;
+    const auth = this.configService.authConfig;
     return {
+      passwordAuthEnabled: auth.passwordAuthEnabled,
       microsoft: {
-        enabled: config.enabled,
-        studentDomain: config.studentDomain,
-        instructorDomain: config.instructorDomain,
+        enabled: ms.enabled,
+        studentDomain: ms.studentDomain,
+        instructorDomain: ms.instructorDomain,
       },
     };
   }
@@ -114,7 +96,6 @@ export class AuthController {
       const frontendUrl =
         this.configService.microsoftOAuthConfig.frontendCallbackUrl;
 
-      // Redirect to frontend with token in URL params
       const params = new URLSearchParams({
         token: loginResult.access_token,
         user: JSON.stringify(loginResult.user),
@@ -132,45 +113,33 @@ export class AuthController {
   @Get('mock-oauth')
   @ApiOperation({ summary: 'Mock OAuth for development testing' })
   async mockOAuth(@Query('email') email: string, @Res() res: Response) {
-    // Only available in development
     if (this.configService.isProd) {
       throw new ForbiddenException('Not available in production');
     }
 
     const testEmail = email || 'ITITIU20001@student.hcmiu.edu.vn';
-    const { studentDomain, instructorDomain, frontendCallbackUrl } =
+    const { frontendCallbackUrl, studentDomain } =
       this.configService.microsoftOAuthConfig;
-
     const isStudent = testEmail.endsWith(`@${studentDomain}`);
-    const isInstructor = testEmail.endsWith(`@${instructorDomain}`);
 
-    // Validate domain
-    if (!isStudent && !isInstructor) {
+    try {
+      const mockUser = await this.authService.findOrCreateOAuthUser({
+        email: testEmail,
+        microsoftId: `mock-${Date.now()}`,
+        fullName: isStudent ? 'Test Student' : 'Test Instructor',
+      });
+
+      const loginResult = await this.authService.login(mockUser);
+      const params = new URLSearchParams({
+        token: loginResult.access_token,
+        user: JSON.stringify(loginResult.user),
+      });
+
+      res.redirect(`${frontendCallbackUrl}?${params.toString()}`);
+    } catch (error) {
       res.redirect(
-        `${frontendCallbackUrl}?error=${encodeURIComponent(`Only @${studentDomain} or @${instructorDomain} emails are allowed`)}`,
+        `${frontendCallbackUrl}?error=${encodeURIComponent(error.message)}`,
       );
-      return;
     }
-
-    const role = isInstructor ? 'INSTRUCTOR' : 'STUDENT';
-    const mockFullName = isInstructor ? 'Test Instructor' : 'Test Student';
-
-    // Simulate OAuth flow with mock user
-    const mockUser = await this.authService.findOrCreateOAuthUser({
-      email: testEmail,
-      microsoftId: `mock-${Date.now()}`,
-      fullName: mockFullName,
-      role,
-    });
-
-    const loginResult = await this.authService.login(mockUser);
-    const frontendUrl = frontendCallbackUrl;
-
-    const params = new URLSearchParams({
-      token: loginResult.access_token,
-      user: JSON.stringify(loginResult.user),
-    });
-
-    res.redirect(`${frontendUrl}?${params.toString()}`);
   }
 }
