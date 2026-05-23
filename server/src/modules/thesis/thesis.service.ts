@@ -382,12 +382,16 @@ export class ThesisService {
     const updateData: Prisma.ThesisUpdateInput = {};
     if (dto.thesisTitle !== undefined) updateData.thesisTitle = dto.thesisTitle;
     if (dto.goals !== undefined) updateData.goals = dto.goals;
-    if (dto.agreedRequirements !== undefined) updateData.agreedRequirements = dto.agreedRequirements;
+    if (dto.agreedRequirements !== undefined)
+      updateData.agreedRequirements = dto.agreedRequirements;
     if (dto.notes !== undefined) updateData.notes = dto.notes;
     if (dto.extraInstructors !== undefined)
-      updateData.extraInstructors = dto.extraInstructors as unknown as Prisma.InputJsonValue;
-    if (dto.studentPersonalEmail !== undefined) updateData.studentPersonalEmail = dto.studentPersonalEmail;
-    if (dto.studentPhone !== undefined) updateData.studentPhone = dto.studentPhone;
+      updateData.extraInstructors =
+        dto.extraInstructors as unknown as Prisma.InputJsonValue;
+    if (dto.studentPersonalEmail !== undefined)
+      updateData.studentPersonalEmail = dto.studentPersonalEmail;
+    if (dto.studentPhone !== undefined)
+      updateData.studentPhone = dto.studentPhone;
 
     if (dto.domainIds !== undefined && dto.domainIds.length > 0) {
       const validDomains = await this.prisma.domain.findMany({
@@ -395,7 +399,9 @@ export class ThesisService {
         select: { id: true },
       });
       if (validDomains.length !== dto.domainIds.length) {
-        throw new BadRequestException('One or more domain IDs are invalid or inactive');
+        throw new BadRequestException(
+          'One or more domain IDs are invalid or inactive',
+        );
       }
     }
 

@@ -160,15 +160,14 @@ export class PreThesisApplicationsService {
 
     const application = await this.prisma.$transaction(async (prisma) => {
       // Step 3: Check if student already applied to this topic
-      const existingApplication =
-        await prisma.preThesisApplication.findUnique({
-          where: {
-            studentId_topicId: {
-              studentId: studentId,
-              topicId: applyDto.topicId,
-            },
+      const existingApplication = await prisma.preThesisApplication.findUnique({
+        where: {
+          studentId_topicId: {
+            studentId: studentId,
+            topicId: applyDto.topicId,
           },
-        });
+        },
+      });
 
       if (existingApplication) {
         throw new ConflictException('Already applied to this topic');
@@ -206,7 +205,9 @@ export class PreThesisApplicationsService {
       });
 
       if (!freshTopic || freshTopic.status !== TopicStatus.ACTIVE) {
-        throw new BadRequestException('Topic is not available for registration');
+        throw new BadRequestException(
+          'Topic is not available for registration',
+        );
       }
 
       if (freshTopic.currentStudents >= freshTopic.maxStudents) {
@@ -1014,7 +1015,11 @@ export class PreThesisApplicationsService {
           where: { id: application.topic.id },
           select: { status: true, currentStudents: true },
         });
-        const newCount = Math.max(0, (currentTopic?.currentStudents ?? application.topic.currentStudents) - 1);
+        const newCount = Math.max(
+          0,
+          (currentTopic?.currentStudents ?? application.topic.currentStudents) -
+            1,
+        );
         await prisma.preThesisTopic.update({
           where: { id: application.topic.id },
           data: {
@@ -1080,7 +1085,10 @@ export class PreThesisApplicationsService {
    * Admin: update a pre-thesis application's editable fields.
    * Blocked if the period is ARCHIVED.
    */
-  async adminUpdateApplication(applicationId: string, dto: AdminUpdateApplicationDto) {
+  async adminUpdateApplication(
+    applicationId: string,
+    dto: AdminUpdateApplicationDto,
+  ) {
     const application = await this.prisma.preThesisApplication.findUnique({
       where: { id: applicationId },
       include: {

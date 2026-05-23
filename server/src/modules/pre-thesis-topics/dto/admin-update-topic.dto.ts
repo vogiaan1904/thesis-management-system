@@ -35,7 +35,10 @@ export class AdminUpdateTopicDto {
   @IsString()
   phase2Requirements?: string;
 
-  @ApiPropertyOptional({ description: 'Maximum number of students', minimum: 1 })
+  @ApiPropertyOptional({
+    description: 'Maximum number of students',
+    minimum: 1,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)

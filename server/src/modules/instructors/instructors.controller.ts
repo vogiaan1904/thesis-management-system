@@ -56,7 +56,8 @@ export class InstructorsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: 'Update an instructor profile (Admin only)',
-    description: 'Admin can update fullName, email, academicTitle, and domains for any instructor.',
+    description:
+      'Admin can update fullName, email, academicTitle, and domains for any instructor.',
   })
   @ApiResponse({ status: 200, description: 'Instructor updated' })
   @ApiResponse({ status: 404, description: 'Instructor not found' })

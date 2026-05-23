@@ -93,8 +93,13 @@ export class PreThesisController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Get('admin/all')
-  @ApiOperation({ summary: 'Admin: Get all pre-theses with filters and pagination' })
-  @ApiResponse({ status: 200, description: 'Pre-theses retrieved successfully' })
+  @ApiOperation({
+    summary: 'Admin: Get all pre-theses with filters and pagination',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Pre-theses retrieved successfully',
+  })
   adminFindAll(@Query() filterDto: AdminPreThesisFilterDto) {
     return this.preThesisService.adminFindAll(filterDto);
   }

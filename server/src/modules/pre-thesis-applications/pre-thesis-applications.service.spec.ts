@@ -898,7 +898,9 @@ describe('PreThesisApplicationsService', () => {
       prisma.preThesisApplication.findUnique.mockResolvedValue(application);
       prisma.period.findUnique.mockResolvedValue(makePeriod());
       // Topic is FULL, so revoking should restore to ACTIVE
-      prisma.preThesisTopic.findUnique.mockResolvedValue({ status: TopicStatus.FULL });
+      prisma.preThesisTopic.findUnique.mockResolvedValue({
+        status: TopicStatus.FULL,
+      });
 
       const updated = {
         ...application,
@@ -953,7 +955,9 @@ describe('PreThesisApplicationsService', () => {
       prisma.preThesisApplication.findUnique.mockResolvedValue(application);
       prisma.period.findUnique.mockResolvedValue(makePeriod());
       // Topic is ACTIVE, so status should NOT be changed
-      prisma.preThesisTopic.findUnique.mockResolvedValue({ status: TopicStatus.ACTIVE });
+      prisma.preThesisTopic.findUnique.mockResolvedValue({
+        status: TopicStatus.ACTIVE,
+      });
 
       const updated = {
         ...application,

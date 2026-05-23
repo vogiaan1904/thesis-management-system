@@ -546,8 +546,7 @@ export class ThesisTopicRegistrationFormsService {
       dateOfSignedSupervisor1:
         instructorSignedAt?.toLocaleDateString('en-GB') || '',
       dateOfSignedSupervisor2: '',
-      dateOfSignedStudent1:
-        studentSignedAt?.toLocaleDateString('en-GB') || '',
+      dateOfSignedStudent1: studentSignedAt?.toLocaleDateString('en-GB') || '',
 
       // Signature placeholders (text fallback when no image is rendered)
       signatureSupervisor1: '',
