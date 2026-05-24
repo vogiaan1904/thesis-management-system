@@ -113,28 +113,22 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* University Logo and Title */}
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-6">
-            <img
-              src="/cse-logo.png"
-              alt="CSE Logo"
-              className="h-24 w-24"
-            />
-          </div>
-          <h1 className="text-2xl font-semibold text-gray-900 mb-2">
-            CSE Thesis Management System
-          </h1>
-          <p className="text-sm text-gray-600">
-            School of Computer Science and Engineering - HCMIU
-          </p>
-        </div>
-
         {/* Login Card */}
         <div className="bg-white rounded-lg shadow-sm p-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6 text-center">
-            Sign In
-          </h2>
+          {/* Branding */}
+          <div className="text-center mb-7">
+            <div className="flex justify-center mb-4">
+              <img src="/cse-logo.png" alt="CSE Logo" className="h-16 w-16" />
+            </div>
+            <h1 className="text-xl font-bold text-gray-900 mb-1">
+              CSE Thesis Management System
+            </h1>
+            <p className="text-xs text-gray-500">
+              School of Computer Science and Engineering — HCMIU
+            </p>
+          </div>
+
+          <div className="border-t border-gray-100 mb-6" />
 
           {error && (
             <div className="mb-6 bg-red-50 border border-red-200 rounded-md p-3 flex items-start space-x-2">

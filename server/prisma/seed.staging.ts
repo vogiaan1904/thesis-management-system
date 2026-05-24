@@ -36,13 +36,13 @@ async function main() {
   // ============ USERS ============
   console.log('[SEED:STAGING] Creating users...');
 
-  const adminPassword = await bcrypt.hash('admin123', SALT_ROUNDS);
+  const adminPassword = await bcrypt.hash('ttknuongAdmin123', SALT_ROUNDS);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@example.com' },
     update: {},
     create: {
       userId: 'ADMIN001',
-      fullName: 'Nguyen Thi Admin',
+      fullName: 'Demo Administrator',
       email: 'admin@example.com',
       password: adminPassword,
       role: UserRole.ADMIN,
@@ -54,29 +54,144 @@ async function main() {
   // Password is set only as a fallback (PASSWORD_AUTH_ENABLED=false in prod).
   const instructorPassword = await bcrypt.hash('instructor123', SALT_ROUNDS);
   const instructorSeeds = [
-    { userId: 'INST001', fullName: 'Demo Instructor 01', email: 'instructor01@example.com', academicTitle: 'M.Sc.' },
-    { userId: 'INST002', fullName: 'Demo Instructor 02', email: 'instructor02@example.com', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST003', fullName: 'Demo Instructor 03', email: 'instructor03@example.com', academicTitle: 'M.Sc.' },
-    { userId: 'INST004', fullName: 'Demo Instructor 04', email: 'instructor04@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST005', fullName: 'Demo Instructor 05', email: 'instructor05@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST006', fullName: 'Demo Instructor 06', email: 'instructor06@example.com', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST007', fullName: 'Demo Instructor 07', email: 'instructor07@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST008', fullName: 'Demo Instructor 08', email: 'instructor08@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST009', fullName: 'Demo Instructor 09', email: 'instructor09@example.com', academicTitle: 'M.Sc.' },
-    { userId: 'INST010', fullName: 'Demo Instructor 10', email: 'instructor10@example.com', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST011', fullName: 'Demo Instructor 11', email: 'instructor11@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST012', fullName: 'Demo Instructor 12', email: 'instructor12@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST013', fullName: 'Demo Instructor 13', email: 'instructor13@example.com', academicTitle: 'M.Sc.' },
-    { userId: 'INST014', fullName: 'Demo Instructor 14', email: 'instructor14@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST015', fullName: 'Demo Instructor 15', email: 'instructor15@example.com', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST016', fullName: 'Demo Instructor 16', email: 'instructor16@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST017', fullName: 'Demo Instructor 17', email: 'instructor17@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST018', fullName: 'Demo Instructor 18', email: 'instructor18@example.com', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST019', fullName: 'Demo Instructor 19', email: 'instructor19@example.com', academicTitle: 'M.Sc.' },
-    { userId: 'INST020', fullName: 'Demo Instructor 20', email: 'instructor20@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST021', fullName: 'Demo Instructor 21', email: 'instructor21@example.com', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST022', fullName: 'Demo Instructor 22', email: 'instructor22@example.com', academicTitle: 'Ph.D.' },
-    { userId: 'INST023', fullName: 'Demo Instructor 23', email: 'instructor23@example.com', academicTitle: 'Ph.D.' },
+    {
+      userId: 'INST001',
+      fullName: 'Demo Instructor 01',
+      email: 'instructor01@example.com',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST002',
+      fullName: 'Demo Instructor 02',
+      email: 'instructor02@example.com',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST003',
+      fullName: 'Demo Instructor 03',
+      email: 'instructor03@example.com',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST004',
+      fullName: 'Demo Instructor 04',
+      email: 'instructor04@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST005',
+      fullName: 'Demo Instructor 05',
+      email: 'instructor05@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST006',
+      fullName: 'Demo Instructor 06',
+      email: 'instructor06@example.com',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST007',
+      fullName: 'Demo Instructor 07',
+      email: 'instructor07@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST008',
+      fullName: 'Demo Instructor 08',
+      email: 'instructor08@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST009',
+      fullName: 'Demo Instructor 09',
+      email: 'instructor09@example.com',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST010',
+      fullName: 'Demo Instructor 10',
+      email: 'instructor10@example.com',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST011',
+      fullName: 'Demo Instructor 11',
+      email: 'instructor11@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST012',
+      fullName: 'Demo Instructor 12',
+      email: 'instructor12@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST013',
+      fullName: 'Demo Instructor 13',
+      email: 'instructor13@example.com',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST014',
+      fullName: 'Demo Instructor 14',
+      email: 'instructor14@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST015',
+      fullName: 'Demo Instructor 15',
+      email: 'instructor15@example.com',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST016',
+      fullName: 'Demo Instructor 16',
+      email: 'instructor16@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST017',
+      fullName: 'Demo Instructor 17',
+      email: 'instructor17@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST018',
+      fullName: 'Demo Instructor 18',
+      email: 'instructor18@example.com',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST019',
+      fullName: 'Demo Instructor 19',
+      email: 'instructor19@example.com',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST020',
+      fullName: 'Demo Instructor 20',
+      email: 'instructor20@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST021',
+      fullName: 'Demo Instructor 21',
+      email: 'instructor21@example.com',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST022',
+      fullName: 'Demo Instructor 22',
+      email: 'instructor22@example.com',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST023',
+      fullName: 'Demo Instructor 23',
+      email: 'instructor23@example.com',
+      academicTitle: 'Ph.D.',
+    },
   ];
   const instructors = [];
   for (const data of instructorSeeds) {
@@ -95,8 +210,31 @@ async function main() {
     });
     instructors.push(instructor);
   }
-  const [inst1, inst2, inst3, inst4, inst5, inst6, inst7, inst8, inst9, inst10, inst11, inst12,
-    inst13, inst14, inst15, inst16, inst17, inst18, inst19, inst20, inst21, inst22, inst23] = instructors;
+  const [
+    inst1,
+    inst2,
+    inst3,
+    inst4,
+    inst5,
+    inst6,
+    inst7,
+    inst8,
+    inst9,
+    inst10,
+    inst11,
+    inst12,
+    inst13,
+    inst14,
+    inst15,
+    inst16,
+    inst17,
+    inst18,
+    inst19,
+    inst20,
+    inst21,
+    inst22,
+    inst23,
+  ] = instructors;
 
   console.log('[SEED:STAGING] Created 1 admin, 23 instructors');
 
@@ -153,273 +291,459 @@ async function main() {
     },
   });
 
-  console.log('[SEED:STAGING] Created 2 periods: SEM2-2526 (EXECUTION, current), SEM3-2526 (REGISTRATION)');
+  console.log(
+    '[SEED:STAGING] Created 2 periods: SEM2-2526 (EXECUTION, current), SEM3-2526 (REGISTRATION)',
+  );
 
   // ============ RESEARCH DOMAINS & DOMAIN GROUPS ============
   console.log('[SEED:STAGING] Creating research domains and domain groups...');
 
-  const DOMAIN_TAXONOMY: { group: string; description: string; domains: string[] }[] = [
+  const DOMAIN_TAXONOMY: {
+    group: string;
+    description: string;
+    domains: string[];
+  }[] = [
     {
       group: 'Artificial Intelligence',
-      description: 'Core AI concepts including knowledge representation, reasoning, planning, and intelligent agents',
+      description:
+        'Core AI concepts including knowledge representation, reasoning, planning, and intelligent agents',
       domains: [
-        'Artificial Intelligence', 'Knowledge Representation', 'Expert Systems',
-        'Multi-Agent Systems', 'Intelligent Agents', 'Planning & Scheduling',
-        'Reasoning Systems', 'Fuzzy Logic',
-        'Deep Learning', 'Natural Language Processing', 'Knowledge Graphs',
-        'Explainable AI', 'Reinforcement Learning', 'Game Theory',
+        'Artificial Intelligence',
+        'Knowledge Representation',
+        'Expert Systems',
+        'Multi-Agent Systems',
+        'Intelligent Agents',
+        'Planning & Scheduling',
+        'Reasoning Systems',
+        'Fuzzy Logic',
+        'Deep Learning',
+        'Natural Language Processing',
+        'Knowledge Graphs',
+        'Explainable AI',
+        'Reinforcement Learning',
+        'Game Theory',
       ],
     },
     {
       group: 'Machine Learning',
       description: 'Statistical and neural approaches to learning from data',
       domains: [
-        'Machine Learning', 'Deep Learning', 'Neural Networks',
-        'Reinforcement Learning', 'Transfer Learning', 'Federated Learning',
-        'Generative AI', 'Large Language Models', 'AutoML',
-        'Supervised Learning', 'Unsupervised Learning', 'Ensemble Methods',
-        'Recommender Systems', 'Anomaly Detection',
+        'Machine Learning',
+        'Deep Learning',
+        'Neural Networks',
+        'Reinforcement Learning',
+        'Transfer Learning',
+        'Federated Learning',
+        'Generative AI',
+        'Large Language Models',
+        'AutoML',
+        'Supervised Learning',
+        'Unsupervised Learning',
+        'Ensemble Methods',
+        'Recommender Systems',
+        'Anomaly Detection',
       ],
     },
     {
       group: 'Natural Language Processing',
-      description: 'Text and language understanding, generation, and processing',
+      description:
+        'Text and language understanding, generation, and processing',
       domains: [
-        'Natural Language Processing', 'Text Mining', 'Sentiment Analysis',
-        'Machine Translation', 'Information Extraction', 'Speech Recognition',
-        'Question Answering', 'Text Classification', 'Conversational AI',
-        'Named Entity Recognition', 'Large Language Models',
+        'Natural Language Processing',
+        'Text Mining',
+        'Sentiment Analysis',
+        'Machine Translation',
+        'Information Extraction',
+        'Speech Recognition',
+        'Question Answering',
+        'Text Classification',
+        'Conversational AI',
+        'Named Entity Recognition',
+        'Large Language Models',
       ],
     },
     {
       group: 'Computer Vision & Image Processing',
-      description: 'Visual data analysis, image understanding, and video processing',
+      description:
+        'Visual data analysis, image understanding, and video processing',
       domains: [
-        'Computer Vision', 'Image Processing', 'Object Detection',
-        'Image Segmentation', 'Video Analysis', 'Face Recognition',
-        'Optical Character Recognition', '3D Vision', 'Medical Imaging',
-        'Scene Understanding', 'Image Classification',
+        'Computer Vision',
+        'Image Processing',
+        'Object Detection',
+        'Image Segmentation',
+        'Video Analysis',
+        'Face Recognition',
+        'Optical Character Recognition',
+        '3D Vision',
+        'Medical Imaging',
+        'Scene Understanding',
+        'Image Classification',
       ],
     },
     {
       group: 'Data Science & Analytics',
-      description: 'Data analysis, mining, visualization, and statistical learning',
+      description:
+        'Data analysis, mining, visualization, and statistical learning',
       domains: [
-        'Data Science', 'Data Analytics', 'Data Mining', 'Big Data',
-        'Data Visualization', 'Statistical Learning', 'Predictive Analytics',
-        'Time Series Analysis', 'Anomaly Detection', 'Feature Engineering',
-        'Data Preprocessing', 'Recommender Systems',
+        'Data Science',
+        'Data Analytics',
+        'Data Mining',
+        'Big Data',
+        'Data Visualization',
+        'Statistical Learning',
+        'Predictive Analytics',
+        'Time Series Analysis',
+        'Anomaly Detection',
+        'Feature Engineering',
+        'Data Preprocessing',
+        'Recommender Systems',
       ],
     },
     {
       group: 'Database & Information Systems',
-      description: 'Database design, management, and information system architectures',
+      description:
+        'Database design, management, and information system architectures',
       domains: [
-        'Database Systems', 'Relational Databases', 'NoSQL Databases',
-        'Graph Databases', 'Data Warehousing', 'Query Optimization',
-        'Distributed Databases', 'Data Modeling', 'Data Integration',
+        'Database Systems',
+        'Relational Databases',
+        'NoSQL Databases',
+        'Graph Databases',
+        'Data Warehousing',
+        'Query Optimization',
+        'Distributed Databases',
+        'Data Modeling',
+        'Data Integration',
         'In-Memory Databases',
       ],
     },
     {
       group: 'Information Retrieval & Web',
-      description: 'Search, retrieval, knowledge management, and web technologies',
+      description:
+        'Search, retrieval, knowledge management, and web technologies',
       domains: [
-        'Information Retrieval', 'Search Engines', 'Recommender Systems',
-        'Knowledge Graphs', 'Semantic Web', 'Web Mining',
-        'Collaborative Filtering', 'Question Answering',
+        'Information Retrieval',
+        'Search Engines',
+        'Recommender Systems',
+        'Knowledge Graphs',
+        'Semantic Web',
+        'Web Mining',
+        'Collaborative Filtering',
+        'Question Answering',
       ],
     },
     {
       group: 'Computer Networks',
-      description: 'Network protocols, architectures, wireless, and mobile networking',
+      description:
+        'Network protocols, architectures, wireless, and mobile networking',
       domains: [
-        'Computer Networks', 'Network Protocols', 'Wireless Networks',
-        'Mobile Networks', 'Software-Defined Networking', 'Network Performance',
-        'Content Delivery Networks', 'Network Monitoring', 'Ad Hoc Networks',
-        '5G Networks', 'IoT Protocols',
+        'Computer Networks',
+        'Network Protocols',
+        'Wireless Networks',
+        'Mobile Networks',
+        'Software-Defined Networking',
+        'Network Performance',
+        'Content Delivery Networks',
+        'Network Monitoring',
+        'Ad Hoc Networks',
+        '5G Networks',
+        'IoT Protocols',
       ],
     },
     {
       group: 'Distributed & Cloud Systems',
-      description: 'Cloud computing, distributed architectures, and scalable systems',
+      description:
+        'Cloud computing, distributed architectures, and scalable systems',
       domains: [
-        'Distributed Systems', 'Cloud Computing', 'Microservices',
-        'Edge Computing', 'Serverless Computing', 'Service-Oriented Architecture',
-        'Peer-to-Peer Systems', 'Fog Computing', 'Containerization',
-        'Load Balancing', 'Virtualization',
+        'Distributed Systems',
+        'Cloud Computing',
+        'Microservices',
+        'Edge Computing',
+        'Serverless Computing',
+        'Service-Oriented Architecture',
+        'Peer-to-Peer Systems',
+        'Fog Computing',
+        'Containerization',
+        'Load Balancing',
+        'Virtualization',
       ],
     },
     {
       group: 'Cybersecurity',
       description: 'Security, cryptography, privacy, and digital forensics',
       domains: [
-        'Cybersecurity', 'Cryptography', 'Intrusion Detection',
-        'Malware Analysis', 'Access Control', 'Authentication Systems',
-        'Digital Forensics', 'Vulnerability Analysis', 'Web Security',
-        'Privacy Engineering', 'Penetration Testing',
-        'Anomaly Detection', 'Smart Contracts', 'Blockchain',
+        'Cybersecurity',
+        'Cryptography',
+        'Intrusion Detection',
+        'Malware Analysis',
+        'Access Control',
+        'Authentication Systems',
+        'Digital Forensics',
+        'Vulnerability Analysis',
+        'Web Security',
+        'Privacy Engineering',
+        'Penetration Testing',
+        'Anomaly Detection',
+        'Smart Contracts',
+        'Blockchain',
       ],
     },
     {
       group: 'Internet of Things',
-      description: 'IoT devices, sensor networks, smart systems, and ambient intelligence',
+      description:
+        'IoT devices, sensor networks, smart systems, and ambient intelligence',
       domains: [
-        'Internet of Things', 'Sensor Networks', 'Smart Home',
-        'Wearable Computing', 'Industrial IoT', 'Smart City',
-        'IoT Protocols', 'Ambient Intelligence',
-        'Edge Computing', 'Embedded Systems',
+        'Internet of Things',
+        'Sensor Networks',
+        'Smart Home',
+        'Wearable Computing',
+        'Industrial IoT',
+        'Smart City',
+        'IoT Protocols',
+        'Ambient Intelligence',
+        'Edge Computing',
+        'Embedded Systems',
       ],
     },
     {
       group: 'Software Engineering',
-      description: 'Software development methodologies, testing, architecture, and quality',
+      description:
+        'Software development methodologies, testing, architecture, and quality',
       domains: [
-        'Software Engineering', 'Software Architecture', 'Software Testing',
-        'Agile Development', 'DevOps', 'Continuous Integration',
-        'Code Quality', 'Requirements Engineering', 'Design Patterns',
-        'Software Metrics', 'Software Maintenance',
+        'Software Engineering',
+        'Software Architecture',
+        'Software Testing',
+        'Agile Development',
+        'DevOps',
+        'Continuous Integration',
+        'Code Quality',
+        'Requirements Engineering',
+        'Design Patterns',
+        'Software Metrics',
+        'Software Maintenance',
       ],
     },
     {
       group: 'Programming Languages & Compilers',
-      description: 'Language design, type systems, compilation, and program analysis',
+      description:
+        'Language design, type systems, compilation, and program analysis',
       domains: [
-        'Programming Languages', 'Compilers', 'Type Systems',
-        'Functional Programming', 'Object-Oriented Programming',
-        'Domain-Specific Languages', 'Static Analysis', 'Program Verification',
+        'Programming Languages',
+        'Compilers',
+        'Type Systems',
+        'Functional Programming',
+        'Object-Oriented Programming',
+        'Domain-Specific Languages',
+        'Static Analysis',
+        'Program Verification',
       ],
     },
     {
       group: 'Computer Graphics & Visualization',
-      description: 'Graphics rendering, 3D modeling, animation, and scientific visualization',
+      description:
+        'Graphics rendering, 3D modeling, animation, and scientific visualization',
       domains: [
-        'Computer Graphics', '3D Modeling', 'Rendering', 'Animation',
-        'Geometric Modeling', 'Scientific Visualization', 'Shader Programming',
-        'Ray Tracing', 'Data Visualization',
+        'Computer Graphics',
+        '3D Modeling',
+        'Rendering',
+        'Animation',
+        'Geometric Modeling',
+        'Scientific Visualization',
+        'Shader Programming',
+        'Ray Tracing',
+        'Data Visualization',
       ],
     },
     {
       group: 'Human-Computer Interaction',
-      description: 'User interfaces, experience design, usability, and accessibility',
+      description:
+        'User interfaces, experience design, usability, and accessibility',
       domains: [
-        'Human-Computer Interaction', 'User Interface Design', 'User Experience',
-        'Usability Testing', 'Accessibility', 'Interaction Design',
-        'Mobile UI', 'Voice Interfaces', 'Gesture Recognition',
+        'Human-Computer Interaction',
+        'User Interface Design',
+        'User Experience',
+        'Usability Testing',
+        'Accessibility',
+        'Interaction Design',
+        'Mobile UI',
+        'Voice Interfaces',
+        'Gesture Recognition',
         'UI/UX Design & Research',
       ],
     },
     {
       group: 'Robotics & Autonomous Systems',
-      description: 'Robotic systems, autonomous navigation, perception, and control',
+      description:
+        'Robotic systems, autonomous navigation, perception, and control',
       domains: [
-        'Robotics', 'Robot Navigation', 'Robot Perception',
-        'Autonomous Systems', 'Drone Technology', 'Swarm Robotics',
-        'Human-Robot Interaction', 'Motion Planning', 'Control Systems',
-        'Reinforcement Learning', 'Computer Vision',
+        'Robotics',
+        'Robot Navigation',
+        'Robot Perception',
+        'Autonomous Systems',
+        'Drone Technology',
+        'Swarm Robotics',
+        'Human-Robot Interaction',
+        'Motion Planning',
+        'Control Systems',
+        'Reinforcement Learning',
+        'Computer Vision',
       ],
     },
     {
       group: 'Algorithms & Complexity',
-      description: 'Algorithm design, computational complexity, and optimization',
+      description:
+        'Algorithm design, computational complexity, and optimization',
       domains: [
-        'Algorithms', 'Computational Complexity', 'Graph Algorithms',
-        'Optimization Algorithms', 'Approximation Algorithms',
-        'Parallel Algorithms', 'Dynamic Programming',
-        'Combinatorial Optimization', 'Heuristic Algorithms',
+        'Algorithms',
+        'Computational Complexity',
+        'Graph Algorithms',
+        'Optimization Algorithms',
+        'Approximation Algorithms',
+        'Parallel Algorithms',
+        'Dynamic Programming',
+        'Combinatorial Optimization',
+        'Heuristic Algorithms',
       ],
     },
     {
       group: 'Mathematics of Computing',
-      description: 'Mathematical foundations including numerical analysis, statistics, and discrete math',
+      description:
+        'Mathematical foundations including numerical analysis, statistics, and discrete math',
       domains: [
-        'Numerical Analysis', 'Mathematical Optimization', 'Probability & Statistics',
-        'Discrete Mathematics', 'Information Theory', 'Computational Geometry',
-        'Game Theory', 'Linear Algebra',
+        'Numerical Analysis',
+        'Mathematical Optimization',
+        'Probability & Statistics',
+        'Discrete Mathematics',
+        'Information Theory',
+        'Computational Geometry',
+        'Game Theory',
+        'Linear Algebra',
       ],
     },
     {
       group: 'Operating Systems & Architecture',
-      description: 'OS design, computer architecture, parallel and high-performance computing',
+      description:
+        'OS design, computer architecture, parallel and high-performance computing',
       domains: [
-        'Operating Systems', 'Computer Architecture', 'Parallel Computing',
-        'High-Performance Computing', 'Memory Management', 'Virtualization',
-        'Real-Time Systems', 'GPU Computing', 'Embedded Systems',
+        'Operating Systems',
+        'Computer Architecture',
+        'Parallel Computing',
+        'High-Performance Computing',
+        'Memory Management',
+        'Virtualization',
+        'Real-Time Systems',
+        'GPU Computing',
+        'Embedded Systems',
       ],
     },
     {
       group: 'Blockchain & Distributed Ledger',
-      description: 'Blockchain technology, smart contracts, and decentralized systems',
+      description:
+        'Blockchain technology, smart contracts, and decentralized systems',
       domains: [
-        'Blockchain', 'Smart Contracts', 'Cryptocurrency',
-        'Decentralized Applications', 'Consensus Algorithms',
+        'Blockchain',
+        'Smart Contracts',
+        'Cryptocurrency',
+        'Decentralized Applications',
+        'Consensus Algorithms',
         'Distributed Ledger Technology',
       ],
     },
     {
       group: 'Bioinformatics & Health Informatics',
-      description: 'Computational biology, genomics, and health information systems',
+      description:
+        'Computational biology, genomics, and health information systems',
       domains: [
-        'Bioinformatics', 'Computational Biology', 'Genomics',
-        'Biomedical Informatics', 'Health Informatics', 'Medical Informatics',
+        'Bioinformatics',
+        'Computational Biology',
+        'Genomics',
+        'Biomedical Informatics',
+        'Health Informatics',
+        'Medical Informatics',
         'Clinical Decision Support',
         'Medical Imaging',
       ],
     },
     {
       group: 'Education Technology',
-      description: 'E-learning, intelligent tutoring, and educational computing',
+      description:
+        'E-learning, intelligent tutoring, and educational computing',
       domains: [
-        'Educational Technology', 'E-Learning', 'Intelligent Tutoring Systems',
-        'Learning Analytics', 'Gamification', 'Adaptive Learning',
+        'Educational Technology',
+        'E-Learning',
+        'Intelligent Tutoring Systems',
+        'Learning Analytics',
+        'Gamification',
+        'Adaptive Learning',
       ],
     },
     {
       group: 'Virtual & Augmented Reality',
       description: 'VR, AR, mixed reality, and immersive computing',
       domains: [
-        'Virtual Reality', 'Augmented Reality', 'Mixed Reality',
-        '3D Interaction', 'Immersive Computing', 'Spatial Computing',
+        'Virtual Reality',
+        'Augmented Reality',
+        'Mixed Reality',
+        '3D Interaction',
+        'Immersive Computing',
+        'Spatial Computing',
       ],
     },
     {
       group: 'Signal & Audio Processing',
       description: 'Signal processing, audio analysis, and speech technologies',
       domains: [
-        'Signal Processing', 'Digital Signal Processing', 'Audio Processing',
-        'Speech Processing', 'Music Information Retrieval',
+        'Signal Processing',
+        'Digital Signal Processing',
+        'Audio Processing',
+        'Speech Processing',
+        'Music Information Retrieval',
         'Speech Recognition',
       ],
     },
     {
       group: 'Ethics & Social Computing',
-      description: 'AI ethics, fairness, explainability, and computational social science',
+      description:
+        'AI ethics, fairness, explainability, and computational social science',
       domains: [
-        'AI Ethics', 'Explainable AI', 'Responsible Computing',
-        'Computational Social Science', 'Misinformation Detection',
+        'AI Ethics',
+        'Explainable AI',
+        'Responsible Computing',
+        'Computational Social Science',
+        'Misinformation Detection',
         'Fairness in AI',
       ],
     },
     {
       group: 'Web & Mobile Development',
-      description: 'Web technologies, mobile development, and frontend/backend engineering',
+      description:
+        'Web technologies, mobile development, and frontend/backend engineering',
       domains: [
-        'Web Technologies', 'Mobile Computing', 'Progressive Web Apps',
-        'Cross-Platform Development', 'Frontend Engineering', 'Backend Engineering',
+        'Web Technologies',
+        'Mobile Computing',
+        'Progressive Web Apps',
+        'Cross-Platform Development',
+        'Frontend Engineering',
+        'Backend Engineering',
         'UI/UX Design & Research',
       ],
     },
     {
       group: 'Embedded Systems & Hardware',
-      description: 'Embedded systems, FPGA, microcontrollers, and hardware-software co-design',
+      description:
+        'Embedded systems, FPGA, microcontrollers, and hardware-software co-design',
       domains: [
-        'Embedded Systems', 'FPGA Design', 'Microcontroller Programming',
-        'Real-Time Operating Systems', 'Hardware-Software Co-Design',
+        'Embedded Systems',
+        'FPGA Design',
+        'Microcontroller Programming',
+        'Real-Time Operating Systems',
+        'Hardware-Software Co-Design',
       ],
     },
   ];
 
-  const allDomainNames = [...new Set(DOMAIN_TAXONOMY.flatMap((g) => g.domains))];
+  const allDomainNames = [
+    ...new Set(DOMAIN_TAXONOMY.flatMap((g) => g.domains)),
+  ];
   const domains: Record<string, string> = {};
   for (const name of allDomainNames) {
     const d = await prisma.domain.upsert({
@@ -440,14 +764,21 @@ async function main() {
     });
     for (const domainName of def.domains) {
       await prisma.domainGroupMember.upsert({
-        where: { groupId_domainId: { groupId: group.id, domainId: domains[domainName] } },
+        where: {
+          groupId_domainId: {
+            groupId: group.id,
+            domainId: domains[domainName],
+          },
+        },
         update: {},
         create: { groupId: group.id, domainId: domains[domainName] },
       });
       totalMemberships++;
     }
   }
-  console.log(`[SEED:STAGING] Created ${DOMAIN_TAXONOMY.length} domain groups with ${totalMemberships} memberships`);
+  console.log(
+    `[SEED:STAGING] Created ${DOMAIN_TAXONOMY.length} domain groups with ${totalMemberships} memberships`,
+  );
 
   // ============ INSTRUCTOR DOMAIN ASSIGNMENTS ============
   console.log('[SEED:STAGING] Assigning domains to instructors...');
@@ -455,7 +786,10 @@ async function main() {
   const instructorDomainPairs = [
     // INST001
     { instructorId: inst1.id, domainId: domains['Artificial Intelligence'] },
-    { instructorId: inst1.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst1.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst1.id, domainId: domains['Machine Learning'] },
     { instructorId: inst1.id, domainId: domains['Deep Learning'] },
     { instructorId: inst1.id, domainId: domains['Generative AI'] },
@@ -486,7 +820,10 @@ async function main() {
     // INST005
     { instructorId: inst5.id, domainId: domains['Large Language Models'] },
     { instructorId: inst5.id, domainId: domains['Artificial Intelligence'] },
-    { instructorId: inst5.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst5.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst5.id, domainId: domains['Machine Learning'] },
     { instructorId: inst5.id, domainId: domains['Health Informatics'] },
     { instructorId: inst5.id, domainId: domains['Conversational AI'] },
@@ -497,7 +834,10 @@ async function main() {
     { instructorId: inst6.id, domainId: domains['Machine Learning'] },
     { instructorId: inst6.id, domainId: domains['Image Segmentation'] },
     { instructorId: inst6.id, domainId: domains['Recommender Systems'] },
-    { instructorId: inst6.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst6.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst6.id, domainId: domains['Educational Technology'] },
     // INST007
     { instructorId: inst7.id, domainId: domains['Internet of Things'] },
@@ -547,7 +887,10 @@ async function main() {
     { instructorId: inst13.id, domainId: domains['3D Modeling'] },
     // INST014
     { instructorId: inst14.id, domainId: domains['Data Science'] },
-    { instructorId: inst14.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst14.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst14.id, domainId: domains['Knowledge Graphs'] },
     { instructorId: inst14.id, domainId: domains['Machine Learning'] },
     { instructorId: inst14.id, domainId: domains['Recommender Systems'] },
@@ -603,7 +946,10 @@ async function main() {
     { instructorId: inst21.id, domainId: domains['Signal Processing'] },
     { instructorId: inst21.id, domainId: domains['Time Series Analysis'] },
     { instructorId: inst21.id, domainId: domains['Speech Recognition'] },
-    { instructorId: inst21.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst21.id,
+      domainId: domains['Natural Language Processing'],
+    },
     // INST022
     { instructorId: inst22.id, domainId: domains['Signal Processing'] },
     { instructorId: inst22.id, domainId: domains['Machine Learning'] },
@@ -618,7 +964,12 @@ async function main() {
   ];
   for (const pair of instructorDomainPairs) {
     await prisma.instructorDomain.upsert({
-      where: { instructorId_domainId: { instructorId: pair.instructorId, domainId: pair.domainId } },
+      where: {
+        instructorId_domainId: {
+          instructorId: pair.instructorId,
+          domainId: pair.domainId,
+        },
+      },
       update: {},
       create: pair,
     });
@@ -634,14 +985,23 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567801',
       title: 'Machine Learning Research and Application in Data Analysis',
-      description: 'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems.',
+      description:
+        'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems.',
       topicType: TopicType.THESIS,
-      phase1Requirements: '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
-      phase2Requirements: '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
+      phase1Requirements:
+        '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
+      phase2Requirements:
+        '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
       prerequisites: 'Completed Machine Learning course, Python knowledge',
       references: [
-        { text: 'Hands-On Machine Learning with Scikit-Learn', url: 'https://www.oreilly.com/library/view/hands-on-machine-learning/9781492032632/' },
-        { text: 'TensorFlow Documentation', url: 'https://www.tensorflow.org/tutorials' },
+        {
+          text: 'Hands-On Machine Learning with Scikit-Learn',
+          url: 'https://www.oreilly.com/library/view/hands-on-machine-learning/9781492032632/',
+        },
+        {
+          text: 'TensorFlow Documentation',
+          url: 'https://www.tensorflow.org/tutorials',
+        },
       ],
       defaultMaxStudents: 2,
       instructorId: inst5.id,
@@ -654,10 +1014,13 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567802',
       title: 'Enterprise Web Management System Development',
-      description: 'Design and develop an enterprise web management system with HR, project, and reporting features.',
+      description:
+        'Design and develop an enterprise web management system with HR, project, and reporting features.',
       topicType: TopicType.CAPSTONE,
-      phase1Requirements: '- System requirements analysis\n- Database schema design\n- User interface wireframes',
-      phase2Requirements: '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
+      phase1Requirements:
+        '- System requirements analysis\n- Database schema design\n- User interface wireframes',
+      phase2Requirements:
+        '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
       prerequisites: 'Completed Web Development and Database courses',
       references: [
         { text: 'NestJS Documentation', url: 'https://docs.nestjs.com' },
@@ -674,14 +1037,23 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567803',
       title: 'Smart Environmental Monitoring IoT System',
-      description: 'Design and deploy an IoT system to monitor environmental parameters using ESP32 and MQTT.',
+      description:
+        'Design and deploy an IoT system to monitor environmental parameters using ESP32 and MQTT.',
       topicType: TopicType.CAPSTONE,
-      phase1Requirements: '- System architecture design\n- Sensor and device selection\n- Initial prototype',
-      phase2Requirements: '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
+      phase1Requirements:
+        '- System architecture design\n- Sensor and device selection\n- Initial prototype',
+      phase2Requirements:
+        '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
       prerequisites: 'Completed IoT and Embedded Systems courses',
       references: [
-        { text: 'ESP32 Programming Guide', url: 'https://docs.espressif.com/projects/esp-idf/en/latest/esp32/' },
-        { text: 'MQTT Essentials', url: 'https://www.hivemq.com/mqtt-essentials/' },
+        {
+          text: 'ESP32 Programming Guide',
+          url: 'https://docs.espressif.com/projects/esp-idf/en/latest/esp32/',
+        },
+        {
+          text: 'MQTT Essentials',
+          url: 'https://www.hivemq.com/mqtt-essentials/',
+        },
       ],
       defaultMaxStudents: 2,
       instructorId: inst7.id,
@@ -694,13 +1066,20 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567804',
       title: 'Cross-Platform Mobile Application Development',
-      description: 'Build a mobile application running on both iOS and Android using React Native or Flutter.',
+      description:
+        'Build a mobile application running on both iOS and Android using React Native or Flutter.',
       topicType: TopicType.THESIS,
-      phase1Requirements: '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
-      phase2Requirements: '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
-      prerequisites: 'Completed Mobile Development course, React/Flutter knowledge',
+      phase1Requirements:
+        '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
+      phase2Requirements:
+        '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
+      prerequisites:
+        'Completed Mobile Development course, React/Flutter knowledge',
       references: [
-        { text: 'React Native Documentation', url: 'https://reactnative.dev/docs/getting-started' },
+        {
+          text: 'React Native Documentation',
+          url: 'https://reactnative.dev/docs/getting-started',
+        },
         { text: 'Flutter Documentation', url: 'https://docs.flutter.dev' },
       ],
       defaultMaxStudents: 2,
@@ -714,13 +1093,19 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567805',
       title: 'AI Application in Medical Diagnosis',
-      description: 'Research and develop an AI system to assist medical diagnosis from medical images using deep learning.',
+      description:
+        'Research and develop an AI system to assist medical diagnosis from medical images using deep learning.',
       topicType: TopicType.THESIS,
-      phase1Requirements: '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
-      phase2Requirements: '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
+      phase1Requirements:
+        '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
+      phase2Requirements:
+        '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
       prerequisites: 'Completed Deep Learning and Computer Vision courses',
       references: [
-        { text: 'PyTorch Medical Imaging', url: 'https://pytorch.org/vision/stable/index.html' },
+        {
+          text: 'PyTorch Medical Imaging',
+          url: 'https://pytorch.org/vision/stable/index.html',
+        },
       ],
       defaultMaxStudents: 1,
       instructorId: inst6.id,
@@ -737,14 +1122,22 @@ async function main() {
     { templateId: template3.id, domainId: domains['Embedded Systems'] },
     { templateId: template3.id, domainId: domains['Sensor Networks'] },
     { templateId: template4.id, domainId: domains['Mobile Computing'] },
-    { templateId: template4.id, domainId: domains['Cross-Platform Development'] },
+    {
+      templateId: template4.id,
+      domainId: domains['Cross-Platform Development'],
+    },
     { templateId: template5.id, domainId: domains['Deep Learning'] },
     { templateId: template5.id, domainId: domains['Computer Vision'] },
     { templateId: template5.id, domainId: domains['Medical Imaging'] },
   ];
   for (const pair of templateDomainPairs) {
     await prisma.preThesisTopicTemplateDomain.upsert({
-      where: { templateId_domainId: { templateId: pair.templateId, domainId: pair.domainId } },
+      where: {
+        templateId_domainId: {
+          templateId: pair.templateId,
+          domainId: pair.domainId,
+        },
+      },
       update: {},
       create: pair,
     });
@@ -862,14 +1255,46 @@ async function main() {
   });
 
   const sem2TopicDomains = [
-    { topicCode: 'S22526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
-    { topicCode: 'S22526T001', domainIds: [domains['Artificial Intelligence'], domains['Machine Learning'], domains['Data Science']] },
-    { topicCode: 'S22526T002', domainIds: [domains['Mobile Computing'], domains['Cross-Platform Development']] },
-    { topicCode: 'S22526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems'], domains['Sensor Networks']] },
-    { topicCode: 'S22526T003', domainIds: [domains['Deep Learning'], domains['Computer Vision'], domains['Medical Imaging']] },
+    {
+      topicCode: 'S22526C001',
+      domainIds: [domains['Software Engineering'], domains['Web Technologies']],
+    },
+    {
+      topicCode: 'S22526T001',
+      domainIds: [
+        domains['Artificial Intelligence'],
+        domains['Machine Learning'],
+        domains['Data Science'],
+      ],
+    },
+    {
+      topicCode: 'S22526T002',
+      domainIds: [
+        domains['Mobile Computing'],
+        domains['Cross-Platform Development'],
+      ],
+    },
+    {
+      topicCode: 'S22526C002',
+      domainIds: [
+        domains['Internet of Things'],
+        domains['Embedded Systems'],
+        domains['Sensor Networks'],
+      ],
+    },
+    {
+      topicCode: 'S22526T003',
+      domainIds: [
+        domains['Deep Learning'],
+        domains['Computer Vision'],
+        domains['Medical Imaging'],
+      ],
+    },
   ];
   for (const entry of sem2TopicDomains) {
-    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    const topic = await prisma.preThesisTopic.findUnique({
+      where: { topicCode: entry.topicCode },
+    });
     if (topic) {
       for (const domainId of entry.domainIds) {
         await prisma.preThesisTopicDomain.upsert({
@@ -881,11 +1306,15 @@ async function main() {
     }
   }
   console.log('[SEED:STAGING]   SEM2-2526: 5 pre-thesis topics seeded');
-  console.log('[SEED:STAGING]   SEM3-2526: topics will be seeded separately via SQL file');
+  console.log(
+    '[SEED:STAGING]   SEM3-2526: topics will be seeded separately via SQL file',
+  );
 
   // ============ BATCH CREDIT REQUIREMENTS ============
   // 2018–2024 × 5 majors covers all active student batches for SEM2-2526 and SEM3-2526.
-  console.log('[SEED:STAGING] Creating batch credit requirements (2018–2024 × 5 majors)...');
+  console.log(
+    '[SEED:STAGING] Creating batch credit requirements (2018–2024 × 5 majors)...',
+  );
 
   const majors = ['IT', 'CS', 'DS', 'CE', 'NE'] as const;
   const creditsByMajor: Record<string, number> = {
@@ -917,7 +1346,9 @@ async function main() {
 
   for (const req of batchRequirements) {
     await prisma.batchCreditRequirement.upsert({
-      where: { batchYear_major: { batchYear: req.batchYear, major: req.major } },
+      where: {
+        batchYear_major: { batchYear: req.batchYear, major: req.major },
+      },
       update: {},
       create: {
         batchYear: req.batchYear,
@@ -930,30 +1361,48 @@ async function main() {
       },
     });
   }
-  console.log(`[SEED:STAGING] Created ${batchRequirements.length} batch credit requirements`);
+  console.log(
+    `[SEED:STAGING] Created ${batchRequirements.length} batch credit requirements`,
+  );
 
   console.log('');
-  console.log('[SEED:STAGING] ==================== SUMMARY ====================');
+  console.log(
+    '[SEED:STAGING] ==================== SUMMARY ====================',
+  );
   console.log('[SEED:STAGING] Staging database seeded successfully');
   console.log('');
   console.log('[SEED:STAGING] Accounts:');
   console.log('  Admin:       admin@example.com / admin123');
-  console.log('  Instructors: <initials><lastname>@hcmiu.edu.vn / instructor123');
-  console.log('               e.g. instructor05@example.com, instructor06@example.com, instructor09@example.com');
+  console.log(
+    '  Instructors: <initials><lastname>@hcmiu.edu.vn / instructor123',
+  );
+  console.log(
+    '               e.g. instructor05@example.com, instructor06@example.com, instructor09@example.com',
+  );
   console.log('  Students:    not seeded — come via Microsoft OAuth');
   console.log('');
   console.log('[SEED:STAGING] Periods:');
-  console.log('  SEM2-2526 (Current) — EXECUTION    — Sem 2 2025-2026 [isCurrent=true]');
+  console.log(
+    '  SEM2-2526 (Current) — EXECUTION    — Sem 2 2025-2026 [isCurrent=true]',
+  );
   console.log('  SEM3-2526 (Summer)  — REGISTRATION — Sem 3 2025-2026');
   console.log('');
   console.log('[SEED:STAGING] Pre-thesis topics:');
   console.log('  SEM2-2526: 5 topics (EXECUTION reference data)');
-  console.log('  SEM3-2526: 0 topics — seed via: psql $DATABASE_URL < prisma/sql/sem3-2526-topics.sql');
+  console.log(
+    '  SEM3-2526: 0 topics — seed via: psql $DATABASE_URL < prisma/sql/sem3-2526-topics.sql',
+  );
   console.log('');
   console.log('[SEED:STAGING] Reference data:');
-  console.log(`  ${allDomainNames.length} domains · ${DOMAIN_TAXONOMY.length} domain groups · 5 topic templates`);
-  console.log(`  ${batchRequirements.length} batch credit requirements (2018–2024 × 5 majors)`);
-  console.log('[SEED:STAGING] =================================================');
+  console.log(
+    `  ${allDomainNames.length} domains · ${DOMAIN_TAXONOMY.length} domain groups · 5 topic templates`,
+  );
+  console.log(
+    `  ${batchRequirements.length} batch credit requirements (2018–2024 × 5 majors)`,
+  );
+  console.log(
+    '[SEED:STAGING] =================================================',
+  );
 }
 
 main()
