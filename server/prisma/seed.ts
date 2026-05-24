@@ -21,14 +21,14 @@ async function main() {
   // ============ USERS ============
   console.log('[SEED] Creating users...');
 
-  const adminPassword = await bcrypt.hash('admin123', SALT_ROUNDS);
+  const adminPassword = await bcrypt.hash('ttknuongAdmin123', SALT_ROUNDS);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@hcmiu.edu.vn' },
     update: {},
     create: {
       userId: 'ADMIN001',
-      fullName: 'Nguyen Thi Admin',
-      email: 'admin@hcmiu.edu.vn',
+      fullName: 'Tran Thi Kieu Nuong',
+      email: 'ttknuong@hcmiu.edu.vn',
       password: adminPassword,
       role: UserRole.ADMIN,
       authProvider: 'local',
@@ -37,29 +37,144 @@ async function main() {
 
   const instructorPassword = await bcrypt.hash('instructor123', SALT_ROUNDS);
   const instructorSeeds = [
-    { userId: 'INST001', fullName: 'Dang Tam Nhan', email: 'dtnhan@hcmiu.edu.vn', academicTitle: 'M.Sc.' },
-    { userId: 'INST002', fullName: 'Dinh Duc Anh Vu', email: 'ddavu@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST003', fullName: 'Vo Minh Thanh', email: 'vmthanh@hcmiu.edu.vn', academicTitle: 'M.Sc.' },
-    { userId: 'INST004', fullName: 'Ha Viet Uyen Synh', email: 'hvusynh@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST005', fullName: 'Ho Long Van', email: 'hlvan@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST006', fullName: 'Huynh Kha Tu', email: 'hktu@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST007', fullName: 'Le Duy Tan', email: 'ldtan@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST008', fullName: 'Le Hai Duong', email: 'lhduong@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST009', fullName: 'Le Thanh Son', email: 'ltson@hcmiu.edu.vn', academicTitle: 'M.Sc.' },
-    { userId: 'INST010', fullName: 'Tran Manh Ha', email: 'tmha@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST011', fullName: 'Le Thi Ngoc Hanh', email: 'ltnhanh@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST012', fullName: 'Ly Tu Nga', email: 'ltnga@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST013', fullName: 'Nguyen Quang Phu', email: 'nqphu@hcmiu.edu.vn', academicTitle: 'M.Sc.' },
-    { userId: 'INST014', fullName: 'Nguyen Thi Thanh Sang', email: 'nttsang@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST015', fullName: 'Nguyen Thi Thuy Loan', email: 'nttloan@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST016', fullName: 'Nguyen Trung Ky', email: 'ntky@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST017', fullName: 'Nguyen Trung Nghia', email: 'ntnghia@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST018', fullName: 'Nguyen Van Sinh', email: 'nvsinh@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST019', fullName: 'Thai Trung Tin', email: 'tttin@hcmiu.edu.vn', academicTitle: 'M.Sc.' },
-    { userId: 'INST020', fullName: 'Tran Thanh Tung', email: 'tttung@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST021', fullName: 'Vo Thi Luu Phuong', email: 'vtlphuong@hcmiu.edu.vn', academicTitle: 'Assoc. Prof.' },
-    { userId: 'INST022', fullName: 'Nguyen Toan Van', email: 'ntvan@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
-    { userId: 'INST023', fullName: 'Vi Chi Thanh', email: 'vcthanh@hcmiu.edu.vn', academicTitle: 'Ph.D.' },
+    {
+      userId: 'INST001',
+      fullName: 'Dang Tam Nhan',
+      email: 'dtnhan@hcmiu.edu.vn',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST002',
+      fullName: 'Dinh Duc Anh Vu',
+      email: 'ddavu@hcmiu.edu.vn',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST003',
+      fullName: 'Vo Minh Thanh',
+      email: 'vmthanh@hcmiu.edu.vn',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST004',
+      fullName: 'Ha Viet Uyen Synh',
+      email: 'hvusynh@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST005',
+      fullName: 'Ho Long Van',
+      email: 'hlvan@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST006',
+      fullName: 'Huynh Kha Tu',
+      email: 'hktu@hcmiu.edu.vn',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST007',
+      fullName: 'Le Duy Tan',
+      email: 'ldtan@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST008',
+      fullName: 'Le Hai Duong',
+      email: 'lhduong@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST009',
+      fullName: 'Le Thanh Son',
+      email: 'ltson@hcmiu.edu.vn',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST010',
+      fullName: 'Tran Manh Ha',
+      email: 'tmha@hcmiu.edu.vn',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST011',
+      fullName: 'Le Thi Ngoc Hanh',
+      email: 'ltnhanh@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST012',
+      fullName: 'Ly Tu Nga',
+      email: 'ltnga@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST013',
+      fullName: 'Nguyen Quang Phu',
+      email: 'nqphu@hcmiu.edu.vn',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST014',
+      fullName: 'Nguyen Thi Thanh Sang',
+      email: 'nttsang@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST015',
+      fullName: 'Nguyen Thi Thuy Loan',
+      email: 'nttloan@hcmiu.edu.vn',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST016',
+      fullName: 'Nguyen Trung Ky',
+      email: 'ntky@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST017',
+      fullName: 'Nguyen Trung Nghia',
+      email: 'ntnghia@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST018',
+      fullName: 'Nguyen Van Sinh',
+      email: 'nvsinh@hcmiu.edu.vn',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST019',
+      fullName: 'Thai Trung Tin',
+      email: 'tttin@hcmiu.edu.vn',
+      academicTitle: 'M.Sc.',
+    },
+    {
+      userId: 'INST020',
+      fullName: 'Tran Thanh Tung',
+      email: 'tttung@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST021',
+      fullName: 'Vo Thi Luu Phuong',
+      email: 'vtlphuong@hcmiu.edu.vn',
+      academicTitle: 'Assoc. Prof.',
+    },
+    {
+      userId: 'INST022',
+      fullName: 'Nguyen Toan Van',
+      email: 'ntvan@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
+    {
+      userId: 'INST023',
+      fullName: 'Vi Chi Thanh',
+      email: 'vcthanh@hcmiu.edu.vn',
+      academicTitle: 'Ph.D.',
+    },
   ];
   const instructors = [];
   for (const data of instructorSeeds) {
@@ -78,8 +193,31 @@ async function main() {
     });
     instructors.push(instructor);
   }
-  const [inst1, inst2, inst3, inst4, inst5, inst6, inst7, inst8, inst9, inst10, inst11, inst12,
-    inst13, inst14, inst15, inst16, inst17, inst18, inst19, inst20, inst21, inst22, inst23] = instructors;
+  const [
+    inst1,
+    inst2,
+    inst3,
+    inst4,
+    inst5,
+    inst6,
+    inst7,
+    inst8,
+    inst9,
+    inst10,
+    inst11,
+    inst12,
+    inst13,
+    inst14,
+    inst15,
+    inst16,
+    inst17,
+    inst18,
+    inst19,
+    inst20,
+    inst21,
+    inst22,
+    inst23,
+  ] = instructors;
 
   const studentPassword = await bcrypt.hash('student123', SALT_ROUNDS);
   await prisma.user.upsert({
@@ -196,221 +334,382 @@ async function main() {
     },
   });
 
-  console.log('[SEED] Created 4 periods: SEM1-2526 (last, EXECUTION), SEM2-2526 (current, EXECUTION), SEM3-2526 (summer, REGISTRATION), SEM1-2627 (next, PLANNING)');
+  console.log(
+    '[SEED] Created 4 periods: SEM1-2526 (last, EXECUTION), SEM2-2526 (current, EXECUTION), SEM3-2526 (summer, REGISTRATION), SEM1-2627 (next, PLANNING)',
+  );
 
   // ============ RESEARCH DOMAINS & DOMAIN GROUPS ============
-  console.log('[SEED] Creating research domains and domain groups (ACM CCS-based taxonomy)...');
+  console.log(
+    '[SEED] Creating research domains and domain groups (ACM CCS-based taxonomy)...',
+  );
 
   // Domain taxonomy: ~25 groups, ~180 domains, cross-group memberships
-  const DOMAIN_TAXONOMY: { group: string; description: string; domains: string[] }[] = [
+  const DOMAIN_TAXONOMY: {
+    group: string;
+    description: string;
+    domains: string[];
+  }[] = [
     {
       group: 'Artificial Intelligence',
-      description: 'Core AI concepts including knowledge representation, reasoning, planning, and intelligent agents',
+      description:
+        'Core AI concepts including knowledge representation, reasoning, planning, and intelligent agents',
       domains: [
-        'Artificial Intelligence', 'Knowledge Representation', 'Expert Systems',
-        'Multi-Agent Systems', 'Intelligent Agents', 'Planning & Scheduling',
-        'Reasoning Systems', 'Fuzzy Logic',
+        'Artificial Intelligence',
+        'Knowledge Representation',
+        'Expert Systems',
+        'Multi-Agent Systems',
+        'Intelligent Agents',
+        'Planning & Scheduling',
+        'Reasoning Systems',
+        'Fuzzy Logic',
         // Cross-group members from other groups:
-        'Deep Learning', 'Natural Language Processing', 'Knowledge Graphs',
-        'Explainable AI', 'Reinforcement Learning', 'Game Theory',
+        'Deep Learning',
+        'Natural Language Processing',
+        'Knowledge Graphs',
+        'Explainable AI',
+        'Reinforcement Learning',
+        'Game Theory',
       ],
     },
     {
       group: 'Machine Learning',
       description: 'Statistical and neural approaches to learning from data',
       domains: [
-        'Machine Learning', 'Deep Learning', 'Neural Networks',
-        'Reinforcement Learning', 'Transfer Learning', 'Federated Learning',
-        'Generative AI', 'Large Language Models', 'AutoML',
-        'Supervised Learning', 'Unsupervised Learning', 'Ensemble Methods',
+        'Machine Learning',
+        'Deep Learning',
+        'Neural Networks',
+        'Reinforcement Learning',
+        'Transfer Learning',
+        'Federated Learning',
+        'Generative AI',
+        'Large Language Models',
+        'AutoML',
+        'Supervised Learning',
+        'Unsupervised Learning',
+        'Ensemble Methods',
         // Cross-group:
-        'Recommender Systems', 'Anomaly Detection',
+        'Recommender Systems',
+        'Anomaly Detection',
       ],
     },
     {
       group: 'Natural Language Processing',
-      description: 'Text and language understanding, generation, and processing',
+      description:
+        'Text and language understanding, generation, and processing',
       domains: [
-        'Natural Language Processing', 'Text Mining', 'Sentiment Analysis',
-        'Machine Translation', 'Information Extraction', 'Speech Recognition',
-        'Question Answering', 'Text Classification', 'Conversational AI',
-        'Named Entity Recognition', 'Large Language Models',
+        'Natural Language Processing',
+        'Text Mining',
+        'Sentiment Analysis',
+        'Machine Translation',
+        'Information Extraction',
+        'Speech Recognition',
+        'Question Answering',
+        'Text Classification',
+        'Conversational AI',
+        'Named Entity Recognition',
+        'Large Language Models',
       ],
     },
     {
       group: 'Computer Vision & Image Processing',
-      description: 'Visual data analysis, image understanding, and video processing',
+      description:
+        'Visual data analysis, image understanding, and video processing',
       domains: [
-        'Computer Vision', 'Image Processing', 'Object Detection',
-        'Image Segmentation', 'Video Analysis', 'Face Recognition',
-        'Optical Character Recognition', '3D Vision', 'Medical Imaging',
-        'Scene Understanding', 'Image Classification',
+        'Computer Vision',
+        'Image Processing',
+        'Object Detection',
+        'Image Segmentation',
+        'Video Analysis',
+        'Face Recognition',
+        'Optical Character Recognition',
+        '3D Vision',
+        'Medical Imaging',
+        'Scene Understanding',
+        'Image Classification',
       ],
     },
     {
       group: 'Data Science & Analytics',
-      description: 'Data analysis, mining, visualization, and statistical learning',
+      description:
+        'Data analysis, mining, visualization, and statistical learning',
       domains: [
-        'Data Science', 'Data Analytics', 'Data Mining', 'Big Data',
-        'Data Visualization', 'Statistical Learning', 'Predictive Analytics',
-        'Time Series Analysis', 'Anomaly Detection', 'Feature Engineering',
-        'Data Preprocessing', 'Recommender Systems',
+        'Data Science',
+        'Data Analytics',
+        'Data Mining',
+        'Big Data',
+        'Data Visualization',
+        'Statistical Learning',
+        'Predictive Analytics',
+        'Time Series Analysis',
+        'Anomaly Detection',
+        'Feature Engineering',
+        'Data Preprocessing',
+        'Recommender Systems',
       ],
     },
     {
       group: 'Database & Information Systems',
-      description: 'Database design, management, and information system architectures',
+      description:
+        'Database design, management, and information system architectures',
       domains: [
-        'Database Systems', 'Relational Databases', 'NoSQL Databases',
-        'Graph Databases', 'Data Warehousing', 'Query Optimization',
-        'Distributed Databases', 'Data Modeling', 'Data Integration',
+        'Database Systems',
+        'Relational Databases',
+        'NoSQL Databases',
+        'Graph Databases',
+        'Data Warehousing',
+        'Query Optimization',
+        'Distributed Databases',
+        'Data Modeling',
+        'Data Integration',
         'In-Memory Databases',
       ],
     },
     {
       group: 'Information Retrieval & Web',
-      description: 'Search, retrieval, knowledge management, and web technologies',
+      description:
+        'Search, retrieval, knowledge management, and web technologies',
       domains: [
-        'Information Retrieval', 'Search Engines', 'Recommender Systems',
-        'Knowledge Graphs', 'Semantic Web', 'Web Mining',
-        'Collaborative Filtering', 'Question Answering',
+        'Information Retrieval',
+        'Search Engines',
+        'Recommender Systems',
+        'Knowledge Graphs',
+        'Semantic Web',
+        'Web Mining',
+        'Collaborative Filtering',
+        'Question Answering',
       ],
     },
     {
       group: 'Computer Networks',
-      description: 'Network protocols, architectures, wireless, and mobile networking',
+      description:
+        'Network protocols, architectures, wireless, and mobile networking',
       domains: [
-        'Computer Networks', 'Network Protocols', 'Wireless Networks',
-        'Mobile Networks', 'Software-Defined Networking', 'Network Performance',
-        'Content Delivery Networks', 'Network Monitoring', 'Ad Hoc Networks',
-        '5G Networks', 'IoT Protocols',
+        'Computer Networks',
+        'Network Protocols',
+        'Wireless Networks',
+        'Mobile Networks',
+        'Software-Defined Networking',
+        'Network Performance',
+        'Content Delivery Networks',
+        'Network Monitoring',
+        'Ad Hoc Networks',
+        '5G Networks',
+        'IoT Protocols',
       ],
     },
     {
       group: 'Distributed & Cloud Systems',
-      description: 'Cloud computing, distributed architectures, and scalable systems',
+      description:
+        'Cloud computing, distributed architectures, and scalable systems',
       domains: [
-        'Distributed Systems', 'Cloud Computing', 'Microservices',
-        'Edge Computing', 'Serverless Computing', 'Service-Oriented Architecture',
-        'Peer-to-Peer Systems', 'Fog Computing', 'Containerization',
-        'Load Balancing', 'Virtualization',
+        'Distributed Systems',
+        'Cloud Computing',
+        'Microservices',
+        'Edge Computing',
+        'Serverless Computing',
+        'Service-Oriented Architecture',
+        'Peer-to-Peer Systems',
+        'Fog Computing',
+        'Containerization',
+        'Load Balancing',
+        'Virtualization',
       ],
     },
     {
       group: 'Cybersecurity',
       description: 'Security, cryptography, privacy, and digital forensics',
       domains: [
-        'Cybersecurity', 'Cryptography', 'Intrusion Detection',
-        'Malware Analysis', 'Access Control', 'Authentication Systems',
-        'Digital Forensics', 'Vulnerability Analysis', 'Web Security',
-        'Privacy Engineering', 'Penetration Testing',
+        'Cybersecurity',
+        'Cryptography',
+        'Intrusion Detection',
+        'Malware Analysis',
+        'Access Control',
+        'Authentication Systems',
+        'Digital Forensics',
+        'Vulnerability Analysis',
+        'Web Security',
+        'Privacy Engineering',
+        'Penetration Testing',
         // Cross-group:
-        'Anomaly Detection', 'Smart Contracts', 'Blockchain',
+        'Anomaly Detection',
+        'Smart Contracts',
+        'Blockchain',
       ],
     },
     {
       group: 'Internet of Things',
-      description: 'IoT devices, sensor networks, smart systems, and ambient intelligence',
+      description:
+        'IoT devices, sensor networks, smart systems, and ambient intelligence',
       domains: [
-        'Internet of Things', 'Sensor Networks', 'Smart Home',
-        'Wearable Computing', 'Industrial IoT', 'Smart City',
-        'IoT Protocols', 'Ambient Intelligence',
+        'Internet of Things',
+        'Sensor Networks',
+        'Smart Home',
+        'Wearable Computing',
+        'Industrial IoT',
+        'Smart City',
+        'IoT Protocols',
+        'Ambient Intelligence',
         // Cross-group:
-        'Edge Computing', 'Embedded Systems',
+        'Edge Computing',
+        'Embedded Systems',
       ],
     },
     {
       group: 'Software Engineering',
-      description: 'Software development methodologies, testing, architecture, and quality',
+      description:
+        'Software development methodologies, testing, architecture, and quality',
       domains: [
-        'Software Engineering', 'Software Architecture', 'Software Testing',
-        'Agile Development', 'DevOps', 'Continuous Integration',
-        'Code Quality', 'Requirements Engineering', 'Design Patterns',
-        'Software Metrics', 'Software Maintenance',
+        'Software Engineering',
+        'Software Architecture',
+        'Software Testing',
+        'Agile Development',
+        'DevOps',
+        'Continuous Integration',
+        'Code Quality',
+        'Requirements Engineering',
+        'Design Patterns',
+        'Software Metrics',
+        'Software Maintenance',
       ],
     },
     {
       group: 'Programming Languages & Compilers',
-      description: 'Language design, type systems, compilation, and program analysis',
+      description:
+        'Language design, type systems, compilation, and program analysis',
       domains: [
-        'Programming Languages', 'Compilers', 'Type Systems',
-        'Functional Programming', 'Object-Oriented Programming',
-        'Domain-Specific Languages', 'Static Analysis', 'Program Verification',
+        'Programming Languages',
+        'Compilers',
+        'Type Systems',
+        'Functional Programming',
+        'Object-Oriented Programming',
+        'Domain-Specific Languages',
+        'Static Analysis',
+        'Program Verification',
       ],
     },
     {
       group: 'Computer Graphics & Visualization',
-      description: 'Graphics rendering, 3D modeling, animation, and scientific visualization',
+      description:
+        'Graphics rendering, 3D modeling, animation, and scientific visualization',
       domains: [
-        'Computer Graphics', '3D Modeling', 'Rendering', 'Animation',
-        'Geometric Modeling', 'Scientific Visualization', 'Shader Programming',
-        'Ray Tracing', 'Data Visualization',
+        'Computer Graphics',
+        '3D Modeling',
+        'Rendering',
+        'Animation',
+        'Geometric Modeling',
+        'Scientific Visualization',
+        'Shader Programming',
+        'Ray Tracing',
+        'Data Visualization',
       ],
     },
     {
       group: 'Human-Computer Interaction',
-      description: 'User interfaces, experience design, usability, and accessibility',
+      description:
+        'User interfaces, experience design, usability, and accessibility',
       domains: [
-        'Human-Computer Interaction', 'User Interface Design', 'User Experience',
-        'Usability Testing', 'Accessibility', 'Interaction Design',
-        'Mobile UI', 'Voice Interfaces', 'Gesture Recognition',
+        'Human-Computer Interaction',
+        'User Interface Design',
+        'User Experience',
+        'Usability Testing',
+        'Accessibility',
+        'Interaction Design',
+        'Mobile UI',
+        'Voice Interfaces',
+        'Gesture Recognition',
         'UI/UX Design & Research',
       ],
     },
     {
       group: 'Robotics & Autonomous Systems',
-      description: 'Robotic systems, autonomous navigation, perception, and control',
+      description:
+        'Robotic systems, autonomous navigation, perception, and control',
       domains: [
-        'Robotics', 'Robot Navigation', 'Robot Perception',
-        'Autonomous Systems', 'Drone Technology', 'Swarm Robotics',
-        'Human-Robot Interaction', 'Motion Planning', 'Control Systems',
+        'Robotics',
+        'Robot Navigation',
+        'Robot Perception',
+        'Autonomous Systems',
+        'Drone Technology',
+        'Swarm Robotics',
+        'Human-Robot Interaction',
+        'Motion Planning',
+        'Control Systems',
         // Cross-group:
-        'Reinforcement Learning', 'Computer Vision',
+        'Reinforcement Learning',
+        'Computer Vision',
       ],
     },
     {
       group: 'Algorithms & Complexity',
-      description: 'Algorithm design, computational complexity, and optimization',
+      description:
+        'Algorithm design, computational complexity, and optimization',
       domains: [
-        'Algorithms', 'Computational Complexity', 'Graph Algorithms',
-        'Optimization Algorithms', 'Approximation Algorithms',
-        'Parallel Algorithms', 'Dynamic Programming',
-        'Combinatorial Optimization', 'Heuristic Algorithms',
+        'Algorithms',
+        'Computational Complexity',
+        'Graph Algorithms',
+        'Optimization Algorithms',
+        'Approximation Algorithms',
+        'Parallel Algorithms',
+        'Dynamic Programming',
+        'Combinatorial Optimization',
+        'Heuristic Algorithms',
       ],
     },
     {
       group: 'Mathematics of Computing',
-      description: 'Mathematical foundations including numerical analysis, statistics, and discrete math',
+      description:
+        'Mathematical foundations including numerical analysis, statistics, and discrete math',
       domains: [
-        'Numerical Analysis', 'Mathematical Optimization', 'Probability & Statistics',
-        'Discrete Mathematics', 'Information Theory', 'Computational Geometry',
-        'Game Theory', 'Linear Algebra',
+        'Numerical Analysis',
+        'Mathematical Optimization',
+        'Probability & Statistics',
+        'Discrete Mathematics',
+        'Information Theory',
+        'Computational Geometry',
+        'Game Theory',
+        'Linear Algebra',
       ],
     },
     {
       group: 'Operating Systems & Architecture',
-      description: 'OS design, computer architecture, parallel and high-performance computing',
+      description:
+        'OS design, computer architecture, parallel and high-performance computing',
       domains: [
-        'Operating Systems', 'Computer Architecture', 'Parallel Computing',
-        'High-Performance Computing', 'Memory Management', 'Virtualization',
-        'Real-Time Systems', 'GPU Computing', 'Embedded Systems',
+        'Operating Systems',
+        'Computer Architecture',
+        'Parallel Computing',
+        'High-Performance Computing',
+        'Memory Management',
+        'Virtualization',
+        'Real-Time Systems',
+        'GPU Computing',
+        'Embedded Systems',
       ],
     },
     {
       group: 'Blockchain & Distributed Ledger',
-      description: 'Blockchain technology, smart contracts, and decentralized systems',
+      description:
+        'Blockchain technology, smart contracts, and decentralized systems',
       domains: [
-        'Blockchain', 'Smart Contracts', 'Cryptocurrency',
-        'Decentralized Applications', 'Consensus Algorithms',
+        'Blockchain',
+        'Smart Contracts',
+        'Cryptocurrency',
+        'Decentralized Applications',
+        'Consensus Algorithms',
         'Distributed Ledger Technology',
       ],
     },
     {
       group: 'Bioinformatics & Health Informatics',
-      description: 'Computational biology, genomics, and health information systems',
+      description:
+        'Computational biology, genomics, and health information systems',
       domains: [
-        'Bioinformatics', 'Computational Biology', 'Genomics',
-        'Biomedical Informatics', 'Health Informatics', 'Medical Informatics',
+        'Bioinformatics',
+        'Computational Biology',
+        'Genomics',
+        'Biomedical Informatics',
+        'Health Informatics',
+        'Medical Informatics',
         'Clinical Decision Support',
         // Cross-group:
         'Medical Imaging',
@@ -418,63 +717,94 @@ async function main() {
     },
     {
       group: 'Education Technology',
-      description: 'E-learning, intelligent tutoring, and educational computing',
+      description:
+        'E-learning, intelligent tutoring, and educational computing',
       domains: [
-        'Educational Technology', 'E-Learning', 'Intelligent Tutoring Systems',
-        'Learning Analytics', 'Gamification', 'Adaptive Learning',
+        'Educational Technology',
+        'E-Learning',
+        'Intelligent Tutoring Systems',
+        'Learning Analytics',
+        'Gamification',
+        'Adaptive Learning',
       ],
     },
     {
       group: 'Virtual & Augmented Reality',
       description: 'VR, AR, mixed reality, and immersive computing',
       domains: [
-        'Virtual Reality', 'Augmented Reality', 'Mixed Reality',
-        '3D Interaction', 'Immersive Computing', 'Spatial Computing',
+        'Virtual Reality',
+        'Augmented Reality',
+        'Mixed Reality',
+        '3D Interaction',
+        'Immersive Computing',
+        'Spatial Computing',
       ],
     },
     {
       group: 'Signal & Audio Processing',
       description: 'Signal processing, audio analysis, and speech technologies',
       domains: [
-        'Signal Processing', 'Digital Signal Processing', 'Audio Processing',
-        'Speech Processing', 'Music Information Retrieval',
+        'Signal Processing',
+        'Digital Signal Processing',
+        'Audio Processing',
+        'Speech Processing',
+        'Music Information Retrieval',
         // Cross-group:
         'Speech Recognition',
       ],
     },
     {
       group: 'Ethics & Social Computing',
-      description: 'AI ethics, fairness, explainability, and computational social science',
+      description:
+        'AI ethics, fairness, explainability, and computational social science',
       domains: [
-        'AI Ethics', 'Explainable AI', 'Responsible Computing',
-        'Computational Social Science', 'Misinformation Detection',
+        'AI Ethics',
+        'Explainable AI',
+        'Responsible Computing',
+        'Computational Social Science',
+        'Misinformation Detection',
         'Fairness in AI',
       ],
     },
     {
       group: 'Web & Mobile Development',
-      description: 'Web technologies, mobile development, and frontend/backend engineering',
+      description:
+        'Web technologies, mobile development, and frontend/backend engineering',
       domains: [
-        'Web Technologies', 'Mobile Computing', 'Progressive Web Apps',
-        'Cross-Platform Development', 'Frontend Engineering', 'Backend Engineering',
+        'Web Technologies',
+        'Mobile Computing',
+        'Progressive Web Apps',
+        'Cross-Platform Development',
+        'Frontend Engineering',
+        'Backend Engineering',
         'UI/UX Design & Research',
       ],
     },
     {
       group: 'Embedded Systems & Hardware',
-      description: 'Embedded systems, FPGA, microcontrollers, and hardware-software co-design',
+      description:
+        'Embedded systems, FPGA, microcontrollers, and hardware-software co-design',
       domains: [
-        'Embedded Systems', 'FPGA Design', 'Microcontroller Programming',
-        'Real-Time Operating Systems', 'Hardware-Software Co-Design',
+        'Embedded Systems',
+        'FPGA Design',
+        'Microcontroller Programming',
+        'Real-Time Operating Systems',
+        'Hardware-Software Co-Design',
       ],
     },
   ];
 
   // 1. Collect all unique domain names across all groups
-  const allDomainNames = [...new Set(DOMAIN_TAXONOMY.flatMap((g) => g.domains))];
+  const allDomainNames = [
+    ...new Set(DOMAIN_TAXONOMY.flatMap((g) => g.domains)),
+  ];
   const domains: Record<string, string> = {};
   for (const name of allDomainNames) {
-    const d = await prisma.domain.upsert({ where: { name }, update: {}, create: { name, needsGroupClassification: false } });
+    const d = await prisma.domain.upsert({
+      where: { name },
+      update: {},
+      create: { name, needsGroupClassification: false },
+    });
     domains[name] = d.id;
   }
   console.log(`[SEED] Created ${allDomainNames.length} domains`);
@@ -489,20 +819,30 @@ async function main() {
     });
     for (const domainName of def.domains) {
       await prisma.domainGroupMember.upsert({
-        where: { groupId_domainId: { groupId: group.id, domainId: domains[domainName] } },
+        where: {
+          groupId_domainId: {
+            groupId: group.id,
+            domainId: domains[domainName],
+          },
+        },
         update: {},
         create: { groupId: group.id, domainId: domains[domainName] },
       });
       totalMemberships++;
     }
   }
-  console.log(`[SEED] Created ${DOMAIN_TAXONOMY.length} domain groups with ${totalMemberships} memberships`);
+  console.log(
+    `[SEED] Created ${DOMAIN_TAXONOMY.length} domain groups with ${totalMemberships} memberships`,
+  );
 
   // 3. Instructor domain assignments (based on real supervised thesis topics)
   const instructorDomainPairs = [
     // INST001 (Dang Tam Nhan): burnout detection, vocabulary recommendation, question generation, EEG, TTS, streaming anomaly detection
     { instructorId: inst1.id, domainId: domains['Artificial Intelligence'] },
-    { instructorId: inst1.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst1.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst1.id, domainId: domains['Machine Learning'] },
     { instructorId: inst1.id, domainId: domains['Deep Learning'] },
     { instructorId: inst1.id, domainId: domains['Generative AI'] },
@@ -533,7 +873,10 @@ async function main() {
     // INST005 (Ho Long Van): LLM chatbots (diabetes, cardio, maternity), teaching assistant, time series, medical image classification
     { instructorId: inst5.id, domainId: domains['Large Language Models'] },
     { instructorId: inst5.id, domainId: domains['Artificial Intelligence'] },
-    { instructorId: inst5.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst5.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst5.id, domainId: domains['Machine Learning'] },
     { instructorId: inst5.id, domainId: domains['Health Informatics'] },
     { instructorId: inst5.id, domainId: domains['Conversational AI'] },
@@ -544,7 +887,10 @@ async function main() {
     { instructorId: inst6.id, domainId: domains['Machine Learning'] },
     { instructorId: inst6.id, domainId: domains['Image Segmentation'] },
     { instructorId: inst6.id, domainId: domains['Recommender Systems'] },
-    { instructorId: inst6.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst6.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst6.id, domainId: domains['Educational Technology'] },
     // INST007 (Le Duy Tan): IoT smart parking/air quality/elderly home, mobile coffee app, facial skin disease DL, BrainTrain ADHD
     { instructorId: inst7.id, domainId: domains['Internet of Things'] },
@@ -594,7 +940,10 @@ async function main() {
     { instructorId: inst13.id, domainId: domains['3D Modeling'] },
     // INST014 (Nguyen Thi Thanh Sang): legal knowledge graphs, fashion/aspect recommendation, Vietnamese emotion recognition, vector DB, LangChain chatbot
     { instructorId: inst14.id, domainId: domains['Data Science'] },
-    { instructorId: inst14.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst14.id,
+      domainId: domains['Natural Language Processing'],
+    },
     { instructorId: inst14.id, domainId: domains['Knowledge Graphs'] },
     { instructorId: inst14.id, domainId: domains['Machine Learning'] },
     { instructorId: inst14.id, domainId: domains['Recommender Systems'] },
@@ -650,7 +999,10 @@ async function main() {
     { instructorId: inst21.id, domainId: domains['Signal Processing'] },
     { instructorId: inst21.id, domainId: domains['Time Series Analysis'] },
     { instructorId: inst21.id, domainId: domains['Speech Recognition'] },
-    { instructorId: inst21.id, domainId: domains['Natural Language Processing'] },
+    {
+      instructorId: inst21.id,
+      domainId: domains['Natural Language Processing'],
+    },
     // INST022 (Nguyen Toan Van): co-supervises semantic communication theses — multi-hop, federated LoRA, privacy-aware, adversarial
     { instructorId: inst22.id, domainId: domains['Signal Processing'] },
     { instructorId: inst22.id, domainId: domains['Machine Learning'] },
@@ -665,7 +1017,12 @@ async function main() {
   ];
   for (const pair of instructorDomainPairs) {
     await prisma.instructorDomain.upsert({
-      where: { instructorId_domainId: { instructorId: pair.instructorId, domainId: pair.domainId } },
+      where: {
+        instructorId_domainId: {
+          instructorId: pair.instructorId,
+          domainId: pair.domainId,
+        },
+      },
       update: {},
       create: pair,
     });
@@ -680,14 +1037,23 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567801',
       title: 'Machine Learning Research and Application in Data Analysis',
-      description: 'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems.',
+      description:
+        'Research advanced Machine Learning algorithms and apply them to real-world data analysis problems.',
       topicType: TopicType.THESIS,
-      phase1Requirements: '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
-      phase2Requirements: '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
+      phase1Requirements:
+        '- Literature review of ML algorithms\n- Dataset analysis and selection\n- Proposed solution design',
+      phase2Requirements:
+        '- ML model implementation\n- Evaluation and comparison of results\n- Final report and presentation',
       prerequisites: 'Completed Machine Learning course, Python knowledge',
       references: [
-        { text: 'Hands-On Machine Learning with Scikit-Learn', url: 'https://www.oreilly.com/library/view/hands-on-machine-learning/9781492032632/' },
-        { text: 'TensorFlow Documentation', url: 'https://www.tensorflow.org/tutorials' },
+        {
+          text: 'Hands-On Machine Learning with Scikit-Learn',
+          url: 'https://www.oreilly.com/library/view/hands-on-machine-learning/9781492032632/',
+        },
+        {
+          text: 'TensorFlow Documentation',
+          url: 'https://www.tensorflow.org/tutorials',
+        },
       ],
       defaultMaxStudents: 2,
       instructorId: inst5.id,
@@ -700,10 +1066,13 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567802',
       title: 'Enterprise Web Management System Development',
-      description: 'Design and develop an enterprise web management system with HR, project, and reporting features.',
+      description:
+        'Design and develop an enterprise web management system with HR, project, and reporting features.',
       topicType: TopicType.CAPSTONE,
-      phase1Requirements: '- System requirements analysis\n- Database schema design\n- User interface wireframes',
-      phase2Requirements: '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
+      phase1Requirements:
+        '- System requirements analysis\n- Database schema design\n- User interface wireframes',
+      phase2Requirements:
+        '- Full feature implementation\n- Testing and bug fixes\n- Deployment and documentation',
       prerequisites: 'Completed Web Development and Database courses',
       references: [
         { text: 'NestJS Documentation', url: 'https://docs.nestjs.com' },
@@ -720,14 +1089,23 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567803',
       title: 'Smart Environmental Monitoring IoT System',
-      description: 'Design and deploy an IoT system to monitor environmental parameters using ESP32 and MQTT.',
+      description:
+        'Design and deploy an IoT system to monitor environmental parameters using ESP32 and MQTT.',
       topicType: TopicType.CAPSTONE,
-      phase1Requirements: '- System architecture design\n- Sensor and device selection\n- Initial prototype',
-      phase2Requirements: '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
+      phase1Requirements:
+        '- System architecture design\n- Sensor and device selection\n- Initial prototype',
+      phase2Requirements:
+        '- Complete system deployment\n- Monitoring dashboard development\n- Testing and calibration',
       prerequisites: 'Completed IoT and Embedded Systems courses',
       references: [
-        { text: 'ESP32 Programming Guide', url: 'https://docs.espressif.com/projects/esp-idf/en/latest/esp32/' },
-        { text: 'MQTT Essentials', url: 'https://www.hivemq.com/mqtt-essentials/' },
+        {
+          text: 'ESP32 Programming Guide',
+          url: 'https://docs.espressif.com/projects/esp-idf/en/latest/esp32/',
+        },
+        {
+          text: 'MQTT Essentials',
+          url: 'https://www.hivemq.com/mqtt-essentials/',
+        },
       ],
       defaultMaxStudents: 2,
       instructorId: inst7.id,
@@ -740,13 +1118,20 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567804',
       title: 'Cross-Platform Mobile Application Development',
-      description: 'Build a mobile application running on both iOS and Android using React Native or Flutter.',
+      description:
+        'Build a mobile application running on both iOS and Android using React Native or Flutter.',
       topicType: TopicType.THESIS,
-      phase1Requirements: '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
-      phase2Requirements: '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
-      prerequisites: 'Completed Mobile Development course, React/Flutter knowledge',
+      phase1Requirements:
+        '- Requirements analysis and UI/UX design\n- Backend API design\n- Development environment setup',
+      phase2Requirements:
+        '- Full app development\n- Testing on real devices\n- Store publication (if applicable)',
+      prerequisites:
+        'Completed Mobile Development course, React/Flutter knowledge',
       references: [
-        { text: 'React Native Documentation', url: 'https://reactnative.dev/docs/getting-started' },
+        {
+          text: 'React Native Documentation',
+          url: 'https://reactnative.dev/docs/getting-started',
+        },
         { text: 'Flutter Documentation', url: 'https://docs.flutter.dev' },
       ],
       defaultMaxStudents: 2,
@@ -760,13 +1145,19 @@ async function main() {
     create: {
       id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567805',
       title: 'AI Application in Medical Diagnosis',
-      description: 'Research and develop an AI system to assist medical diagnosis from medical images using deep learning.',
+      description:
+        'Research and develop an AI system to assist medical diagnosis from medical images using deep learning.',
       topicType: TopicType.THESIS,
-      phase1Requirements: '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
-      phase2Requirements: '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
+      phase1Requirements:
+        '- Research deep learning models for medical imaging\n- Dataset collection and processing\n- Model architecture design',
+      phase2Requirements:
+        '- Model training and fine-tuning\n- Performance evaluation\n- Demo application development',
       prerequisites: 'Completed Deep Learning and Computer Vision courses',
       references: [
-        { text: 'PyTorch Medical Imaging', url: 'https://pytorch.org/vision/stable/index.html' },
+        {
+          text: 'PyTorch Medical Imaging',
+          url: 'https://pytorch.org/vision/stable/index.html',
+        },
       ],
       defaultMaxStudents: 1,
       instructorId: inst6.id,
@@ -790,7 +1181,10 @@ async function main() {
     { templateId: template3.id, domainId: domains['Sensor Networks'] },
     // template4: Mobile App → Mobile Computing, Cross-Platform Development
     { templateId: template4.id, domainId: domains['Mobile Computing'] },
-    { templateId: template4.id, domainId: domains['Cross-Platform Development'] },
+    {
+      templateId: template4.id,
+      domainId: domains['Cross-Platform Development'],
+    },
     // template5: AI Healthcare → Deep Learning, Computer Vision, Medical Imaging
     { templateId: template5.id, domainId: domains['Deep Learning'] },
     { templateId: template5.id, domainId: domains['Computer Vision'] },
@@ -798,7 +1192,12 @@ async function main() {
   ];
   for (const pair of templateDomainPairs) {
     await prisma.preThesisTopicTemplateDomain.upsert({
-      where: { templateId_domainId: { templateId: pair.templateId, domainId: pair.domainId } },
+      where: {
+        templateId_domainId: {
+          templateId: pair.templateId,
+          domainId: pair.domainId,
+        },
+      },
       update: {},
       create: pair,
     });
@@ -900,16 +1299,42 @@ async function main() {
   // Assign domains to SEM1-2526 topics (matching their template domains)
   const hk12526TopicDomains = [
     // S12526C001 (Web System) → Software Engineering, Web Technologies
-    { topicCode: 'S12526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
+    {
+      topicCode: 'S12526C001',
+      domainIds: [domains['Software Engineering'], domains['Web Technologies']],
+    },
     // S12526T001 (ML Research) → AI, Machine Learning, Data Science
-    { topicCode: 'S12526T001', domainIds: [domains['Artificial Intelligence'], domains['Machine Learning'], domains['Data Science']] },
+    {
+      topicCode: 'S12526T001',
+      domainIds: [
+        domains['Artificial Intelligence'],
+        domains['Machine Learning'],
+        domains['Data Science'],
+      ],
+    },
     // S12526T002 (AI Healthcare) → Deep Learning, Computer Vision, Medical Imaging
-    { topicCode: 'S12526T002', domainIds: [domains['Deep Learning'], domains['Computer Vision'], domains['Medical Imaging']] },
+    {
+      topicCode: 'S12526T002',
+      domainIds: [
+        domains['Deep Learning'],
+        domains['Computer Vision'],
+        domains['Medical Imaging'],
+      ],
+    },
     // S12526C002 (IoT) → IoT, Embedded Systems, Sensor Networks
-    { topicCode: 'S12526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems'], domains['Sensor Networks']] },
+    {
+      topicCode: 'S12526C002',
+      domainIds: [
+        domains['Internet of Things'],
+        domains['Embedded Systems'],
+        domains['Sensor Networks'],
+      ],
+    },
   ];
   for (const entry of hk12526TopicDomains) {
-    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    const topic = await prisma.preThesisTopic.findUnique({
+      where: { topicCode: entry.topicCode },
+    });
     if (topic) {
       for (const domainId of entry.domainIds) {
         await prisma.preThesisTopicDomain.upsert({
@@ -1034,18 +1459,50 @@ async function main() {
   // Assign domains to SEM2-2526 topics
   const hk22526TopicDomains = [
     // S22526C001 (Web System) → Software Engineering, Web Technologies
-    { topicCode: 'S22526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
+    {
+      topicCode: 'S22526C001',
+      domainIds: [domains['Software Engineering'], domains['Web Technologies']],
+    },
     // S22526T001 (ML Research) → AI, Machine Learning, Data Science
-    { topicCode: 'S22526T001', domainIds: [domains['Artificial Intelligence'], domains['Machine Learning'], domains['Data Science']] },
+    {
+      topicCode: 'S22526T001',
+      domainIds: [
+        domains['Artificial Intelligence'],
+        domains['Machine Learning'],
+        domains['Data Science'],
+      ],
+    },
     // S22526T002 (Mobile App) → Mobile Computing, Cross-Platform Development
-    { topicCode: 'S22526T002', domainIds: [domains['Mobile Computing'], domains['Cross-Platform Development']] },
+    {
+      topicCode: 'S22526T002',
+      domainIds: [
+        domains['Mobile Computing'],
+        domains['Cross-Platform Development'],
+      ],
+    },
     // S22526C002 (IoT) → IoT, Embedded Systems, Sensor Networks
-    { topicCode: 'S22526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems'], domains['Sensor Networks']] },
+    {
+      topicCode: 'S22526C002',
+      domainIds: [
+        domains['Internet of Things'],
+        domains['Embedded Systems'],
+        domains['Sensor Networks'],
+      ],
+    },
     // S22526T003 (AI Healthcare) → Deep Learning, Computer Vision, Medical Imaging
-    { topicCode: 'S22526T003', domainIds: [domains['Deep Learning'], domains['Computer Vision'], domains['Medical Imaging']] },
+    {
+      topicCode: 'S22526T003',
+      domainIds: [
+        domains['Deep Learning'],
+        domains['Computer Vision'],
+        domains['Medical Imaging'],
+      ],
+    },
   ];
   for (const entry of hk22526TopicDomains) {
-    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    const topic = await prisma.preThesisTopic.findUnique({
+      where: { topicCode: entry.topicCode },
+    });
     if (topic) {
       for (const domainId of entry.domainIds) {
         await prisma.preThesisTopicDomain.upsert({
@@ -1169,14 +1626,46 @@ async function main() {
 
   // Assign domains to SEM3-2526 topics (same as SEM2-2526)
   const hk32526TopicDomains = [
-    { topicCode: 'S32526C001', domainIds: [domains['Software Engineering'], domains['Web Technologies']] },
-    { topicCode: 'S32526T001', domainIds: [domains['Artificial Intelligence'], domains['Machine Learning'], domains['Data Science']] },
-    { topicCode: 'S32526T002', domainIds: [domains['Mobile Computing'], domains['Cross-Platform Development']] },
-    { topicCode: 'S32526C002', domainIds: [domains['Internet of Things'], domains['Embedded Systems'], domains['Sensor Networks']] },
-    { topicCode: 'S32526T003', domainIds: [domains['Deep Learning'], domains['Computer Vision'], domains['Medical Imaging']] },
+    {
+      topicCode: 'S32526C001',
+      domainIds: [domains['Software Engineering'], domains['Web Technologies']],
+    },
+    {
+      topicCode: 'S32526T001',
+      domainIds: [
+        domains['Artificial Intelligence'],
+        domains['Machine Learning'],
+        domains['Data Science'],
+      ],
+    },
+    {
+      topicCode: 'S32526T002',
+      domainIds: [
+        domains['Mobile Computing'],
+        domains['Cross-Platform Development'],
+      ],
+    },
+    {
+      topicCode: 'S32526C002',
+      domainIds: [
+        domains['Internet of Things'],
+        domains['Embedded Systems'],
+        domains['Sensor Networks'],
+      ],
+    },
+    {
+      topicCode: 'S32526T003',
+      domainIds: [
+        domains['Deep Learning'],
+        domains['Computer Vision'],
+        domains['Medical Imaging'],
+      ],
+    },
   ];
   for (const entry of hk32526TopicDomains) {
-    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    const topic = await prisma.preThesisTopic.findUnique({
+      where: { topicCode: entry.topicCode },
+    });
     if (topic) {
       for (const domainId of entry.domainIds) {
         await prisma.preThesisTopicDomain.upsert({
@@ -1187,12 +1676,16 @@ async function main() {
       }
     }
   }
-  console.log('[SEED]   SEM3-2526: 5 topics with domains (student data seeded via SQL)');
+  console.log(
+    '[SEED]   SEM3-2526: 5 topics with domains (student data seeded via SQL)',
+  );
 
   // ============ SEM1-2627 (NEXT) — PLANNING ============
   console.log('[SEED] Seeding SEM1-2627 (planning period) topics...');
 
-  const period3 = await prisma.period.findUnique({ where: { code: 'SEM1-2627' } });
+  const period3 = await prisma.period.findUnique({
+    where: { code: 'SEM1-2627' },
+  });
 
   await prisma.preThesisTopic.upsert({
     where: { topicCode: 'S12627T001' },
@@ -1203,13 +1696,23 @@ async function main() {
       templateId: template1.id,
       topicType: TopicType.THESIS,
       title: 'Federated Learning for Privacy-Preserving Data Analysis',
-      description: 'Research and implement a federated learning framework that enables collaborative model training without sharing raw data, addressing privacy concerns in distributed data environments.',
-      phase1Requirements: '- Literature review of federated learning frameworks\n- Privacy threat modeling\n- Proposed architecture design and baseline experiments',
-      phase2Requirements: '- Framework implementation with differential privacy\n- Evaluation against centralized baselines\n- Final report and presentation',
-      prerequisites: 'Completed Machine Learning and Distributed Systems courses, Python knowledge',
+      description:
+        'Research and implement a federated learning framework that enables collaborative model training without sharing raw data, addressing privacy concerns in distributed data environments.',
+      phase1Requirements:
+        '- Literature review of federated learning frameworks\n- Privacy threat modeling\n- Proposed architecture design and baseline experiments',
+      phase2Requirements:
+        '- Framework implementation with differential privacy\n- Evaluation against centralized baselines\n- Final report and presentation',
+      prerequisites:
+        'Completed Machine Learning and Distributed Systems courses, Python knowledge',
       references: [
-        { text: 'Federated Learning: Challenges, Methods, and Future Directions', url: 'https://arxiv.org/abs/1908.07873' },
-        { text: 'PySyft Documentation', url: 'https://github.com/OpenMined/PySyft' },
+        {
+          text: 'Federated Learning: Challenges, Methods, and Future Directions',
+          url: 'https://arxiv.org/abs/1908.07873',
+        },
+        {
+          text: 'PySyft Documentation',
+          url: 'https://github.com/OpenMined/PySyft',
+        },
       ],
       maxStudents: 2,
       currentStudents: 0,
@@ -1226,14 +1729,25 @@ async function main() {
       periodId: period3!.id,
       templateId: template5.id,
       topicType: TopicType.THESIS,
-      title: 'Large Language Model Fine-Tuning for Vietnamese Legal Document Understanding',
-      description: 'Fine-tune a pre-trained large language model to understand and extract structured information from Vietnamese legal and administrative documents.',
-      phase1Requirements: '- Survey of LLM fine-tuning methods (LoRA, QLoRA, etc.)\n- Dataset collection and annotation strategy\n- Baseline model evaluation',
-      phase2Requirements: '- Fine-tuning pipeline implementation\n- Benchmark evaluation on legal NLP tasks\n- Demo interface and final report',
-      prerequisites: 'Completed NLP and Deep Learning courses, familiarity with Hugging Face Transformers',
+      title:
+        'Large Language Model Fine-Tuning for Vietnamese Legal Document Understanding',
+      description:
+        'Fine-tune a pre-trained large language model to understand and extract structured information from Vietnamese legal and administrative documents.',
+      phase1Requirements:
+        '- Survey of LLM fine-tuning methods (LoRA, QLoRA, etc.)\n- Dataset collection and annotation strategy\n- Baseline model evaluation',
+      phase2Requirements:
+        '- Fine-tuning pipeline implementation\n- Benchmark evaluation on legal NLP tasks\n- Demo interface and final report',
+      prerequisites:
+        'Completed NLP and Deep Learning courses, familiarity with Hugging Face Transformers',
       references: [
-        { text: 'LoRA: Low-Rank Adaptation of Large Language Models', url: 'https://arxiv.org/abs/2106.09685' },
-        { text: 'Hugging Face Transformers Documentation', url: 'https://huggingface.co/docs/transformers' },
+        {
+          text: 'LoRA: Low-Rank Adaptation of Large Language Models',
+          url: 'https://arxiv.org/abs/2106.09685',
+        },
+        {
+          text: 'Hugging Face Transformers Documentation',
+          url: 'https://huggingface.co/docs/transformers',
+        },
       ],
       maxStudents: 2,
       currentStudents: 0,
@@ -1250,14 +1764,22 @@ async function main() {
       periodId: period3!.id,
       templateId: template5.id,
       topicType: TopicType.THESIS,
-      title: 'Real-Time Object Detection and Tracking for Smart Traffic Management',
-      description: 'Develop a real-time computer vision system for detecting and tracking vehicles and pedestrians at urban intersections to support adaptive traffic signal control.',
-      phase1Requirements: '- Survey of YOLO and tracking algorithms (ByteTrack, DeepSORT)\n- Dataset preparation from traffic cameras\n- Initial detection model benchmarking',
-      phase2Requirements: '- Full detection + tracking pipeline implementation\n- Edge deployment optimization (TensorRT/ONNX)\n- Performance evaluation and final report',
-      prerequisites: 'Completed Computer Vision and Deep Learning courses, Python and OpenCV knowledge',
+      title:
+        'Real-Time Object Detection and Tracking for Smart Traffic Management',
+      description:
+        'Develop a real-time computer vision system for detecting and tracking vehicles and pedestrians at urban intersections to support adaptive traffic signal control.',
+      phase1Requirements:
+        '- Survey of YOLO and tracking algorithms (ByteTrack, DeepSORT)\n- Dataset preparation from traffic cameras\n- Initial detection model benchmarking',
+      phase2Requirements:
+        '- Full detection + tracking pipeline implementation\n- Edge deployment optimization (TensorRT/ONNX)\n- Performance evaluation and final report',
+      prerequisites:
+        'Completed Computer Vision and Deep Learning courses, Python and OpenCV knowledge',
       references: [
         { text: 'YOLOv8 Documentation', url: 'https://docs.ultralytics.com' },
-        { text: 'ByteTrack: Multi-Object Tracking by Associating Every Detection Box', url: 'https://arxiv.org/abs/2110.06864' },
+        {
+          text: 'ByteTrack: Multi-Object Tracking by Associating Every Detection Box',
+          url: 'https://arxiv.org/abs/2110.06864',
+        },
       ],
       maxStudents: 2,
       currentStudents: 0,
@@ -1275,12 +1797,19 @@ async function main() {
       templateId: template2.id,
       topicType: TopicType.CAPSTONE,
       title: 'Blockchain-Based Academic Credential Verification Platform',
-      description: 'Design and build a decentralized platform that issues and verifies academic credentials (diplomas, transcripts) using blockchain smart contracts, eliminating certificate fraud.',
-      phase1Requirements: '- Requirements analysis and smart contract design\n- Technology stack selection (Ethereum/Solana, IPFS)\n- Prototype smart contract and wallet integration',
-      phase2Requirements: '- Full platform implementation (issuing, verification UI, API)\n- Security audit and gas optimization\n- Deployment and documentation',
-      prerequisites: 'Completed Blockchain and Web Development courses, basic Solidity knowledge',
+      description:
+        'Design and build a decentralized platform that issues and verifies academic credentials (diplomas, transcripts) using blockchain smart contracts, eliminating certificate fraud.',
+      phase1Requirements:
+        '- Requirements analysis and smart contract design\n- Technology stack selection (Ethereum/Solana, IPFS)\n- Prototype smart contract and wallet integration',
+      phase2Requirements:
+        '- Full platform implementation (issuing, verification UI, API)\n- Security audit and gas optimization\n- Deployment and documentation',
+      prerequisites:
+        'Completed Blockchain and Web Development courses, basic Solidity knowledge',
       references: [
-        { text: 'Ethereum Smart Contract Best Practices', url: 'https://consensys.github.io/smart-contract-best-practices/' },
+        {
+          text: 'Ethereum Smart Contract Best Practices',
+          url: 'https://consensys.github.io/smart-contract-best-practices/',
+        },
         { text: 'IPFS Documentation', url: 'https://docs.ipfs.tech' },
       ],
       maxStudents: 3,
@@ -1299,13 +1828,23 @@ async function main() {
       templateId: template3.id,
       topicType: TopicType.CAPSTONE,
       title: 'Edge AI-Powered Smart Home Energy Management System',
-      description: 'Build an IoT system that uses on-device ML inference to predict household energy consumption patterns and automatically optimize appliance scheduling to reduce electricity costs.',
-      phase1Requirements: '- System architecture design (sensors, edge device, cloud dashboard)\n- Energy dataset collection and ML model selection\n- Hardware prototype',
-      phase2Requirements: '- Edge model deployment (TFLite/ONNX on Raspberry Pi)\n- Automation rules engine implementation\n- Real-world testing and final report',
-      prerequisites: 'Completed IoT and Embedded Systems courses, basic ML knowledge',
+      description:
+        'Build an IoT system that uses on-device ML inference to predict household energy consumption patterns and automatically optimize appliance scheduling to reduce electricity costs.',
+      phase1Requirements:
+        '- System architecture design (sensors, edge device, cloud dashboard)\n- Energy dataset collection and ML model selection\n- Hardware prototype',
+      phase2Requirements:
+        '- Edge model deployment (TFLite/ONNX on Raspberry Pi)\n- Automation rules engine implementation\n- Real-world testing and final report',
+      prerequisites:
+        'Completed IoT and Embedded Systems courses, basic ML knowledge',
       references: [
-        { text: 'TensorFlow Lite for Microcontrollers', url: 'https://www.tensorflow.org/lite/microcontrollers' },
-        { text: 'Home Assistant Developer Documentation', url: 'https://developers.home-assistant.io' },
+        {
+          text: 'TensorFlow Lite for Microcontrollers',
+          url: 'https://www.tensorflow.org/lite/microcontrollers',
+        },
+        {
+          text: 'Home Assistant Developer Documentation',
+          url: 'https://developers.home-assistant.io',
+        },
       ],
       maxStudents: 2,
       currentStudents: 0,
@@ -1323,13 +1862,23 @@ async function main() {
       templateId: template4.id,
       topicType: TopicType.THESIS,
       title: 'Explainable AI for Clinical Decision Support in Oncology',
-      description: 'Develop and evaluate explainable machine learning models that assist oncologists in predicting treatment outcomes, with a focus on interpretability and clinical trustworthiness.',
-      phase1Requirements: '- Literature review of XAI methods (SHAP, LIME, attention mechanisms)\n- Clinical dataset acquisition and preprocessing\n- Baseline model training',
-      phase2Requirements: '- XAI model implementation and explanation generation\n- Clinical validation with domain expert feedback\n- Final report and presentation',
-      prerequisites: 'Completed Machine Learning and Biomedical Informatics courses',
+      description:
+        'Develop and evaluate explainable machine learning models that assist oncologists in predicting treatment outcomes, with a focus on interpretability and clinical trustworthiness.',
+      phase1Requirements:
+        '- Literature review of XAI methods (SHAP, LIME, attention mechanisms)\n- Clinical dataset acquisition and preprocessing\n- Baseline model training',
+      phase2Requirements:
+        '- XAI model implementation and explanation generation\n- Clinical validation with domain expert feedback\n- Final report and presentation',
+      prerequisites:
+        'Completed Machine Learning and Biomedical Informatics courses',
       references: [
-        { text: 'SHAP: A Unified Approach to Explaining Machine Learning Model Predictions', url: 'https://shap.readthedocs.io' },
-        { text: 'Interpretable Machine Learning (Molnar)', url: 'https://christophm.github.io/interpretable-ml-book/' },
+        {
+          text: 'SHAP: A Unified Approach to Explaining Machine Learning Model Predictions',
+          url: 'https://shap.readthedocs.io',
+        },
+        {
+          text: 'Interpretable Machine Learning (Molnar)',
+          url: 'https://christophm.github.io/interpretable-ml-book/',
+        },
       ],
       maxStudents: 1,
       currentStudents: 0,
@@ -1341,20 +1890,68 @@ async function main() {
   // Assign domains to SEM1-2627 topics
   const hk12627TopicDomains = [
     // S12627T001 (Federated Learning) → Federated Learning, Machine Learning, Distributed Systems, Privacy Engineering
-    { topicCode: 'S12627T001', domainIds: [domains['Federated Learning'], domains['Machine Learning'], domains['Distributed Systems'], domains['Privacy Engineering']] },
+    {
+      topicCode: 'S12627T001',
+      domainIds: [
+        domains['Federated Learning'],
+        domains['Machine Learning'],
+        domains['Distributed Systems'],
+        domains['Privacy Engineering'],
+      ],
+    },
     // S12627T002 (LLM Fine-Tuning) → Large Language Models, Natural Language Processing, Deep Learning
-    { topicCode: 'S12627T002', domainIds: [domains['Large Language Models'], domains['Natural Language Processing'], domains['Deep Learning']] },
+    {
+      topicCode: 'S12627T002',
+      domainIds: [
+        domains['Large Language Models'],
+        domains['Natural Language Processing'],
+        domains['Deep Learning'],
+      ],
+    },
     // S12627T003 (Traffic Detection) → Computer Vision, Object Detection, Deep Learning
-    { topicCode: 'S12627T003', domainIds: [domains['Computer Vision'], domains['Object Detection'], domains['Deep Learning']] },
+    {
+      topicCode: 'S12627T003',
+      domainIds: [
+        domains['Computer Vision'],
+        domains['Object Detection'],
+        domains['Deep Learning'],
+      ],
+    },
     // S12627C001 (Blockchain Credentials) → Blockchain, Smart Contracts, Decentralized Applications, Web Security
-    { topicCode: 'S12627C001', domainIds: [domains['Blockchain'], domains['Smart Contracts'], domains['Decentralized Applications'], domains['Web Security']] },
+    {
+      topicCode: 'S12627C001',
+      domainIds: [
+        domains['Blockchain'],
+        domains['Smart Contracts'],
+        domains['Decentralized Applications'],
+        domains['Web Security'],
+      ],
+    },
     // S12627C002 (Smart Home Energy) → Internet of Things, Edge Computing, Machine Learning, Embedded Systems
-    { topicCode: 'S12627C002', domainIds: [domains['Internet of Things'], domains['Edge Computing'], domains['Machine Learning'], domains['Embedded Systems']] },
+    {
+      topicCode: 'S12627C002',
+      domainIds: [
+        domains['Internet of Things'],
+        domains['Edge Computing'],
+        domains['Machine Learning'],
+        domains['Embedded Systems'],
+      ],
+    },
     // S12627T004 (XAI Oncology) → Explainable AI, Machine Learning, Health Informatics, Clinical Decision Support
-    { topicCode: 'S12627T004', domainIds: [domains['Explainable AI'], domains['Machine Learning'], domains['Health Informatics'], domains['Clinical Decision Support']] },
+    {
+      topicCode: 'S12627T004',
+      domainIds: [
+        domains['Explainable AI'],
+        domains['Machine Learning'],
+        domains['Health Informatics'],
+        domains['Clinical Decision Support'],
+      ],
+    },
   ];
   for (const entry of hk12627TopicDomains) {
-    const topic = await prisma.preThesisTopic.findUnique({ where: { topicCode: entry.topicCode } });
+    const topic = await prisma.preThesisTopic.findUnique({
+      where: { topicCode: entry.topicCode },
+    });
     if (topic) {
       for (const domainId of entry.domainIds) {
         await prisma.preThesisTopicDomain.upsert({
@@ -1373,7 +1970,9 @@ async function main() {
   // SEM2-2526 (2025-2026): batches 2018..2023
   // SEM1-2627 (2026-2027): batches 2019..2024
   // Union: 2018..2024 × 5 majors = 35 requirements
-  console.log('[SEED] Creating batch credit requirements (2018-2024 × 5 majors)...');
+  console.log(
+    '[SEED] Creating batch credit requirements (2018-2024 × 5 majors)...',
+  );
 
   const majors = ['IT', 'CS', 'DS', 'CE', 'NE'] as const;
   const creditsByMajor: Record<string, number> = {
@@ -1405,7 +2004,9 @@ async function main() {
 
   for (const req of batchRequirements) {
     await prisma.batchCreditRequirement.upsert({
-      where: { batchYear_major: { batchYear: req.batchYear, major: req.major } },
+      where: {
+        batchYear_major: { batchYear: req.batchYear, major: req.major },
+      },
       update: {},
       create: {
         batchYear: req.batchYear,
@@ -1418,7 +2019,9 @@ async function main() {
       },
     });
   }
-  console.log(`[SEED] Created ${batchRequirements.length} batch credit requirements`);
+  console.log(
+    `[SEED] Created ${batchRequirements.length} batch credit requirements`,
+  );
 
   console.log('');
   console.log('[SEED] ==================== SUMMARY ====================');
@@ -1426,22 +2029,36 @@ async function main() {
   console.log('');
   console.log('[SEED] Test accounts:');
   console.log('  Admin: admin@hcmiu.edu.vn / admin123');
-  console.log('  Instructors: <name>@hcmiu.edu.vn / instructor123 (23 instructors)');
-  console.log('  e.g. dang.tam.nhan@hcmiu.edu.vn, ho.long.van@hcmiu.edu.vn, le.thanh.son@hcmiu.edu.vn');
+  console.log(
+    '  Instructors: <name>@hcmiu.edu.vn / instructor123 (23 instructors)',
+  );
+  console.log(
+    '  e.g. dang.tam.nhan@hcmiu.edu.vn, ho.long.van@hcmiu.edu.vn, le.thanh.son@hcmiu.edu.vn',
+  );
   console.log('');
   console.log('[SEED] Periods:');
   console.log('  SEM1-2526 (Last)    — EXECUTION    — Sem 1 2025-2026');
-  console.log('  SEM2-2526 (Current) — EXECUTION    — Sem 2 2025-2026 [isCurrent=true]');
+  console.log(
+    '  SEM2-2526 (Current) — EXECUTION    — Sem 2 2025-2026 [isCurrent=true]',
+  );
   console.log('  SEM3-2526 (Summer)  — REGISTRATION — Summer 2025-2026');
   console.log('  SEM1-2627 (Next)    — PLANNING     — Sem 1 2026-2027');
   console.log('');
   console.log('[SEED] SEM1-2526 (last): 4 topics');
   console.log('[SEED] SEM2-2526 (current): 5 topics');
-  console.log('[SEED] SEM3-2526 (summer): 5 topics (same as SEM2-2526, student data via SQL)');
-  console.log('[SEED] SEM1-2627 (next): 6 topics (PLANNING — 4 THESIS, 2 CAPSTONE)');
+  console.log(
+    '[SEED] SEM3-2526 (summer): 5 topics (same as SEM2-2526, student data via SQL)',
+  );
+  console.log(
+    '[SEED] SEM1-2627 (next): 6 topics (PLANNING — 4 THESIS, 2 CAPSTONE)',
+  );
   console.log('');
-  console.log('[SEED] 1 demo student: student@student.hcmiu.edu.vn / student123');
-  console.log('[SEED] Bulk students are seeded separately via SQL (prisma/sql/).');
+  console.log(
+    '[SEED] 1 demo student: student@student.hcmiu.edu.vn / student123',
+  );
+  console.log(
+    '[SEED] Bulk students are seeded separately via SQL (prisma/sql/).',
+  );
   console.log('[SEED] =================================================');
 }
 
