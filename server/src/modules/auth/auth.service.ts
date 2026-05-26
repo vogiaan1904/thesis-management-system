@@ -51,9 +51,10 @@ export class AuthService implements OnModuleInit {
     }
   }
 
-  async validateUser(userId: string, password: string): Promise<any> {
-    const user = await this.prisma.user.findUnique({
-      where: { userId },
+  async validateUser(email: string, password: string): Promise<any> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
     });
 
     if (!user) {

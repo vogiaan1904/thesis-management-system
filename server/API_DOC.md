@@ -87,7 +87,7 @@ Returns **403** in production (`PASSWORD_AUTH_ENABLED=false`). Use Microsoft OAu
 
 ```json
 {
-  "userId": "string",
+  "email": "string",
   "password": "string"
 }
 ```

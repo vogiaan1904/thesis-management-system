@@ -139,10 +139,10 @@ apiClient.interceptors.response.use(
 
 // Auth APIs
 export const authService = {
-  async login(userId: string, password: string): Promise<AuthResponse> {
-    console.log("authService.login called with userId:", userId);
+  async login(email: string, password: string): Promise<AuthResponse> {
+    console.log("authService.login called with email:", email);
     const response = await apiClient.post<AuthResponse>("/auth/login", {
-      userId,
+      email,
       password,
     });
     console.log("API response:", response);
