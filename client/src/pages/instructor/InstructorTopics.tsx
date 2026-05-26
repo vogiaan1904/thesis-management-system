@@ -8,7 +8,6 @@ import Button from '../../components/common/Button';
 import PageHeader from '../../components/common/PageHeader';
 
 import ConfirmModal from '../../components/common/ConfirmModal';
-import TopicFormModal from '../../components/instructor/TopicFormModal';
 import {
   FileText,
   Users,
@@ -29,8 +28,6 @@ export default function InstructorTopics() {
   const { data: topics = [], isLoading: loading, refetch: fetchData } = useInstructorTopics(currentPeriod?.id);
   const deleteTopic = useDeleteTopic();
 
-  const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
-  const [selectedTopic, setSelectedTopic] = useState<PreThesisTopic | null>(null);
   const [deleteConfirmTopic, setDeleteConfirmTopic] = useState<PreThesisTopic | null>(null);
   const [statusFilter] = useState<StatusFilter>('all');
 
@@ -39,8 +36,7 @@ export default function InstructorTopics() {
   };
 
   const handleEditTopic = (topic: PreThesisTopic) => {
-    setSelectedTopic(topic);
-    setIsTopicModalOpen(true);
+    navigate(`/instructor/topics/${topic.id}/edit`);
   };
 
   const handleDeleteClick = (topic: PreThesisTopic) => {
@@ -53,22 +49,9 @@ export default function InstructorTopics() {
     try {
       await deleteTopic.mutateAsync(deleteConfirmTopic.id);
       setDeleteConfirmTopic(null);
-      // React Query will automatically refetch after successful delete
     } catch (error) {
       console.error('Failed to delete topic:', error);
-      // Error toast is already shown by the API service
     }
-  };
-
-  const handleTopicModalClose = () => {
-    setIsTopicModalOpen(false);
-    setSelectedTopic(null);
-  };
-
-  const handleTopicSuccess = () => {
-    // React Query will automatically refetch after mutations
-    // But we can also manually trigger if needed
-    fetchData();
   };
 
   const canManageTopics = currentPeriod?.status === 'PLANNING';
@@ -199,7 +182,14 @@ export default function InstructorTopics() {
                   </div>
 
                   {/* Right side: actions */}
-                  <div className="flex items-center gap-0.5 flex-shrink-0">
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      onClick={() => navigate(`/instructor/topics/${topic.id}`)}
+                      className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors"
+                      title="View topic details"
+                    >
+                      View
+                    </button>
                     <button
                       onClick={() => handleEditTopic(topic)}
                       disabled={!canManageTopics}
@@ -229,14 +219,6 @@ export default function InstructorTopics() {
           })}
         </div>
       )}
-
-      {/* Topic Form Modal */}
-      <TopicFormModal
-        isOpen={isTopicModalOpen}
-        onClose={handleTopicModalClose}
-        topic={selectedTopic}
-        onSuccess={handleTopicSuccess}
-      />
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal

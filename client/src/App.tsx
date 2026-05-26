@@ -19,8 +19,13 @@ import InstructorApplications from "./pages/instructor/InstructorApplications";
 import InstructorStudentTheses from "./pages/instructor/InstructorStudentTheses";
 import InstructorPreThesisStudents from "./pages/instructor/InstructorPreThesisStudents";
 import InstructorTopics from "./pages/instructor/InstructorTopics";
+import InstructorTopicDetail from "./pages/instructor/InstructorTopicDetail";
+import EditInstructorTopic from "./pages/instructor/EditInstructorTopic";
 import CreateTopic from "./pages/instructor/CreateTopic";
 import MyTopics from "./pages/instructor/MyTopics";
+import TemplateDetail from "./pages/instructor/TemplateDetail";
+import CreateTemplate from "./pages/instructor/CreateTemplate";
+import EditTemplate from "./pages/instructor/EditTemplate";
 import CreateThesis from "./pages/instructor/CreateThesis";
 import InstructorPreThesisDetail from "./pages/instructor/InstructorPreThesisDetail";
 import InstructorThesisDetail from "./pages/instructor/InstructorThesisDetail";
@@ -210,11 +215,61 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/instructor/topics/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <InstructorTopicDetail />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/topics/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <EditInstructorTopic />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/instructor/templates"
         element={
           <ProtectedRoute allowedRoles={["instructor"]}>
             <Layout>
               <MyTopics />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/templates/create"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <CreateTemplate />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/templates/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <TemplateDetail />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/instructor/templates/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <Layout>
+              <EditTemplate />
             </Layout>
           </ProtectedRoute>
         }

@@ -227,7 +227,10 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                   <User className="h-4 w-4 text-white" strokeWidth={1.5} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white truncate">
+                  <p
+                    className="text-sm text-white line-clamp-2 leading-snug break-words"
+                    title={userDisplayInfo.name}
+                  >
                     {userDisplayInfo.name}
                   </p>
                   <p className="text-xs text-white/80 truncate">

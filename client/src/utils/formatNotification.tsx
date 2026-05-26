@@ -53,10 +53,14 @@ const ENUM_PATTERN = /\b([A-Z][A-Z0-9]+(?:_[A-Z0-9]+)*)\b/g;
 
 /**
  * Converts a raw enum token to a human-readable label.
- * Uses the lookup table first, then falls back to title-casing.
+ * Uses the lookup table first, then falls back to title-casing snake_case enums.
+ * Tokens containing digits (e.g. student IDs "ITCSIU22241", topic codes "S32526T001")
+ * are returned unchanged so API-uppercase IDs stay uppercase.
  */
 export function humanize(token: string): string {
   if (STATUS_LABELS[token]) return STATUS_LABELS[token];
+  // Preserve IDs / codes — anything containing a digit is treated as an opaque identifier
+  if (/\d/.test(token)) return token;
   // Fallback: split on underscores, title-case each word
   return token
     .split('_')
