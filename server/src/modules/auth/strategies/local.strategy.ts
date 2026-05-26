@@ -7,13 +7,13 @@ import { AuthService } from '../auth.service';
 export class LocalStrategy extends PassportStrategy(Strategy) {
   constructor(private authService: AuthService) {
     super({
-      usernameField: 'userId',
+      usernameField: 'email',
       passwordField: 'password',
     });
   }
 
-  async validate(userId: string, password: string): Promise<any> {
-    const user = await this.authService.validateUser(userId, password);
+  async validate(email: string, password: string): Promise<any> {
+    const user = await this.authService.validateUser(email, password);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }

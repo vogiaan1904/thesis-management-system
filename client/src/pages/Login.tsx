@@ -23,7 +23,7 @@ const DEFAULT_STATUS: AuthStatus = {
 };
 
 export default function Login() {
-  const [userId, setUserId] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -66,8 +66,8 @@ export default function Login() {
     setLoading(true);
 
     try {
-      console.log('Attempting login with userId:', userId);
-      const success = await login(userId, password);
+      console.log('Attempting login with email:', email);
+      const success = await login(email, password);
       console.log('Login success:', success);
 
       if (success) {
@@ -100,7 +100,7 @@ export default function Login() {
           setError('Login succeeded but user data not found');
         }
       } else {
-        setError('Invalid user ID or password');
+        setError('Invalid email or password');
       }
     } catch (err) {
       console.error('Login error:', err);
@@ -111,116 +111,130 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gray-50 flex items-start justify-center px-4 pb-8 pt-[18vh]">
       <div className="w-full max-w-md">
         {/* Login Card */}
-        <div className="bg-white rounded-lg shadow-sm p-8">
-          {/* Branding */}
-          <div className="text-center mb-7">
-            <div className="flex justify-center mb-4">
-              <img src="/cse-logo.png" alt="CSE Logo" className="h-16 w-16" />
+        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+          {/* Maroon header — mirrors the in-app navbar color */}
+          <div className="bg-[#7C2946] px-8 py-7">
+            <div className="flex items-center gap-4">
+              <div className="flex-shrink-0 h-14 w-14 bg-white rounded-full flex items-center justify-center shadow-sm">
+                <img src="/cse-logo.png" alt="CSE Logo" className="h-12 w-12" />
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-white leading-snug">
+                  CSE Thesis Management System
+                </h1>
+                <p className="text-xs text-white/70 mt-0.5">
+                  School of Computer Science and Engineering — HCMIU
+                </p>
+              </div>
             </div>
-            <h1 className="text-xl font-bold text-gray-900 mb-1">
-              CSE Thesis Management System
-            </h1>
-            <p className="text-xs text-gray-500">
-              School of Computer Science and Engineering — HCMIU
-            </p>
           </div>
 
-          <div className="border-t border-gray-100 mb-6" />
-
-          {error && (
-            <div className="mb-6 bg-red-50 border border-red-200 rounded-md p-3 flex items-start space-x-2">
-              <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-              <p className="text-red-800 text-sm">{error}</p>
-            </div>
-          )}
-
-          {showPasswordForm && (
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label
-                  htmlFor="userId"
-                  className="block text-sm font-medium text-gray-700 mb-2"
-                >
-                  User ID
-                </label>
-                <input
-                  type="text"
-                  id="userId"
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  required
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
-                  placeholder="Student ID or Employee ID"
+          {/* Card body */}
+          <div className="px-8 py-7">
+            {error && (
+              <div className="mb-6 bg-red-50 border border-red-200 rounded-md p-3 flex items-start space-x-2">
+                <AlertCircle
+                  className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5"
+                  strokeWidth={1.5}
                 />
+                <p className="text-red-800 text-sm">{error}</p>
               </div>
+            )}
 
-              <div>
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-medium text-gray-700 mb-2"
-                >
-                  Password
-                </label>
-                <input
-                  type="password"
-                  id="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
-                  placeholder="Enter your password"
-                />
-              </div>
-
-              <Button type="submit" className="w-full mt-6" isLoading={loading}>
-                Sign In
-              </Button>
-            </form>
-          )}
-
-          {showMicrosoftButton && (
-            <>
-              {showPasswordForm && (
-                <div className="relative my-6">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-gray-300"></div>
-                  </div>
-                  <div className="relative flex justify-center text-xs">
-                    <span className="px-3 bg-white text-gray-500">Or continue with</span>
-                  </div>
+            {showPasswordForm && (
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                  <label
+                    htmlFor="email"
+                    className="block text-sm font-medium text-gray-700 mb-2"
+                  >
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    id="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
+                    placeholder="Your university email"
+                  />
                 </div>
-              )}
 
-              <button
-                type="button"
-                onClick={handleMicrosoftLogin}
-                className="w-full flex items-center justify-center space-x-2 bg-gray-100 text-gray-700 text-sm font-normal py-2.5 px-4 rounded-md hover:bg-gray-200 transition-colors"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 21 21">
-                  <rect x="1" y="1" width="9" height="9" fill="#f25022" />
-                  <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
-                  <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
-                  <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
-                </svg>
-                <span>Sign in with Microsoft</span>
-              </button>
+                <div>
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-medium text-gray-700 mb-2"
+                  >
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    id="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-md text-sm"
+                    placeholder="Enter your password"
+                  />
+                </div>
 
-              {authStatus.microsoft.studentDomain && authStatus.microsoft.instructorDomain && (
-                <p className="text-xs text-gray-500 text-center mt-3">
-                  Use your @{authStatus.microsoft.studentDomain} or @{authStatus.microsoft.instructorDomain} account
-                </p>
-              )}
-            </>
-          )}
+                <Button type="submit" className="w-full mt-6" isLoading={loading}>
+                  Sign In
+                </Button>
+              </form>
+            )}
 
-          {!showPasswordForm && !showMicrosoftButton && (
-            <p className="text-sm text-gray-600 text-center py-6">
-              No login methods are currently available. Please contact the administrator.
-            </p>
-          )}
+            {showMicrosoftButton && (
+              <>
+                {showPasswordForm && (
+                  <div className="relative my-6">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="px-3 bg-white text-gray-500">
+                        Or continue with
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleMicrosoftLogin}
+                  className="w-full flex items-center justify-center space-x-2 bg-gray-100 text-gray-700 text-sm font-normal py-2.5 px-4 rounded-md hover:bg-gray-200 transition-colors"
+                >
+                  <svg className="w-5 h-5" viewBox="0 0 21 21">
+                    <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+                    <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+                    <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+                  </svg>
+                  <span>Sign in with Microsoft</span>
+                </button>
+
+                {authStatus.microsoft.studentDomain &&
+                  authStatus.microsoft.instructorDomain && (
+                    <p className="text-xs text-gray-500 text-center mt-3">
+                      Use your @{authStatus.microsoft.studentDomain} or @
+                      {authStatus.microsoft.instructorDomain} account
+                    </p>
+                  )}
+              </>
+            )}
+
+            {!showPasswordForm && !showMicrosoftButton && (
+              <p className="text-sm text-gray-600 text-center py-6">
+                No login methods are currently available. Please contact the
+                administrator.
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Footer */}
@@ -228,6 +242,11 @@ export default function Login() {
           Need help? Contact CSE administration
         </p>
       </div>
+
+      {/* Copyright — pinned to viewport bottom */}
+      <p className="fixed bottom-4 left-0 right-0 text-center text-xs text-gray-400">
+        © {new Date().getFullYear()} Copyright Vo Gia An
+      </p>
     </div>
   );
 }

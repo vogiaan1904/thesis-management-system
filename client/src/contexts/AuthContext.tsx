@@ -5,7 +5,7 @@ import { authService } from '../services/api';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (userId: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   switchUser: (userId: string) => void;
   setUserFromOAuth: (token: string, userData: any) => void;
@@ -79,10 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = async (userId: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<boolean> => {
     try {
       console.log('AuthContext.login called');
-      const data = await authService.login(userId, password);
+      const data = await authService.login(email, password);
       // Normalize role to lowercase for consistent client-side checks
       const normalizedUser: User = {
         ...data.user,

@@ -334,6 +334,8 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 
 ---
 
+**May 26, 2026** — `Login.tsx` now takes **email** instead of user ID for the password form: `<input type="email" id="email" autoComplete="email" placeholder="you@hcmiu.edu.vn">`. `authService.login(email, password)` and `AuthContext.login(email, password)` signatures updated accordingly; request body is `{ email, password }`. Backend matches case-insensitively, so capitalization doesn't matter.
+
 **May 22, 2026** — `Login.tsx` now reads `{ passwordAuthEnabled, microsoft: { enabled, studentDomain, instructorDomain } }` from `GET /auth/oauth/status` and hides the password form when `passwordAuthEnabled=false` (prod default). Helper text shows both student and instructor domains. `authService.register` removed from `api.ts` — admin/instructor provisioning is server-side only (see server `ADMIN_EMAILS` env + `POST /instructors/pre-register`).
 
 **Last Updated**: May 10, 2026 — Admin pre-thesis topics & pre-thesis management pages. New pages: `PreThesisTopics`, `PreThesisManagement`. New hooks: `useAdminTopics.ts`, `useAdminPreThesis.ts`. New API: `topicService.adminGetAll/adminGetStats/adminUpdate/adminDeactivate/adminDelete`, `adminPreThesisService.getAll/getStats`. New routes: `/admin/pre-thesis-topics`, `/admin/pre-thesis-management`. Type changes: `PreThesis` added `application?` and `_count?.submissions`; `PreThesisTopic._count` updated with `applications` and `preTheses`.
