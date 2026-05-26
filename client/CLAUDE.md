@@ -256,7 +256,7 @@ StaleTime: 0 (default), `useMyThesis`/`useInstructorStudents` 2min, `useThesisSt
 
 ### Route Map
 **Student**: `/student` · `/student/topics` · `/student/pre-thesis/:id` · `/student/my-pre-thesis` · `/student/my-thesis`
-**Instructor**: `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/grading` · `/instructor/topics` · `/instructor/templates` · `/instructor/create-thesis`
+**Instructor**: `/instructor/applications` · `/instructor/pre-thesis-students` · `/instructor/student-theses` · `/instructor/grading` · `/instructor/topics` · `/instructor/topics/:id` · `/instructor/topics/:id/edit` · `/instructor/topics/create` · `/instructor/templates` · `/instructor/templates/:id` · `/instructor/templates/:id/edit` · `/instructor/templates/create` · `/instructor/create-thesis`
 **Admin**: `/admin` · `/admin/thesis-management` · `/admin/thesis-management/:id` · `/admin/semesters` · `/admin/batch-requirements` · `/admin/course-enrollments` · `/admin/verification-discrepancies` · `/admin/defense-councils` · `/admin/domains` · `/admin/instructors` · `/admin/pre-thesis-topics` · `/admin/pre-thesis-management`
 **Shared**: `/thesis/:id/edit` · `/login` · `/auth/callback`
 
@@ -333,6 +333,8 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 - When editing: academic year and semester are read-only. All dates use `type="date"` (no time picker).
 
 ---
+
+**May 26, 2026** — Topic & template detail/edit moved from modals to dedicated pages. New pages: `InstructorTopicDetail` (`/instructor/topics/:id`, mirrors `TopicDetailModal` layout — header chips, Instructor Information box, Research Domains, Description, Phase Requirements), `EditInstructorTopic` (`/instructor/topics/:id/edit`, mirrors `CreateTopic` form), `TemplateDetail` (`/instructor/templates/:id`), `CreateTemplate` (`/instructor/templates/create`), `EditTemplate` (`/instructor/templates/:id/edit`). `InstructorTopics` and `MyTopics` lists now navigate to these pages (Edit button → edit page, View text button → detail page) instead of opening modals. `TopicFormModal` is still used by `InstructorDashboard` (quick-create); `TemplateFormModal` is no longer referenced. Also: `formatNotification.humanize()` now leaves tokens containing digits unchanged (so API-uppercase IDs like `ITCSIU22999` / `S32526T001` are preserved instead of being title-cased to `ITCSIU22999`). Sidebar user name now uses `line-clamp-2` (was `truncate`) to wrap long names onto a max of 2 lines.
 
 **May 26, 2026** — `Login.tsx` now takes **email** instead of user ID for the password form: `<input type="email" id="email" autoComplete="email" placeholder="you@hcmiu.edu.vn">`. `authService.login(email, password)` and `AuthContext.login(email, password)` signatures updated accordingly; request body is `{ email, password }`. Backend matches case-insensitively, so capitalization doesn't matter.
 

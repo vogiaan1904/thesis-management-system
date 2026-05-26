@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { templateService } from '../../services/api';
 import { TopicTemplate, TopicType } from '../../types';
 import Button from '../../components/common/Button';
@@ -13,15 +14,13 @@ import {
   Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import TemplateFormModal from '../../components/instructor/TemplateFormModal';
 
 type StatusFilter = 'all' | 'active';
 
 export default function MyTopics() {
+  const navigate = useNavigate();
   const [templates, setTemplates] = useState<TopicTemplate[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<TopicTemplate | null>(null);
   const [deleteConfirmTemplate, setDeleteConfirmTemplate] = useState<TopicTemplate | null>(null);
   const [statusFilter] = useState<StatusFilter>('all');
 
@@ -43,13 +42,15 @@ export default function MyTopics() {
   }, []);
 
   const handleCreateTemplate = () => {
-    setSelectedTemplate(null);
-    setIsFormModalOpen(true);
+    navigate('/instructor/templates/create');
   };
 
   const handleEditTemplate = (template: TopicTemplate) => {
-    setSelectedTemplate(template);
-    setIsFormModalOpen(true);
+    navigate(`/instructor/templates/${template.id}/edit`);
+  };
+
+  const handleViewTemplate = (template: TopicTemplate) => {
+    navigate(`/instructor/templates/${template.id}`);
   };
 
   const handleDeleteClick = (template: TopicTemplate) => {
@@ -67,15 +68,6 @@ export default function MyTopics() {
       console.error('Failed to delete template:', error);
       toast.error('Failed to delete template');
     }
-  };
-
-  const handleFormClose = () => {
-    setIsFormModalOpen(false);
-    setSelectedTemplate(null);
-  };
-
-  const handleFormSuccess = () => {
-    fetchTemplates();
   };
 
   const getTopicTypeLabel = (type: TopicType): string => {
@@ -183,7 +175,14 @@ export default function MyTopics() {
                   </div>
 
                   {/* Right side: actions */}
-                  <div className="flex items-center gap-0.5 flex-shrink-0">
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      onClick={() => handleViewTemplate(template)}
+                      className="text-sm text-[#7C2946] hover:bg-[#7C2946]/10 font-medium px-3 py-1 rounded-md transition-colors"
+                      title="View template details"
+                    >
+                      View
+                    </button>
                     <button
                       onClick={() => handleEditTemplate(template)}
                       className="p-1.5 text-gray-400 hover:text-[#7C2946] rounded-md transition-colors"
@@ -204,16 +203,6 @@ export default function MyTopics() {
             );
           })}
         </div>
-      )}
-
-      {/* Form Modal */}
-      {isFormModalOpen && (
-        <TemplateFormModal
-          isOpen={isFormModalOpen}
-          onClose={handleFormClose}
-          template={selectedTemplate}
-          onSuccess={handleFormSuccess}
-        />
       )}
 
       {/* Delete Confirmation Modal */}
