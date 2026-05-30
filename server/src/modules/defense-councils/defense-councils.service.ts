@@ -26,6 +26,13 @@ import {
   buildDomainGroupMap,
   computeDomainMatchScore,
 } from '../../common/utils/domain-scoring.util';
+import {
+  ChairCandidate,
+  ClusterChairContext,
+  InfeasibleClusterDiagnostic,
+  checkChairCardinality,
+  findChairAssignment,
+} from './chair-matching.util';
 
 // Defense councils must have at least 3 members (HCMIU practice + DTO @Min(3)).
 const MIN_COUNCIL_SIZE = 3;
@@ -775,17 +782,30 @@ export class DefenseCouncilsService {
       return 1;
     };
 
-    // Build chair candidate tracking if provided
-    const chairCandidateMap = dto.chairCandidates
-      ? new Map(
-          dto.chairCandidates.map((c) => [
-            c.userId,
-            { maxCouncils: c.maxCouncils, assigned: 0 },
-          ]),
-        )
-      : null;
+    // Pass 1: select members for every cluster. Chair assignment is deferred
+    // until after a global bipartite matching runs across all clusters — this
+    // catches infeasibility (e.g. sum of chair caps < councils needed, or no
+    // assignment exists due to supervisor conflicts) that greedy in-loop
+    // selection silently masks.
+    type ScoredMember = {
+      instructor: (typeof instructors)[number];
+      supervisorCount: number;
+      reviewerCount: number;
+      domainCoverage: number;
+      score: number;
+      workload: number;
+      isSupervisor: boolean;
+      isReviewer: boolean;
+    };
+    type PendingCouncil = {
+      cluster: (typeof clusters)[number];
+      members: ScoredMember[];
+      clusterSupervisorIds: Set<string>;
+      clusterReviewerIds: Set<string>;
+      mandatoryMemberIds: Set<string>;
+    };
 
-    const draftCouncils = clusters.map((cluster, index) => {
+    const pendingCouncils: PendingCouncil[] = clusters.map((cluster) => {
       // Collect cluster-level data
       const clusterSupervisorIds = new Set(cluster.map((t) => t.instructorId));
       const clusterReviewerIds = new Set(
@@ -850,7 +870,6 @@ export class DefenseCouncilsService {
       // councilSize and below by MIN_COUNCIL_SIZE.
       const remainingSeats = Math.max(0, councilSize - mandatoryMembers.length);
 
-      type ScoredMember = NonNullable<ReturnType<typeof scoreCandidate>>;
       let fillers: ScoredMember[] = [];
 
       if (remainingSeats > 0) {
@@ -918,160 +937,166 @@ export class DefenseCouncilsService {
         );
       }
 
-      // Assign roles with chair candidate constraints
-      const assignRoles = (
-        members: typeof allSelected,
-      ): ((typeof allSelected)[0] & { role: CouncilRole })[] => {
-        let chairId: string | null = null;
-
-        if (chairCandidateMap) {
-          // Select chair from candidate list, respecting constraints:
-          // 1) Must be in chairCandidates list
-          // 2) Cannot supervise any thesis in this council
-          // 3) Must not have exceeded their maxCouncils cap
-          // 4) Among uncapped chairs, pick the one with fewest assignments (balance)
-          const eligibleChairs = members
-            .filter((m) => {
-              const candidate = chairCandidateMap.get(m.instructor.id);
-              if (!candidate) return false;
-              // Chair cannot supervise any thesis in this council
-              if (clusterSupervisorIds.has(m.instructor.id)) return false;
-              // Respect maxCouncils cap
-              if (
-                candidate.maxCouncils !== undefined &&
-                candidate.assigned >= candidate.maxCouncils
-              )
-                return false;
-              return true;
-            })
-            .sort((a, b) => {
-              const aCandidate = chairCandidateMap.get(a.instructor.id)!;
-              const bCandidate = chairCandidateMap.get(b.instructor.id)!;
-              // Prefer uncapped candidates with fewer assignments (balance)
-              const aUncapped = aCandidate.maxCouncils === undefined;
-              const bUncapped = bCandidate.maxCouncils === undefined;
-              if (aUncapped && bUncapped) {
-                // Both uncapped: pick fewest assigned for balance
-                if (aCandidate.assigned !== bCandidate.assigned) {
-                  return aCandidate.assigned - bCandidate.assigned;
-                }
-              }
-              // Tie-break by academic title (higher = better)
-              return (
-                titleRank(b.instructor.academicTitle) -
-                titleRank(a.instructor.academicTitle)
-              );
-            });
-
-          // If no eligible chair among current members, try adding one from the candidate list
-          if (eligibleChairs.length > 0) {
-            chairId = eligibleChairs[0].instructor.id;
-          } else {
-            // Try to find an external chair candidate not already on the council
-            const usedIds = new Set(members.map((m) => m.instructor.id));
-            const externalChairs = [...chairCandidateMap.entries()]
-              .filter(([userId, candidate]) => {
-                if (usedIds.has(userId)) return false;
-                // Cannot supervise any thesis in this council
-                if (clusterSupervisorIds.has(userId)) return false;
-                if (
-                  candidate.maxCouncils !== undefined &&
-                  candidate.assigned >= candidate.maxCouncils
-                )
-                  return false;
-                return instructorMap.has(userId);
-              })
-              .sort(([, a], [, b]) => {
-                const aUncapped = a.maxCouncils === undefined;
-                const bUncapped = b.maxCouncils === undefined;
-                if (aUncapped && bUncapped) return a.assigned - b.assigned;
-                return 0;
-              });
-
-            if (externalChairs.length > 0) {
-              const [extChairId] = externalChairs[0];
-              const extScored = scoreCandidate(extChairId);
-              if (extScored) {
-                // Stay within councilSize. Prefer displacing pure fillers
-                // (neither reviewer nor supervisor); if none, downgrade SHOULD
-                // and displace the weakest supervisor filler. Mandatory
-                // reviewers (MUST) are never displaced.
-                if (members.length < councilSize) {
-                  members.push(extScored);
-                  chairId = extChairId;
-                  globalWorkload.set(
-                    extChairId,
-                    (globalWorkload.get(extChairId) ?? 0) + 1,
-                  );
-                } else {
-                  const pureFillers = members.filter(
-                    (m) => !m.isReviewer && !m.isSupervisor,
-                  );
-                  const supervisorFillers = members.filter(
-                    (m) => !m.isReviewer && m.isSupervisor,
-                  );
-                  const pool =
-                    pureFillers.length > 0 ? pureFillers : supervisorFillers;
-                  if (pool.length > 0) {
-                    const weakest = [...pool].sort(
-                      (a, b) => a.score - b.score,
-                    )[0];
-                    const idx = members.findIndex(
-                      (m) => m.instructor.id === weakest.instructor.id,
-                    );
-                    members[idx] = extScored;
-                    chairId = extChairId;
-                    globalWorkload.set(
-                      extChairId,
-                      (globalWorkload.get(extChairId) ?? 0) + 1,
-                    );
-                  }
-                  // Else: all seats held by mandatory reviewers — cannot inject
-                  // an external chair without exceeding councilSize. Fall
-                  // through to the fallback chair selector below.
-                }
-              }
-            }
-          }
-
-          // Track chair assignment
-          if (chairId) {
-            const candidate = chairCandidateMap.get(chairId);
-            if (candidate) candidate.assigned++;
-          }
-        }
-
-        // Fallback: original logic (non-supervisor with highest title)
-        if (!chairId) {
-          const sorted = [...members].sort((a, b) => {
-            if (a.isSupervisor !== b.isSupervisor) {
-              return a.isSupervisor ? 1 : -1;
-            }
-            return (
-              titleRank(b.instructor.academicTitle) -
-              titleRank(a.instructor.academicTitle)
-            );
-          });
-          chairId = sorted[0].instructor.id;
-        }
-
-        // Secretary: prefer a supervisor
-        const remaining = members.filter((m) => m.instructor.id !== chairId);
-        const secretaryCandidate = remaining.find((m) => m.isSupervisor);
-        const secretaryId = (secretaryCandidate ?? remaining[0]).instructor.id;
-
-        return members.map((m) => ({
-          ...m,
-          role:
-            m.instructor.id === chairId
-              ? CouncilRole.CHAIR
-              : m.instructor.id === secretaryId
-                ? CouncilRole.SECRETARY
-                : CouncilRole.MEMBER,
-        }));
+      return {
+        cluster,
+        members: allSelected,
+        clusterSupervisorIds,
+        clusterReviewerIds,
+        mandatoryMemberIds: new Set(
+          mandatoryMembers.map((m) => m.instructor.id),
+        ),
       };
+    });
 
-      const membersWithRoles = assignRoles(allSelected);
+    // Run a global bipartite b-matching to assign chairs to councils.
+    // This catches infeasibility that greedy in-loop selection masked:
+    //   - sum of chair caps below number of councils needed
+    //   - chair has paper capacity but supervises in every cluster
+    //   - greedy ordering "uses up" a chair that was the only fit elsewhere
+    let chairMatching: Map<number, string> | null = null;
+    if (dto.chairCandidates && dto.chairCandidates.length > 0) {
+      const clusterContexts: ClusterChairContext[] = pendingCouncils.map(
+        (p) => ({
+          supervisorIds: p.clusterSupervisorIds,
+          mandatoryReviewerIds: p.mandatoryMemberIds,
+          // External chair only fits when at least one seat isn't taken by a
+          // mandatory reviewer. (Supervisor fillers are displaceable.)
+          hasRoomForExternalChair: p.mandatoryMemberIds.size < councilSize,
+        }),
+      );
+      const matchingResult = findChairAssignment(
+        clusterContexts,
+        dto.chairCandidates,
+      );
+      if (!matchingResult.feasible) {
+        throw new BadRequestException(
+          this.buildChairInfeasibilityMessage(
+            matchingResult.infeasibleClusters,
+            dto.chairCandidates,
+          ),
+        );
+      }
+      chairMatching = matchingResult.assignments;
+    }
+
+    // Helper: score a chair candidate being injected into a cluster post-hoc.
+    // Mirrors the in-loop `scoreCandidate` shape so injected chairs carry
+    // proper role/score metadata on the draft.
+    const scoreInjectedChair = (
+      instId: string,
+      pending: PendingCouncil,
+    ): ScoredMember | null => {
+      const inst = instructorMap.get(instId);
+      if (!inst) return null;
+      const clusterDomainIds = new Set<string>();
+      for (const thesis of pending.cluster) {
+        const ds =
+          thesis.domains.length > 0
+            ? thesis.domains
+            : thesis.instructor.instructorDomains;
+        for (const d of ds) clusterDomainIds.add(d.domainId);
+      }
+      const instDomainIds = new Set(
+        inst.instructorDomains.map((d) => d.domain.id),
+      );
+      const { tieredScore: domainCoverage } = computeDomainMatchScore(
+        clusterDomainIds,
+        instDomainIds,
+        domainToGroups,
+      );
+      const workload = globalWorkload.get(instId) ?? 0;
+      const supCount = pending.cluster.filter(
+        (t) => t.instructorId === instId,
+      ).length;
+      const revCount = pending.cluster.filter(
+        (t) => t.reviewer?.reviewerId === instId,
+      ).length;
+      return {
+        instructor: inst,
+        supervisorCount: supCount,
+        reviewerCount: revCount,
+        domainCoverage,
+        score:
+          revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5,
+        workload,
+        isSupervisor: pending.clusterSupervisorIds.has(instId),
+        isReviewer: pending.clusterReviewerIds.has(instId),
+      };
+    };
+
+    const draftCouncils = pendingCouncils.map((pending, index) => {
+      const { cluster } = pending;
+      const members = pending.members;
+
+      let chairId: string | null = chairMatching?.get(index) ?? null;
+
+      // If matched chair isn't on the council yet, inject them. Displace the
+      // weakest filler if every seat is taken (mandatory reviewers are never
+      // displaced — the matcher only allows external chair when a free seat
+      // exists relative to mandatories).
+      if (chairId && !members.some((m) => m.instructor.id === chairId)) {
+        const extScored = scoreInjectedChair(chairId, pending);
+        if (extScored) {
+          if (members.length < councilSize) {
+            members.push(extScored);
+          } else {
+            const pureFillers = members.filter(
+              (m) => !m.isReviewer && !m.isSupervisor,
+            );
+            const supervisorFillers = members.filter(
+              (m) => !m.isReviewer && m.isSupervisor,
+            );
+            const pool =
+              pureFillers.length > 0 ? pureFillers : supervisorFillers;
+            if (pool.length > 0) {
+              const weakest = [...pool].sort((a, b) => a.score - b.score)[0];
+              const idx = members.findIndex(
+                (m) => m.instructor.id === weakest.instructor.id,
+              );
+              members[idx] = extScored;
+            } else {
+              // Should be unreachable: matcher rejected this case.
+              chairId = null;
+            }
+          }
+          if (chairId) {
+            globalWorkload.set(
+              chairId,
+              (globalWorkload.get(chairId) ?? 0) + 1,
+            );
+          }
+        }
+      }
+
+      // Fallback path — only used when chairCandidates was omitted (matcher
+      // didn't run). Picks a non-supervisor with highest academic title.
+      if (!chairId) {
+        const sorted = [...members].sort((a, b) => {
+          if (a.isSupervisor !== b.isSupervisor) {
+            return a.isSupervisor ? 1 : -1;
+          }
+          return (
+            titleRank(b.instructor.academicTitle) -
+            titleRank(a.instructor.academicTitle)
+          );
+        });
+        chairId = sorted[0].instructor.id;
+      }
+
+      // Secretary: prefer a supervisor.
+      const remaining = members.filter((m) => m.instructor.id !== chairId);
+      const secretaryCandidate = remaining.find((m) => m.isSupervisor);
+      const secretaryId = (secretaryCandidate ?? remaining[0]).instructor.id;
+
+      const membersWithRoles = members.map((m) => ({
+        ...m,
+        role:
+          m.instructor.id === chairId
+            ? CouncilRole.CHAIR
+            : m.instructor.id === secretaryId
+              ? CouncilRole.SECRETARY
+              : CouncilRole.MEMBER,
+      }));
 
       return {
         name: `Council ${index + 1}`,
@@ -1136,6 +1161,124 @@ export class DefenseCouncilsService {
       // Apply is only available when all included theses are ELIGIBLE_FOR_DEFENSE
       canApply: overview.canApply,
     };
+  }
+
+  /**
+   * Pre-flight feasibility check called by the UI's "Validate" affordance.
+   *
+   * Runs the same pipeline as `generateDraftCouncils` up to (and including)
+   * the bipartite chair-matching step, then discards the draft. Returns a
+   * structured verdict so the form can warn before the admin clicks Generate
+   * — avoiding the "click, fail, fix, retry" loop on chair-cap mistakes.
+   */
+  async checkChairFeasibility(dto: GenerateCouncilsDto): Promise<{
+    feasible: boolean;
+    reasons: string[];
+    councilEstimate: number;
+    eligibleThesesCount: number;
+  }> {
+    const overview = await this.getGenerationOverview(dto.periodId);
+    const reasons: string[] = [];
+
+    // Treat overview blockers as feasibility blockers too (e.g. no reviewers).
+    if (overview.blockingReasons.length > 0) {
+      reasons.push(...overview.blockingReasons);
+    }
+
+    const maxPerCouncil = dto.maxThesesPerCouncil ?? 8;
+    const eligibleCount =
+      overview.eligibleThesesCount + overview.phase1GradingCount;
+
+    // Layer 1: cheap cardinality check.
+    const candidates: ChairCandidate[] = dto.chairCandidates ?? [];
+    const cardinality = checkChairCardinality(
+      eligibleCount,
+      maxPerCouncil,
+      candidates,
+    );
+    if (cardinality) {
+      reasons.push(cardinality.reason);
+      return {
+        feasible: false,
+        reasons,
+        councilEstimate: cardinality.minCouncilsNeeded,
+        eligibleThesesCount: eligibleCount,
+      };
+    }
+
+    if (reasons.length > 0) {
+      return {
+        feasible: false,
+        reasons,
+        councilEstimate: Math.ceil(eligibleCount / maxPerCouncil),
+        eligibleThesesCount: eligibleCount,
+      };
+    }
+
+    // Layer 2: full clustering + matching. Reuses generation logic so the
+    // verdict cannot disagree with what Generate would do.
+    try {
+      const draft = await this.generateDraftCouncils(dto);
+      return {
+        feasible: true,
+        reasons: [],
+        councilEstimate: draft.councils.length,
+        eligibleThesesCount: eligibleCount,
+      };
+    } catch (err) {
+      const message =
+        err instanceof BadRequestException
+          ? (err.getResponse() as { message?: string } | string)
+          : null;
+      reasons.push(
+        typeof message === 'string'
+          ? message
+          : (message?.message ?? (err as Error).message),
+      );
+      return {
+        feasible: false,
+        reasons,
+        councilEstimate: Math.ceil(eligibleCount / maxPerCouncil),
+        eligibleThesesCount: eligibleCount,
+      };
+    }
+  }
+
+  /**
+   * Format a matcher-infeasibility result into an actionable error.
+   * Lists each unchairable cluster with which candidates were considered and
+   * why each was rejected — so the admin knows whether to raise a cap, add
+   * a candidate, or reshuffle reviewer assignments.
+   */
+  private buildChairInfeasibilityMessage(
+    infeasibleClusters: InfeasibleClusterDiagnostic[],
+    candidates: ChairCandidate[],
+  ): string {
+    const totalCap = candidates.reduce(
+      (sum, c) => sum + (c.maxCouncils ?? Infinity),
+      0,
+    );
+    const capLine = Number.isFinite(totalCap)
+      ? `Total chair capacity (sum of maxCouncils) is ${totalCap}.`
+      : `At least one chair candidate is uncapped.`;
+
+    const blocks = infeasibleClusters.map((c) => {
+      const rejected = c.rejectedChairs
+        .map((r) => `${r.userId} (${r.reason})`)
+        .join('; ');
+      const eligible =
+        c.eligibleChairs.length > 0
+          ? c.eligibleChairs.join(', ')
+          : '(none)';
+      return `Cluster #${c.clusterIndex + 1}: ${c.supervisorCount} supervisor(s), ${c.mandatoryReviewerCount} mandatory reviewer(s), room for external chair = ${c.hasRoomForExternalChair}. Eligible chairs: ${eligible}. Rejected: ${rejected || '(none)'}.`;
+    });
+
+    return [
+      `Cannot generate councils: no feasible chair assignment exists for ${infeasibleClusters.length} cluster(s).`,
+      capLine,
+      'Raise a chair candidate’s maxCouncils, add more candidates, or reassign reviewers to break the supervisor conflict.',
+      ...blocks,
+    ].join(' ');
   }
 
   /**

@@ -557,9 +557,10 @@ describe('DefenseCouncilsService', () => {
       const { councils: result } = await service.generateDraftCouncils({
         periodId: 'p1',
         councilSize: 3,
-        // i1, i2, i3 are all supervisors so none qualifies as chair in this council;
-        // the algorithm falls back to highest-title selection among members
-        chairCandidates: [{ userId: 'i1' }],
+        // i1, i2, i3 are all supervisors so none qualifies as chair in this
+        // council. i4 is the floor-filler outsider and is the only legal chair
+        // candidate (the matcher is strict — no silent fallback to supervisors).
+        chairCandidates: [{ userId: 'i4' }],
       });
 
       expect(result).toHaveLength(1);

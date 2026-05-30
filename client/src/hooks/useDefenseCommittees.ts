@@ -107,6 +107,17 @@ export function useGenerateDraftCommittees() {
   });
 }
 
+export function useCheckCommitteeFeasibility() {
+  return useMutation({
+    mutationFn: (data: {
+      periodId: string;
+      maxThesesPerCouncil?: number;
+      councilSize?: number;
+      chairCandidates?: { userId: string; maxCouncils?: number }[];
+    }) => defenseCommitteeService.checkFeasibility(data),
+  });
+}
+
 export function useBulkCreateCommittees() {
   const queryClient = useQueryClient();
   return useMutation({
