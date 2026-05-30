@@ -1642,6 +1642,32 @@ periodId: string (required)
 
 **Response (200):** `{ "deleted": true }`
 
+---
+
+### 12.11 Check Generation Feasibility
+
+**POST** `/defense-councils/check-feasibility`
+
+**Headers:** `Authorization: Bearer <token>` (Admin only)
+
+**Request Body:** Same shape as `POST /defense-councils/generate` (`GenerateCouncilsDto`).
+
+**Notes:**
+- Pre-flight validation: returns whether `generate` would succeed *without* producing a draft.
+- Layer 1 (cardinality): rejects immediately when sum of chair `maxCouncils` is below the minimum number of councils needed (`ceil(eligibleTheses / maxThesesPerCouncil)`).
+- Layer 2 (matching): runs clustering and bipartite chair matching; rejects when no feasible chair assignment exists (chair supervises in every eligible cluster, councils full of mandatory reviewers leaving no chair seat, etc.).
+- Frontend invokes this when the admin clicks "Validate" so config mistakes (cap too low, no eligible chair) surface before "Generate".
+
+**Response (200):**
+```json
+{
+  "feasible": true | false,
+  "reasons": ["string", "..."],
+  "councilEstimate": number,
+  "eligibleThesesCount": number
+}
+```
+
 **Error Responses:**
 - **404** No committee draft found for this period
 

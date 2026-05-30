@@ -77,6 +77,21 @@ export class DefenseCouncilsController {
     return this.defenseCouncilsService.generateDraftCouncils(dto);
   }
 
+  @Post('check-feasibility')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary:
+      'Validate that draft generation would succeed with the given config (chair caps, councilSize, etc.) without producing a draft',
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Feasibility verdict with infeasibility reasons when applicable',
+  })
+  checkFeasibility(@Body() dto: GenerateCouncilsDto) {
+    return this.defenseCouncilsService.checkChairFeasibility(dto);
+  }
+
   @Post('bulk-create')
   @Roles(UserRole.ADMIN)
   @ApiOperation({

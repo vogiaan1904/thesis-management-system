@@ -2178,6 +2178,26 @@ export const defenseCommitteeService = {
     return response.data;
   },
 
+  async checkFeasibility(data: {
+    periodId: string;
+    maxThesesPerCouncil?: number;
+    councilSize?: number;
+    chairCandidates?: { userId: string; maxCouncils?: number }[];
+  }): Promise<{
+    feasible: boolean;
+    reasons: string[];
+    councilEstimate: number;
+    eligibleThesesCount: number;
+  }> {
+    const response = await apiClient.post<{
+      feasible: boolean;
+      reasons: string[];
+      councilEstimate: number;
+      eligibleThesesCount: number;
+    }>("/defense-councils/check-feasibility", data);
+    return response.data;
+  },
+
   async saveDraft(data: {
     periodId: string;
     committees: { name: string; members: { userId: string; role: string }[]; thesisIds: string[] }[];

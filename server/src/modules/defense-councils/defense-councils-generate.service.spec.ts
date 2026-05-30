@@ -205,7 +205,14 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       const { councils: result } = await service.generateDraftCouncils({
         periodId: 'period-1',
         councilSize: 3,
-        chairCandidates: [{ userId: 'revD' }],
+        // All reviewers eligible to chair so each resulting cluster has a
+        // matchable candidate (the matcher is strict — no silent fallback).
+        chairCandidates: [
+          { userId: 'revA' },
+          { userId: 'revB' },
+          { userId: 'revC' },
+          { userId: 'revD' },
+        ],
       });
 
       // Must produce at least 2 councils (4 reviewers can't fit in one council of size 3)
@@ -692,6 +699,169 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
           chairCandidates: [{ userId: 'revB' }],
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('chair capacity feasibility', () => {
+    // Each test covers one failure mode from the design doc.
+
+    it('case A — throws when sum of chair caps is below number of councils', async () => {
+      // 4 reviewers in distinct clusters (councilSize=3 prevents merging all).
+      // Chair caps total to 1 — well below the >= 2 councils we'll need.
+      const theses = [
+        makeThesis('t1', 'supX', 'revA'),
+        makeThesis('t2', 'supX', 'revB'),
+        makeThesis('t3', 'supX', 'revC'),
+        makeThesis('t4', 'supX', 'revD'),
+      ];
+      const instructors = [
+        makeInstructor('supX'),
+        makeInstructor('revA'),
+        makeInstructor('revB'),
+        makeInstructor('revC'),
+        makeInstructor('revD'),
+      ];
+      setupMocks(theses, instructors);
+
+      await expect(
+        service.generateDraftCouncils({
+          periodId: 'period-1',
+          councilSize: 3,
+          chairCandidates: [{ userId: 'revA', maxCouncils: 1 }],
+        }),
+      ).rejects.toThrow(/no feasible chair assignment/i);
+    });
+
+    it('case C — throws when a chair has capacity but supervises in every cluster', async () => {
+      // chair 'supX' has cap 5 but is the supervisor in both clusters → can
+      // chair neither. (Sum-of-caps would mask this.)
+      const theses = [
+        makeThesis('t1', 'supX', 'revA'),
+        makeThesis('t2', 'supX', 'revB'),
+        makeThesis('t3', 'supX', 'revC'),
+        makeThesis('t4', 'supX', 'revD'),
+      ];
+      const instructors = [
+        makeInstructor('supX'),
+        makeInstructor('revA'),
+        makeInstructor('revB'),
+        makeInstructor('revC'),
+        makeInstructor('revD'),
+      ];
+      setupMocks(theses, instructors);
+
+      await expect(
+        service.generateDraftCouncils({
+          periodId: 'period-1',
+          councilSize: 3,
+          chairCandidates: [{ userId: 'supX', maxCouncils: 5 }],
+        }),
+      ).rejects.toThrow(/no feasible chair assignment/i);
+    });
+
+    it('case D — solves the greedy ordering trap that the matcher catches', async () => {
+      // Two clusters via distinct reviewer groups. Both chair candidates are
+      // eligible for cluster 0, but only one is eligible for cluster 1
+      // (the other supervises there). Greedy that picks the wrong chair for
+      // cluster 0 would leave cluster 1 unchaired.
+      const theses = [
+        makeThesis('t1', 'supX', 'revA'),
+        makeThesis('t2', 'supX', 'revA'),
+        makeThesis('t3', 'supX', 'revA'),
+        makeThesis('t4', 'supX', 'revA'),
+        makeThesis('t5', 'chairB', 'revC'),
+        makeThesis('t6', 'chairB', 'revC'),
+        makeThesis('t7', 'chairB', 'revC'),
+        makeThesis('t8', 'chairB', 'revC'),
+      ];
+      const instructors = [
+        makeInstructor('supX'),
+        makeInstructor('chairA'),
+        makeInstructor('chairB'),
+        makeInstructor('revA'),
+        makeInstructor('revC'),
+      ];
+      setupMocks(theses, instructors);
+
+      // chairA can chair both clusters; chairB can only chair cluster 0 (it
+      // supervises in cluster 1). Caps of 1 each force matcher to pick
+      // chairB→cluster0 and chairA→cluster1.
+      // maxThesesPerCouncil=4 keeps the two reviewer groups in separate
+      // clusters (combined 8 > 4 blocks the merge).
+      const result = await service.generateDraftCouncils({
+        periodId: 'period-1',
+        councilSize: 3,
+        maxThesesPerCouncil: 4,
+        chairCandidates: [
+          { userId: 'chairA', maxCouncils: 1 },
+          { userId: 'chairB', maxCouncils: 1 },
+        ],
+      });
+
+      expect(result.councils.length).toBe(2);
+      // Both councils must have a chair from our candidate list.
+      const chairIds = result.councils.map(
+        (c) => c.members.find((m) => m.role === 'CHAIR')!.userId,
+      );
+      expect(chairIds.sort()).toEqual(['chairA', 'chairB']);
+    });
+
+    it('checkChairFeasibility — layer-1 cardinality returns infeasible before clustering', async () => {
+      // 12 theses needing >= 2 councils (maxThesesPerCouncil=8 default would
+      // make this 2 councils minimum). Total chair capacity = 1 → cardinality
+      // alone proves it can't work, without invoking the clustering pipeline.
+      prisma.period.findUnique.mockResolvedValue({ id: 'period-1' });
+      prisma.thesis.count
+        .mockResolvedValueOnce(12) // eligibleThesesCount
+        .mockResolvedValueOnce(0) // phase1GradingCount
+        .mockResolvedValueOnce(0); // unresolvedCount
+      prisma.defenseCouncil.count.mockResolvedValue(0);
+      prisma.user.count.mockResolvedValue(10);
+      prisma.thesis.findMany.mockResolvedValueOnce([]); // overview domain distribution
+
+      const result = await service.checkChairFeasibility({
+        periodId: 'period-1',
+        chairCandidates: [{ userId: 'solo', maxCouncils: 1 }],
+      });
+
+      expect(result.feasible).toBe(false);
+      expect(result.councilEstimate).toBe(2);
+      expect(result.reasons.join(' ')).toMatch(/capacity \(1\)/);
+      expect(result.reasons.join(' ')).toMatch(/below.*minimum.*2/i);
+    });
+
+    it('case E — uncapped chair candidate succeeds across many clusters', async () => {
+      // Mirror image of case A: same data but the lone chair is uncapped.
+      // Cardinality cannot block — matching must succeed.
+      const theses = [
+        makeThesis('t1', 'supX', 'revA'),
+        makeThesis('t2', 'supX', 'revB'),
+        makeThesis('t3', 'supX', 'revC'),
+        makeThesis('t4', 'supX', 'revD'),
+      ];
+      const instructors = [
+        makeInstructor('supX'),
+        makeInstructor('chairZ'),
+        makeInstructor('revA'),
+        makeInstructor('revB'),
+        makeInstructor('revC'),
+        makeInstructor('revD'),
+      ];
+      setupMocks(theses, instructors);
+
+      const result = await service.generateDraftCouncils({
+        periodId: 'period-1',
+        councilSize: 3,
+        // Force separate clusters so the uncapped chair must be reused.
+        maxThesesPerCouncil: 1,
+        chairCandidates: [{ userId: 'chairZ' }], // uncapped
+      });
+
+      expect(result.councils.length).toBeGreaterThanOrEqual(2);
+      for (const c of result.councils) {
+        const chair = c.members.find((m) => m.role === 'CHAIR');
+        expect(chair!.userId).toBe('chairZ');
+      }
     });
   });
 

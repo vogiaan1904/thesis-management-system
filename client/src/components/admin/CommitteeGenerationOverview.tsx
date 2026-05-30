@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import {
   useGenerationOverview,
   useGenerateDraftCommittees,
+  useCheckCommitteeFeasibility,
   useCommitteeDraft,
   useDeleteCommitteeDraft,
 } from '../../hooks/useDefenseCommittees';
@@ -11,7 +12,7 @@ import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
 import ConfirmModal from '../common/ConfirmModal';
 import { DraftCommittee, GenerateDraftResponse, InstructorProfile } from '../../types';
-import { Zap, AlertTriangle, X, UserPlus, Users, Info, FolderOpen, AlertCircle } from 'lucide-react';
+import { Zap, AlertTriangle, X, UserPlus, Users, Info, FolderOpen, AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
 
 interface ChairCandidate {
   instructor: InstructorProfile;
@@ -28,6 +29,12 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
     currentPeriod?.id || '',
   );
   const generateMutation = useGenerateDraftCommittees();
+  const feasibilityMutation = useCheckCommitteeFeasibility();
+  const [feasibility, setFeasibility] = useState<{
+    feasible: boolean;
+    reasons: string[];
+    councilEstimate: number;
+  } | null>(null);
   const { data: existingDraft } = useCommitteeDraft(currentPeriod?.id || '');
   const deleteDraftMutation = useDeleteCommitteeDraft();
   const { data: allInstructors } = useInstructors(currentPeriod?.id);
@@ -66,15 +73,32 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
       .filter((i) => !selectedIds.has(i.id))
       .map((i) => ({ instructor: i, maxCouncils: '' }));
     setChairCandidates((prev) => [...prev, ...toAdd]);
+    setFeasibility(null);
+  };
+
+  const handleValidate = async () => {
+    if (!currentPeriod) return;
+    try {
+      const result = await feasibilityMutation.mutateAsync(buildGenerateData());
+      setFeasibility({
+        feasible: result.feasible,
+        reasons: result.reasons,
+        councilEstimate: result.councilEstimate,
+      });
+    } catch {
+      // Error handled by interceptor
+    }
   };
 
   const handleAdd = (instructor: InstructorProfile) => {
     setChairCandidates((prev) => [...prev, { instructor, maxCouncils: '' }]);
     setSearchInput('');
+    setFeasibility(null);
   };
 
   const handleRemove = (id: string) => {
     setChairCandidates((prev) => prev.filter((c) => c.instructor.id !== id));
+    setFeasibility(null);
   };
 
   const handleMaxCouncilsChange = (id: string, value: string) => {
@@ -83,6 +107,7 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
         c.instructor.id === id ? { ...c, maxCouncils: value } : c,
       ),
     );
+    setFeasibility(null);
   };
 
   const buildGenerateData = () => ({
@@ -360,7 +385,10 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
               min={5}
               max={20}
               value={maxTheses}
-              onChange={(e) => setMaxTheses(Number(e.target.value))}
+              onChange={(e) => {
+                setMaxTheses(Number(e.target.value));
+                setFeasibility(null);
+              }}
               className="w-24 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]"
             />
           </div>
@@ -375,10 +403,22 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
                 { value: '5', label: 'Up to 5' },
               ]}
               value={String(councilSize)}
-              onChange={(v) => setCouncilSize(Number(v))}
+              onChange={(v) => {
+                setCouncilSize(Number(v));
+                setFeasibility(null);
+              }}
               minWidth="130px"
             />
           </div>
+          <Button
+            variant="secondary"
+            onClick={handleValidate}
+            disabled={!overview.canGenerate || chairCandidates.length === 0}
+            isLoading={feasibilityMutation.isPending}
+          >
+            <ShieldCheck className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+            Validate
+          </Button>
           <Button
             onClick={handleGenerate}
             disabled={!overview.canGenerate || chairCandidates.length === 0}
@@ -388,6 +428,29 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
             Generate Committees
           </Button>
         </div>
+
+        {/* Feasibility result */}
+        {feasibility && (
+          feasibility.feasible ? (
+            <div className="flex items-start gap-2 text-xs text-green-800 bg-green-50 rounded-md px-3 py-2">
+              <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-green-600" strokeWidth={1.5} />
+              <p>
+                Configuration is feasible. Generation will produce approximately{' '}
+                <span className="font-medium">{feasibility.councilEstimate}</span> committee(s).
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2 text-xs text-[#7C2946] bg-[#7C2946]/5 rounded-md px-3 py-2">
+              <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+              <div className="space-y-0.5">
+                <p className="font-medium">Cannot generate with the current configuration.</p>
+                {feasibility.reasons.map((reason, i) => (
+                  <p key={i} className="text-gray-700">{reason}</p>
+                ))}
+              </div>
+            </div>
+          )
+        )}
 
         {/* Blocking Reasons */}
         {overview.blockingReasons.length > 0 && (
