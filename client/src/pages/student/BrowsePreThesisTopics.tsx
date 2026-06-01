@@ -11,7 +11,6 @@ import Dropdown from '../../components/common/Dropdown';
 import RegistrationPeriodBanner from '../../components/common/RegistrationPeriodBanner';
 import ApplicationModal from '../../components/student/ApplicationModal';
 import TopicDetailModal from '../../components/student/TopicDetailModal';
-import PageHeader from '../../components/common/PageHeader';
 import { getTopicAvailability } from '../../utils/topicAvailability';
 import {
   Search,
@@ -138,12 +137,26 @@ export default function BrowsePreThesisTopics() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Pre-Thesis Topics">
-        <RegistrationPeriodBanner inline />
-      </PageHeader>
-
       {/* Filter Bar */}
       <div className="bg-white rounded-lg shadow-sm px-4 py-3">
+        {/* Status + count summary strip — left-aligned, above filters */}
+        {(currentPeriod || (!loading && topics.length > 0)) && (
+          <div className="flex items-center gap-2 pb-2 mb-2 border-b border-gray-100">
+            <RegistrationPeriodBanner inline />
+            {!loading && topics.length > 0 && (
+              <>
+                {currentPeriod && <span className="text-gray-300 text-xs">·</span>}
+                <span className="text-xs text-gray-500">
+                  <span className="tabular-nums font-medium text-gray-700">{filteredTopics.length}</span>
+                  {' '}of{' '}
+                  <span className="tabular-nums font-medium text-gray-700">{topics.length}</span>
+                  {' '}topic{topics.length !== 1 ? 's' : ''}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" strokeWidth={1.5} />
@@ -187,11 +200,6 @@ export default function BrowsePreThesisTopics() {
         </div>
       ) : (
         <>
-          {/* Results Count */}
-          <div className="text-sm text-gray-600">
-            Showing <span className="font-medium text-gray-900">{filteredTopics.length}</span> of <span className="font-medium text-gray-900">{topics.length}</span> topics
-          </div>
-
           <div className="grid grid-cols-1 gap-4">
             {filteredTopics.map((topic) => {
               // Use centralized availability logic
