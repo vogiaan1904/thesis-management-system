@@ -1,18 +1,10 @@
 import {
-  Injectable,
-  NotFoundException,
   BadRequestException,
   ConflictException,
+  Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PrismaService } from '../../infra/prisma/prisma.service';
-import { CreateCouncilDto } from './dto/create-council.dto';
-import { AssignThesesDto } from './dto/assign-theses.dto';
-import { GenerateCouncilsDto } from './dto/generate-councils.dto';
-import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
-import { SaveCommitteeDraftDto } from './dto/save-committee-draft.dto';
-import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
-import type { ThesisAssignedToCouncilEvent } from '../notifications/notification-events';
 import {
   CouncilRole,
   GradeType,
@@ -26,6 +18,9 @@ import {
   buildDomainGroupMap,
   computeDomainMatchScore,
 } from '../../common/utils/domain-scoring.util';
+import { PrismaService } from '../../infra/prisma/prisma.service';
+import type { ThesisAssignedToCouncilEvent } from '../notifications/notification-events';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import {
   ChairCandidate,
   ClusterChairContext,
@@ -33,6 +28,11 @@ import {
   checkChairCardinality,
   findChairAssignment,
 } from './chair-matching.util';
+import { AssignThesesDto } from './dto/assign-theses.dto';
+import { BulkCreateCouncilsDto } from './dto/bulk-create-councils.dto';
+import { CreateCouncilDto } from './dto/create-council.dto';
+import { GenerateCouncilsDto } from './dto/generate-councils.dto';
+import { SaveCommitteeDraftDto } from './dto/save-committee-draft.dto';
 
 // Defense councils must have at least 3 members (HCMIU practice + DTO @Min(3)).
 const MIN_COUNCIL_SIZE = 3;
@@ -1016,8 +1016,7 @@ export class DefenseCouncilsService {
         supervisorCount: supCount,
         reviewerCount: revCount,
         domainCoverage,
-        score:
-          revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5,
+        score: revCount * 3 + supCount * 2 + domainCoverage - workload * 0.5,
         workload,
         isSupervisor: pending.clusterSupervisorIds.has(instId),
         isReviewer: pending.clusterReviewerIds.has(instId),
@@ -1060,10 +1059,7 @@ export class DefenseCouncilsService {
             }
           }
           if (chairId) {
-            globalWorkload.set(
-              chairId,
-              (globalWorkload.get(chairId) ?? 0) + 1,
-            );
+            globalWorkload.set(chairId, (globalWorkload.get(chairId) ?? 0) + 1);
           }
         }
       }
@@ -1267,9 +1263,7 @@ export class DefenseCouncilsService {
         .map((r) => `${r.userId} (${r.reason})`)
         .join('; ');
       const eligible =
-        c.eligibleChairs.length > 0
-          ? c.eligibleChairs.join(', ')
-          : '(none)';
+        c.eligibleChairs.length > 0 ? c.eligibleChairs.join(', ') : '(none)';
       return `Cluster #${c.clusterIndex + 1}: ${c.supervisorCount} supervisor(s), ${c.mandatoryReviewerCount} mandatory reviewer(s), room for external chair = ${c.hasRoomForExternalChair}. Eligible chairs: ${eligible}. Rejected: ${rejected || '(none)'}.`;
     });
 
