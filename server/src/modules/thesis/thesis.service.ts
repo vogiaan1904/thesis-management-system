@@ -825,8 +825,17 @@ export class ThesisService {
       );
     }
 
-    if (thesis.status === ThesisStatus.COMPLETED) {
-      throw new BadRequestException('Thesis is already completed');
+    // Force-finalize is restricted to DEFENSE_SCHEDULED. Any other source
+    // status must go through the normal grading pipeline — Phase 2 auto-calc
+    // sets COMPLETED/FAILED when all council grades are in. This guard
+    // prevents bypassing the pipeline and prevents reviving terminal states
+    // (FAILED / DROPPED / NOT_ELIGIBLE) by force-completing.
+    if (thesis.status !== ThesisStatus.DEFENSE_SCHEDULED) {
+      throw new BadRequestException(
+        `Cannot mark thesis as completed from status "${thesis.status}". ` +
+          'Only DEFENSE_SCHEDULED theses can be admin-finalized. For ' +
+          'pipeline completion, ensure all council grades are submitted.',
+      );
     }
 
     const updated = await this.prisma.thesis.update({

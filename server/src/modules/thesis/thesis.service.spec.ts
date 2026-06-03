@@ -974,9 +974,9 @@ describe('ThesisService', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('markCompleted', () => {
-    it('should mark thesis as completed', async () => {
+    it('should mark a DEFENSE_SCHEDULED thesis as completed', async () => {
       const thesis = {
-        ...makeThesis({ status: ThesisStatus.IN_PROGRESS }),
+        ...makeThesis({ status: ThesisStatus.DEFENSE_SCHEDULED }),
         period: makePeriod({ status: 'EXECUTION' }),
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
@@ -1006,7 +1006,7 @@ describe('ThesisService', () => {
 
     it('should throw BadRequestException when period is ARCHIVED', async () => {
       const thesis = {
-        ...makeThesis(),
+        ...makeThesis({ status: ThesisStatus.DEFENSE_SCHEDULED }),
         period: makePeriod({ status: 'ARCHIVED' }),
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
@@ -1016,21 +1016,33 @@ describe('ThesisService', () => {
       );
     });
 
-    it('should throw BadRequestException when thesis is already completed', async () => {
-      const thesis = {
-        ...makeThesis({ status: ThesisStatus.COMPLETED }),
-        period: makePeriod({ status: 'EXECUTION' }),
-      };
-      prisma.thesis.findUnique.mockResolvedValue(thesis);
+    it.each([
+      ThesisStatus.IN_PROGRESS,
+      ThesisStatus.SUBMITTED,
+      ThesisStatus.PHASE1_GRADING,
+      ThesisStatus.ELIGIBLE_FOR_DEFENSE,
+      ThesisStatus.NOT_ELIGIBLE,
+      ThesisStatus.FAILED,
+      ThesisStatus.DROPPED,
+      ThesisStatus.COMPLETED,
+    ])(
+      'should throw BadRequestException when source status is %s (only DEFENSE_SCHEDULED allowed)',
+      async (status) => {
+        const thesis = {
+          ...makeThesis({ status }),
+          period: makePeriod({ status: 'EXECUTION' }),
+        };
+        prisma.thesis.findUnique.mockResolvedValue(thesis);
 
-      await expect(service.markCompleted(THESIS_ID)).rejects.toThrow(
-        BadRequestException,
-      );
-    });
+        await expect(service.markCompleted(THESIS_ID)).rejects.toThrow(
+          BadRequestException,
+        );
+      },
+    );
 
     it('should emit THESIS_COMPLETED event', async () => {
       const thesis = {
-        ...makeThesis({ status: ThesisStatus.IN_PROGRESS }),
+        ...makeThesis({ status: ThesisStatus.DEFENSE_SCHEDULED }),
         period: makePeriod({ status: 'EXECUTION' }),
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);
@@ -1056,7 +1068,7 @@ describe('ThesisService', () => {
 
     it('should allow marking completed when period is null', async () => {
       const thesis = {
-        ...makeThesis({ status: ThesisStatus.IN_PROGRESS }),
+        ...makeThesis({ status: ThesisStatus.DEFENSE_SCHEDULED }),
         period: null,
       };
       prisma.thesis.findUnique.mockResolvedValue(thesis);

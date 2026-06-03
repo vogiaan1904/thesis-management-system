@@ -126,6 +126,7 @@ Special: IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED (supervisor, termi
 - `SUBMITTED → PHASE1_GRADING`: on reviewer assignment
 - `PHASE1_GRADING → ELIGIBLE/NOT_ELIGIBLE`: auto on both supervisor + reviewer grades (`avg ≥ 50`)
 - `DEFENSE_SCHEDULED → COMPLETED/FAILED`: auto on all committee grades (`avg(all) ≥ 50`)
+- Admin force-finalize via `POST /thesis/admin/:id/complete` is restricted to source status `DEFENSE_SCHEDULED` only. Any other source status throws `BadRequestException` — promotion to COMPLETED from IN_PROGRESS / SUBMITTED / FAILED / DROPPED / NOT_ELIGIBLE is blocked.
 - Grade correction allowed within same phase; auto-recalculates and may reverse status
 
 ### Pre-Thesis Application: `PENDING_INSTRUCTOR_REVIEW → ACCEPTED/DENIED → [EDUSoft] → VERIFIED/INVALID_CREDITS/NOT_ENROLLED/PENDING_CREDIT_UPDATE`
@@ -223,10 +224,14 @@ const orderBy = getSortParams(filterDto, ['createdAt', 'status'], 'createdAt', '
 `getSortParams` supports nested fields via dot notation (`'student.fullName'` → `{ student: { fullName: order } }`).
 
 ### Guards
+Both `JwtAuthGuard` and `RolesGuard` are registered globally as `APP_GUARD` in `app.module.ts`. Methods only need the `@Roles(...)` decorator; per-controller `@UseGuards` is redundant (but kept on legacy controllers for readability). New controllers should rely on the globals:
+
 ```typescript
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.ADMIN)
+@Roles(UserRole.ADMIN)   // enforced automatically
+@Public()                // bypass JwtAuthGuard when needed
 ```
+
+`RolesGuard.canActivate` returns `true` when `@Roles()` metadata is absent, so unrestricted endpoints stay reachable (still JWT-protected by the global `JwtAuthGuard`).
 
 ### Event Emission
 ```typescript
@@ -268,13 +273,15 @@ npm run prisma:generate                       # Generate client
 
 ---
 
+**Jun 3, 2026** — Authorization + status-flow hardening from the business-rule audit. Fixed four findings: (C1) `RolesGuard` is now registered globally as `APP_GUARD` in `app.module.ts` alongside `JwtAuthGuard` — closes the bypass on `ThesisController`, which declared `@Roles(...)` decorators but never wired the guard, leaving every thesis endpoint role-unenforced for any authenticated caller. Per-controller `@UseGuards` decorators stay (harmless redundancy). (C2) Restored the period auto-transition cron to `'5 0 * * *'` (00:05 Asia/Ho_Chi_Minh) in `period.scheduler.ts`; a leftover dev test schedule (`'46 20 * * *'`) was active. (H1) `PreThesisApplicationsService.revokeApplication` now decrements the topic slot for any post-accept revokable status (`INSTRUCTOR_ACCEPTED`, `VERIFIED`, `INVALID_CREDITS`, `NOT_ENROLLED_EDUSOFT`, `PENDING_CREDIT_UPDATE`) — previously only the first two decremented, leaving topics permanently inflated after credit-failure revokes. Aligns with `adminDeleteApplication` which already did this. (H2) `ThesisService.markCompleted` now requires source status `DEFENSE_SCHEDULED` — admin force-finalize can no longer promote IN_PROGRESS / FAILED / DROPPED / NOT_ELIGIBLE to COMPLETED, which previously bypassed the entire grading pipeline. All 622 backend tests pass; new parameterized cases cover all blocked source statuses for H2 and all three post-accept revokable statuses for H1.
+
 **May 30, 2026** — Defense council generation now enforces chair feasibility strictly. New util `chair-matching.util.ts` runs Edmonds-Karp max-flow b-matching across (clusters ↔ chair candidates): an edge exists when the chair doesn't supervise in the cluster *and* either is a mandatory reviewer or there's a free seat (`mandatoryReviewerCount < councilSize`). `generateDraftCouncils` now throws `BadRequestException` listing every unchairable cluster (eligible chairs, rejected chairs and the rejection reason for each) when the matcher cannot assign every council a chair — silent fallback to "non-supervisor with highest title" is removed when `chairCandidates` is provided. Uncapped chairs preserve the original balance preference via an iterated min-supply formula (`ceil(K / uncappedCount)`, grown on infeasibility). New endpoint `POST /defense-councils/check-feasibility` runs the same pipeline up to (and including) matching and returns `{ feasible, reasons, councilEstimate, eligibleThesesCount }` without producing a draft — the frontend's new "Validate" button calls it before "Generate". Two-layer check: layer 1 = cheap cardinality (`checkChairCardinality`), layer 2 = full matching. 7 new tests in `chair-matching.util.spec.ts`, 5 in `defense-councils-generate.service.spec.ts` (cases A/C/D/E + cardinality). All 613 backend tests pass. See API_DOC §12.11.
 
 **May 26, 2026** — Password login (`POST /auth/login`) now takes `{ email, password }` instead of `{ userId, password }`. `LoginDto.email` validated with `@IsEmail()`; `LocalStrategy.usernameField` is `'email'`; `AuthService.validateUser` trims+lowercases the input and looks up the user via `findFirst({ where: { email: { equals, mode: 'insensitive' } } })` so any mixed-case OAuth-stored emails still match. OAuth path unchanged. `API_DOC.md` updated.
 
 **May 22, 2026 (prod auth hardening)** — Production now requires Microsoft OAuth: `POST /auth/login` is gated by `PasswordAuthGuard` (env `PASSWORD_AUTH_ENABLED`, default `false` in prod), and `POST /auth/register` was removed entirely (it accepted an arbitrary `role` from the request body, allowing self-provisioning). New envs `ADMIN_EMAILS` (whitelist that drives ADMIN promotion/demotion on OAuth) and `INSTRUCTOR_REQUIRE_PRE_REGISTRATION` (rejects unprovisioned `@hcmiu.edu.vn` logins, default `true` in prod) close the "any `@hcmiu.edu.vn` mail auto-becomes INSTRUCTOR" hole. `MicrosoftStrategy` no longer decides roles — all resolution lives in `AuthService.findOrCreateOAuthUser`. `GET /auth/oauth/status` extended with `passwordAuthEnabled` so the frontend can hide the password form. See "Auth & Role Assignment" section above. `deploy/.env.example`, `deploy/docker-compose.prod.yml`, and `server/.env.example` updated. 587 tests pass.
 
-**Last Updated**: May 22, 2026 — Frontend default `councilSize` raised from 3 to 5 (`CommitteeGenerationOverview.tsx`) so the MAX semantics (introduced May 20) have room to operate; with the default at 3, the floor `MIN_COUNCIL_SIZE=3` equaled the ceiling and every council was pinned at exactly 3 members. A short-lived experimental per-reviewer cap (`MAX_THESES_PER_REVIEWER_PER_COUNCIL=4`) was added then reverted — it did not change the structural "one reviewer per council" pattern (still 100% same-reviewer per resulting council), and implicitly overrode the admin's `maxThesesPerCouncil` setting.
+**Last Updated**: Jun 3, 2026 — Authorization + status-flow hardening (C1/C2/H1/H2 from business-rule audit). See top entry above. Earlier note: Frontend default `councilSize` raised from 3 to 5 (`CommitteeGenerationOverview.tsx`) so the MAX semantics (introduced May 20) have room to operate; with the default at 3, the floor `MIN_COUNCIL_SIZE=3` equaled the ceiling and every council was pinned at exactly 3 members. A short-lived experimental per-reviewer cap (`MAX_THESES_PER_REVIEWER_PER_COUNCIL=4`) was added then reverted — it did not change the structural "one reviewer per council" pattern (still 100% same-reviewer per resulting council), and implicitly overrode the admin's `maxThesesPerCouncil` setting.
 
 **May 20, 2026** — `councilSize` is now a **maximum** (ceiling), not an exact target. Generation may produce committees smaller than `councilSize` when fewer natural members exist, bounded below by a floor of 3 (`MIN_COUNCIL_SIZE` in `defense-councils.service.ts`). Algorithm change in `generateDraftCouncils`: cluster supervisors (SHOULD) still greedily fill up to the cap, but domain-matched outsiders are added only when total members are below the floor (or to host a required external chair). New post-generation invariants: throws if a council exceeds `councilSize` (max) or is below 3 (floor). DTO description on `councilSize` updated. UI shows "Up to 3 / 4 / 5" and label "Max committee size" (`CommitteeGenerationOverview.tsx`). 19 generate-spec tests passing including 2 new max-semantics cases.
 

@@ -910,9 +910,10 @@ export class PreThesisApplicationsService {
       );
     }
 
-    const wasAccepted =
-      application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED ||
-      application.status === PreThesisApplicationStatus.VERIFIED;
+    // Slot was consumed at INSTRUCTOR_ACCEPTED. Every downstream revokable
+    // status (VERIFIED / INVALID_CREDITS / NOT_ENROLLED_EDUSOFT /
+    // PENDING_CREDIT_UPDATE) still holds that slot until revoke releases it.
+    const slotConsumed = revokableStatuses.includes(application.status);
 
     const updated = await this.prisma.$transaction(async (prisma) => {
       const result = await prisma.preThesisApplication.update({
@@ -934,8 +935,7 @@ export class PreThesisApplicationsService {
         },
       });
 
-      // Decrement topic slot if was accepted/verified
-      if (wasAccepted) {
+      if (slotConsumed) {
         const currentTopic = await prisma.preThesisTopic.findUnique({
           where: { id: application.topic.id },
           select: { status: true },
