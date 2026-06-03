@@ -937,6 +937,12 @@ limit: number (optional)
 
 **Headers:** `Authorization: Bearer <token>` (Admin only)
 
+**Preconditions:**
+- Thesis status MUST be `DEFENSE_SCHEDULED`. Any other source status (`IN_PROGRESS`, `SUBMITTED`, `PHASE1_GRADING`, `ELIGIBLE_FOR_DEFENSE`, `NOT_ELIGIBLE`, `FAILED`, `DROPPED`, `COMPLETED`) returns `400 Bad Request`.
+- Period status must not be `ARCHIVED`.
+
+**Purpose:** Admin force-finalize after defense session when the Phase 2 auto-calc didn't fire (e.g., a council member never submitted). Normal pipeline completion is automatic via `checkPhase2Completion` once all council grades are in.
+
 ### 7.11 Get Thesis Statistics
 
 **GET** `/thesis/admin/stats`

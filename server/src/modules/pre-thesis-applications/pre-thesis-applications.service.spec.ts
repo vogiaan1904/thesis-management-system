@@ -974,39 +974,52 @@ describe('PreThesisApplicationsService', () => {
       });
     });
 
-    it('should revoke a non-accepted revokable status without slot decrement', async () => {
-      const application = makeApplication({
-        status: PreThesisApplicationStatus.INVALID_CREDITS,
-        student: { id: STUDENT_ID, fullName: 'John Student' },
-        topic: {
-          id: TOPIC_ID,
-          topicCode: 'PT001',
-          title: 'Test Topic',
-          instructorId: INSTRUCTOR_ID,
-          periodId: PERIOD_ID,
-        },
-      });
-      prisma.preThesisApplication.findUnique.mockResolvedValue(application);
-      prisma.period.findUnique.mockResolvedValue(makePeriod());
+    it.each([
+      PreThesisApplicationStatus.INVALID_CREDITS,
+      PreThesisApplicationStatus.NOT_ENROLLED_EDUSOFT,
+      PreThesisApplicationStatus.PENDING_CREDIT_UPDATE,
+    ])(
+      'should decrement slot when revoking from post-accept status %s (slot was consumed at accept)',
+      async (status) => {
+        const application = makeApplication({
+          status,
+          student: { id: STUDENT_ID, fullName: 'John Student' },
+          topic: {
+            id: TOPIC_ID,
+            topicCode: 'PT001',
+            title: 'Test Topic',
+            instructorId: INSTRUCTOR_ID,
+            periodId: PERIOD_ID,
+          },
+        });
+        prisma.preThesisApplication.findUnique.mockResolvedValue(application);
+        prisma.period.findUnique.mockResolvedValue(makePeriod());
+        prisma.preThesisTopic.findUnique.mockResolvedValue({
+          status: TopicStatus.ACTIVE,
+        });
 
-      const updated = {
-        ...application,
-        status: PreThesisApplicationStatus.ADMIN_REVOKED,
-        student: { id: STUDENT_ID, fullName: 'John Student' },
-        topic: {
-          id: TOPIC_ID,
-          topicCode: 'PT001',
-          title: 'Test Topic',
-          instructorId: INSTRUCTOR_ID,
-        },
-      };
-      prisma.preThesisApplication.update.mockResolvedValue(updated);
+        const updated = {
+          ...application,
+          status: PreThesisApplicationStatus.ADMIN_REVOKED,
+          student: { id: STUDENT_ID, fullName: 'John Student' },
+          topic: {
+            id: TOPIC_ID,
+            topicCode: 'PT001',
+            title: 'Test Topic',
+            instructorId: INSTRUCTOR_ID,
+          },
+        };
+        prisma.preThesisApplication.update.mockResolvedValue(updated);
+        prisma.preThesisTopic.update.mockResolvedValue({});
 
-      await service.revokeApplication(APPLICATION_ID);
+        await service.revokeApplication(APPLICATION_ID);
 
-      // Should NOT decrement topic slots since INVALID_CREDITS is not accepted/verified
-      expect(prisma.preThesisTopic.update).not.toHaveBeenCalled();
-    });
+        expect(prisma.preThesisTopic.update).toHaveBeenCalledWith({
+          where: { id: TOPIC_ID },
+          data: { currentStudents: { decrement: 1 } },
+        });
+      },
+    );
 
     it('should throw NotFoundException when application not found', async () => {
       prisma.preThesisApplication.findUnique.mockResolvedValue(null);

@@ -29,8 +29,7 @@ export class PeriodScheduler {
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  // @Cron('5 0 * * *', { timeZone: 'Asia/Ho_Chi_Minh' })
-  @Cron('46 20 * * *', { timeZone: 'Asia/Ho_Chi_Minh' })
+  @Cron('5 0 * * *', { timeZone: 'Asia/Ho_Chi_Minh' })
   async handleAutoTransitions() {
     this.logger.log('Running daily auto-transition check...');
 
