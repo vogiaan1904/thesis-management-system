@@ -14,7 +14,6 @@ BEGIN;
 
 INSERT INTO users (id, "userId", "fullName", email, password, role, major, program, "authProvider", "createdAt", "updatedAt")
 VALUES
-  (gen_random_uuid(), 'ITITIU22028', 'Nguyễn Phúc Đạt', 'ititiu22028@student.hcmiu.edu.vn', (SELECT password FROM users WHERE "userId" = 'ITCSIU22240' LIMIT 1), 'STUDENT', 'Information Technology', 'IU', 'local', NOW(), NOW()),
   (gen_random_uuid(), 'ITITIU19014', 'Nguyễn Hữu Hoàng', 'ititiu19014@student.hcmiu.edu.vn', (SELECT password FROM users WHERE "userId" = 'ITCSIU22240' LIMIT 1), 'STUDENT', 'Information Technology', 'IU', 'local', NOW(), NOW()),
   (gen_random_uuid(), 'ITITIU22076', 'Lương Quang Huy', 'ititiu22076@student.hcmiu.edu.vn', (SELECT password FROM users WHERE "userId" = 'ITCSIU22240' LIMIT 1), 'STUDENT', 'Information Technology', 'IU', 'local', NOW(), NOW()),
   (gen_random_uuid(), 'ITCSIU21189', 'Nguyễn Bình Phương Huy', 'itcsiu21189@student.hcmiu.edu.vn', (SELECT password FROM users WHERE "userId" = 'ITCSIU22240' LIMIT 1), 'STUDENT', 'Computer Science', 'IU', 'local', NOW(), NOW()),
@@ -245,11 +244,6 @@ INSERT INTO theses (id, "periodId", "instructorId",
   "enrollmentStatus", "creditsVerified", "enrollmentVerifiedBy", "enrollmentVerifiedAt",
   "createdAt", "updatedAt")
 VALUES
-  (gen_random_uuid(), (SELECT id FROM periods WHERE code = 'SEM2-2526'), (SELECT id FROM users WHERE "userId" = 'INST001'),
-    (SELECT id FROM users WHERE "userId" = 'ITITIU22028'), 'ITITIU22028', 'Nguyễn Phúc Đạt',
-    'Development of an Intelligent WebBased Framework for Early Detection of Burnout in the Industrial Workforce', 'Research and development project for thesis requirements.', 'SUBMITTED',
-    'VERIFIED', 130, (SELECT id FROM users WHERE "userId" = 'ADMIN001'), '2026-03-09',
-    NOW(), NOW()),
   (gen_random_uuid(), (SELECT id FROM periods WHERE code = 'SEM2-2526'), (SELECT id FROM users WHERE "userId" = 'INST001'),
     (SELECT id FROM users WHERE "userId" = 'ITITIU19014'), 'ITITIU19014', 'Nguyễn Hữu Hoàng',
     'Context-Aware Vocabulary Recommendation for L2 Learners using Definition-Based Cross-Encoders', 'Research and development project for thesis requirements.', 'SUBMITTED',
@@ -1347,7 +1341,6 @@ VALUES
 
 INSERT INTO thesis_topic_registration_forms (id, "thesisId", "allSigned", "createdAt", "updatedAt")
 VALUES
-  (gen_random_uuid(), (SELECT id FROM theses WHERE "studentUserId" = 'ITITIU22028' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), false, NOW(), NOW()),
   (gen_random_uuid(), (SELECT id FROM theses WHERE "studentUserId" = 'ITITIU19014' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), false, NOW(), NOW()),
   (gen_random_uuid(), (SELECT id FROM theses WHERE "studentUserId" = 'ITITIU22076' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), false, NOW(), NOW()),
   (gen_random_uuid(), (SELECT id FROM theses WHERE "studentUserId" = 'ITCSIU21189' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), false, NOW(), NOW()),
@@ -1573,10 +1566,6 @@ VALUES
 
 INSERT INTO thesis_domains ("thesisId", "domainId")
 VALUES
-  ((SELECT id FROM theses WHERE "studentUserId" = 'ITITIU22028' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), (SELECT id FROM domains WHERE name = 'Artificial Intelligence')),
-  ((SELECT id FROM theses WHERE "studentUserId" = 'ITITIU22028' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), (SELECT id FROM domains WHERE name = 'Natural Language Processing')),
-  ((SELECT id FROM theses WHERE "studentUserId" = 'ITITIU22028' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), (SELECT id FROM domains WHERE name = 'Machine Learning')),
-  ((SELECT id FROM theses WHERE "studentUserId" = 'ITITIU22028' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), (SELECT id FROM domains WHERE name = 'Deep Learning')),
   ((SELECT id FROM theses WHERE "studentUserId" = 'ITITIU19014' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), (SELECT id FROM domains WHERE name = 'Artificial Intelligence')),
   ((SELECT id FROM theses WHERE "studentUserId" = 'ITITIU19014' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), (SELECT id FROM domains WHERE name = 'Natural Language Processing')),
   ((SELECT id FROM theses WHERE "studentUserId" = 'ITITIU19014' AND "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')), (SELECT id FROM domains WHERE name = 'Machine Learning')),

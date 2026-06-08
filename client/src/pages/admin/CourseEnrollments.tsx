@@ -206,14 +206,59 @@ export default function CourseEnrollments() {
 
         {/* Content below tabs */}
         <div className="grid grid-cols-5 gap-4 p-4 items-stretch">
-          {/* Upload Zone */}
-          <div className="col-span-2 flex min-w-0">
+          {/* Upload Zone + Format Guide */}
+          <div className="col-span-2 flex flex-col gap-3 min-w-0">
             <FileUploadZone
               onUpload={handleFileUpload}
               isUploading={uploadMutation.isPending}
               accept=".xlsx,.xls"
               maxSizeMB={10}
             />
+
+            {/* Column format reference */}
+            <div className="bg-white rounded-lg shadow-sm p-4">
+              <p className="text-xs font-semibold text-gray-700 mb-2.5">Accepted column headers</p>
+              <div className="space-y-3">
+                {[
+                  {
+                    label: 'Student ID',
+                    required: true,
+                    aliases: ['Student ID', 'MSSV', 'Mã Số Sinh Viên'],
+                  },
+                  {
+                    label: 'Full Name',
+                    required: true,
+                    aliases: ['Full Name', 'HoTen', 'Ho Ten', 'Họ và Tên', 'Họ Tên'],
+                  },
+                  {
+                    label: 'Credits',
+                    required: false,
+                    aliases: ['Credits', 'Số Tín Chỉ', 'Tín Chỉ', 'SoTCTL', 'So TCTL', 'STCTL'],
+                  },
+                ].map(({ label, required, aliases }) => (
+                  <div key={label}>
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className="text-xs font-medium text-gray-700">{label}</span>
+                      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                        required ? 'bg-[#7C2946]/10 text-[#7C2946]' : 'bg-gray-100 text-gray-500'
+                      }`}>
+                        {required ? 'required' : 'optional'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {aliases.map((alias) => (
+                        <code key={alias} className="text-[10px] bg-gray-100 text-gray-600 rounded px-1.5 py-0.5 font-mono">
+                          {alias}
+                        </code>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-gray-400 mt-3 pt-2 border-t border-gray-100">
+                Sheet is auto-detected. Multi-group files are supported.
+              </p>
+            </div>
           </div>
 
           {/* Batch History */}

@@ -118,11 +118,11 @@ export default function InstructorProfile() {
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {profile.domains.map((domain) => (
                 <span
                   key={domain.id}
-                  className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#7C2946]/10 text-sm text-[#7C2946]"
+                  className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-[#7C2946]/10 text-[#7C2946]"
                 >
                   {domain.name}
                 </span>

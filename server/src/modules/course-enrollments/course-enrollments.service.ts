@@ -198,7 +198,7 @@ export class CourseEnrollmentsService {
 
       const isCreditsHeader = (cell: string | number | boolean): boolean =>
         typeof cell === 'string' &&
-        /^credits$|^số\s*tín\s*chỉ$|^tín\s*chỉ$|^sotctl$|^so\s*tctl$/i.test(
+        /^credits$|^số\s*tín\s*chỉ$|^tín\s*chỉ$|^sotctl$|^so\s*tctl$|^stctl$/i.test(
           cell.trim(),
         );
 

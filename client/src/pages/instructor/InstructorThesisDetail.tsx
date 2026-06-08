@@ -8,7 +8,7 @@ import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import InstructorRegistrationFormCard from '../../components/instructor/InstructorRegistrationFormCard';
 import CriteriaGradeForm from '../../components/instructor/CriteriaGradeForm';
-import { FileText, ExternalLink, Download, Pencil, Award } from 'lucide-react';
+import { FileText, ExternalLink, Download, Pencil, Award, Globe } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { format } from 'date-fns';
 import {
@@ -141,6 +141,19 @@ export default function InstructorThesisDetail() {
                 </>
               )}
             </div>
+            {thesis.domains && thesis.domains.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap mt-3">
+                <Globe className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
+                {thesis.domains.map((d) => (
+                  <span
+                    key={d.id}
+                    className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-[#7C2946]/10 text-[#7C2946]"
+                  >
+                    {d.name}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
