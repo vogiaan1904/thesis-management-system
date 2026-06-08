@@ -6,6 +6,8 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import type { Express } from 'express';
+import { extname } from 'path';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
 import { InjectQueue } from '@nestjs/bull';
@@ -86,7 +88,9 @@ export class CourseEnrollmentsService {
 
     // Upload to MinIO
     const timestamp = Date.now();
-    const objectName = `${periodId}/${courseType}/${timestamp}_${file.originalname}`;
+    const ext =
+      extname(file.originalname).replace(/[^a-zA-Z0-9.]/g, '') || '.xlsx';
+    const objectName = `${periodId}/${courseType}/${timestamp}-${randomUUID()}${ext}`;
 
     await this.storageService.uploadFile(
       this.storageService.BUCKETS.ENROLLMENT_FILES,
@@ -423,6 +427,13 @@ export class CourseEnrollmentsService {
         },
       });
 
+      // Remove the raw Excel from object storage — the DB records are the
+      // authoritative audit trail; no download endpoint serves this file.
+      await this.storageService.deleteFile(
+        this.storageService.BUCKETS.ENROLLMENT_FILES,
+        fileUrl,
+      );
+
       this.logger.log(`Batch ${batchId} processed successfully`);
       this.gateway.notifyBatchCompleted(
         batchId,
@@ -467,6 +478,16 @@ export class CourseEnrollmentsService {
         where: { id: batchId },
         data: { status: BatchStatus.FAILED },
       });
+
+      // Best-effort cleanup — processing failed so the file is no longer useful
+      try {
+        await this.storageService.deleteFile(
+          this.storageService.BUCKETS.ENROLLMENT_FILES,
+          fileUrl,
+        );
+      } catch {
+        // Ignore; DB record remains as audit trail
+      }
 
       this.gateway.notifyBatchCompleted(
         batchId,

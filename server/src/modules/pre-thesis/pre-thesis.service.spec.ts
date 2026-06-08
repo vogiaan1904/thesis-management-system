@@ -9,17 +9,12 @@ import {
 import { SubmissionType } from '@prisma/client';
 import { PreThesisService } from './pre-thesis.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import {
   createMockPrismaService,
   MockPrismaService,
 } from '../../test/helpers/prisma.mock';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
-import * as fs from 'fs';
-
-jest.mock('fs', () => {
-  const actual = jest.requireActual('fs');
-  return { ...actual, unlinkSync: jest.fn() };
-});
 
 const STUDENT_ID = 'student-uuid-1';
 const INSTRUCTOR_ID = 'instructor-uuid-1';
@@ -91,16 +86,23 @@ describe('PreThesisService', () => {
   let service: PreThesisService;
   let prisma: MockPrismaService;
   let eventEmitter: { emit: jest.Mock };
+  let storageService: { uploadFile: jest.Mock; deleteFile: jest.Mock; BUCKETS: Record<string, string> };
 
   beforeEach(async () => {
     prisma = createMockPrismaService();
     eventEmitter = { emit: jest.fn() };
+    storageService = {
+      uploadFile: jest.fn().mockResolvedValue('object-key'),
+      deleteFile: jest.fn().mockResolvedValue(undefined),
+      BUCKETS: { REPORTS: 'thesis-reports' },
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PreThesisService,
         { provide: PrismaService, useValue: prisma },
         { provide: EventEmitter2, useValue: eventEmitter },
+        { provide: StorageService, useValue: storageService },
       ],
     }).compile();
 
@@ -442,7 +444,10 @@ describe('PreThesisService', () => {
       );
 
       expect(result).toEqual({ message: 'Submission deleted successfully' });
-      expect(fs.unlinkSync).toHaveBeenCalledWith('/uploads/report.pdf');
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        'thesis-reports',
+        '/uploads/report.pdf',
+      );
     });
 
     it('should throw NotFoundException when pre-thesis not found', async () => {
@@ -503,7 +508,7 @@ describe('PreThesisService', () => {
 
       await service.deleteSubmission(STUDENT_ID, PRE_THESIS_ID, SUBMISSION_ID);
 
-      expect(fs.unlinkSync).not.toHaveBeenCalled();
+      expect(storageService.deleteFile).not.toHaveBeenCalled();
     });
   });
 

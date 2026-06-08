@@ -14,10 +14,9 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response, Express } from 'express';
-import { diskStorage } from 'multer';
-import { extname, join } from 'path';
-import { createReadStream, existsSync } from 'fs';
+import { memoryStorage } from 'multer';
 import { PreThesisService } from './pre-thesis.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { CreatePreThesisSubmissionDto } from './dto/create-pre-thesis-submission.dto';
 import { AdminPreThesisFilterDto } from './dto/admin-pre-thesis-filter.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -34,15 +33,9 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 
-// Multer configuration for pre-thesis file uploads
+// Multer configuration for pre-thesis file uploads (memory storage — files go to S3, not disk)
 const multerConfig = {
-  storage: diskStorage({
-    destination: './uploads/pre-thesis',
-    filename: (req, file, callback) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      callback(null, `${uniqueSuffix}${extname(file.originalname)}`);
-    },
-  }),
+  storage: memoryStorage(),
   fileFilter: (
     req: Express.Request,
     file: Express.Multer.File,
@@ -69,7 +62,10 @@ const multerConfig = {
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class PreThesisController {
-  constructor(private readonly preThesisService: PreThesisService) {}
+  constructor(
+    private readonly preThesisService: PreThesisService,
+    private readonly storageService: StorageService,
+  ) {}
 
   // ============ STUDENT ENDPOINTS ============
 
@@ -216,6 +212,7 @@ export class PreThesisController {
   @Get('files/:submissionId')
   @ApiOperation({ summary: 'Download a pre-thesis submission file' })
   @ApiResponse({ status: 200, description: 'File stream' })
+  @ApiResponse({ status: 404, description: 'Submission or file not found' })
   async downloadFile(
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Res() res: Response,
@@ -227,11 +224,10 @@ export class PreThesisController {
       return res.status(404).json({ message: 'File not found' });
     }
 
-    const filePath = join(process.cwd(), submission.filePath);
-
-    if (!existsSync(filePath)) {
-      return res.status(404).json({ message: 'File not found on server' });
-    }
+    const stream = await this.storageService.downloadStream(
+      this.storageService.BUCKETS.REPORTS,
+      submission.filePath,
+    );
 
     res.setHeader(
       'Content-Disposition',
@@ -242,8 +238,7 @@ export class PreThesisController {
       submission.mimeType || 'application/octet-stream',
     );
 
-    const fileStream = createReadStream(filePath);
-    fileStream.pipe(res);
+    stream.pipe(res);
   }
 
   // ============ INSTRUCTOR ENDPOINTS ============

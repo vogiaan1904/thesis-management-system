@@ -86,14 +86,20 @@ export class AppConfigService {
 
   // Storage Configuration (Garage S3-compatible)
   get storageConfig() {
+    const accessKey = this.get('STORAGE_ACCESS_KEY');
+    const secretKey = this.get('STORAGE_SECRET_KEY');
+    if (this.isProd && (!accessKey || !secretKey)) {
+      throw new Error(
+        'STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY must be set in production',
+      );
+    }
     return {
       endPoint: this.get('STORAGE_ENDPOINT') || 'localhost',
       port: this.getNumber('STORAGE_PORT') || 3900,
       useSSL: this.get('STORAGE_USE_SSL') === 'true',
       region: this.get('STORAGE_REGION') || 'garage',
-      accessKey: this.get('STORAGE_ACCESS_KEY') || 'thesisaccesskey00001',
-      secretKey:
-        this.get('STORAGE_SECRET_KEY') || 'thesyssecretkey0000000000000000001',
+      accessKey: accessKey || 'thesisaccesskey00001',
+      secretKey: secretKey || 'thesyssecretkey0000000000000000001',
       buckets: {
         THESIS_REGISTRATION_FORMS:
           this.get('STORAGE_BUCKET_THESIS_REGISTRATION_FORMS') ||

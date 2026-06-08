@@ -5,10 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Express } from 'express';
+import { extname } from 'path';
+import { randomUUID } from 'crypto';
 import { Prisma, SubmissionType } from '@prisma/client';
-import { unlinkSync } from 'fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type { DeliverableSubmittedEvent } from '../notifications/notification-events';
 import { assertPeriodStatus } from '../../common/utils/period-status.util';
@@ -25,6 +27,7 @@ export class PreThesisService {
   constructor(
     private prisma: PrismaService,
     private eventEmitter: EventEmitter2,
+    private storageService: StorageService,
   ) {}
 
   /**
@@ -181,8 +184,16 @@ export class PreThesisService {
     };
 
     if (dto.type === SubmissionType.REPORT && file) {
+      const ext = extname(file.originalname);
+      const objectKey = `pre-thesis/${preThesisId}/${Date.now()}-${randomUUID()}${ext}`;
+      await this.storageService.uploadFile(
+        this.storageService.BUCKETS.REPORTS,
+        objectKey,
+        file.buffer,
+        { 'Content-Type': file.mimetype },
+      );
       submissionData.fileName = file.originalname;
-      submissionData.filePath = file.path;
+      submissionData.filePath = objectKey;
       submissionData.fileSize = file.size;
       submissionData.mimeType = file.mimetype;
     } else if (dto.type === SubmissionType.REPOSITORY) {
@@ -286,12 +297,15 @@ export class PreThesisService {
       }
     }
 
-    // Delete file from disk if exists
-    if (submission.filePath) {
+    // Delete the S3 object for REPORT submissions
+    if (submission.filePath && submission.type === SubmissionType.REPORT) {
       try {
-        unlinkSync(submission.filePath);
+        await this.storageService.deleteFile(
+          this.storageService.BUCKETS.REPORTS,
+          submission.filePath,
+        );
       } catch {
-        // File might not exist, ignore error
+        // Best-effort; proceed with DB deletion regardless
       }
     }
 
