@@ -54,10 +54,11 @@ export default function MyThesis() {
 
   const submissionDeadline = thesis.period?.submissionDeadline;
   const submissions = thesis.submissions || [];
-  const isInProgress = thesis.status === 'IN_PROGRESS';
+  const TERMINAL_STATUSES = ['COMPLETED', 'FAILED', 'DROPPED', 'NOT_ELIGIBLE'];
   const isCompleted = thesis.status === 'COMPLETED';
   const now = new Date();
   const deadlinePassed = submissionDeadline ? now > new Date(submissionDeadline) : false;
+  const canSubmit = !TERMINAL_STATUSES.includes(thesis.status) && !deadlinePassed;
 
   return (
     <>
@@ -252,12 +253,12 @@ export default function MyThesis() {
             <SubmissionList
               submissions={submissions}
               thesisId={thesis.id}
-              canDelete={isInProgress && !deadlinePassed}
+              canDelete={canSubmit}
             />
           </div>
 
           {/* Submission Form */}
-          {isInProgress && (
+          {!TERMINAL_STATUSES.includes(thesis.status) && (
             <div className="pt-4 border-t border-gray-100">
               <p className="text-xs font-medium text-gray-500 mb-3">Add New Submission</p>
               <SubmissionForm
