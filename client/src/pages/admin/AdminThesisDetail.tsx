@@ -9,7 +9,7 @@ import EditThesisInfoModal from '../../components/admin/EditThesisInfoModal';
 import { useThesisById } from '../../hooks/useThesis';
 import { useThesisGrades } from '../../hooks/useThesisGrades';
 import { useThesisReviewer, useRemoveReviewer } from '../../hooks/useThesisReviewers';
-import { UserPlus, UserMinus, Pencil } from 'lucide-react';
+import { UserPlus, UserMinus, Pencil, Globe } from 'lucide-react';
 import type { ThesisStatus } from '../../types';
 
 export default function AdminThesisDetail() {
@@ -113,6 +113,21 @@ export default function AdminThesisDetail() {
               )}
             </div>
           </div>
+
+          {/* Research Domains */}
+          {thesis.domains && thesis.domains.length > 0 && (
+            <div className="px-4 py-3 border-t border-gray-100 flex items-center gap-1.5 flex-wrap">
+              <Globe className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" strokeWidth={1.5} />
+              {thesis.domains.map((d) => (
+                <span
+                  key={d.id}
+                  className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-[#7C2946]/10 text-[#7C2946]"
+                >
+                  {d.name}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Reviewer Section */}
