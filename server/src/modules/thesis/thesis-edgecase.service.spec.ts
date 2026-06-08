@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ThesisService } from './thesis.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { createMockPrismaService } from '../../test/helpers/prisma.mock';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -19,6 +20,14 @@ describe('ThesisService — Edge Case Fixes', () => {
         ThesisService,
         { provide: PrismaService, useValue: prisma },
         { provide: EventEmitter2, useValue: eventEmitter },
+        {
+          provide: StorageService,
+          useValue: {
+            uploadFile: jest.fn().mockResolvedValue('object-key'),
+            deleteFile: jest.fn().mockResolvedValue(undefined),
+            BUCKETS: { REPORTS: 'thesis-reports' },
+          },
+        },
       ],
     }).compile();
 

@@ -6,8 +6,11 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Express } from 'express';
+import { extname } from 'path';
+import { randomUUID } from 'crypto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 import type {
   ThesisCreatedEvent,
@@ -50,6 +53,7 @@ export class ThesisService {
   constructor(
     private prisma: PrismaService,
     private eventEmitter: EventEmitter2,
+    private storageService: StorageService,
   ) {}
 
   /**
@@ -554,8 +558,16 @@ export class ThesisService {
     };
 
     if (dto.type === SubmissionType.REPORT && file) {
+      const ext = extname(file.originalname);
+      const objectKey = `thesis/${thesisId}/${Date.now()}-${randomUUID()}${ext}`;
+      await this.storageService.uploadFile(
+        this.storageService.BUCKETS.REPORTS,
+        objectKey,
+        file.buffer,
+        { 'Content-Type': file.mimetype },
+      );
       submissionData.fileName = file.originalname;
-      submissionData.filePath = file.path;
+      submissionData.filePath = objectKey;
       submissionData.fileSize = file.size;
       submissionData.mimeType = file.mimetype;
     } else if (dto.type === SubmissionType.REPOSITORY) {
@@ -589,6 +601,35 @@ export class ThesisService {
       where: { thesisId },
       orderBy: { submittedAt: 'desc' },
     });
+  }
+
+  /**
+   * Get a single submission by ID with ownership enforcement.
+   * Returns the record if the caller is the thesis student, supervisor, or admin.
+   */
+  async getSubmissionById(
+    submissionId: string,
+    userId: string,
+    userRole: UserRole,
+  ) {
+    const sub = await this.prisma.thesisSubmission.findUnique({
+      where: { id: submissionId },
+      include: {
+        thesis: { select: { studentId: true, instructorId: true } },
+      },
+    });
+
+    if (!sub) throw new NotFoundException('Submission not found');
+    if (!sub.filePath) throw new NotFoundException('No file attached to this submission');
+
+    if (userRole !== UserRole.ADMIN) {
+      const owns =
+        sub.thesis.studentId === userId ||
+        sub.thesis.instructorId === userId;
+      if (!owns) throw new ForbiddenException('Not authorized to download this file');
+    }
+
+    return sub;
   }
 
   /**
@@ -637,6 +678,18 @@ export class ThesisService {
         throw new BadRequestException(
           'Cannot delete submission after deadline',
         );
+      }
+    }
+
+    // Delete the S3 object for REPORT submissions before removing the DB record
+    if (submission.filePath && submission.type === SubmissionType.REPORT) {
+      try {
+        await this.storageService.deleteFile(
+          this.storageService.BUCKETS.REPORTS,
+          submission.filePath,
+        );
+      } catch {
+        // Best-effort; proceed with DB deletion regardless
       }
     }
 

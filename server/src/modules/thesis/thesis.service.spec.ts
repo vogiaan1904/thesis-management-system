@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ThesisService } from './thesis.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { StorageService } from '../../infra/storage/storage.service';
 import {
   createMockPrismaService,
   MockPrismaService,
@@ -119,10 +120,16 @@ describe('ThesisService', () => {
   let service: ThesisService;
   let prisma: MockPrismaService;
   let eventEmitter: { emit: jest.Mock };
+  let storageService: { uploadFile: jest.Mock; deleteFile: jest.Mock; BUCKETS: Record<string, string> };
 
   beforeEach(async () => {
     prisma = createMockPrismaService();
     eventEmitter = { emit: jest.fn() };
+    storageService = {
+      uploadFile: jest.fn().mockResolvedValue('object-key'),
+      deleteFile: jest.fn().mockResolvedValue(undefined),
+      BUCKETS: { REPORTS: 'thesis-reports' },
+    };
 
     // Mock default responses for thesis.service
     prisma.user.findMany.mockResolvedValue([]);
@@ -133,6 +140,7 @@ describe('ThesisService', () => {
         ThesisService,
         { provide: PrismaService, useValue: prisma },
         { provide: EventEmitter2, useValue: eventEmitter },
+        { provide: StorageService, useValue: storageService },
       ],
     }).compile();
 
@@ -533,12 +541,18 @@ describe('ThesisService', () => {
       );
 
       expect(result).toBeDefined();
+      expect(storageService.uploadFile).toHaveBeenCalledWith(
+        'thesis-reports',
+        expect.stringMatching(/^thesis\//),
+        expect.any(Buffer),
+        { 'Content-Type': 'application/pdf' },
+      );
       expect(prisma.thesisSubmission.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           thesisId: THESIS_ID,
           type: SubmissionType.REPORT,
           fileName: 'report.pdf',
-          filePath: '/uploads/report.pdf',
+          filePath: expect.stringMatching(/^thesis\//),
         }),
       });
     });

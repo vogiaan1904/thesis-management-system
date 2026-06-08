@@ -14,9 +14,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response, Express } from 'express';
-import { diskStorage } from 'multer';
-import { extname, join } from 'path';
-import { createReadStream, existsSync } from 'fs';
+import { memoryStorage } from 'multer';
+import { StorageService } from '../../infra/storage/storage.service';
 import {
   ApiTags,
   ApiOperation,
@@ -35,21 +34,14 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
 
-// Multer configuration for file uploads
+// Multer configuration for file uploads (memory storage — files go to S3, not disk)
 const multerConfig = {
-  storage: diskStorage({
-    destination: './uploads/thesis',
-    filename: (req, file, callback) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      callback(null, `${uniqueSuffix}${extname(file.originalname)}`);
-    },
-  }),
+  storage: memoryStorage(),
   fileFilter: (
     req: Express.Request,
     file: Express.Multer.File,
     callback: (error: Error | null, acceptFile: boolean) => void,
   ) => {
-    // Only allow PDF and DOCX
     const allowedMimes = [
       'application/pdf',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -70,7 +62,10 @@ const multerConfig = {
 @ApiBearerAuth()
 @Controller('thesis')
 export class ThesisController {
-  constructor(private readonly thesisService: ThesisService) {}
+  constructor(
+    private readonly thesisService: ThesisService,
+    private readonly storageService: StorageService,
+  ) {}
 
   // ============ STUDENT ENDPOINTS ============
 
@@ -167,37 +162,33 @@ export class ThesisController {
   // ============ FILE DOWNLOAD ============
 
   @Get('files/:submissionId')
-  @ApiOperation({ summary: 'Download a thesis file' })
+  @ApiOperation({ summary: 'Download a thesis submission file' })
   @ApiResponse({ status: 200, description: 'File stream' })
+  @ApiResponse({ status: 403, description: 'Not authorized' })
+  @ApiResponse({ status: 404, description: 'Submission or file not found' })
   async downloadFile(
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') userRole: UserRole,
     @Res() res: Response,
   ) {
-    const submission = await this.thesisService.getSubmissions(submissionId);
+    const sub = await this.thesisService.getSubmissionById(
+      submissionId,
+      userId,
+      userRole,
+    );
 
-    // Find the specific submission
-    const sub = Array.isArray(submission)
-      ? submission.find((s) => s.id === submissionId)
-      : null;
-
-    if (!sub || !sub.filePath) {
-      return res.status(404).json({ message: 'File not found' });
-    }
-
-    const filePath = join(process.cwd(), sub.filePath);
-
-    if (!existsSync(filePath)) {
-      return res.status(404).json({ message: 'File not found on server' });
-    }
+    const stream = await this.storageService.downloadStream(
+      this.storageService.BUCKETS.REPORTS,
+      sub.filePath,
+    );
 
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="${sub.fileName}"`,
     );
     res.setHeader('Content-Type', sub.mimeType || 'application/octet-stream');
-
-    const fileStream = createReadStream(filePath);
-    fileStream.pipe(res);
+    stream.pipe(res);
   }
 
   // ============ INSTRUCTOR ENDPOINTS ============
