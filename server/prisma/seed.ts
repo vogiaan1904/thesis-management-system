@@ -267,7 +267,7 @@ async function main() {
   const period2 = await prisma.period.upsert({
     where: { code: 'SEM2-2526' },
     update: {
-      status: PeriodStatus.EXECUTION,
+      status: PeriodStatus.VERIFICATION,
       isCurrent: true,
     },
     create: {
@@ -275,7 +275,7 @@ async function main() {
       name: 'Semester 2',
       semester: 2,
       academicYear: '2025-2026',
-      status: PeriodStatus.EXECUTION,
+      status: PeriodStatus.VERIFICATION,
       planningStartDate: new Date('2026-01-15'),
       planningEndDate: new Date('2026-02-07'),
       registrationStartDate: new Date('2026-02-08'),
@@ -299,10 +299,10 @@ async function main() {
       semester: 3,
       academicYear: '2025-2026',
       status: PeriodStatus.REGISTRATION,
-      planningStartDate: new Date('2026-06-15'),
-      planningEndDate: new Date('2026-07-05'),
-      registrationStartDate: new Date('2026-07-06'),
-      registrationEndDate: new Date('2026-07-20'),
+      planningStartDate: new Date('2026-05-15'),
+      planningEndDate: new Date('2026-06-01'),
+      registrationStartDate: new Date('2026-06-02'),
+      registrationEndDate: new Date('2026-06-20'),
       reviewDeadline: new Date('2026-07-28'),
       verificationDate: new Date('2026-08-03'),
       submissionDeadline: new Date('2026-10-15'),

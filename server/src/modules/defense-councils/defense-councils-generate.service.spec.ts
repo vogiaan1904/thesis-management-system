@@ -652,9 +652,11 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       expect(result[0].members).toHaveLength(3);
     });
 
-    it('should keep all cluster supervisors as SHOULD-fillers when they fit under max', async () => {
-      // Reviewer revX + 3 supervisors, councilSize=5. All 4 should be on the
-      // council (no outsider needed since we are at the floor already).
+    it('should fill supervisors only up to the floor, not pack to the max', async () => {
+      // Reviewer revX + 3 supervisors, councilSize=5. councilSize is a MAX, so
+      // supervisors fill only up to the floor (MIN_COUNCIL_SIZE=3): revX is
+      // mandatory, then 2 of the 3 supervisors are seated to reach 3. The third
+      // supervisor is dropped — the council is NOT packed to 5.
       const theses = [
         makeThesis('t1', 'supA', 'revX'),
         makeThesis('t2', 'supB', 'revX'),
@@ -677,13 +679,16 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
 
       expect(result).toHaveLength(1);
       const memberIds = new Set(result[0].members.map((m) => m.userId));
-      // revX mandatory, all 3 supervisors fit under max=5
+      // revX (reviewer) is mandatory and chairs the council.
       expect(memberIds.has('revX')).toBe(true);
-      expect(memberIds.has('supA')).toBe(true);
-      expect(memberIds.has('supB')).toBe(true);
-      expect(memberIds.has('supC')).toBe(true);
-      // Total = 4 (above floor, below max — no outsider added)
-      expect(result[0].members).toHaveLength(4);
+      // Council sits at the floor of 3, not the max of 5.
+      expect(result[0].members).toHaveLength(3);
+      // Exactly 2 of the 3 supervisors are seated; the surplus one is dropped.
+      const seatedSupervisors = ['supA', 'supB', 'supC'].filter((id) =>
+        memberIds.has(id),
+      );
+      expect(seatedSupervisors).toHaveLength(2);
+      // No outsider needed — floor reached by reviewer + supervisors.
       expect(memberIds.has('extD')).toBe(false);
     });
 

@@ -865,23 +865,35 @@ export class DefenseCouncilsService {
         );
 
       const selectedIds = new Set(mandatoryMembers.map((m) => m.instructor.id));
-      // councilSize is the MAX (ceiling). Council size is naturally driven by
-      // mandatory reviewers + SHOULD-filler supervisors, bounded above by
-      // councilSize and below by MIN_COUNCIL_SIZE.
+      // councilSize is the MAX (ceiling); MIN_COUNCIL_SIZE is the target floor.
+      // Supervisors (SHOULD) fill seats only up to the floor — they do NOT pack
+      // the council up to the ceiling just because empty seats exist. This keeps
+      // councils lean: surplus supervisors are dropped rather than seated to
+      // fill the cap. Consequence: a thesis may be defended without its own
+      // supervisor on the council, which is acceptable because supervisor
+      // attendance is SHOULD, not MUST (reviewer remains MUST).
       const remainingSeats = Math.max(0, councilSize - mandatoryMembers.length);
+      // How many supervisor seats are needed to reach the floor target.
+      const supervisorSeatTarget = Math.max(
+        0,
+        MIN_COUNCIL_SIZE - mandatoryMembers.length,
+      );
 
       let fillers: ScoredMember[] = [];
 
       if (remainingSeats > 0) {
-        // SHOULD: include all cluster supervisors that fit under the cap.
-        // Greedy fill (up to remainingSeats), best-scored first.
+        // SHOULD: seat cluster supervisors, best-scored first, but only up to the
+        // floor target (bounded by the ceiling) — never packed to the cap.
         const supervisorCandidates = [...clusterSupervisorIds]
           .filter((sid) => !selectedIds.has(sid))
           .map((sid) => scoreCandidate(sid))
           .filter((m): m is ScoredMember => m !== null)
           .sort((a, b) => b.score - a.score || a.workload - b.workload);
 
-        fillers = supervisorCandidates.slice(0, remainingSeats);
+        fillers = supervisorCandidates.slice(
+          0,
+          Math.min(supervisorSeatTarget, remainingSeats),
+        );
 
         // Outsiders are added ONLY to reach the floor (MIN_COUNCIL_SIZE).
         // councilSize is a max, not a target — empty seats are fine above the
@@ -1095,7 +1107,7 @@ export class DefenseCouncilsService {
       }));
 
       return {
-        name: `Council ${index + 1}`,
+        name: `Committee ${index + 1}`,
         members: membersWithRoles.map((s) => ({
           userId: s.instructor.id,
           fullName: s.instructor.fullName,

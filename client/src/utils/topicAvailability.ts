@@ -53,11 +53,13 @@ export function isSemesterOpenForRegistration(semester: Semester | null): boolea
 }
 
 /**
- * Determines if a semester is "active" (not in execution phase yet)
+ * Returns true if the semester is in a state that could allow new registrations
+ * (i.e. not yet in EXECUTION or ARCHIVED). Note: being open for registration also
+ * requires isRegistrationOpen (status=REGISTRATION + within dates) — checked separately.
  */
 export function isSemesterActive(semester: Semester | null): boolean {
   if (!semester) return false;
-  return semester.status !== 'EXECUTION';
+  return semester.status !== 'EXECUTION' && semester.status !== 'ARCHIVED';
 }
 
 /**
@@ -72,12 +74,14 @@ export function getTopicAvailability(
   const availableSlots = topic.maxStudents - topic.currentStudents;
   const hasSlots = availableSlots > 0;
 
-  // Check 1: Semester must be active (not completed)
+  // Check 1: Semester must not be in execution or beyond (registration is closed)
   if (!isSemesterActive(semester)) {
     return {
       canApply: false,
       effectiveStatus: 'SEMESTER_CLOSED',
-      unavailabilityReason: 'This semester has been completed',
+      unavailabilityReason: semester?.status === 'EXECUTION'
+        ? 'Registration is closed — semester is in execution phase'
+        : 'This semester has ended',
       showAsAvailable: false,
     };
   }
