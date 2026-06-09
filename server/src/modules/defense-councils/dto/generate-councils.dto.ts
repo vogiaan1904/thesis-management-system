@@ -45,7 +45,7 @@ export class GenerateCouncilsDto {
 
   @ApiPropertyOptional({
     description:
-      'Maximum number of members per council (default 3). Councils may be smaller (down to a floor of 3) when fewer natural members exist; they will never exceed this value.',
+      'Maximum number of members per council — a ceiling, not a target (default 3). Councils target the floor of 3: mandatory reviewers plus only enough supervisors to reach the floor are seated, so surplus supervisors are dropped rather than packed in to fill the ceiling. A council exceeds 3 only when mandatory reviewers or an injected external chair require it. Never exceeds this value.',
     minimum: 3,
     maximum: 5,
     default: 3,

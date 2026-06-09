@@ -564,7 +564,7 @@ describe('DefenseCouncilsService', () => {
       });
 
       expect(result).toHaveLength(1);
-      expect(result[0].name).toBe('Council 1');
+      expect(result[0].name).toBe('Committee 1');
       expect(result[0].members).toHaveLength(3);
       expect(result[0].theses).toHaveLength(3);
     });
