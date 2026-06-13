@@ -25,6 +25,11 @@ import {
   buildDomainGroupMap,
   computeDomainMatchScore,
 } from '../../common/utils/domain-scoring.util';
+import {
+  matchReviewers,
+  ReviewerCapacity,
+  ReviewerMatchEdge,
+} from './reviewer-matching.util';
 
 @Injectable()
 export class ThesisReviewersService {
@@ -668,25 +673,46 @@ export class ThesisReviewersService {
       };
     });
 
-    // 3. Score each (instructor, thesis) pair and count eligible reviewers per thesis
-    const eligibilityCounts = new Map<string, number>();
+    // 3. Build eligible (thesis, reviewer) edges with tiered domain scores.
+    //    A pair is eligible when the reviewer is not the thesis supervisor;
+    //    ineligible pairs are simply absent, so they can never be assigned.
+    const edges: ReviewerMatchEdge[] = [];
+    const exactMatchByPair = new Map<string, number>(); // `${thesisId}|${reviewerId}` → exactCount
     for (const thesis of thesisProfiles) {
-      let count = 0;
       for (const inst of instructorMap.values()) {
-        if (inst.id !== thesis.supervisorId) count++;
+        if (inst.id === thesis.supervisorId) continue; // reviewer !== supervisor
+        const { exactCount, tieredScore } = computeDomainMatchScore(
+          thesis.domainIds,
+          inst.domainIds,
+          domainToGroups,
+        );
+        edges.push({ thesisId: thesis.id, reviewerId: inst.id, tieredScore });
+        exactMatchByPair.set(`${thesis.id}|${inst.id}`, exactCount);
       }
-      eligibilityCounts.set(thesis.id, count);
     }
 
-    // Sort theses by fewest eligible reviewers first (hardest to assign first)
-    const sortedTheses = [...thesisProfiles].sort(
-      (a, b) =>
-        (eligibilityCounts.get(a.id) ?? 0) - (eligibilityCounts.get(b.id) ?? 0),
-    );
+    // 4. Optimal assignment via min-cost max-flow (replaces greedy best-match).
+    //    Solves the SAME objective the greedy approximated locally
+    //    (domainWeight·tieredScore − balanceWeight·load) but globally, and
+    //    assigns every thesis that can be assigned (completeness).
+    const reviewerCapacities: ReviewerCapacity[] = [
+      ...instructorMap.values(),
+    ].map((inst) => ({
+      reviewerId: inst.id,
+      remainingCapacity: Math.max(0, maxReviewLoad - inst.existingWorkload),
+      existingWorkload: inst.existingWorkload,
+    }));
 
-    // 4. Greedy assignment
-    const assignments = new Map<string, string>(); // thesisId → reviewerId
-    const domainMatchCounts = new Map<string, number>(); // thesisId → match count
+    const matchResult = matchReviewers({
+      thesisIds: thesisProfiles.map((t) => t.id),
+      reviewers: reviewerCapacities,
+      edges,
+      domainWeight: DOMAIN_MATCH_SCORE,
+      balanceWeight,
+    });
+
+    const assignments = matchResult.assignments; // thesisId → reviewerId
+    const domainMatchCounts = new Map<string, number>(); // thesisId → exact match count
     const warnings: string[] = [];
     const unassigned: {
       thesisId: string;
@@ -695,61 +721,29 @@ export class ThesisReviewersService {
       reason: string;
     }[] = [];
 
-    for (const thesis of sortedTheses) {
-      let bestInstructor:
-        | (typeof instructorMap extends Map<string, infer V> ? V : never)
-        | null = null;
-      let bestScore = -Infinity;
+    for (const [thesisId, reviewerId] of assignments) {
+      const inst = instructorMap.get(reviewerId);
+      if (inst) inst.newAssignments++;
+      domainMatchCounts.set(
+        thesisId,
+        exactMatchByPair.get(`${thesisId}|${reviewerId}`) ?? 0,
+      );
+    }
 
-      for (const inst of instructorMap.values()) {
-        // Hard constraint: reviewer !== supervisor
-        if (inst.id === thesis.supervisorId) continue;
-
-        // Hard constraint: maxReviewLoad
-        const totalLoad = inst.existingWorkload + inst.newAssignments;
-        if (totalLoad >= maxReviewLoad) continue;
-
-        // Score: tiered domain match bonus - workload penalty
-        const { tieredScore } = computeDomainMatchScore(
-          thesis.domainIds,
-          inst.domainIds,
-          domainToGroups,
-        );
-        const score =
-          tieredScore * DOMAIN_MATCH_SCORE - totalLoad * balanceWeight;
-
-        // Pick highest score; tie-break by lower total workload
-        if (
-          score > bestScore ||
-          (score === bestScore &&
-            bestInstructor &&
-            totalLoad <
-              bestInstructor.existingWorkload + bestInstructor.newAssignments)
-        ) {
-          bestScore = score;
-          bestInstructor = inst;
-        }
-      }
-
-      if (bestInstructor) {
-        assignments.set(thesis.id, bestInstructor.id);
-        bestInstructor.newAssignments++;
-
-        // Compute domain match score for this assignment
-        const assignmentScore = computeDomainMatchScore(
-          thesis.domainIds,
-          bestInstructor.domainIds,
-          domainToGroups,
-        );
-        domainMatchCounts.set(thesis.id, assignmentScore.exactCount);
-      } else {
-        unassigned.push({
-          thesisId: thesis.id,
-          thesisTitle: thesis.thesisTitle,
-          supervisorId: thesis.supervisorId,
-          reason: 'All eligible instructors have reached maxReviewLoad',
-        });
-      }
+    const profileById = new Map(thesisProfiles.map((t) => [t.id, t]));
+    for (const thesisId of matchResult.unassignedThesisIds) {
+      const thesis = profileById.get(thesisId)!;
+      const hasEligibleReviewer = [...instructorMap.values()].some(
+        (inst) => inst.id !== thesis.supervisorId,
+      );
+      unassigned.push({
+        thesisId: thesis.id,
+        thesisTitle: thesis.thesisTitle,
+        supervisorId: thesis.supervisorId,
+        reason: hasEligibleReviewer
+          ? 'All eligible reviewers have reached maxReviewLoad'
+          : 'No eligible reviewer available (only the supervisor matches)',
+      });
     }
 
     // 5. Group output by reviewer
@@ -801,7 +795,7 @@ export class ThesisReviewersService {
 
     if (unassigned.length > 0) {
       warnings.push(
-        `${unassigned.length} thesis(es) could not be assigned — all eligible instructors at capacity`,
+        `${unassigned.length} thesis(es) could not be assigned — no eligible reviewer with remaining capacity`,
       );
     }
 

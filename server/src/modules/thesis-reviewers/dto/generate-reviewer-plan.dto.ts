@@ -26,7 +26,7 @@ export class GenerateReviewerPlanDto {
 
   @ApiPropertyOptional({
     description:
-      'Workload penalty per existing review assignment. Higher values favor less-loaded instructors. Default: 1',
+      'Load penalty per assignment in the min-cost max-flow objective, applied as an increasing (convex) marginal cost so higher values spread assignments toward less-loaded instructors. Default: 1',
     default: 1,
   })
   @IsOptional()
