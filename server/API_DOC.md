@@ -1780,12 +1780,11 @@ periodId: string (required)
 ```
 
 **Notes:**
-- Uses a scoring matrix (domain match + workload balance) with greedy best-match assignment
+- Computes the **optimal** assignment via min-cost max-flow (a min-cost bipartite b-matching / transportation problem). Maximizes total domain match and balances load globally — and assigns every thesis that can be assigned, rather than the previous first-come greedy.
 - Considers **all active instructors** as potential reviewers (not just supervisors)
-- `maxReviewLoad` is optional — default: adaptive `ceil(theses/instructors) + 2`
-- `balanceWeight` is optional (default 1, range 0-10) — penalty per existing review assignment. Higher values favor less-loaded instructors
-- Scoring: `+3 per matching domain`, `-balanceWeight per existing assignment`, `-Infinity if supervisor`
-- Theses with fewest eligible reviewers are assigned first (prevents deadlocks)
+- `maxReviewLoad` is optional — default: adaptive `ceil(theses/instructors) + 2`. Enforced as a hard per-reviewer cap (`existingWorkload + newAssignments ≤ maxReviewLoad`).
+- `balanceWeight` is optional (default 1, range 0-10) — load penalty per assignment. Modeled as an increasing (convex) marginal cost, so higher values spread assignments toward less-loaded instructors.
+- Objective (minimized as flow cost): `−Σ(3·tieredDomainScore) + Σ balanceWeight·load`. Tiered domain score = exact match 1.0, same-group 0.5. The reviewer≠supervisor constraint is enforced structurally (forbidden pairs are excluded from the matching).
 - Output is **grouped by reviewer** — admin sees "who reviews what" at a glance
 - Returns a preview plan — does NOT create any assignments. Use `apply-plan` to confirm.
 
@@ -1828,7 +1827,7 @@ periodId: string (required)
       "thesisId": "uuid",
       "thesisTitle": "...",
       "supervisorId": "uuid",
-      "reason": "All eligible instructors have reached maxReviewLoad"
+      "reason": "All eligible reviewers have reached maxReviewLoad"
     }
   ]
 }
