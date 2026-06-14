@@ -34,11 +34,11 @@ export class CreateCouncilDto {
 
   @ApiProperty({
     type: [CouncilMemberDto],
-    description: 'Council members (3-4)',
+    description: 'Council members (3-5)',
   })
   @IsArray()
   @ArrayMinSize(3)
-  @ArrayMaxSize(4)
+  @ArrayMaxSize(5)
   @ValidateNested({ each: true })
   @Type(() => CouncilMemberDto)
   members: CouncilMemberDto[];

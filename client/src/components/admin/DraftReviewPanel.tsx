@@ -6,6 +6,7 @@ import { DraftCommittee } from '../../types';
 import Button from '../common/Button';
 import ConfirmModal from '../common/ConfirmModal';
 import DraftCommitteeCard from './DraftCommitteeCard';
+import { COMMITTEE_CONSTRAINTS } from '../../constants';
 import { useState } from 'react';
 import { ArrowLeft, CheckCircle, AlertCircle, Save } from 'lucide-react';
 
@@ -42,7 +43,7 @@ export default function DraftReviewPanel({
       );
       if (chairs.length !== 1) errors.push('Missing CHAIR');
       if (secretaries.length !== 1) errors.push('Missing SECRETARY');
-      if (committee.members.length < 3 || committee.members.length > 5)
+      if (committee.members.length < COMMITTEE_CONSTRAINTS.MIN_MEMBERS || committee.members.length > COMMITTEE_CONSTRAINTS.MAX_MEMBERS)
         errors.push('Invalid member count');
       return { name: committee.name, errors, isValid: errors.length === 0 };
     });
