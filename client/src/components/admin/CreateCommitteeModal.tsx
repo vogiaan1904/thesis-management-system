@@ -57,7 +57,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
   }, [instructors, selectedIds, searchQuery]);
 
   const addMember = (instructor: InstructorProfile) => {
-    if (members.length >= 4) return;
+    if (members.length >= 5) return;
     const hasChair = members.some(m => m.role === 'CHAIR');
     const hasSecretary = members.some(m => m.role === 'SECRETARY');
     let defaultRole: CommitteeRole = 'MEMBER';
@@ -108,7 +108,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
   const isValid =
     name.trim() &&
     members.length >= 3 &&
-    members.length <= 4 &&
+    members.length <= 5 &&
     chairCount === 1 &&
     secretaryCount === 1;
 
@@ -162,7 +162,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
           <div className="rounded-lg border border-gray-200 overflow-hidden">
             <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
               <p className="text-xs font-medium text-gray-500">
-                Members ({members.length}/4)
+                Members ({members.length}/5)
               </p>
             </div>
             <div className="divide-y divide-gray-100">
@@ -201,7 +201,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
           </div>
         )}
 
-        {members.length < 4 && (
+        {members.length < 5 && (
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-sm font-medium text-gray-700">Add Members</label>

@@ -42,7 +42,7 @@ export default function DraftReviewPanel({
       );
       if (chairs.length !== 1) errors.push('Missing CHAIR');
       if (secretaries.length !== 1) errors.push('Missing SECRETARY');
-      if (committee.members.length < 3 || committee.members.length > 4)
+      if (committee.members.length < 3 || committee.members.length > 5)
         errors.push('Invalid member count');
       return { name: committee.name, errors, isValid: errors.length === 0 };
     });

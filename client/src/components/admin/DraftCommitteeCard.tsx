@@ -56,7 +56,7 @@ export default function DraftCommitteeCard({
   const hasChair = chairs.length === 1;
   const hasSecretary = secretaries.length === 1;
   const validMemberCount =
-    committee.members.length >= 3 && committee.members.length <= 4;
+    committee.members.length >= 3 && committee.members.length <= 5;
   const isValid =
     hasChair &&
     hasSecretary &&
@@ -160,7 +160,7 @@ export default function DraftCommitteeCard({
                   ? 'Needs Chair'
                   : !hasSecretary
                     ? 'Needs Secretary'
-                    : `${committee.members.length} members (need 3-4)`}
+                    : `${committee.members.length} members (need 3-5)`}
             </span>
           )}
           <span className="text-gray-200">|</span>
@@ -197,7 +197,7 @@ export default function DraftCommitteeCard({
             </div>
 
             {/* Add Member */}
-            {committee.members.length < 4 && (
+            {committee.members.length < 5 && (
               <div className="mt-2">
                 {showAddMember ? (
                   <div className="rounded-lg border border-gray-200 bg-gray-50/50 p-3 space-y-2">

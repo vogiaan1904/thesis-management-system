@@ -1,14 +1,29 @@
 /**
- * Bipartite b-matching for chair-to-council assignment.
+ * Min-cost max-flow b-matching for chair-to-council assignment.
  *
  * Solves: given K clusters that each need exactly one chair and C chair
  * candidates each with capacity `maxCouncils`, find an assignment that
  * respects supervisor-conflict and seat-availability eligibility.
  *
  * Greedy assignment can fail even when a valid one exists (cases C/D/E in
- * the design doc) — this max-flow formulation is exact and produces clear
+ * the design doc) — this flow formulation is exact and produces clear
  * infeasibility diagnostics that point the admin at which clusters cannot
  * be chaired and why.
+ *
+ * Among all maximum (fully-chaired) assignments, the solver minimizes cost so
+ * that it prefers the *cleanest* assignment:
+ *   - A chair who is already a mandatory reviewer in the cluster costs 0 — they
+ *     take no new seat (the council stays as small as possible).
+ *   - An external chair costs `EXTERNAL_CHAIR_COST` — they consume a fresh seat.
+ *   - A small convex per-assignment penalty (`BALANCE_COST · priorAssignments`)
+ *     breaks ties toward balancing load across chairs, replacing the old
+ *     iterated min-supply heuristic. `EXTERNAL_CHAIR_COST` dominates the balance
+ *     term for any realistic council count, so reviewer-chairs are always
+ *     preferred over external ones regardless of load.
+ *
+ * Feasibility is unchanged from the previous unweighted max-flow: the solver
+ * pushes maximum flow first, so it assigns every cluster a chair whenever any
+ * valid assignment exists; it merely picks a cheaper one among the options.
  */
 
 export interface ChairCandidate {
@@ -64,6 +79,19 @@ function isEligible(
   return { ok: true };
 }
 
+/** Cost of seating an external chair (a fresh seat) vs a reviewer-chair (0). */
+const EXTERNAL_CHAIR_COST = 1_000_000;
+/** Convex per-assignment penalty that gently balances load across chairs. */
+const BALANCE_COST = 1;
+
+interface FlowEdge {
+  to: number;
+  cap: number;
+  cost: number;
+  /** Index of the paired residual edge in the adjacency of `to`. */
+  rev: number;
+}
+
 export function findChairAssignment(
   clusters: ClusterChairContext[],
   chairCandidates: ChairCandidate[],
@@ -74,42 +102,12 @@ export function findChairAssignment(
     return { feasible: true, assignments: new Map(), infeasibleClusters: [] };
   }
 
-  // Balance preference for uncapped candidates: the original greedy code
-  // explicitly preferred uncapped chairs with fewer assignments. To preserve
-  // that, we start uncapped candidates with a small per-chair supply
-  // (ceil(K / numUncapped)) and grow on infeasibility. The first feasible
-  // supply is the most balanced assignment that respects every constraint.
-  const uncappedCount = chairCandidates.filter(
-    (c) => c.maxCouncils === undefined,
-  ).length;
-  const minBalancedSupply =
-    uncappedCount > 0 ? Math.max(1, Math.ceil(K / uncappedCount)) : K;
-
-  let result: ChairMatchingResult = {
-    feasible: false,
-    assignments: new Map(),
-    infeasibleClusters: [],
-  };
-  for (let supply = minBalancedSupply; supply <= K; supply++) {
-    result = runMaxFlowMatching(clusters, chairCandidates, supply);
-    if (result.feasible) return result;
-    if (uncappedCount === 0) break; // no uncapped chair — supply is irrelevant
-  }
-  return result;
-}
-
-function runMaxFlowMatching(
-  clusters: ClusterChairContext[],
-  chairCandidates: ChairCandidate[],
-  uncappedSupply: number,
-): ChairMatchingResult {
-  const K = clusters.length;
   const C = chairCandidates.length;
 
   // Node IDs:
-  //   0           = source
-  //   1           = sink
-  //   2..2+C-1    = chair candidate nodes
+  //   0            = source
+  //   1            = sink
+  //   2..2+C-1     = chair candidate nodes
   //   2+C..2+C+K-1 = cluster nodes
   const SOURCE = 0;
   const SINK = 1;
@@ -117,83 +115,106 @@ function runMaxFlowMatching(
   const clusterNode = (j: number) => 2 + C + j;
   const N = 2 + C + K;
 
-  // Adjacency list with residual capacities. cap[u][v] is current capacity.
-  // Use Map to allow back-edges with zero initial capacity to be created lazily.
-  const cap: Map<number, number>[] = Array.from({ length: N }, () => new Map());
-  const addEdge = (u: number, v: number, c: number) => {
-    cap[u].set(v, (cap[u].get(v) ?? 0) + c);
-    if (!cap[v].has(u)) cap[v].set(u, 0); // residual back-edge starts at 0
+  const graph: FlowEdge[][] = Array.from({ length: N }, () => []);
+  const addEdge = (u: number, v: number, cap: number, cost: number) => {
+    graph[u].push({ to: v, cap, cost, rev: graph[v].length });
+    graph[v].push({ to: u, cap: 0, cost: -cost, rev: graph[u].length - 1 });
   };
 
-  // Source -> each chair candidate (capacity = maxCouncils, or
-  // `uncappedSupply` if uncapped). `uncappedSupply` is grown by the outer
-  // loop until matching is feasible — preserves balance among uncapped
-  // chairs.
+  // SOURCE -> chair_i: split the chair's capacity into unit edges with an
+  // increasing (convex) cost, so each extra council a chair takes on costs a
+  // little more — the solver spreads load across chairs. Uncapped chairs get
+  // capacity K (the most any chair could ever need).
   for (let i = 0; i < C; i++) {
-    const candidate = chairCandidates[i];
-    const supply = candidate.maxCouncils ?? uncappedSupply;
-    if (supply > 0) addEdge(SOURCE, chairNode(i), supply);
+    const supply = chairCandidates[i].maxCouncils ?? K;
+    for (let k = 0; k < supply; k++) {
+      addEdge(SOURCE, chairNode(i), 1, BALANCE_COST * k);
+    }
   }
 
   // chair_i -> cluster_j when eligible (capacity 1: a chair sits on each
-  // council at most once).
+  // council at most once). Reviewer-chairs cost 0 (no new seat); external
+  // chairs cost EXTERNAL_CHAIR_COST (a fresh seat).
   for (let i = 0; i < C; i++) {
     for (let j = 0; j < K; j++) {
-      if (isEligible(chairCandidates[i], clusters[j]).ok) {
-        addEdge(chairNode(i), clusterNode(j), 1);
-      }
+      if (!isEligible(chairCandidates[i], clusters[j]).ok) continue;
+      const isReviewerChair = clusters[j].mandatoryReviewerIds.has(
+        chairCandidates[i].userId,
+      );
+      addEdge(
+        chairNode(i),
+        clusterNode(j),
+        1,
+        isReviewerChair ? 0 : EXTERNAL_CHAIR_COST,
+      );
     }
   }
 
   // cluster_j -> sink (capacity 1: each council needs exactly one chair).
   for (let j = 0; j < K; j++) {
-    addEdge(clusterNode(j), SINK, 1);
+    addEdge(clusterNode(j), SINK, 1, 0);
   }
 
-  // Edmonds-Karp: repeated BFS for shortest augmenting paths.
-  const bfsParent = (): number[] | null => {
-    const parent = new Array<number>(N).fill(-1);
-    parent[SOURCE] = SOURCE;
+  // Successive shortest paths via SPFA (Bellman-Ford queue). We push maximum
+  // flow (chair as many councils as possible) regardless of path cost sign,
+  // then read back the assignment — so feasibility matches plain max-flow.
+  const dist = new Array<number>(N);
+  const inQueue = new Array<boolean>(N);
+  const prevNode = new Array<number>(N);
+  const prevEdge = new Array<number>(N);
+
+  const findPath = (): boolean => {
+    dist.fill(Infinity);
+    inQueue.fill(false);
+    prevNode.fill(-1);
+    prevEdge.fill(-1);
+    dist[SOURCE] = 0;
     const queue: number[] = [SOURCE];
+    inQueue[SOURCE] = true;
     while (queue.length > 0) {
       const u = queue.shift()!;
-      for (const [v, c] of cap[u]) {
-        if (parent[v] === -1 && c > 0) {
-          parent[v] = u;
-          if (v === SINK) return parent;
-          queue.push(v);
+      inQueue[u] = false;
+      const du = dist[u];
+      const adj = graph[u];
+      for (let ei = 0; ei < adj.length; ei++) {
+        const edge = adj[ei];
+        if (edge.cap <= 0) continue;
+        const nd = du + edge.cost;
+        if (nd < dist[edge.to]) {
+          dist[edge.to] = nd;
+          prevNode[edge.to] = u;
+          prevEdge[edge.to] = ei;
+          if (!inQueue[edge.to]) {
+            inQueue[edge.to] = true;
+            queue.push(edge.to);
+          }
         }
       }
     }
-    return null;
+    return dist[SINK] !== Infinity;
   };
 
-  while (true) {
-    const parent = bfsParent();
-    if (!parent) break;
-
-    // Bottleneck along the path = 1 in this graph (cluster->sink caps it),
-    // but compute it generally to remain correct if caps change later.
+  while (findPath()) {
+    // Bottleneck is always 1 here (cluster->sink caps at 1) but compute it
+    // generally to stay correct if capacities ever change.
     let bottleneck = Infinity;
-    for (let v = SINK; v !== SOURCE; v = parent[v]) {
-      const u = parent[v];
-      bottleneck = Math.min(bottleneck, cap[u].get(v)!);
+    for (let v = SINK; v !== SOURCE; v = prevNode[v]) {
+      bottleneck = Math.min(bottleneck, graph[prevNode[v]][prevEdge[v]].cap);
     }
-    for (let v = SINK; v !== SOURCE; v = parent[v]) {
-      const u = parent[v];
-      cap[u].set(v, cap[u].get(v)! - bottleneck);
-      cap[v].set(u, (cap[v].get(u) ?? 0) + bottleneck);
+    for (let v = SINK; v !== SOURCE; v = prevNode[v]) {
+      const edge = graph[prevNode[v]][prevEdge[v]];
+      edge.cap -= bottleneck;
+      graph[edge.to][edge.rev].cap += bottleneck;
     }
   }
 
-  // Recover assignments: for each cluster, find which chair sent flow into it.
-  // An edge chair_i -> cluster_j was used iff its residual is 0 (we added it
-  // with capacity 1).
+  // Recover assignments: a chair_i -> cluster_j edge carried flow iff its
+  // residual capacity dropped to 0 (added with cap 1).
   const assignments = new Map<number, string>();
   for (let j = 0; j < K; j++) {
     for (let i = 0; i < C; i++) {
-      const residual = cap[chairNode(i)].get(clusterNode(j));
-      if (residual === 0) {
+      const edge = graph[chairNode(i)].find((e) => e.to === clusterNode(j));
+      if (edge && edge.cap === 0) {
         assignments.set(j, chairCandidates[i].userId);
         break;
       }

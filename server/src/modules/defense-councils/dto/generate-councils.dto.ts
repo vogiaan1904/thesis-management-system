@@ -45,10 +45,10 @@ export class GenerateCouncilsDto {
 
   @ApiPropertyOptional({
     description:
-      'Maximum number of members per council — a ceiling, not a target (default 3). Councils target the floor of 3: mandatory reviewers plus only enough supervisors to reach the floor are seated, so surplus supervisors are dropped rather than packed in to fill the ceiling. A council exceeds 3 only when mandatory reviewers or an injected external chair require it. Never exceeds this value.',
+      'Maximum number of members per council — a ceiling, not a target (default 5). Councils target the floor of 3: mandatory reviewers, then the chair, then only enough supervisors to reach the floor are seated, so surplus supervisors are dropped rather than packed in to fill the ceiling. A council exceeds 3 only when mandatory reviewers or the chair require it. Never exceeds this value. The department grade sheet supports up to 5 council members (columns UV1–UV5).',
     minimum: 3,
     maximum: 5,
-    default: 3,
+    default: 5,
   })
   @IsOptional()
   @IsInt()

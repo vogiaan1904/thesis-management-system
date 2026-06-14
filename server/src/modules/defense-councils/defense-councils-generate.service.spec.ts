@@ -922,4 +922,161 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       expect(secretary!.isSupervisor).toBe(true);
     });
   });
+
+  describe('councilSize up to 5, chair-first ordering, and consolidation', () => {
+    // A thesis with an explicit (distinct) research domain so two theses can be
+    // made to share NO affinity (different domains, different people).
+    function makeThesisWithDomain(
+      id: string,
+      supervisorId: string,
+      reviewerId: string,
+      domainId: string,
+    ) {
+      const t = makeThesis(id, supervisorId, reviewerId);
+      t.domains = [{ domainId }];
+      t.instructor.instructorDomains = [{ domainId }];
+      return t;
+    }
+
+    it('should produce a 5-member council when a cluster has 5 mandatory reviewers (councilSize=5)', async () => {
+      // One supervisor, 5 theses each with a distinct reviewer. The shared
+      // supervisor merges all five reviewer groups into one cluster; all five
+      // reviewers are mandatory, filling a 5-member council.
+      const theses = [
+        makeThesis('t1', 'supX', 'revA'),
+        makeThesis('t2', 'supX', 'revB'),
+        makeThesis('t3', 'supX', 'revC'),
+        makeThesis('t4', 'supX', 'revD'),
+        makeThesis('t5', 'supX', 'revE'),
+      ];
+      const instructors = [
+        makeInstructor('supX'),
+        makeInstructor('revA', { title: 'PGS.TS.' }),
+        makeInstructor('revB'),
+        makeInstructor('revC'),
+        makeInstructor('revD'),
+        makeInstructor('revE'),
+      ];
+      setupMocks(theses, instructors);
+
+      const { councils: result } = await service.generateDraftCouncils({
+        periodId: 'period-1',
+        councilSize: 5,
+        chairCandidates: [{ userId: 'revA' }],
+      });
+
+      expect(result).toHaveLength(1);
+      // All 5 reviewers are mandatory → a full 5-member council.
+      expect(result[0].members).toHaveLength(5);
+      const memberIds = new Set(result[0].members.map((m) => m.userId));
+      for (const r of ['revA', 'revB', 'revC', 'revD', 'revE']) {
+        expect(memberIds.has(r)).toBe(true);
+      }
+    });
+
+    it('should seat the chair before supervisors so the council stays lean (councilSize=5)', async () => {
+      // 1 reviewer + an external chair + 4 available supervisors, councilSize=5.
+      // Because the chair is seated as part of the core (after reviewers, before
+      // supervisor fill), only ONE supervisor is needed to reach the floor of 3
+      // — the council is 3 members, not packed to 5.
+      const theses = [
+        makeThesis('t1', 'supA', 'revX'),
+        makeThesis('t2', 'supB', 'revX'),
+        makeThesis('t3', 'supC', 'revX'),
+        makeThesis('t4', 'supD', 'revX'),
+      ];
+      const instructors = [
+        makeInstructor('supA'),
+        makeInstructor('supB'),
+        makeInstructor('supC'),
+        makeInstructor('supD'),
+        makeInstructor('revX'),
+        makeInstructor('extE', { title: 'PGS.TS.' }),
+      ];
+      setupMocks(theses, instructors);
+
+      const { councils: result } = await service.generateDraftCouncils({
+        periodId: 'period-1',
+        councilSize: 5,
+        chairCandidates: [{ userId: 'extE' }],
+      });
+
+      expect(result).toHaveLength(1);
+      // reviewer (revX) + chair (extE) + exactly 1 supervisor → 3 members.
+      expect(result[0].members).toHaveLength(3);
+      const memberIds = new Set(result[0].members.map((m) => m.userId));
+      expect(memberIds.has('revX')).toBe(true);
+      const chair = result[0].members.find((m) => m.role === 'CHAIR');
+      expect(chair!.userId).toBe('extE');
+      const seatedSupervisors = ['supA', 'supB', 'supC', 'supD'].filter((id) =>
+        memberIds.has(id),
+      );
+      expect(seatedSupervisors).toHaveLength(1);
+    });
+
+    it('should consolidate zero-affinity under-full clusters into one council', async () => {
+      // Two theses with NO shared supervisor, NO cross-link, and DISTINCT
+      // domains → zero affinity, so the affinity pass never merges them. The
+      // consolidation pass packs the two under-full clusters together (2
+      // reviewers ≤ councilSize, 2 theses ≤ maxThesesPerCouncil).
+      const theses = [
+        makeThesisWithDomain('t1', 'sup1', 'rev1', 'dA'),
+        makeThesisWithDomain('t2', 'sup2', 'rev2', 'dB'),
+      ];
+      const instructors = [
+        makeInstructor('sup1', { domainIds: ['dA'] }),
+        makeInstructor('sup2', { domainIds: ['dB'] }),
+        makeInstructor('rev1', { domainIds: ['dA'] }),
+        makeInstructor('rev2', { domainIds: ['dB'] }),
+        makeInstructor('extC', { title: 'PGS.TS.' }),
+      ];
+      setupMocks(theses, instructors);
+
+      const { councils: result } = await service.generateDraftCouncils({
+        periodId: 'period-1',
+        councilSize: 3,
+        chairCandidates: [{ userId: 'extC' }],
+      });
+
+      // Without consolidation this would be 2 single-thesis councils; the pass
+      // merges them into one.
+      expect(result).toHaveLength(1);
+      expect(result[0].theses).toHaveLength(2);
+      const memberIds = new Set(result[0].members.map((m) => m.userId));
+      expect(memberIds.has('rev1')).toBe(true);
+      expect(memberIds.has('rev2')).toBe(true);
+    });
+
+    it('should NOT consolidate when the merge would make the chair infeasible', async () => {
+      // Same zero-affinity under-full clusters, but the only chair candidates
+      // are the two supervisors. Merged, both supervise a thesis in the council
+      // → neither can chair (infeasible). Kept separate, each council can borrow
+      // the OTHER supervisor as chair. The feasibility gate keeps them apart.
+      const theses = [
+        makeThesisWithDomain('t1', 'sup1', 'rev1', 'dA'),
+        makeThesisWithDomain('t2', 'sup2', 'rev2', 'dB'),
+      ];
+      const instructors = [
+        makeInstructor('sup1', { domainIds: ['dA'] }),
+        makeInstructor('sup2', { domainIds: ['dB'] }),
+        makeInstructor('rev1', { domainIds: ['dA'] }),
+        makeInstructor('rev2', { domainIds: ['dB'] }),
+      ];
+      setupMocks(theses, instructors);
+
+      const { councils: result } = await service.generateDraftCouncils({
+        periodId: 'period-1',
+        councilSize: 3,
+        chairCandidates: [{ userId: 'sup1' }, { userId: 'sup2' }],
+      });
+
+      // Two councils, each with a feasible chair (the other cluster's supervisor).
+      expect(result).toHaveLength(2);
+      for (const council of result) {
+        const chair = council.members.find((m) => m.role === 'CHAIR');
+        expect(chair).toBeDefined();
+        expect(['sup1', 'sup2']).toContain(chair!.userId);
+      }
+    });
+  });
 });
