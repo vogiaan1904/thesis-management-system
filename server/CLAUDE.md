@@ -105,9 +105,10 @@ DomainGroupMember — many-to-many: domain ↔ group
 ### AI Domain Auto-Classification
 
 - **Module**: `server/src/modules/ai/`
-- **Trigger**: `Domain.needsGroupClassification = true` (set on creation)
+- **Trigger**: `Domain.needsGroupClassification = true` (schema default; set on every new domain). The 226 seed domains are seeded `false` (groups pre-assigned), so a fresh DB has **nothing pending** and the cron short-circuits silently after "Checking..." — this is normal, not a failure.
 - **Cron**: Every 30 min, skipped if `GEMINI_API_KEY` not set
-- **Flow**: Fetch flagged domains → Gemini API classify → create group memberships → clear flag → notify admins
+- **Model**: `GEMINI_MODEL` (default `gemini-2.5-flash`). Must be a model with free-tier quota — `gemini-2.0-flash` returns `429 limit: 0` on the free tier, which makes `generateContent` return `null` and the domain retry forever.
+- **Flow**: Fetch flagged domains → Gemini API classify (returns JSON array of group UUIDs; non-existent IDs are dropped via `confirmedIds` filter) → create group memberships → clear flag → notify admins
 - Manual group assignment also clears the flag
 
 ---

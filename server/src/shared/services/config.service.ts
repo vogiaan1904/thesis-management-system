@@ -304,7 +304,7 @@ export class AppConfigService {
   get aiConfig() {
     return {
       geminiApiKey: this.get('GEMINI_API_KEY'),
-      geminiModel: this.get('GEMINI_MODEL') || 'gemini-2.0-flash',
+      geminiModel: this.get('GEMINI_MODEL') || 'gemini-2.5-flash',
     };
   }
 
