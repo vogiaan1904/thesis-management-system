@@ -42,6 +42,177 @@ const STATUS_TRANSITIONS: Record<SemesterStatus, SemesterStatus[]> = {
 
 const ITEMS_PER_PAGE = 5;
 
+// Ordered lifecycle phases shown in the per-period tracker (ARCHIVED is terminal, not a node)
+const LIFECYCLE_PHASES: SemesterStatus[] = [
+  'PLANNING',
+  'REGISTRATION',
+  'REVIEW',
+  'VERIFICATION',
+  'EXECUTION',
+];
+
+const PHASE_LABELS: Record<string, string> = {
+  PLANNING: 'Planning',
+  REGISTRATION: 'Registration',
+  REVIEW: 'Review',
+  VERIFICATION: 'Verification',
+  EXECUTION: 'Execution',
+};
+
+const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MS_PER_DAY = 86_400_000;
+
+const toDate = (value: string | Date | null | undefined): Date | null =>
+  value ? new Date(value) : null;
+
+// "09 Mar"
+const formatDay = (d: Date) => `${String(d.getDate()).padStart(2, '0')} ${MONTH_ABBR[d.getMonth()]}`;
+
+// "08–22 Feb" (same month) or "28 Jul – 03 Aug" (spanning months); single date falls back to formatDay
+const formatRange = (start: Date | null, end: Date | null): string => {
+  if (!start && !end) return '';
+  if (start && end) {
+    if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
+      return `${String(start.getDate()).padStart(2, '0')}–${String(end.getDate()).padStart(2, '0')} ${MONTH_ABBR[start.getMonth()]}`;
+    }
+    return `${formatDay(start)} – ${formatDay(end)}`;
+  }
+  return formatDay((start || end) as Date);
+};
+
+// Compact relative duration: "5d", "3wk", "2mo"
+const formatDuration = (days: number): string => {
+  const d = Math.abs(days);
+  if (d >= 45) return `${Math.round(d / 30)}mo`;
+  if (d >= 14) return `${Math.round(d / 7)}wk`;
+  return `${d}d`;
+};
+
+const getPhaseWindow = (
+  phase: SemesterStatus,
+  s: any,
+): { start: Date | null; end: Date | null } => {
+  switch (phase) {
+    case 'PLANNING':
+      return { start: toDate(s.planningStartDate), end: toDate(s.planningEndDate) };
+    case 'REGISTRATION':
+      return { start: toDate(s.registrationStartDate), end: toDate(s.registrationEndDate) };
+    case 'REVIEW':
+      return { start: null, end: toDate(s.reviewDeadline) };
+    case 'VERIFICATION':
+      return { start: null, end: toDate(s.verificationDate) };
+    case 'EXECUTION':
+      return { start: null, end: toDate(s.submissionDeadline) };
+    default:
+      return { start: null, end: null };
+  }
+};
+
+const getPhaseDateLabel = (phase: SemesterStatus, s: any): string => {
+  const { start, end } = getPhaseWindow(phase, s);
+  if (phase === 'PLANNING' || phase === 'REGISTRATION') return formatRange(start, end);
+  return end ? formatDay(end) : '';
+};
+
+type PhaseTiming = { label: string; tone: 'ok' | 'warn' | 'overdue' } | null;
+
+// Today-relative status for the period's current phase (e.g. "6d left", "overdue 3mo")
+const getCurrentPhaseTiming = (phase: SemesterStatus, s: any, now: Date): PhaseTiming => {
+  const { start, end } = getPhaseWindow(phase, s);
+  if (start && now < start) {
+    const days = Math.ceil((start.getTime() - now.getTime()) / MS_PER_DAY);
+    return { label: `starts in ${formatDuration(days)}`, tone: 'ok' };
+  }
+  if (!end) return null;
+  const days = Math.ceil((end.getTime() - now.getTime()) / MS_PER_DAY);
+  if (days < 0) return { label: `overdue ${formatDuration(days)}`, tone: 'overdue' };
+  if (days === 0) return { label: 'due today', tone: 'warn' };
+  if (days <= 3) return { label: `${formatDuration(days)} left`, tone: 'warn' };
+  return { label: `${formatDuration(days)} left`, tone: 'ok' };
+};
+
+const TIMING_TONE: Record<string, string> = {
+  ok: 'bg-green-100 text-green-700',
+  warn: 'bg-yellow-100 text-yellow-800',
+  overdue: 'bg-amber-100 text-amber-800',
+};
+
+// Horizontal lifecycle stepper: fuses period status with its phase dates and a today-relative hint
+function LifecycleTracker({ semester }: { semester: any }) {
+  const now = new Date();
+  const isArchived = semester.status === 'ARCHIVED';
+  const currentIndex = isArchived
+    ? LIFECYCLE_PHASES.length
+    : LIFECYCLE_PHASES.indexOf(semester.status as SemesterStatus);
+
+  return (
+    <div className="mt-3 flex items-start">
+      {LIFECYCLE_PHASES.map((phase, i) => {
+        const isDone = i < currentIndex;
+        const isCurrent = i === currentIndex;
+        const dateLabel = getPhaseDateLabel(phase, semester);
+        const timing = isCurrent ? getCurrentPhaseTiming(phase, semester, now) : null;
+
+        return (
+          <div key={phase} className="flex-1 min-w-0">
+            {/* Connector rail + node */}
+            <div className="relative flex h-3 items-center justify-center">
+              {i > 0 && (
+                <span
+                  className={`absolute left-0 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
+                    i <= currentIndex ? 'bg-[#7C2946]' : 'bg-gray-200'
+                  }`}
+                />
+              )}
+              {i < LIFECYCLE_PHASES.length - 1 && (
+                <span
+                  className={`absolute right-0 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
+                    i < currentIndex ? 'bg-[#7C2946]' : 'bg-gray-200'
+                  }`}
+                />
+              )}
+              <span
+                className={`relative z-10 rounded-full ${
+                  isCurrent
+                    ? 'h-3 w-3 bg-[#7C2946] ring-4 ring-[#7C2946]/15'
+                    : isDone
+                    ? 'h-2.5 w-2.5 bg-[#7C2946]'
+                    : 'h-2.5 w-2.5 border-2 border-gray-300 bg-white'
+                }`}
+              />
+            </div>
+
+            {/* Phase label + date + timing */}
+            <div className="mt-1.5 px-1 text-center">
+              <p
+                className={`truncate text-[10px] font-semibold uppercase tracking-wide ${
+                  isCurrent ? 'text-[#7C2946]' : isDone ? 'text-gray-500' : 'text-gray-400'
+                }`}
+              >
+                {PHASE_LABELS[phase]}
+              </p>
+              <p
+                className={`mt-0.5 truncate text-[11px] tabular-nums ${
+                  isCurrent ? 'font-medium text-gray-900' : isDone ? 'text-gray-500' : 'text-gray-400'
+                }`}
+              >
+                {dateLabel || '—'}
+              </p>
+              {timing && (
+                <span
+                  className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${TIMING_TONE[timing.tone]}`}
+                >
+                  {timing.label}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function SemesterManagement() {
   const { refreshPeriods } = usePeriod();
 
@@ -247,15 +418,6 @@ export default function SemesterManagement() {
     }
   };
 
-  const formatDate = (date: string | Date | null | undefined) => {
-    if (!date) return 'Not set';
-    const d = new Date(date);
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    return `${dd}/${mm}/${yyyy}`;
-  };
-
   const getNextStatuses = (status: SemesterStatus): SemesterStatus[] => {
     return STATUS_TRANSITIONS[status] || [];
   };
@@ -423,7 +585,7 @@ export default function SemesterManagement() {
             const topicCount = semester._count?.preThesisTopics || semester.stats?.totalTopics || 0;
             const applicationCount = semester.stats?.totalApplications || 0;
             const thesisEnrollmentCount = semester.stats?.totalThesisEnrollments || 0;
-            const isActive = semester.isActive;
+            const isActive = semester.isCurrent;
             const isEditable = semester.status !== 'EXECUTION' && semester.status !== 'ARCHIVED';
             const isDeletable = semester.status === 'PLANNING' && (!semester._count?.preThesisTopics || semester._count.preThesisTopics === 0);
 
@@ -437,25 +599,33 @@ export default function SemesterManagement() {
                 }`}
               >
                 <div className="px-5 pt-4 pb-3">
-                  {/* Header: Identity + Stats + Status */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <h3 className="text-[15px] font-bold text-gray-900">{semester.code}</h3>
-                      <span className="text-sm text-gray-400 font-medium">·</span>
-                      <span className="text-sm text-gray-500">{semester.name}</span>
-                      {isActive && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider bg-[#7C2946] text-white rounded">
-                          <span className="w-1.5 h-1.5 rounded-full bg-white/70" />
-                          Active
+                  {/* Header: Identity + Status + Counts */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-[15px] font-bold text-gray-900">{semester.code}</h3>
+                        <span
+                          className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${getPeriodStatusColor(semester.status)}`}
+                        >
+                          {getPeriodStatusLabel(semester.status)}
                         </span>
-                      )}
-                      <span className="text-sm text-gray-400 font-medium">·</span>
-                      <span className="text-xs text-gray-500">{semester.academicYear}</span>
-                      <span className="text-sm text-gray-400 font-medium">·</span>
-                      <span className="inline-flex items-center gap-1 text-xs text-gray-500">
-                        <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Max {semester.maxApplicationsPerStudent} apps
-                      </span>
+                        {isActive && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider bg-[#7C2946] text-white rounded">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white/70" />
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
+                        <span>{semester.name}</span>
+                        <span className="text-gray-300">·</span>
+                        <span>{semester.academicYear}</span>
+                        <span className="text-gray-300">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          Max {semester.maxApplicationsPerStudent} apps
+                        </span>
+                      </p>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
                       <div className="flex items-center gap-1.5 text-xs text-gray-600">
@@ -473,33 +643,11 @@ export default function SemesterManagement() {
                         <span className="font-semibold text-gray-900">{thesisEnrollmentCount}</span>
                         <span>theses</span>
                       </div>
-                      <span
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-md ${getPeriodStatusColor(semester.status)}`}
-                      >
-                        {getPeriodStatusLabel(semester.status)}
-                      </span>
                     </div>
                   </div>
 
-                  {/* Timeline */}
-                  <div className="grid grid-cols-3 gap-px bg-gray-100 rounded-lg overflow-hidden mt-3">
-                    <div className="bg-gray-50/60 px-3 py-2">
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Registration</p>
-                      <p className="text-[13px] text-gray-900 font-medium">
-                        {semester.registrationStartDate
-                          ? `${formatDate(semester.registrationStartDate)} — ${formatDate(semester.registrationEndDate)}`
-                          : 'Not set'}
-                      </p>
-                    </div>
-                    <div className="bg-gray-50/60 px-3 py-2">
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Review Deadline</p>
-                      <p className="text-[13px] text-gray-900 font-medium">{formatDate(semester.reviewDeadline)}</p>
-                    </div>
-                    <div className="bg-gray-50/60 px-3 py-2">
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Verification</p>
-                      <p className="text-[13px] text-gray-900 font-medium">{formatDate(semester.verificationDate)}</p>
-                    </div>
-                  </div>
+                  {/* Lifecycle tracker */}
+                  <LifecycleTracker semester={semester} />
                 </div>
 
                 {/* Actions */}
