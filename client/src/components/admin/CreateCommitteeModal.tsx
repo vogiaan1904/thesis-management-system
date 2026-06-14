@@ -6,6 +6,7 @@ import { InstructorProfile, CommitteeRole } from '../../types';
 import { useInstructors } from '../../hooks/useInstructors';
 import { useCreateDefenseCommittee, useCommitteeSuggestions } from '../../hooks/useDefenseCommittees';
 import { usePeriod } from '../../contexts/PeriodContext';
+import { COMMITTEE_CONSTRAINTS } from '../../constants';
 import { Search, X, Plus, Users, Sparkles } from 'lucide-react';
 
 interface CreateCommitteeModalProps {
@@ -57,7 +58,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
   }, [instructors, selectedIds, searchQuery]);
 
   const addMember = (instructor: InstructorProfile) => {
-    if (members.length >= 5) return;
+    if (members.length >= COMMITTEE_CONSTRAINTS.MAX_MEMBERS) return;
     const hasChair = members.some(m => m.role === 'CHAIR');
     const hasSecretary = members.some(m => m.role === 'SECRETARY');
     let defaultRole: CommitteeRole = 'MEMBER';
@@ -107,8 +108,8 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
 
   const isValid =
     name.trim() &&
-    members.length >= 3 &&
-    members.length <= 5 &&
+    members.length >= COMMITTEE_CONSTRAINTS.MIN_MEMBERS &&
+    members.length <= COMMITTEE_CONSTRAINTS.MAX_MEMBERS &&
     chairCount === 1 &&
     secretaryCount === 1;
 
@@ -162,7 +163,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
           <div className="rounded-lg border border-gray-200 overflow-hidden">
             <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
               <p className="text-xs font-medium text-gray-500">
-                Members ({members.length}/5)
+                Members ({members.length}/{COMMITTEE_CONSTRAINTS.MAX_MEMBERS})
               </p>
             </div>
             <div className="divide-y divide-gray-100">
@@ -201,7 +202,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
           </div>
         )}
 
-        {members.length < 5 && (
+        {members.length < COMMITTEE_CONSTRAINTS.MAX_MEMBERS && (
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-sm font-medium text-gray-700">Add Members</label>

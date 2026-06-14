@@ -30,11 +30,11 @@ export class BulkCouncilItemDto {
 
   @ApiProperty({
     type: [BulkCouncilMemberDto],
-    description: 'Council members (3-4)',
+    description: 'Council members (3-5)',
   })
   @IsArray()
   @ArrayMinSize(3)
-  @ArrayMaxSize(4)
+  @ArrayMaxSize(5)
   @ValidateNested({ each: true })
   @Type(() => BulkCouncilMemberDto)
   members: BulkCouncilMemberDto[];
