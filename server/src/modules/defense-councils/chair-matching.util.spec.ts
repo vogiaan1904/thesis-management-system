@@ -202,4 +202,41 @@ describe('findChairAssignment', () => {
     expect(result.feasible).toBe(true);
     expect(result.assignments.size).toBe(0);
   });
+
+  it('prefers seating a reviewer as chair over an external one (no new seat)', () => {
+    // 'r1' is a mandatory reviewer AND a chair candidate; 'e1' is external.
+    // The cost-aware matcher prefers the reviewer-chair (cost 0) even though
+    // the external candidate is listed first.
+    const clusters = [
+      ctx({ mandatoryReviewerIds: new Set(['r1']), hasRoomForExternalChair: true }),
+    ];
+    const chairs: ChairCandidate[] = [{ userId: 'e1' }, { userId: 'r1' }];
+    const result = findChairAssignment(clusters, chairs);
+    expect(result.feasible).toBe(true);
+    expect(result.assignments.get(0)).toBe('r1');
+  });
+
+  it('prefers a reviewer-chair even at higher load (reviewer cost dominates balance)', () => {
+    // Both clusters share reviewer 'r1'. Balancing alone would push the second
+    // council onto the idle external 'e1', but seating a reviewer (cost 0)
+    // always beats an external seat, so 'r1' chairs both.
+    const clusters = [
+      ctx({ mandatoryReviewerIds: new Set(['r1']) }),
+      ctx({ mandatoryReviewerIds: new Set(['r1']) }),
+    ];
+    const chairs: ChairCandidate[] = [{ userId: 'r1' }, { userId: 'e1' }];
+    const result = findChairAssignment(clusters, chairs);
+    expect(result.feasible).toBe(true);
+    expect(result.assignments.get(0)).toBe('r1');
+    expect(result.assignments.get(1)).toBe('r1');
+  });
+
+  it('uses an external chair when no reviewer is chair-eligible', () => {
+    // 'r1' reviews but is not a chair candidate; only external 'e1' can chair.
+    const clusters = [ctx({ mandatoryReviewerIds: new Set(['r1']) })];
+    const chairs: ChairCandidate[] = [{ userId: 'e1' }];
+    const result = findChairAssignment(clusters, chairs);
+    expect(result.feasible).toBe(true);
+    expect(result.assignments.get(0)).toBe('e1');
+  });
 });

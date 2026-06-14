@@ -578,7 +578,7 @@ The generation algorithm produces draft councils (not persisted) using a reviewe
 
 **Membership rules:**
 - **Reviewer MUST be in the committee** — every thesis's Phase 1 reviewer is a mandatory member of the defense council that judges that thesis. Hard constraint; generation throws if it cannot be satisfied.
-- **Supervisor SHOULD be in the committee** — every thesis's supervisor is a preferred council filler. The supervisor is included whenever a free seat remains after all reviewers; if the reviewer count alone fills the council, the supervisor is dropped.
+- **Supervisor SHOULD be in the committee** — every thesis's supervisor is a preferred council filler, seated only after the mandatory reviewers and the chair. Supervisors fill seats just up to the floor of 3; once the floor is reached, surplus supervisors are dropped (councils stay lean — `councilSize` is a ceiling, not a target).
 
 *Parameters:*
 - `maxThesesPerCouncil`: default 8, range 3-20
@@ -586,28 +586,33 @@ The generation algorithm produces draft councils (not persisted) using a reviewe
 - `chairCandidates`: **required** array of `{ userId, maxCouncils? }`. Restricts who can be assigned the CHAIR role. The backend throws `BadRequestException` if this array is empty or omitted.
   - Only instructors in this list can be chair
   - `maxCouncils` caps how many councils that instructor can chair (omit = no cap)
+  - Chair assignment is a **min-cost max-flow b-matching** run *before* members are filled. Among all feasible assignments it minimizes cost: a chair who is already a mandatory reviewer in the cluster costs 0 (takes no new seat), an external chair costs a fixed penalty (a fresh seat), and a small convex per-assignment penalty balances load across chairs. So the matcher **prefers seating an existing reviewer as chair** over injecting an external one, keeping councils lean.
   - Among uncapped chairs, assignments are balanced (fewest-assigned-first)
   - **Chair-supervisor exclusion rule**: a chair cannot sit on a council that includes any thesis they supervise (a chair may, however, be the reviewer of a thesis on the council)
-  - If no eligible chair is found among current council members, the algorithm injects a chair candidate from the list, displacing only the weakest non-mandatory filler — a mandatory reviewer is never displaced
 
 *Step 1 — Cluster by reviewer:*
 - Group all eligible theses by their assigned Phase 1 reviewer
 - Constraint per cluster: unique reviewers ≤ `councilSize` (so every reviewer fits as a mandatory council member)
 - Oversized reviewer groups (one reviewer with more than `maxThesesPerCouncil` theses) are split into chunks of `maxThesesPerCouncil`; the reviewer appears as mandatory member in each resulting council
 
-*Step 2 — Merge reviewer clusters:*
+*Step 2 — Affinity merge:*
 - Strong signal: clusters sharing the same supervisor (avoids spreading a supervisor across multiple councils when avoidable)
 - Medium signal: one cluster's reviewer is supervisor in the other (cross-link)
 - Weak signal: domain overlap between the clusters' thesis domains
 - Merging respects `combined reviewers ≤ councilSize` and `combined theses ≤ maxThesesPerCouncil`
 
-*Step 3 — Select members per cluster:*
-- Mandatory: every distinct reviewer in the cluster (MUST)
-- Fillers (in order of preference, bounded above by `councilSize`):
-  1. Supervisors of theses in the cluster (SHOULD): greedily included — every cluster supervisor that fits under the cap joins the council
-  2. Domain-matched outsiders: added **only** when total members are still below the floor of 3, or to host a required external chair candidate. Above the floor, empty seats are acceptable — `councilSize` is a max, not a target.
-- Scoring (used to rank candidates within each tier):
-  - `reviewerCount × 3` — reviewed theses in this cluster during Phase 1
+*Step 2b — Consolidation merge:*
+- Affinity merges only fire when clusters share a signal, so unrelated **under-full** clusters never merge — leaving wasteful councils (a 1-thesis cluster still needs 3 members + a chair). This pass packs under-full clusters together even at zero affinity, ranked by affinity (cohesive merges first) then by fill.
+- A merge is eligible only when at least one side is under-full (fewer than `ceil(maxThesesPerCouncil / 2)` theses), so two already-substantial clusters are never force-merged into a mega-council.
+- Every committed merge is **gated on global chair feasibility** (the chair b-matching must still succeed for the whole set), so consolidation never turns a chairable plan into an unchairable one.
+
+*Step 3 — Select members per cluster (seating order encodes priority):*
+1. Mandatory: every distinct reviewer in the cluster (MUST)
+2. Chair (MUST): the matched chair (see chair matching above) — seated only if not already a reviewer on the council
+3. Supervisors of theses in the cluster (SHOULD): best-scored first, **only enough to reach the floor of 3** after reviewers + chair. Surplus supervisors are dropped.
+4. Domain-matched outsiders: added **only** when reviewers + chair + supervisors still fall short of the floor of 3. Above the floor, empty seats are acceptable — `councilSize` is a ceiling, not a target.
+- Scoring (used to rank supervisor/outsider fillers):
+  - `reviewerCount × 3` — reviewed theses in this cluster during Phase 1 (inert in the filler path, where candidates are non-reviewers)
   - `supervisorCount × 2` — supervises theses in this cluster
   - `domainCoverage × 1` — tiered domain overlap with cluster's thesis domains (exact = 1.0, same-group = 0.5)
   - `-workloadPenalty × 0.5` — existing council memberships in this period

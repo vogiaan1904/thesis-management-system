@@ -1982,7 +1982,7 @@ AWAITING_STUDENT     # Admin contacted student, waiting for action (Type B)
 
 ```
 CHAIR      # Council chairperson (exactly 1 per council)
-MEMBER     # Council member (1-2 per council)
+MEMBER     # Council member (1-3 per council; councils are 3-5 members total)
 SECRETARY  # Council secretary (exactly 1 per council)
 ```
 
