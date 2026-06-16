@@ -66,7 +66,7 @@ export default function Modal({
               <X className="h-5 w-5" strokeWidth={1.5} />
             </button>
           </div>
-          <div className={`overflow-y-auto ${bodyClassName}`}>{children}</div>
+          <div className={`overflow-y-auto min-h-0 ${bodyClassName}`}>{children}</div>
         </div>
       </div>
     </div>
