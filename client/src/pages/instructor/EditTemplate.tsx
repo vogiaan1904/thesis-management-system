@@ -5,6 +5,7 @@ import { ArrowLeft, Plus, Trash2, AlertCircle } from 'lucide-react';
 import { TopicTemplateFormData, TopicType } from '../../types';
 import { useTemplateById, useUpdateTemplate } from '../../hooks';
 import Button from '../../components/common/Button';
+import PageHeader from '../../components/common/PageHeader';
 import Dropdown from '../../components/common/Dropdown';
 import ExtraInstructorsForm from '../../components/instructor/ExtraInstructorsForm';
 import DomainSearchSelect from '../../components/instructor/DomainSearchSelect';
@@ -131,16 +132,7 @@ export default function EditTemplate() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate(`/instructor/templates/${template.id}`)}
-          className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
-          aria-label="Back to template"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-        </button>
-        <h1 className="text-lg font-semibold text-gray-900">Edit Template</h1>
-      </div>
+      <PageHeader title="Edit Template" parentPath={`/instructor/templates/${template.id}`} parentTitle="Template Detail" />
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-white rounded-lg shadow-sm">

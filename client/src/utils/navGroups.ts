@@ -118,6 +118,10 @@ interface Breadcrumb {
 }
 
 const DETAIL_ROUTES: Array<{ prefix: string; group?: string; label: string }> = [
+  { prefix: '/instructor/topics/create', group: 'Topics', label: 'Create Topic' },
+  { prefix: '/instructor/topics/', group: 'Topics', label: 'Topic Detail' },
+  { prefix: '/instructor/templates/create', group: 'Topics', label: 'Create Template' },
+  { prefix: '/instructor/templates/', group: 'Topics', label: 'Template Detail' },
   { prefix: '/instructor/thesis/', group: 'Thesis', label: 'Student Theses' },
   { prefix: '/instructor/create-thesis', group: 'Thesis', label: 'Create Thesis' },
   { prefix: '/instructor/pre-thesis/', group: 'Pre-Thesis', label: 'Student Pre-Theses' },
