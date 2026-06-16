@@ -23,7 +23,6 @@ import {
   CheckCircle,
   XCircle,
   Lock,
-  FileText,
   X,
 } from 'lucide-react';
 
@@ -205,10 +204,14 @@ export default function BrowsePreThesisTopics() {
               // Use centralized availability logic
               const availability = getTopicAvailability(topic, currentPeriod, isRegistrationOpen);
               const availableSlots = Math.max(0, topic.maxStudents - topic.currentStudents);
+              // Global "registration closed" is already announced once by the banner above — when
+              // it applies, drop the dead Apply button and let View Details be the primary action.
+              // Per-card FULL / INACTIVE keeps Apply visible-but-disabled on that card.
+              const registrationClosed = availability.effectiveStatus === 'SEMESTER_CLOSED';
 
               return (
                 <Card key={topic.id} className="hover:shadow-md transition-all duration-200">
-                  <CardBody className="p-6">
+                  <CardBody className="p-5">
                     <div className="flex flex-col lg:flex-row lg:items-start gap-6">
                       {/* Left Section: Main Info */}
                       <div className="flex-1 min-w-0">
@@ -250,20 +253,16 @@ export default function BrowsePreThesisTopics() {
                         </div>
 
                         {/* Title */}
-                        <h3 className="text-lg text-gray-900 mb-2 line-clamp-2 leading-snug">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2 leading-snug">
                           {topic.title}
                         </h3>
 
                         {/* Description */}
                         {topic.description && (
-                          <div className="flex items-start space-x-2 mb-4 bg-gray-50 rounded-lg p-3">
-                            <FileText className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                            <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                              {topic.description}
-                            </p>
-                          </div>
+                          <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-3">
+                            {topic.description}
+                          </p>
                         )}
-                        {!topic.description && <div className="mb-4" />}
 
                         {/* Research Domains */}
                         {topic.domains && topic.domains.length > 0 && (
@@ -319,21 +318,33 @@ export default function BrowsePreThesisTopics() {
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="flex lg:flex-col gap-2 lg:w-full">
-                          <Button
-                            onClick={() => handleApply(topic)}
-                            disabled={!availability.canApply}
-                            className="lg:w-full whitespace-nowrap"
-                            title={availability.unavailabilityReason || 'Apply for this topic'}
-                          >
-                            Apply Now
-                          </Button>
-                          <button
-                            onClick={() => handleViewDetails(topic)}
-                            className="px-4 py-2 text-sm font-normal text-[#7C2946] hover:bg-[#7C2946]/5 border border-[#7C2946]/30 rounded-md transition-colors lg:w-full whitespace-nowrap"
-                          >
-                            View Details
-                          </button>
+                        <div className="flex lg:flex-col gap-2">
+                          {registrationClosed ? (
+                            <Button
+                              onClick={() => handleViewDetails(topic)}
+                              className="whitespace-nowrap"
+                            >
+                              View Details
+                            </Button>
+                          ) : (
+                            <>
+                              <Button
+                                onClick={() => handleApply(topic)}
+                                disabled={!availability.canApply}
+                                className="whitespace-nowrap"
+                                title={availability.unavailabilityReason || 'Apply for this topic'}
+                              >
+                                Apply Now
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                onClick={() => handleViewDetails(topic)}
+                                className="whitespace-nowrap"
+                              >
+                                View Details
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>

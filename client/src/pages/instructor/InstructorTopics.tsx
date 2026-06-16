@@ -97,13 +97,16 @@ export default function InstructorTopics() {
         <div className="bg-white rounded-lg shadow-sm p-12">
           <div className="text-center">
             <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" strokeWidth={1.5} />
-            <p className="text-gray-600 mb-4">
-              You haven't created any topics for this semester yet.
+            <h3 className="text-base font-medium text-gray-900 mb-2">No Topics Yet</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              {canManageTopics
+                ? 'Create your first topic for students to browse and apply to this semester.'
+                : "You haven't created any topics for this semester."}
             </p>
             {canManageTopics && (
-              <Button onClick={handleCreateTopic} className="flex items-center space-x-2 mx-auto">
+              <Button onClick={handleCreateTopic} className="flex items-center space-x-1 mx-auto">
                 <Plus className="h-4 w-4" strokeWidth={1.5} />
-                <span>Create Your First Topic</span>
+                <span>Create First Topic</span>
               </Button>
             )}
           </div>

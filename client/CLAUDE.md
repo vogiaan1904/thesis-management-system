@@ -169,7 +169,7 @@ All from `lucide-react`, always `strokeWidth={1.5}`. Sizes: `h-3` tiny, `h-3.5` 
 - Every page starts with `<PageHeader>` — flush top with `-mt-6 -mx-6 px-6`, fixed height `py-3.5`, title matches sidebar label
 - With info: add `infoContent={<div>...</div>}` prop
 - Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 pt-14 bg-gray-50` · Container `max-w-full px-6`
-- Detail pages: `max-w-4xl mx-auto`. Form pages: `max-w-3xl mx-auto`. List/table pages: full-width.
+- Detail/read pages: `max-w-4xl mx-auto`. List/table pages and full-page forms: full-width within the content area (the instructor `CreateThesis` / `CreateTopic` / `CreateTemplate` / `EditInstructorTopic` / `EditTemplate` pages are all full-width — most forms live in modals, not pages). Reserve `max-w-*` for centered detail/read views.
 
 ### Common Patterns
 - **Loading**: `animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]` centered with `py-20`
