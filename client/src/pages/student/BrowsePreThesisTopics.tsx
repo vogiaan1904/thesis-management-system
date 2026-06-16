@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
 import { useTopics } from '../../hooks';
@@ -189,7 +190,7 @@ export default function BrowsePreThesisTopics() {
       {/* Loading State */}
       {loading ? (
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
+          <Spinner size="md" className="mx-auto" />
           <p className="mt-3 text-sm text-gray-500">Loading topics...</p>
         </div>
       ) : filteredTopics.length === 0 ? (

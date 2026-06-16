@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import Spinner from '../../components/common/Spinner';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { usePreThesisById } from '../../hooks/usePreThesis';
 import { preThesisService } from '../../services/api';
@@ -34,7 +35,7 @@ export default function InstructorPreThesisDetail() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+        <Spinner size="lg" />
       </div>
     );
   }

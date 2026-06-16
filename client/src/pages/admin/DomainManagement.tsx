@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { Globe, Plus, Pencil, X, Search, Power, Layers, Loader2, Sparkles } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import SortableTableHeader from '../../components/common/SortableTableHeader';
@@ -213,7 +214,7 @@ function DomainsTab() {
       {/* Table */}
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="lg" />
         </div>
       ) : domains.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">
@@ -531,7 +532,7 @@ function DomainGroupsTab() {
       {/* Groups Table */}
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="lg" />
         </div>
       ) : groups.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">

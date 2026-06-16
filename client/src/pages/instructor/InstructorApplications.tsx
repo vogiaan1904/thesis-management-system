@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { ThesisApplication } from '../../types';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -233,7 +234,7 @@ export default function InstructorApplications() {
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
+            <Spinner size="md" />
           </div>
         ) : applications.length === 0 ? (
           <div className="p-8 text-center">

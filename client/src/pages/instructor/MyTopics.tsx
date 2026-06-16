@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { useNavigate } from 'react-router-dom';
 import { templateService } from '../../services/api';
 import { TopicTemplate, TopicType } from '../../types';
@@ -102,7 +103,7 @@ export default function MyTopics() {
       {/* Templates List */}
       {loading ? (
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="md" />
         </div>
       ) : templates.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-12">

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Spinner from '../common/Spinner';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { ReviewerSuggestion, InstructorProfile } from '../../types';
@@ -113,7 +114,7 @@ export default function BulkAssignReviewerModal({
         <div className="max-h-80 overflow-y-auto space-y-2">
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
+              <Spinner size="md" />
             </div>
           ) : displayList.length === 0 ? (
             <div className="py-8 text-center">

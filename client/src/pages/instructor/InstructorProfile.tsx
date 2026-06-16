@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Spinner from '../../components/common/Spinner';
 import PageHeader from "../../components/common/PageHeader";
 import Button from "../../components/common/Button";
 import EditProfileModal from "../../components/instructor/EditProfileModal";
@@ -14,7 +15,7 @@ export default function InstructorProfile() {
       <div className="space-y-4">
         <PageHeader title="My Profile" />
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="lg" />
         </div>
       </div>
     );

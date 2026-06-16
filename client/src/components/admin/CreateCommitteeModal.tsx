@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import Spinner from '../common/Spinner';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import Dropdown from '../common/Dropdown';
@@ -213,7 +214,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
                 className="flex items-center gap-1 text-xs font-medium text-[#7C2946] hover:text-[#631d38] transition-colors disabled:opacity-50"
               >
                 {loadingSuggestions ? (
-                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#7C2946]" />
+                  <Spinner size="xs" />
                 ) : (
                   <Sparkles className="h-3 w-3" strokeWidth={1.5} />
                 )}
@@ -233,7 +234,7 @@ export default function CreateCommitteeModal({ isOpen, onClose }: CreateCommitte
             <div className="max-h-48 overflow-y-auto space-y-1">
               {loadingInstructors ? (
                 <div className="flex items-center justify-center py-4">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#7C2946]"></div>
+                  <Spinner size="sm" />
                 </div>
               ) : filteredInstructors.length === 0 ? (
                 <div className="py-4 text-center">

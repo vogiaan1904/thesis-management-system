@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import Spinner from '../../components/common/Spinner';
 import {
   Search,
   GraduationCap,
@@ -299,7 +300,7 @@ function SubmissionList({ submissions }: { submissions?: PreThesisSubmission[] }
   if (!submissions) {
     return (
       <div className="flex items-center gap-2 text-xs text-gray-400">
-        <div className="h-3 w-3 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+        <Spinner size="xs" />
         Loading submissions...
       </div>
     );
