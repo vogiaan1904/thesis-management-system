@@ -174,7 +174,7 @@ All from `lucide-react`, always `strokeWidth={1.5}`. Sizes: `h-3` tiny, `h-3.5` 
 - **Loading**: `animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]` centered with `py-20`
 - **Empty state**: white card `shadow-sm p-8 text-center`, icon `h-12 w-12 text-gray-300`, text `text-sm text-gray-600`. Inside existing card: omit outer card, use `py-8`.
 - **Table**: `<thead className="bg-gray-50">`, `<tbody className="divide-y divide-gray-100">`, `<tr className="hover:bg-gray-50/50">`. Headers: `<TableHeader>` or `<SortableTableHeader>`. Cells: `px-4 py-2`. Last column: empty `<TableHeader />` with `View` text button. Selected: `bg-[#7C2946]/5`.
-- **Sortable table**: Use `useTableState()` hook + `SortableTableHeader`/`TableHeader`/`SelectionCheckbox`/`TablePagination`/`BulkActionsToolbar`.
+- **Sortable table**: Use `useTableState()` hook + `SortableTableHeader`/`TableHeader`/`SelectionCheckbox`/`TablePagination`. Bulk actions go inline in the filter bar (DESIGN_STYLE.md §13), not a floating toolbar.
 - **Modals**: Always use `<Modal>`. Read-only: X close only, no Cancel. Action modals: Cancel at bottom. Destructive = `variant="danger"` (`#7C2946`, never `red-600`). Inline destructive icons: `text-gray-500 hover:text-[#7C2946]`, never `text-red-*`.
 - **Toasts**: bottom-right, left border accent (green success, maroon error), max 340px, duration 3s/5s. **Never change `containerStyle.top`**.
 
