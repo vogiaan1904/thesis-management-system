@@ -6,6 +6,7 @@ import { TopicFormData, TopicType } from '../../types';
 import { useTopicById, useUpdateTopic } from '../../hooks';
 import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../../components/common/Button';
+import PageHeader from '../../components/common/PageHeader';
 import Dropdown from '../../components/common/Dropdown';
 import ExtraInstructorsForm from '../../components/instructor/ExtraInstructorsForm';
 import DomainSearchSelect from '../../components/instructor/DomainSearchSelect';
@@ -145,17 +146,7 @@ export default function EditInstructorTopic() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate(`/instructor/topics/${topic.id}`)}
-          className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
-          aria-label="Back to topic"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-        </button>
-        <h1 className="text-lg font-semibold text-gray-900">Edit Topic</h1>
-      </div>
+      <PageHeader title="Edit Topic" parentPath={`/instructor/topics/${topic.id}`} parentTitle="Topic Detail" />
 
       {!canEditTopic && (
         <div className="bg-white rounded-lg shadow-sm p-4">
