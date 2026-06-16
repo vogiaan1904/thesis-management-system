@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { X } from "lucide-react";
 import {
   BatchRequirement,
   CreateBatchRequirementDto,
@@ -10,6 +9,7 @@ import {
   useUpdateBatchRequirement,
 } from "../../hooks";
 import Button from "../common/Button";
+import Modal from "../common/Modal";
 
 interface BatchRequirementModalProps {
   isOpen: boolean;
@@ -99,34 +99,20 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
       (formData.minimumPercentage || 0.9),
   );
 
-  if (!isOpen || (!requirement && !isCreateMode)) return null;
+  if (!requirement && !isCreateMode) return null;
 
   const displayBatchYear = requirement?.batchYear ?? createForBatchYear;
   const displayMajor = requirement?.major ?? createForMajor;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <div
-          className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
-          onClick={onClose}
-        ></div>
-
-        <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
-          <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium text-gray-900">
-                {isCreateMode
-                  ? "Create Credit Requirement"
-                  : "Edit Credit Requirement"}
-              </h3>
-              <button
-                onClick={onClose}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="w-5 h-5" strokeWidth={1.5} />
-              </button>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isCreateMode ? "Create Credit Requirement" : "Edit Credit Requirement"}
+      size="lg"
+      bodyClassName="p-0"
+    >
+      <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Batch Information (read-only) */}
@@ -289,9 +275,7 @@ const BatchRequirementModal: React.FC<BatchRequirementModalProps> = ({
               Cancel
             </Button>
           </div>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 
