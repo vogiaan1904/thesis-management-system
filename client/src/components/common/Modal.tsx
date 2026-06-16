@@ -7,6 +7,8 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '6xl';
+  /** Override the default body padding (`px-6 py-4`). Pass `"p-0"` for modals that manage their own interior padding. */
+  bodyClassName?: string;
 }
 
 export default function Modal({
@@ -15,6 +17,7 @@ export default function Modal({
   title,
   children,
   size = 'md',
+  bodyClassName = 'px-6 py-4',
 }: ModalProps) {
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -52,9 +55,9 @@ export default function Modal({
           onClick={onClose}
         />
         <div
-          className={`relative bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]}`}
+          className={`relative bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]} max-h-[90vh] flex flex-col`}
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <div className="flex flex-shrink-0 items-center justify-between px-6 py-4 border-b border-gray-200">
             <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
             <button
               onClick={onClose}
@@ -63,7 +66,7 @@ export default function Modal({
               <X className="h-5 w-5" strokeWidth={1.5} />
             </button>
           </div>
-          <div className="px-6 py-4">{children}</div>
+          <div className={`overflow-y-auto ${bodyClassName}`}>{children}</div>
         </div>
       </div>
     </div>
