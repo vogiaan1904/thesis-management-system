@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
+import { Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
 import { PreThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
 import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
 import Button from '../common/Button';
+import Modal from '../common/Modal';
 import Dropdown from '../common/Dropdown';
 import ExtraInstructorsForm from './ExtraInstructorsForm';
 import DomainSearchSelect from './DomainSearchSelect';
@@ -197,22 +198,14 @@ export default function TopicFormModal({
     }));
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900">
-            {isEditing ? 'Edit Topic' : 'Create New Topic'}
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X className="h-5 w-5" strokeWidth={1.5} />
-          </button>
-        </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isEditing ? 'Edit Topic' : 'Create New Topic'}
+      size="4xl"
+      bodyClassName="p-0"
+    >
 
         {/* Semester Status Banner */}
         {!canCreateTopic && !isEditing && (
@@ -237,7 +230,7 @@ export default function TopicFormModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="overflow-y-auto max-h-[calc(90vh-140px)]">
+        <form onSubmit={handleSubmit}>
           <div className="p-6 space-y-6">
             {/* Semester Info (Read-only) */}
             <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
@@ -517,7 +510,7 @@ export default function TopicFormModal({
 
           {/* Footer */}
           <div className="flex items-center justify-end space-x-3 p-6 border-t border-gray-200 bg-gray-50">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
             <Button
@@ -537,7 +530,6 @@ export default function TopicFormModal({
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }
