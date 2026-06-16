@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
@@ -34,7 +35,7 @@ export default function InstructorPreThesisStudents() {
         <div className="p-4">
           {loading ? (
             <div className="text-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
+              <Spinner size="md" className="mx-auto" />
             </div>
           ) : filteredPreTheses.length === 0 ? (
             <div className="text-center py-8">

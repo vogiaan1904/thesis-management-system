@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import Spinner from '../../components/common/Spinner';
 import { Plus, Calculator, Trash2 } from "lucide-react";
 import {
   useBatchRequirements,
@@ -120,7 +121,7 @@ const BatchRequirements: React.FC = () => {
       {/* Content */}
       {isLoading ? (
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="lg" />
         </div>
       ) : requirements.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-12 text-center">

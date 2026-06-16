@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import Spinner from '../common/Spinner';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { ThesisStatus } from '../../types';
@@ -96,7 +97,7 @@ export default function AssignThesesModal({ isOpen, onClose, committeeId }: Assi
         <div className="max-h-96 overflow-y-auto">
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
+              <Spinner size="md" />
             </div>
           ) : theses.length === 0 ? (
             <div className="py-8 text-center">

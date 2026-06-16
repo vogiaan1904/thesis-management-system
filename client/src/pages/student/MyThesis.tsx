@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Spinner from '../../components/common/Spinner';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, AlertTriangle } from 'lucide-react';
 import { useMyThesis } from '../../hooks/useThesis';
@@ -28,7 +29,7 @@ export default function MyThesis() {
     return (
       <div className="flex items-center justify-center py-8">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946] mx-auto"></div>
+          <Spinner size="lg" className="mx-auto" />
           <p className="mt-4 text-gray-600">Loading thesis...</p>
         </div>
       </div>

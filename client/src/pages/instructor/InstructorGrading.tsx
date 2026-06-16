@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { usePeriod } from '../../contexts/PeriodContext';
@@ -669,7 +670,7 @@ export default function InstructorGrading() {
       <div className="space-y-4">
         <PageHeader title="Grading" />
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="lg" />
         </div>
       </div>
     );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePeriod } from '../../contexts/PeriodContext';
@@ -40,7 +41,7 @@ export default function MyPreThesis() {
         {/* Application List */}
         {loading ? (
           <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946] mx-auto"></div>
+            <Spinner size="md" className="mx-auto" />
             <p className="mt-3 text-sm text-gray-500">Loading applications...</p>
           </div>
         ) : applications.length === 0 ? (

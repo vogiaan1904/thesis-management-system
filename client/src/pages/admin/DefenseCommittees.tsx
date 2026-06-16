@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { usePeriod } from '../../contexts/PeriodContext';
@@ -220,7 +221,7 @@ export default function DefenseCommittees() {
 
         {loadingDetail ? (
           <div className="flex items-center justify-center py-8">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+            <Spinner size="lg" />
           </div>
         ) : !committeeDetail ? (
           <div className="bg-white rounded-lg shadow-sm p-8 text-center">
@@ -409,7 +410,7 @@ export default function DefenseCommittees() {
       {/* Committee List */}
       {isLoading ? (
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="lg" />
         </div>
       ) : !committees || committees.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">
@@ -535,7 +536,7 @@ function ThesisGradeSubView({
 
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]" />
+            <Spinner size="md" />
           </div>
         ) : !criteria || criteria.length === 0 ? (
           <div className="py-8 text-center">

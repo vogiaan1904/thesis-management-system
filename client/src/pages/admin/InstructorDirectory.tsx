@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { Users, UserPlus, Pencil } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import TableHeader from '../../components/common/TableHeader';
@@ -30,7 +31,7 @@ export default function InstructorDirectory() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+        <Spinner size="lg" />
       </div>
     );
   }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { useParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
 import Button from '../../components/common/Button';
@@ -26,7 +27,7 @@ export default function AdminThesisDetail() {
   if (thesisLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+        <Spinner size="lg" />
       </div>
     );
   }
@@ -177,7 +178,7 @@ export default function AdminThesisDetail() {
           <div className="px-6 py-4">
             {gradesLoading ? (
               <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7C2946]"></div>
+                <Spinner size="md" />
               </div>
             ) : summary && summary.totalGrades > 0 ? (
               <div className="space-y-4">

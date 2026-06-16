@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import Spinner from '../../components/common/Spinner';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
@@ -543,7 +544,7 @@ export default function ThesisManagement() {
       {/* Table */}
       {isLoading ? (
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#7C2946]"></div>
+          <Spinner size="lg" />
         </div>
       ) : theses.length === 0 ? (
         <div className="bg-white rounded-lg shadow-sm p-8 text-center">

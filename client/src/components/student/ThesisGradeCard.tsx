@@ -1,4 +1,5 @@
 import { Award, Clock, Shield } from 'lucide-react';
+import Spinner from '../common/Spinner';
 import { useThesisGrades } from '../../hooks';
 import { ThesisStatus } from '../../types';
 
@@ -67,7 +68,7 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
           </div>
         </div>
         <div className="px-6 py-8 flex justify-center">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#7C2946]" />
+          <Spinner size="sm" />
         </div>
       </div>
     );
