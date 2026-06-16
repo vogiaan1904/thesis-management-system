@@ -206,9 +206,9 @@ export default function ThesisDetailModal({
         {/* RIGHT COLUMN - Goals & Requirements (Wide, for paragraphs) */}
         <div className="space-y-4">
           {/* Goals Section */}
-          <div className="bg-amber-50 rounded-lg border border-amber-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-amber-200 bg-amber-100/50">
-              <h4 className="text-sm font-semibold text-amber-900">Goals & Objectives</h4>
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="px-5 py-3 border-b border-gray-200 bg-gray-50">
+              <h4 className="text-sm font-semibold text-gray-700">Goals & Objectives</h4>
             </div>
             <div className="px-5 py-4">
               {thesis.goals ? (
@@ -227,9 +227,9 @@ export default function ThesisDetailModal({
           </div>
 
           {/* Requirements Section */}
-          <div className="bg-amber-50 rounded-lg border border-amber-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-amber-200 bg-amber-100/50">
-              <h4 className="text-sm font-semibold text-amber-900">Agreed Requirements</h4>
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="px-5 py-3 border-b border-gray-200 bg-gray-50">
+              <h4 className="text-sm font-semibold text-gray-700">Agreed Requirements</h4>
             </div>
             <div className="px-5 py-4">
               {thesis.agreedRequirements ? (
