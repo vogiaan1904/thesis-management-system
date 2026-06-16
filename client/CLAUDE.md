@@ -51,15 +51,14 @@ npm run lint         # ESLint
 | **`TableHeader.tsx`** | **Non-sortable `<th>` — USE THIS instead of raw `<th>`** | `children`, `className?`, `align?`, `title?` |
 | **`tableStyles.ts`** | **Shared CSS constants** | `TABLE_STYLES.header`, `.cell` (`px-4 py-2`), `.row`, `.rowSelected`, `.divider`, `.thead` |
 | **`SelectionCheckbox.tsx`** | **Row/page checkbox with indeterminate** | `checked`, `indeterminate?`, `onChange` |
-| **`BulkActionsToolbar.tsx`** | **Fixed bottom toolbar for bulk ops** | `selectedCount`, `totalCount`, `selectAllMatching`, `onSelectAll`, `onClearSelection`, `actions[]` |
 | **`TablePagination.tsx`** | **Pagination with smart ellipsis** | `page`, `totalPages`, `total`, `limit`, `onPageChange` |
-| **`PageHeader.tsx`** | **Full-width white header bar — USE THIS for all page titles** | `title`, `infoTitle?`, `infoContent?`, `badge?`, `children` (right-side buttons) |
+| **`PageHeader.tsx`** | **Right-side action bar + optional back button.** Page *titles* are rendered by the Navbar breadcrumb (`utils/navGroups.ts` → `getPageBreadcrumb`), NOT by this component. Renders nothing unless `children`, `badge`, or `parentPath` is set. | `children` (right-side buttons), `badge?`, `parentTitle?`, `parentPath?` (`title` is accepted for readability but not rendered) |
 
 ### `src/components/admin/`
 `AdminApplicationDetailModal`, `RevokeModal`, `BatchRequirementModal`, `BatchRequirementDetailModal`, `ExcelUploadModal`, `FileUploadZone`, `EnrollmentsTable`, `EnrollmentBatchTable`, `ResolveDiscrepancyModal`, `DiscrepancyCard`, `DiscrepancyFilters`, `DiscrepancyActionModal`, `DiscrepanciesTable`, `UpdateCreditsModal`, `AssignReviewerModal`, `BulkAssignReviewerModal`, `CreateCouncilModal`, `AssignThesesModal`, `ReviewerPlanOverview`, `ReviewerPlanDraftPanel`
 
 ### `src/components/instructor/`
-`TopicFormModal`, `TemplateFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `CriteriaGradeForm`, `GradingRoleTab`
+`TopicFormModal`, `ApplicationReviewModal`, `PreThesisDetailModal`, `InstructorThesisCard`, `InstructorPreThesisCard`, `ThesisDetailModal`, `InstructorSignatureModal`, `ExtraInstructorsForm`, `CriteriaGradeForm`, `GradingRoleTab`
 
 ### `src/components/student/`
 `ApplicationModal`, `TopicDetailModal`, `RegistrationFormSignatures`, `ThesisGradeCard`
@@ -166,7 +165,7 @@ All from `lucide-react`, always `strokeWidth={1.5}`. Sizes: `h-3` tiny, `h-3.5` 
   <div>/* content */</div>
 </div>
 ```
-- Every page starts with `<PageHeader>` — flush top with `-mt-6 -mx-6 px-6`, fixed height `py-3.5`, title matches sidebar label
+- The page *title* comes from the Navbar breadcrumb (`getPageBreadcrumb` in `utils/navGroups.ts`); ensure the route has an entry there. Use `<PageHeader>` for right-side action buttons and (on sub-pages) a back button via `parentPath`/`parentTitle`. Detail/read pages may use the §15 detail header card instead of `PageHeader`.
 - With info: add `infoContent={<div>...</div>}` prop
 - Layout: Navbar `h-14 bg-[#7C2946] z-50` · Sidebar `w-56 top-14` · Main `ml-56 pt-14 bg-gray-50` · Container `max-w-full px-6`
 - Detail/read pages: `max-w-4xl mx-auto`. List/table pages and full-page forms: full-width within the content area (the instructor `CreateThesis` / `CreateTopic` / `CreateTemplate` / `EditInstructorTopic` / `EditTemplate` pages are all full-width — most forms live in modals, not pages). Reserve `max-w-*` for centered detail/read views.
