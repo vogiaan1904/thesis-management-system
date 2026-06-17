@@ -24,7 +24,6 @@ import {
   CheckCircle,
   ClipboardList,
   BookOpen,
-  GraduationCap,
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import TablePagination from '../../components/common/TablePagination';
@@ -435,136 +434,15 @@ export default function SemesterManagement() {
         </Button>
       </PageHeader>
 
-      <div className="flex gap-4 items-start">
-        {/* Active Period - sticky left column */}
-        {currentPeriod && (
-          <aside className="w-72 flex-shrink-0 sticky top-[72px]">
-            <div className="bg-white rounded-xl shadow-sm overflow-hidden border-l-4 border-l-[#7C2946]">
-              {/* Title strip */}
-              <div className="px-5 py-3 border-b border-gray-100">
-                <div className="flex items-center justify-between">
-                  <p className="text-gray-400 text-[10px] font-semibold uppercase tracking-wider">Current period</p>
-                  <span className="inline-flex items-center gap-1.5 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-[#7C2946] text-white rounded">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/70" />
-                    Active
-                  </span>
-                </div>
-                <h2 className="text-lg font-bold leading-tight mt-1 text-gray-900">{currentPeriod.code}</h2>
-                <p className="text-gray-500 text-xs">{currentPeriod.name} · {currentPeriod.academicYear}</p>
-              </div>
+      <TablePagination
+        page={currentPage}
+        totalPages={pagination.totalPages}
+        total={pagination.total}
+        limit={ITEMS_PER_PAGE}
+        onPageChange={setCurrentPage}
+      />
 
-              {/* Body */}
-              <div className="px-5 py-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-gray-600">Status</p>
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-700">
-                    {getPeriodStatusLabel(currentPeriod.status)}
-                  </span>
-                </div>
-
-                {currentPeriod.stats && (
-                  <>
-                    <div className="border-t border-gray-100 pt-3">
-                      <p className="text-xs font-semibold text-gray-600 mb-2 flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        Pre-Thesis Topics
-                      </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.topics.total}</p>
-                          <p className="text-xs text-gray-600 mt-1">Total</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.topics.active}</p>
-                          <p className="text-xs text-gray-600 mt-1">Active</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.topics.full}</p>
-                          <p className="text-xs text-gray-600 mt-1">Full</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-gray-100 pt-3">
-                      <p className="text-xs font-semibold text-gray-600 mb-2 flex items-center gap-1.5">
-                        <ClipboardList className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        Applications
-                      </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.applications.total}</p>
-                          <p className="text-xs text-gray-600 mt-1">Total</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.applications.pending}</p>
-                          <p className="text-xs text-gray-600 mt-1">Pending</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.applications.verified}</p>
-                          <p className="text-xs text-gray-600 mt-1">Verified</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-gray-100 pt-3">
-                      <p className="text-xs font-semibold text-gray-600 mb-2 flex items-center gap-1.5">
-                        <BookOpen className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        Thesis Enrollments
-                      </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.thesisEnrollments.total}</p>
-                          <p className="text-xs text-gray-600 mt-1">Total</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.thesisEnrollments.pending}</p>
-                          <p className="text-xs text-gray-600 mt-1">Pending</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.thesisEnrollments.verified}</p>
-                          <p className="text-xs text-gray-600 mt-1">Verified</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-gray-100 pt-3">
-                      <p className="text-xs font-semibold text-gray-600 mb-2 flex items-center gap-1.5">
-                        <GraduationCap className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        Theses
-                      </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.theses.total}</p>
-                          <p className="text-xs text-gray-600 mt-1">Total</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.theses.inProgress}</p>
-                          <p className="text-xs text-gray-600 mt-1">Active</p>
-                        </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900 tabular-nums leading-none">{currentPeriod.stats.theses.completed}</p>
-                          <p className="text-xs text-gray-600 mt-1">Done</p>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </aside>
-        )}
-
-        {/* Period list - right column */}
-        <div className="flex-1 min-w-0 space-y-4">
-          <TablePagination
-            page={currentPage}
-            totalPages={pagination.totalPages}
-            total={pagination.total}
-            limit={ITEMS_PER_PAGE}
-            onPageChange={setCurrentPage}
-          />
-
-          <div className="space-y-4">
+      <div className="space-y-4">
         {semesters.length === 0 ? (
           <div className="bg-white rounded-xl shadow-sm p-12 text-center">
             <Calendar className="h-12 w-12 text-gray-300 mx-auto mb-4" />
@@ -621,27 +499,57 @@ export default function SemesterManagement() {
                         </span>
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 flex-shrink-0">
-                      <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                        <FileText className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        <span className="font-semibold text-gray-900">{topicCount}</span>
-                        <span>topics</span>
+                    {!isActive && (
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                          <FileText className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                          <span className="font-semibold text-gray-900">{topicCount}</span>
+                          <span>topics</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                          <ClipboardList className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                          <span className="font-semibold text-gray-900">{applicationCount}</span>
+                          <span>apps</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                          <BookOpen className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
+                          <span className="font-semibold text-gray-900">{thesisEnrollmentCount}</span>
+                          <span>theses</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                        <ClipboardList className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        <span className="font-semibold text-gray-900">{applicationCount}</span>
-                        <span>apps</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                        <BookOpen className="h-3.5 w-3.5 text-[#7C2946]" strokeWidth={1.5} />
-                        <span className="font-semibold text-gray-900">{thesisEnrollmentCount}</span>
-                        <span>theses</span>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Lifecycle tracker */}
                   <LifecycleTracker semester={semester} />
+
+                  {isActive && currentPeriod?.id === semester.id && currentPeriod?.stats && (() => {
+                    const s = (currentPeriod as { stats: { topics:{total:number;active:number;full:number}; applications:{total:number;pending:number;verified:number}; thesisEnrollments:{total:number;pending:number;verified:number}; theses:{total:number;inProgress:number;completed:number} } }).stats;
+                    return (
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden mt-3">
+                        <div className="bg-white px-3 py-2">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Topics</p>
+                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.topics.total}</p>
+                          <p className="text-[11px] text-gray-400">{s.topics.active} active · {s.topics.full} full</p>
+                        </div>
+                        <div className="bg-white px-3 py-2">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Applications</p>
+                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.applications.total}</p>
+                          <p className="text-[11px] text-gray-400">{s.applications.pending} pending · {s.applications.verified} verified</p>
+                        </div>
+                        <div className="bg-white px-3 py-2">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Enrollments</p>
+                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.thesisEnrollments.total}</p>
+                          <p className="text-[11px] text-gray-400">{s.thesisEnrollments.pending} pending · {s.thesisEnrollments.verified} verified</p>
+                        </div>
+                        <div className="bg-white px-3 py-2">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Theses</p>
+                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.theses.total}</p>
+                          <p className="text-[11px] text-gray-400">{s.theses.inProgress} active · {s.theses.completed} done</p>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Actions */}
@@ -707,8 +615,6 @@ export default function SemesterManagement() {
             );
           })
         )}
-          </div>
-        </div>
       </div>
 
       {/* Create/Edit Modal */}
