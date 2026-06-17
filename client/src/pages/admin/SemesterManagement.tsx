@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import TablePagination from '../../components/common/TablePagination';
+import PeriodStatusBadge from '../../components/common/PeriodStatusBadge';
 
 // Valid status transitions
 const STATUS_TRANSITIONS: Record<SemesterStatus, SemesterStatus[]> = {
@@ -601,9 +602,7 @@ export default function SemesterManagement() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-[15px] font-bold text-gray-900">{semester.code}</h3>
-                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-gray-100 text-gray-700">
-                          {getPeriodStatusLabel(semester.status)}
-                        </span>
+                        <PeriodStatusBadge status={semester.status} />
                         {isActive && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider bg-[#7C2946] text-white rounded">
                             <span className="w-1.5 h-1.5 rounded-full bg-white/70" />
@@ -931,13 +930,9 @@ export default function SemesterManagement() {
       >
         <div className="space-y-6">
           <div className="flex items-center justify-center space-x-4 py-4">
-            <span className="inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium bg-gray-100 text-gray-700">
-              {getPeriodStatusLabel(selectedSemester?.status || 'PLANNING')}
-            </span>
+            <PeriodStatusBadge status={selectedSemester?.status || 'PLANNING'} size="md" />
             <ChevronRight className="h-5 w-5 text-gray-400" />
-            <span className="inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium bg-[#7C2946]/10 text-[#7C2946]">
-              {getPeriodStatusLabel(targetStatus || 'PLANNING')}
-            </span>
+            <PeriodStatusBadge status={targetStatus || 'PLANNING'} size="md" />
           </div>
 
           <div className="rounded-lg border border-gray-200 overflow-hidden">
