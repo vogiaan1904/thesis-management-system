@@ -464,6 +464,10 @@ export default function SemesterManagement() {
             const isActive = semester.isCurrent;
             const isEditable = semester.status !== 'EXECUTION' && semester.status !== 'ARCHIVED';
             const isDeletable = semester.status === 'PLANNING' && (!semester._count?.preThesisTopics || semester._count.preThesisTopics === 0);
+            const activeStats =
+              isActive && currentPeriod && currentPeriod.id === semester.id
+                ? currentPeriod.stats
+                : undefined;
 
             return (
               <div
@@ -523,33 +527,30 @@ export default function SemesterManagement() {
                   {/* Lifecycle tracker */}
                   <LifecycleTracker semester={semester} />
 
-                  {isActive && currentPeriod?.id === semester.id && currentPeriod?.stats && (() => {
-                    const s = (currentPeriod as { stats: { topics:{total:number;active:number;full:number}; applications:{total:number;pending:number;verified:number}; thesisEnrollments:{total:number;pending:number;verified:number}; theses:{total:number;inProgress:number;completed:number} } }).stats;
-                    return (
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden mt-3">
-                        <div className="bg-white px-3 py-2">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Topics</p>
-                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.topics.total}</p>
-                          <p className="text-[11px] text-gray-400">{s.topics.active} active · {s.topics.full} full</p>
-                        </div>
-                        <div className="bg-white px-3 py-2">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Applications</p>
-                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.applications.total}</p>
-                          <p className="text-[11px] text-gray-400">{s.applications.pending} pending · {s.applications.verified} verified</p>
-                        </div>
-                        <div className="bg-white px-3 py-2">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Enrollments</p>
-                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.thesisEnrollments.total}</p>
-                          <p className="text-[11px] text-gray-400">{s.thesisEnrollments.pending} pending · {s.thesisEnrollments.verified} verified</p>
-                        </div>
-                        <div className="bg-white px-3 py-2">
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Theses</p>
-                          <p className="text-[13px] font-medium text-gray-900 tabular-nums">{s.theses.total}</p>
-                          <p className="text-[11px] text-gray-400">{s.theses.inProgress} active · {s.theses.completed} done</p>
-                        </div>
+                  {activeStats && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden mt-3">
+                      <div className="bg-white px-3 py-2">
+                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Topics</p>
+                        <p className="text-[13px] font-medium text-gray-900 tabular-nums">{activeStats.topics.total}</p>
+                        <p className="text-[11px] text-gray-400">{activeStats.topics.active} active · {activeStats.topics.full} full</p>
                       </div>
-                    );
-                  })()}
+                      <div className="bg-white px-3 py-2">
+                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Applications</p>
+                        <p className="text-[13px] font-medium text-gray-900 tabular-nums">{activeStats.applications.total}</p>
+                        <p className="text-[11px] text-gray-400">{activeStats.applications.pending} pending · {activeStats.applications.verified} verified</p>
+                      </div>
+                      <div className="bg-white px-3 py-2">
+                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Enrollments</p>
+                        <p className="text-[13px] font-medium text-gray-900 tabular-nums">{activeStats.thesisEnrollments.total}</p>
+                        <p className="text-[11px] text-gray-400">{activeStats.thesisEnrollments.pending} pending · {activeStats.thesisEnrollments.verified} verified</p>
+                      </div>
+                      <div className="bg-white px-3 py-2">
+                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Theses</p>
+                        <p className="text-[13px] font-medium text-gray-900 tabular-nums">{activeStats.theses.total}</p>
+                        <p className="text-[11px] text-gray-400">{activeStats.theses.inProgress} active · {activeStats.theses.completed} done</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Actions */}
