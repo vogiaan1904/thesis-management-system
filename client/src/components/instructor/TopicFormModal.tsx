@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Plus, Trash2, Calendar, AlertCircle, BookTemplate } from 'lucide-react';
 import { PreThesisTopic, TopicFormData, TopicType } from '../../types';
 import { useTemplates, useCreateTopic, useUpdateTopic } from '../../hooks';
-import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
+import { usePeriod, getPeriodStatusLabel } from '../../contexts/PeriodContext';
+import PeriodStatusBadge from '../common/PeriodStatusBadge';
 import Button from '../common/Button';
 import Modal from '../common/Modal';
 import Dropdown from '../common/Dropdown';
@@ -247,13 +248,7 @@ export default function TopicFormModal({
                       </span>
                       <span className="text-gray-500">-</span>
                       <span className="text-gray-700">{currentPeriod.name}</span>
-                      <span
-                        className={`px-2 py-0.5 text-xs rounded-md font-medium ${getPeriodStatusColor(
-                          currentPeriod.status
-                        )}`}
-                      >
-                        {getPeriodStatusLabel(currentPeriod.status)}
-                      </span>
+                      <PeriodStatusBadge status={currentPeriod.status} />
                     </div>
                   ) : (
                     <p className="text-sm text-red-600 mt-1">

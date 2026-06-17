@@ -4,7 +4,8 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Calendar, AlertCircle } from 'lucide-react';
 import { TopicFormData, TopicType } from '../../types';
 import { useTopicById, useUpdateTopic } from '../../hooks';
-import { usePeriod, getPeriodStatusLabel, getPeriodStatusColor } from '../../contexts/PeriodContext';
+import { usePeriod, getPeriodStatusLabel } from '../../contexts/PeriodContext';
+import PeriodStatusBadge from '../../components/common/PeriodStatusBadge';
 import Button from '../../components/common/Button';
 import PageHeader from '../../components/common/PageHeader';
 import Dropdown from '../../components/common/Dropdown';
@@ -182,11 +183,7 @@ export default function EditInstructorTopic() {
                   <span className="text-sm font-semibold text-gray-900">{currentPeriod.code}</span>
                   <span className="text-gray-300">·</span>
                   <span className="text-sm text-gray-500">{currentPeriod.name}</span>
-                  <span
-                    className={`px-2 py-0.5 text-xs rounded-md font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
-                  >
-                    {getPeriodStatusLabel(currentPeriod.status)}
-                  </span>
+                  <PeriodStatusBadge status={currentPeriod.status} />
                 </div>
               ) : (
                 <p className="text-sm text-gray-500 mt-0.5">No semester selected.</p>

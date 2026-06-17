@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { ChevronDown, Calendar, Check, AlertCircle } from 'lucide-react';
-import { usePeriod, getPeriodStatusColor, getPeriodStatusLabel } from '../../contexts/PeriodContext';
+import { usePeriod, getPeriodStatusLabel } from '../../contexts/PeriodContext';
+import PeriodStatusBadge from './PeriodStatusBadge';
 import { Semester } from '../../types';
 
 interface SemesterSelectorProps {
@@ -175,13 +176,7 @@ export default function SemesterSelector({
         <span className={`font-medium ${isNavbar ? 'text-[#7C2946]' : 'text-gray-900'}`}>
           {currentPeriod?.code || 'Select Period'}
         </span>
-        {currentPeriod && (
-          <span
-            className={`px-2 py-0.5 text-xs rounded-md font-medium ${getPeriodStatusColor(currentPeriod.status)}`}
-          >
-            {getPeriodStatusLabel(currentPeriod.status)}
-          </span>
-        )}
+        {currentPeriod && <PeriodStatusBadge status={currentPeriod.status} />}
         <ChevronDown
           className={`h-4 w-4 transition-transform ${
             isNavbar ? 'text-[#7C2946]/50' : 'text-gray-500'
