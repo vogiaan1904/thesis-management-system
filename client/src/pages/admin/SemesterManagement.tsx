@@ -4,7 +4,6 @@ import { periodService } from '../../services/api';
 import {
   usePeriod,
   getPeriodStatusLabel,
-  getPeriodStatusColor,
 } from '../../contexts/PeriodContext';
 import { usePeriodsWithStats } from '../../hooks';
 import { Semester, SemesterFormData, SemesterStatus } from '../../types';
@@ -132,7 +131,7 @@ const getCurrentPhaseTiming = (phase: SemesterStatus, s: any, now: Date): PhaseT
 };
 
 const TIMING_TONE: Record<string, string> = {
-  ok: 'bg-green-100 text-green-700',
+  ok: 'bg-gray-100 text-gray-500',
   warn: 'bg-yellow-100 text-yellow-800',
   overdue: 'bg-amber-100 text-amber-800',
 };
@@ -160,14 +159,14 @@ function LifecycleTracker({ semester }: { semester: any }) {
               {i > 0 && (
                 <span
                   className={`absolute left-0 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
-                    i <= currentIndex ? 'bg-[#7C2946]' : 'bg-gray-200'
+                    i <= currentIndex ? 'bg-[#7C2946]/40' : 'bg-gray-200'
                   }`}
                 />
               )}
               {i < LIFECYCLE_PHASES.length - 1 && (
                 <span
                   className={`absolute right-0 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
-                    i < currentIndex ? 'bg-[#7C2946]' : 'bg-gray-200'
+                    i < currentIndex ? 'bg-[#7C2946]/40' : 'bg-gray-200'
                   }`}
                 />
               )}
@@ -176,7 +175,7 @@ function LifecycleTracker({ semester }: { semester: any }) {
                   isCurrent
                     ? 'h-3 w-3 bg-[#7C2946] ring-4 ring-[#7C2946]/15'
                     : isDone
-                    ? 'h-2.5 w-2.5 bg-[#7C2946]'
+                    ? 'h-2.5 w-2.5 bg-[#7C2946]/40'
                     : 'h-2.5 w-2.5 border-2 border-gray-300 bg-white'
                 }`}
               />
@@ -439,27 +438,25 @@ export default function SemesterManagement() {
         {/* Active Period - sticky left column */}
         {currentPeriod && (
           <aside className="w-72 flex-shrink-0 sticky top-[72px]">
-            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-              {/* Gradient title strip */}
-              <div className="bg-gradient-to-r from-[#7C2946] to-[#9e3a5d] px-5 py-3 text-white">
+            <div className="bg-white rounded-xl shadow-sm overflow-hidden border-l-4 border-l-[#7C2946]">
+              {/* Title strip */}
+              <div className="px-5 py-3 border-b border-gray-100">
                 <div className="flex items-center justify-between">
-                  <p className="text-white/70 text-[10px] font-semibold tracking-wider">Current period</p>
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold tracking-wider bg-white/20 backdrop-blur-sm rounded">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                  <p className="text-gray-400 text-[10px] font-semibold uppercase tracking-wider">Current period</p>
+                  <span className="inline-flex items-center gap-1.5 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-[#7C2946] text-white rounded">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/70" />
                     Active
                   </span>
                 </div>
-                <h2 className="text-lg font-bold leading-tight mt-1">{currentPeriod.code}</h2>
-                <p className="text-white/85 text-xs">{currentPeriod.name} · {currentPeriod.academicYear}</p>
+                <h2 className="text-lg font-bold leading-tight mt-1 text-gray-900">{currentPeriod.code}</h2>
+                <p className="text-gray-500 text-xs">{currentPeriod.name} · {currentPeriod.academicYear}</p>
               </div>
 
               {/* Body */}
               <div className="px-5 py-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold text-gray-600">Status</p>
-                  <span
-                    className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${getPeriodStatusColor(currentPeriod.status)}`}
-                  >
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-700">
                     {getPeriodStatusLabel(currentPeriod.status)}
                   </span>
                 </div>
@@ -604,9 +601,7 @@ export default function SemesterManagement() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-[15px] font-bold text-gray-900">{semester.code}</h3>
-                        <span
-                          className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${getPeriodStatusColor(semester.status)}`}
-                        >
+                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-gray-100 text-gray-700">
                           {getPeriodStatusLabel(semester.status)}
                         </span>
                         {isActive && (
@@ -936,19 +931,11 @@ export default function SemesterManagement() {
       >
         <div className="space-y-6">
           <div className="flex items-center justify-center space-x-4 py-4">
-            <span
-              className={`inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium ${getPeriodStatusColor(
-                selectedSemester?.status || 'PLANNING'
-              )}`}
-            >
+            <span className="inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium bg-gray-100 text-gray-700">
               {getPeriodStatusLabel(selectedSemester?.status || 'PLANNING')}
             </span>
             <ChevronRight className="h-5 w-5 text-gray-400" />
-            <span
-              className={`inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium ${getPeriodStatusColor(
-                targetStatus || 'PLANNING'
-              )}`}
-            >
+            <span className="inline-flex items-center px-4 py-1.5 rounded-md text-sm font-medium bg-[#7C2946]/10 text-[#7C2946]">
               {getPeriodStatusLabel(targetStatus || 'PLANNING')}
             </span>
           </div>
