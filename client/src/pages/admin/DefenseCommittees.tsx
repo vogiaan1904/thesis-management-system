@@ -29,7 +29,7 @@ import {
   Trash2,
   Shield,
   BookOpen,
-  Settings,
+  Zap,
   Download,
   ExternalLink,
 } from 'lucide-react';
@@ -165,6 +165,13 @@ export default function DefenseCommittees() {
     return (
       <div className="space-y-4">
         <PageHeader title="Defense Committees" />
+        <button
+          onClick={() => setShowConfigView(false)}
+          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7C2946] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+          Back to committees
+        </button>
         <CommitteeGenerationOverview onGenerated={handleGenerated} />
       </div>
     );
@@ -402,7 +409,7 @@ export default function DefenseCommittees() {
       <PageHeader title="Defense Committees" />
       <div className="flex justify-end">
         <Button variant="danger" onClick={() => setShowConfigView(true)}>
-          <Settings className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+          <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
           Generate Committees
         </Button>
       </div>

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
 export interface DropdownOption {
@@ -26,7 +26,12 @@ export default function Dropdown({
   disabled = false,
 }: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
+  // The menu sizes to its content (see menu className), so it can be wider than
+  // a narrow trigger. When the trigger sits near the right viewport edge, a
+  // left-anchored menu would overflow off-screen — flip it to right-anchored.
+  const [alignRight, setAlignRight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const selectedOption = options.find(opt => opt.value === value);
   const displayLabel = selectedOption?.label || placeholder;
@@ -41,6 +46,19 @@ export default function Dropdown({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Measure once the (left-anchored) menu is rendered; flip if it overflows.
+  useLayoutEffect(() => {
+    if (!isOpen || !menuRef.current) return;
+    const rect = menuRef.current.getBoundingClientRect();
+    setAlignRight(rect.right > window.innerWidth - 8);
+  }, [isOpen]);
+
+  const toggleOpen = () => {
+    if (disabled) return;
+    if (!isOpen) setAlignRight(false); // reset to left-anchored baseline before measuring
+    setIsOpen((prev) => !prev);
+  };
+
   const handleSelect = (optionValue: string) => {
     onChange(optionValue);
     setIsOpen(false);
@@ -50,7 +68,7 @@ export default function Dropdown({
     <div ref={ref} className={`relative ${className}`} style={{ minWidth }}>
       <button
         type="button"
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={toggleOpen}
         disabled={disabled}
         className={`w-full flex items-center justify-between px-3 py-2 text-sm border rounded-md transition-colors ${
           disabled
@@ -70,7 +88,13 @@ export default function Dropdown({
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-1 w-full bg-white rounded-lg shadow-lg py-1 z-50 max-h-60 overflow-y-auto">
+        <div
+          ref={menuRef}
+          style={{ maxWidth: 'min(20rem, calc(100vw - 1rem))' }}
+          className={`absolute top-full mt-1 min-w-full w-max bg-white rounded-lg shadow-lg py-1 z-50 max-h-60 overflow-y-auto ${
+            alignRight ? 'right-0' : 'left-0'
+          }`}
+        >
           {options.map((option) => (
             <button
               key={option.value}

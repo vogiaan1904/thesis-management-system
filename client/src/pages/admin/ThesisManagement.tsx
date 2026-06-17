@@ -19,7 +19,7 @@ import ReviewerPlanOverview from '../../components/admin/ReviewerPlanOverview';
 import ReviewerPlanDraftPanel from '../../components/admin/ReviewerPlanDraftPanel';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { ReviewerPlan } from '../../types';
-import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink, ClipboardList, ChevronRight } from 'lucide-react';
+import { Search, X, Send, Download, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, ExternalLink, Zap, ChevronRight } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { exportFromServer } from '../../utils/export';
 import {
@@ -355,6 +355,10 @@ export default function ThesisManagement() {
     return (
       <div className="space-y-4">
         <PageHeader title="Thesis Management" />
+        <Breadcrumb items={[
+          { label: 'Thesis list', onClick: () => setShowPlanView(false) },
+          { label: 'Reviewer Configuration' },
+        ]} />
         <ReviewerPlanOverview
           submittedCount={statsData?.submitted ?? 0}
           onGenerated={(result) => setReviewerPlanState(result)}
@@ -373,7 +377,7 @@ export default function ThesisManagement() {
           disabled={(statsData?.submitted ?? 0) === 0}
           title={(statsData?.submitted ?? 0) === 0 ? 'All submitted theses already have reviewers assigned' : undefined}
         >
-          <ClipboardList className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
+          <Zap className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} />
           Generate Reviewer Plan
         </Button>
       </div>
