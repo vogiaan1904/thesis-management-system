@@ -346,6 +346,26 @@ export function getPeriodStatusColor(status: PeriodStatus): string {
   }
 }
 
+// Small status-dot color for the neutral period badge (DESIGN_STYLE.md §4)
+export function getPeriodStatusDot(status: PeriodStatus): string {
+  switch (status) {
+    case "PLANNING":
+      return "bg-blue-500";
+    case "REGISTRATION":
+      return "bg-green-500";
+    case "REVIEW":
+      return "bg-yellow-500";
+    case "VERIFICATION":
+      return "bg-purple-500";
+    case "EXECUTION":
+      return "bg-indigo-500";
+    case "ARCHIVED":
+      return "bg-gray-400";
+    default:
+      return "bg-gray-400";
+  }
+}
+
 // Helper function to get period status label
 export function getPeriodStatusLabel(status: PeriodStatus): string {
   switch (status) {
