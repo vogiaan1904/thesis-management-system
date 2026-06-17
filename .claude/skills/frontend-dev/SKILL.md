@@ -1,7 +1,7 @@
 ---
-name: frontend
+name: frontend-dev
 description: Use when working on React frontend code in the client/ directory — components, pages, hooks, services, types, styling, or routing. Covers UI conventions, design system, and React Query patterns.
-user-invocable: false
+user-invocable: true
 ---
 
 # Frontend Development — Thesis Management System

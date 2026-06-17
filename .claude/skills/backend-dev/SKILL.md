@@ -1,7 +1,7 @@
 ---
 name: backend-dev
 description: Use when working on NestJS backend code in the server/ directory — controllers, services, modules, DTOs, guards, Prisma queries, or API endpoints.
-user-invocable: false
+user-invocable: true
 ---
 
 # Backend Development — Thesis Management System

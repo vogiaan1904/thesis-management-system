@@ -204,44 +204,25 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
         </p>
       </div>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-4 gap-px bg-gray-100 overflow-hidden">
-        <div className="bg-white px-4 py-3">
-          <p className="text-xs font-medium text-gray-500 mb-0.5">
-            Eligible theses
-          </p>
-          <p className="text-xl font-bold tabular-nums text-gray-900">
-            {overview.eligibleThesesCount}
-          </p>
-        </div>
-        <div className="bg-white px-4 py-3">
-          <p className="text-xs font-medium text-gray-500 mb-0.5">
-            Unresolved
-          </p>
-          <p className={`text-xl font-bold tabular-nums ${overview.unresolvedCount > 0 ? 'text-[#7C2946]' : 'text-gray-900'}`}>
-            {overview.unresolvedCount}
-          </p>
-        </div>
-        <div className="bg-white px-4 py-3">
-          <p className="text-xs font-medium text-gray-500 mb-0.5">
-            Available instructors
-          </p>
-          <p className="text-xl font-bold tabular-nums text-gray-900">
-            {overview.availableInstructorsCount}
-          </p>
-        </div>
-        <div className="bg-white px-4 py-3">
-          <p className="text-xs font-medium text-gray-500 mb-0.5">
-            Existing committees
-          </p>
-          <p className="text-xl font-bold tabular-nums text-gray-900">
-            {overview.existingCouncilsCount}
-          </p>
-        </div>
+      {/* Compact stats strip */}
+      <div className="px-5 py-3 border-b border-gray-100 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+        <span className="tabular-nums font-medium text-gray-700">{overview.eligibleThesesCount}</span>
+        <span>eligible theses</span>
+        <span className="text-gray-300">&middot;</span>
+        <span className={`tabular-nums font-medium ${overview.unresolvedCount > 0 ? 'text-[#7C2946]' : 'text-gray-700'}`}>
+          {overview.unresolvedCount}
+        </span>
+        <span>unresolved</span>
+        <span className="text-gray-300">&middot;</span>
+        <span className="tabular-nums font-medium text-gray-700">{overview.availableInstructorsCount}</span>
+        <span>available instructors</span>
+        <span className="text-gray-300">&middot;</span>
+        <span className="tabular-nums font-medium text-gray-700">{overview.existingCouncilsCount}</span>
+        <span>existing committees</span>
       </div>
 
       {/* Config sections */}
-      <div className="px-5 py-4 border-t border-gray-100 space-y-4">
+      <div className="px-5 py-4 space-y-4">
         {/* Domain Distribution */}
         {overview.domainDistribution.length > 0 && (
           <div>
@@ -368,9 +349,11 @@ export default function CommitteeGenerationOverview({ onGenerated }: Props) {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-amber-600 italic">
-              At least one chair candidate is required before generating committees.
-            </p>
+            <div className="border border-dashed border-gray-200 rounded-md px-3 py-6 text-center">
+              <p className="text-xs text-gray-400">
+                No chair candidates yet. Use "Add all active" or search to add instructors.
+              </p>
+            </div>
           )}
         </div>
 
