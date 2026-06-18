@@ -1,5 +1,6 @@
 ---
-description: Sync conversation changes to DOCUMENT.md and business.md
+name: sync-docs
+description: Use when new features, business rules, validations, or API changes have been implemented and the project documentation needs to be updated to reflect them.
 ---
 
 # Sync Documentation
