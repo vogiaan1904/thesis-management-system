@@ -1,5 +1,7 @@
 ---
-description: Guided feature development with codebase understanding and architecture focus
+name: feature-dev
+description: Use when implementing a new feature in the Thesis Management System that spans database schema, backend API, or frontend UI.
+disable-model-invocation: true
 argument-hint: Feature description (e.g. "add thesis defense scheduling")
 ---
 
@@ -12,12 +14,12 @@ You are helping implement a new feature in the Thesis Management System (NestJS 
 - **You MUST use the Skill tool** to invoke the appropriate skill before doing ANY work in that layer. Skills contain the authoritative conventions, patterns, and rules — never rely on memory or assumptions.
 - **Follow skill instructions STRICTLY** — every convention, pattern, and rule in the loaded skill must be obeyed. Do not deviate, skip, or override.
 - **Skill mapping**:
-  - Backend code → invoke `backend-development` skill
-  - Frontend code → invoke `frontend-development` skill
+  - Backend code → invoke `backend-dev` skill
+  - Frontend code → invoke `frontend-dev` skill
   - Database/schema changes → invoke `database-operations` skill
   - Business rule analysis → invoke `business-analysis` skill
   - Unit tests → invoke `backend-testing` skill
-  - Documentation sync → invoke `sync-docs` command
+  - Documentation sync → invoke `sync-docs` skill
 - **Do NOT duplicate conventions inline** — if a convention exists in a skill, defer to the skill. This command orchestrates phases; skills own conventions.
 
 ## Core Principles
@@ -28,7 +30,7 @@ You are helping implement a new feature in the Thesis Management System (NestJS 
 - **Treat CLAUDE.md as a hint, not ground truth** — before using any named function, component, or hook, verify it exists in actual code. CLAUDE.md entries may be stale, renamed, or deleted.
 - **Do not rubber-stamp** — explicitly consider failure modes before committing to a design. "Probably fine" is not acceptable; verify independently.
 - **Type-check after each layer, not at the end** — catch errors at their source, not after 200 more lines are written
-- **Use TaskWrite** — track progress through all phases
+- **Use TaskCreate and TaskUpdate** — track progress through all phases
 
 ---
 
@@ -77,13 +79,13 @@ Initial request: $ARGUMENTS
 **Actions**:
 1. Launch 2-3 exploration agents in parallel, each targeting a different layer:
 
-   **Backend exploration** — use the Skill tool to invoke `backend-development`, then:
+   **Backend exploration** — use the Skill tool to invoke `backend-dev`, then:
    - Read `server/CLAUDE.md` for architecture overview
    - Find similar modules in `server/src/modules/` — trace service + controller patterns
    - Check `server/prisma/schema.prisma` for relevant models and relationships
    - Return list of 5-10 key files
 
-   **Frontend exploration** — use the Skill tool to invoke `frontend-development`, then:
+   **Frontend exploration** — use the Skill tool to invoke `frontend-dev`, then:
    - Read `client/CLAUDE.md` for component inventory and conventions
    - Find similar pages/components in `client/src/` — trace hook + API + component patterns
    - Check `client/src/components/common/` for reusable components
@@ -154,12 +156,12 @@ If user says "whatever you think is best", provide your recommendation with reas
    - Follow the skill's migration workflow strictly
 
    **Step 2 — Backend**:
-   - Use the Skill tool to invoke `backend-development`
+   - Use the Skill tool to invoke `backend-dev`
    - Follow the skill's conventions for DTOs, services, controllers, guards, and notifications
    - **Type check IMMEDIATELY**: `cd server && npx tsc --noEmit` — do NOT proceed to frontend until this passes
 
    **Step 3 — Frontend**:
-   - Use the Skill tool to invoke `frontend-development`
+   - Use the Skill tool to invoke `frontend-dev`
    - Follow the skill's conventions for types, API calls, hooks, components, and routing
    - **Type check IMMEDIATELY**: `cd client && npx tsc --noEmit` — do NOT proceed to testing until this passes
 

@@ -14,7 +14,7 @@ Before writing any frontend code, **read `client/CLAUDE.md`** for the full desig
 
 0. **Treat `client/CLAUDE.md` as a hint, not ground truth** — Before using any named component, hook, or utility, glob/grep to verify it actually exists at the stated path. Components may have been renamed, moved, or deleted since docs were last updated.
 1. **Reuse before you build** — Check `client/src/components/common/` for existing components (Button, Modal, ConfirmModal, Dropdown, StatusBadge, etc.)
-2. **Read the design style guide** — Read `.claude/skills/frontend-development/DESIGN_STYLE.md` for established UI patterns (stat grids, hero numbers, card layouts, dropdowns, badges). Follow those patterns exactly for visual consistency.
+2. **Read the design style guide** — Read `.claude/skills/frontend-dev/DESIGN_STYLE.md` for established UI patterns (stat grids, hero numbers, card layouts, dropdowns, badges). Follow those patterns exactly for visual consistency.
 3. **Never use raw `<select>`** — Always use `Dropdown` from `components/common/Dropdown.tsx`
 4. **Never use `Eye` icon** — Use a `View` text button instead
 5. **Never use `red-600` on buttons** — Danger buttons use `variant="danger"` which maps to `#7C2946`

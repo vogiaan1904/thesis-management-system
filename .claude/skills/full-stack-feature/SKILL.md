@@ -11,8 +11,8 @@ argument-hint: [feature description]
 When implementing a feature that touches both backend and server, follow this order.
 
 **CRITICAL**: Before writing code in any layer, use the Skill tool to invoke the appropriate skill and follow its conventions strictly:
-- Backend code → `backend-development`
-- Frontend code → `frontend-development`
+- Backend code → `backend-dev`
+- Frontend code → `frontend-dev`
 - Database changes → `database-operations`
 
 ## Step 1: Understand the Domain
@@ -24,7 +24,7 @@ When implementing a feature that touches both backend and server, follow this or
 
 ## Step 2: Backend (server/)
 
-Use the Skill tool to invoke `backend-development`, then follow its conventions for:
+Use the Skill tool to invoke `backend-dev`, then follow its conventions for:
 
 1. **Schema** — If needed, invoke `database-operations` skill and follow its migration workflow
 2. **DTO** — Create/update DTOs in the module's `dto/` directory
@@ -35,7 +35,7 @@ Use the Skill tool to invoke `backend-development`, then follow its conventions 
 
 ## Step 3: Frontend (client/)
 
-Use the Skill tool to invoke `frontend-development`, then follow its conventions for:
+Use the Skill tool to invoke `frontend-dev`, then follow its conventions for:
 
 1. **Types** — Add TypeScript types in `client/src/types/`
 2. **API calls** — Add service methods in `client/src/services/api.ts`
@@ -48,7 +48,7 @@ Use the Skill tool to invoke `frontend-development`, then follow its conventions
 
 ## Step 3b: Notification Events (if the feature affects user workflow)
 
-If the feature creates state changes users need to know about, follow the event-driven notification pattern from the `backend-development` skill. Check `server/src/modules/notifications/notification-events.ts` for existing events. If adding a new event type:
+If the feature creates state changes users need to know about, follow the event-driven notification pattern from the `backend-dev` skill. Check `server/src/modules/notifications/notification-events.ts` for existing events. If adding a new event type:
 1. Add the constant to `NotificationEvents` object in `notification-events.ts`
 2. Add the payload interface
 3. Add `NotificationType` enum value to `schema.prisma`

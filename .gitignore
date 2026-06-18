@@ -39,6 +39,3 @@ testing/
 *.sw?
 
 
-# AI
-**/CLAUDE.md
-

@@ -1,5 +1,8 @@
 ---
-description: Stage all changes and create a conventional commit with a generated message
+name: commit
+description: Use when ready to stage and commit all current changes with a conventional commit message.
+disable-model-invocation: true
+allowed-tools: Bash(git status), Bash(git diff *), Bash(git log *), Bash(git add *), Bash(git commit *)
 ---
 
 # Commit Changes
@@ -60,7 +63,7 @@ EOF
 )"
 ```
 
-**Note**: Replace `<model_name>` with the actual model you are running as (e.g., `Opus 4.6`, `Sonnet 4.6`, `Haiku 4.5`). Check your model identity from the system context.
+**Note**: Replace `<model_name>` with the actual model you are running as (e.g., `Opus 4.8`, `Sonnet 4.6`, `Haiku 4.5`). Check your model identity from the system context.
 
 ## Step 4 — Report
 
