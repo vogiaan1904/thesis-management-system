@@ -120,21 +120,26 @@ export class AiDomainClassifierService {
     const validGroupIds = new Set(groups.map((g) => g.id));
     const confirmedIds = groupIds.filter((id) => validGroupIds.has(id));
 
-    // Create group memberships
-    if (confirmedIds.length > 0) {
-      await this.prisma.domainGroupMember.createMany({
-        data: confirmedIds.map((groupId) => ({
-          groupId,
-          domainId: domain.id,
-        })),
-        skipDuplicates: true,
-      });
-    }
+    // Persist memberships and clear the flag atomically. If a crash occurred
+    // between the two writes, the domain would stay flagged but already have
+    // memberships, so the next cron cycle would re-process it and risk
+    // duplicate memberships.
+    await this.prisma.$transaction(async (tx) => {
+      if (confirmedIds.length > 0) {
+        await tx.domainGroupMember.createMany({
+          data: confirmedIds.map((groupId) => ({
+            groupId,
+            domainId: domain.id,
+          })),
+          skipDuplicates: true,
+        });
+      }
 
-    // Clear the flag
-    await this.prisma.domain.update({
-      where: { id: domain.id },
-      data: { needsGroupClassification: false },
+      // Clear the flag
+      await tx.domain.update({
+        where: { id: domain.id },
+        data: { needsGroupClassification: false },
+      });
     });
 
     const assignedGroupNames = confirmedIds.map(

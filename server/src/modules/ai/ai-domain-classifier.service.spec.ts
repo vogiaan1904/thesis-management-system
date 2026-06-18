@@ -133,6 +133,23 @@ describe('AiDomainClassifierService', () => {
       );
     });
 
+    it('should persist memberships and clear the flag inside a single transaction', async () => {
+      prisma.domain.findMany.mockResolvedValue([
+        { id: 'd1', name: 'Federated Learning' },
+      ]);
+      prisma.domainGroup.findMany.mockResolvedValue(mockGroups);
+      aiService.generateContent.mockResolvedValue('["g1", "g2"]');
+      prisma.domainGroupMember.createMany.mockResolvedValue({ count: 2 });
+      prisma.domain.update.mockResolvedValue({});
+
+      await service.classifyPendingDomains();
+
+      // Both writes must run in one interactive transaction so a crash between
+      // them can't leave the domain flagged-but-already-classified.
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function));
+    });
+
     it('should handle AI returning empty array', async () => {
       prisma.domain.findMany.mockResolvedValue([
         { id: 'd1', name: 'Obscure Topic' },

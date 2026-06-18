@@ -48,7 +48,6 @@ export class NotificationListener {
         topicCode: event.topicCode,
         studentName: event.studentName,
       },
-      sendEmail: true,
     });
   }
 
@@ -66,7 +65,6 @@ export class NotificationListener {
       entityId: event.applicationId,
       entityType: 'pre-thesis-application',
       metadata: { topicCode: event.topicCode, decision: event.decision },
-      sendEmail: true,
     });
   }
 
@@ -82,7 +80,6 @@ export class NotificationListener {
       entityId: event.applicationId,
       entityType: 'pre-thesis-application',
       metadata: { topicCode: event.topicCode },
-      sendEmail: true,
     });
 
     // Notify instructor
@@ -154,7 +151,6 @@ export class NotificationListener {
         topicCode: event.topicCode,
         thesisTitle: event.thesisTitle,
       },
-      sendEmail: isHighPriority,
     });
   }
 
@@ -174,7 +170,6 @@ export class NotificationListener {
         thesisTitle: event.thesisTitle,
         instructorName: event.instructorName,
       },
-      sendEmail: true,
     });
   }
 
@@ -192,7 +187,6 @@ export class NotificationListener {
         entityId: event.thesisId,
         entityType: 'thesis',
         metadata: { thesisTitle: event.thesisTitle },
-        sendEmail: true,
       });
     }
   }
@@ -362,7 +356,6 @@ export class NotificationListener {
       entityId: event.enrollmentId,
       entityType: 'thesis',
       metadata: { thesisTitle: event.thesisTitle },
-      sendEmail: true,
     });
 
     // Notify instructor

@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { MailerService } from '@nestjs-modules/mailer';
 import {
   NotificationPriority,
   NotificationType,
@@ -7,7 +6,6 @@ import {
 } from '@prisma/client';
 import { NotificationsService } from './notifications.service';
 import { PrismaService } from '../../infra/prisma/prisma.service';
-import { AppConfigService } from '../../shared/services/config.service';
 import { NotificationsGateway } from './notifications.gateway';
 import {
   createMockPrismaService,
@@ -18,23 +16,17 @@ import type { PeriodTransitionedEvent } from './notification-events';
 describe('NotificationsService', () => {
   let service: NotificationsService;
   let prisma: MockPrismaService;
-  let mailerService: { sendMail: jest.Mock };
   let gateway: { sendToUser: jest.Mock; sendUnreadCount: jest.Mock };
-  let configService: { get: jest.Mock };
 
   beforeEach(async () => {
     prisma = createMockPrismaService();
-    mailerService = { sendMail: jest.fn() };
     gateway = { sendToUser: jest.fn(), sendUnreadCount: jest.fn() };
-    configService = { get: jest.fn().mockReturnValue('test@test.com') };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: MailerService, useValue: mailerService },
         { provide: NotificationsGateway, useValue: gateway },
-        { provide: AppConfigService, useValue: configService },
       ],
     }).compile();
 
@@ -584,314 +576,6 @@ describe('NotificationsService', () => {
       expect(gateway.sendUnreadCount).toHaveBeenCalledWith('user-1', 0);
 
       expect(result).toEqual({ success: true });
-    });
-  });
-
-  // ============================================================
-  // notifyInstructor
-  // ============================================================
-
-  describe('notifyInstructor', () => {
-    const registration = {
-      topic: {
-        instructor: { email: 'instructor@test.com', fullName: 'Dr. Smith' },
-        topicCode: 'TOP-001',
-        titleVn: 'Thesis Topic Title',
-      },
-      student: {
-        fullName: 'John Doe',
-        userId: 'ITCSIU22999',
-        program: 'Computer Science',
-      },
-      motivationLetter: 'I am very motivated.',
-    };
-
-    it('should send email notification to instructor', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyInstructor(registration);
-
-      expect(mailerService.sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: 'instructor@test.com',
-          subject: 'New Thesis Application',
-        }),
-      );
-
-      // Verify HTML contains key information
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Dr. Smith');
-      expect(html).toContain('TOP-001');
-      expect(html).toContain('Thesis Topic Title');
-      expect(html).toContain('John Doe');
-      expect(html).toContain('ITCSIU22999');
-      expect(html).toContain('Computer Science');
-      expect(html).toContain('I am very motivated.');
-    });
-
-    it('should handle missing program gracefully (N/A)', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyInstructor({
-        ...registration,
-        student: { fullName: 'Jane', userId: 'STU-1', program: null },
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('N/A');
-    });
-
-    it('should handle missing motivationLetter', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyInstructor({
-        ...registration,
-        motivationLetter: null,
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).not.toContain('Motivation Letter');
-    });
-
-    it('should catch email error silently', async () => {
-      mailerService.sendMail.mockRejectedValue(new Error('SMTP error'));
-
-      // Should not throw
-      await expect(
-        service.notifyInstructor(registration),
-      ).resolves.toBeUndefined();
-    });
-  });
-
-  // ============================================================
-  // notifyStudent (also tests getStatusMessage indirectly)
-  // ============================================================
-
-  describe('notifyStudent', () => {
-    const registration = {
-      status: 'INSTRUCTOR_ACCEPTED',
-      student: { email: 'student@test.com', fullName: 'Jane Student' },
-      topic: { topicCode: 'TOP-002', titleVn: 'Another Topic' },
-      instructorComment: 'Good application.',
-    };
-
-    it('should send email with mapped status message', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent(registration);
-
-      expect(mailerService.sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: 'student@test.com',
-          subject: 'Thesis Application Status Update',
-        }),
-      );
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Accepted by Instructor');
-      expect(html).toContain('Jane Student');
-      expect(html).toContain('TOP-002');
-      expect(html).toContain('Another Topic');
-      expect(html).toContain('Good application.');
-    });
-
-    it('should map PENDING_INSTRUCTOR_REVIEW status correctly', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({
-        ...registration,
-        status: 'PENDING_INSTRUCTOR_REVIEW',
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Pending Instructor Review');
-    });
-
-    it('should map INSTRUCTOR_DENIED status correctly', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({
-        ...registration,
-        status: 'INSTRUCTOR_DENIED',
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Denied by Instructor');
-    });
-
-    it('should map VERIFIED status correctly', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({ ...registration, status: 'VERIFIED' });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Verified by Department');
-    });
-
-    it('should map INVALID_CREDITS status correctly', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({
-        ...registration,
-        status: 'INVALID_CREDITS',
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Invalid Credits');
-    });
-
-    it('should map NOT_ENROLLED_EDUSOFT status correctly', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({
-        ...registration,
-        status: 'NOT_ENROLLED_EDUSOFT',
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Not Enrolled in EDUSoft');
-    });
-
-    it('should map DEPARTMENT_REVOKED status correctly', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({
-        ...registration,
-        status: 'DEPARTMENT_REVOKED',
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Revoked by Department');
-    });
-
-    it('should return raw status for unknown status values', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({
-        ...registration,
-        status: 'SOME_UNKNOWN_STATUS',
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('SOME_UNKNOWN_STATUS');
-    });
-
-    it('should handle missing instructorComment', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyStudent({
-        ...registration,
-        instructorComment: null,
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).not.toContain('Instructor Comment');
-    });
-
-    it('should catch email error silently', async () => {
-      mailerService.sendMail.mockRejectedValue(new Error('Mail server down'));
-
-      await expect(
-        service.notifyStudent(registration),
-      ).resolves.toBeUndefined();
-    });
-  });
-
-  // ============================================================
-  // notifyInvalidRegistration (also tests getStatusMessage)
-  // ============================================================
-
-  describe('notifyInvalidRegistration', () => {
-    const registration = {
-      status: 'INVALID_CREDITS',
-      student: { email: 'student@test.com', fullName: 'Bob Student' },
-      topic: { topicCode: 'TOP-003', titleVn: 'Topic Three' },
-    };
-
-    it('should send email with verification failure information', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyInvalidRegistration(registration);
-
-      expect(mailerService.sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: 'student@test.com',
-          subject: 'Thesis Registration Verification Failed',
-        }),
-      );
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('Bob Student');
-      expect(html).toContain('TOP-003');
-      expect(html).toContain('Topic Three');
-      expect(html).toContain('Invalid Credits');
-      expect(html).toContain('contact the department office');
-    });
-
-    it('should return raw status for unknown status values', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyInvalidRegistration({
-        ...registration,
-        status: 'CUSTOM_STATUS',
-      });
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('CUSTOM_STATUS');
-    });
-
-    it('should catch email error silently', async () => {
-      mailerService.sendMail.mockRejectedValue(new Error('Network error'));
-
-      await expect(
-        service.notifyInvalidRegistration(registration),
-      ).resolves.toBeUndefined();
-    });
-  });
-
-  // ============================================================
-  // notifyVerificationComplete
-  // ============================================================
-
-  describe('notifyVerificationComplete', () => {
-    const batchId = 'batch-001';
-    const results = {
-      total: 50,
-      verified: 40,
-      invalidCredits: 7,
-      notEnrolled: 3,
-    };
-
-    it('should send email with batch results to department email', async () => {
-      mailerService.sendMail.mockResolvedValue(undefined);
-
-      await service.notifyVerificationComplete(batchId, results);
-
-      expect(configService.get).toHaveBeenCalledWith('MAIL_USER');
-
-      expect(mailerService.sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: 'test@test.com',
-          subject: 'Verification Batch Complete',
-        }),
-      );
-
-      const html = mailerService.sendMail.mock.calls[0][0].html;
-      expect(html).toContain('batch-001');
-      expect(html).toContain('50');
-      expect(html).toContain('40');
-      expect(html).toContain('7');
-      expect(html).toContain('3');
-    });
-
-    it('should catch email error silently', async () => {
-      mailerService.sendMail.mockRejectedValue(
-        new Error('Failed to send email'),
-      );
-
-      await expect(
-        service.notifyVerificationComplete(batchId, results),
-      ).resolves.toBeUndefined();
     });
   });
 });
