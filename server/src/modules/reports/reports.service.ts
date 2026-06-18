@@ -63,37 +63,52 @@ export class ReportsService {
       },
     });
 
-    // Fetch topics separately to avoid complex joins
-    const topicsData = await Promise.all(
-      instructors.map(async (instructor) => {
-        const topics = await this.prisma.preThesisTopic.findMany({
-          where: { instructorId: instructor.id },
-          select: {
-            id: true,
-            topicCode: true,
-            title: true,
-            maxStudents: true,
-            currentStudents: true,
-            status: true,
-          },
-        });
+    // Fetch every instructor's topics in ONE query, then group in memory
+    // (avoids the previous N+1: one findMany per instructor).
+    const allTopics = await this.prisma.preThesisTopic.findMany({
+      where: { instructorId: { in: instructors.map((i) => i.id) } },
+      select: {
+        id: true,
+        topicCode: true,
+        title: true,
+        maxStudents: true,
+        currentStudents: true,
+        status: true,
+        instructorId: true,
+      },
+    });
 
-        return {
-          instructor: {
-            id: instructor.id,
-            userId: instructor.userId,
-            fullName: instructor.fullName,
-            email: instructor.email,
-          },
-          topicsCount: topics.length,
-          totalSlots: topics.reduce((sum, t) => sum + t.maxStudents, 0),
-          occupiedSlots: topics.reduce((sum, t) => sum + t.currentStudents, 0),
-          topics: topics,
-        };
-      }),
-    );
+    const topicsByInstructor = new Map<string, typeof allTopics>();
+    for (const topic of allTopics) {
+      const list = topicsByInstructor.get(topic.instructorId) ?? [];
+      list.push(topic);
+      topicsByInstructor.set(topic.instructorId, list);
+    }
 
-    return topicsData;
+    return instructors.map((instructor) => {
+      // Drop the grouping key so the emitted topic shape is unchanged.
+      const topics = (topicsByInstructor.get(instructor.id) ?? []).map((t) => ({
+        id: t.id,
+        topicCode: t.topicCode,
+        title: t.title,
+        maxStudents: t.maxStudents,
+        currentStudents: t.currentStudents,
+        status: t.status,
+      }));
+
+      return {
+        instructor: {
+          id: instructor.id,
+          userId: instructor.userId,
+          fullName: instructor.fullName,
+          email: instructor.email,
+        },
+        topicsCount: topics.length,
+        totalSlots: topics.reduce((sum, t) => sum + t.maxStudents, 0),
+        occupiedSlots: topics.reduce((sum, t) => sum + t.currentStudents, 0),
+        topics: topics,
+      };
+    });
   }
 
   async exportToExcel(type: 'topics' | 'registrations' | 'instructor-load') {
