@@ -1,0 +1,40 @@
+# Staging Cutover Runbook — Coolify → Compose/Caddy/Ansible
+
+One-time migration. Staging data is disposable (wipe-and-reseed).
+
+## Pre-checks
+- [ ] `deploy/ansible/inventory.ini` `tms-staging` `ansible_host` = real IP.
+- [ ] `group_vars/staging/vars.yml` filled (domain, repo, mail, OAuth).
+- [ ] `group_vars/staging/vault.yml` filled with real secrets.
+- [ ] GitHub secrets set: `STAGING_SSH_KEY`, `STAGING_HOST`, `ANSIBLE_VAULT_PASSWORD`.
+- [ ] DNS A record for `CADDY_DOMAIN` points at the staging VPS; ports 80/443 open.
+- [ ] (If preserving anything) `pg_dump` the Coolify Postgres first.
+
+## Cutover
+1. In Coolify: stop the TMS server, client, and any managed Postgres/Redis/Garage
+   resources (free ports 80/443 and avoid container-name clashes).
+2. From a machine with the deploy SSH key and the vault password:
+   ```bash
+   cd deploy/ansible
+   ansible-playbook bootstrap.yml --limit staging --ask-vault-pass
+   ansible-playbook deploy.yml    --limit staging --ask-vault-pass \
+     -e image_tag=staging -e env_name=staging
+   ansible-playbook backup.yml    --limit staging --ask-vault-pass
+   ```
+3. Seed the database if required (e.g. `docker compose ... run --rm server npm run db:seed`,
+   per server scripts).
+
+## Verify
+- [ ] `curl -fsS https://<domain>/api/health` → `{"status":"ok",...}`
+- [ ] Load `https://<domain>/` — SPA renders, TLS valid (Caddy auto-cert).
+- [ ] Log in via OAuth; confirm API calls hit `/api` same-origin (DevTools).
+- [ ] Open a page using notifications — WebSocket connects (`/socket.io`).
+- [ ] `docker compose -f compose.yml -f compose.staging.yml ps` — all healthy.
+
+## Decommission
+- [ ] Delete the Coolify TMS project/resources.
+- [ ] Remove GitHub secrets `COOLIFY_*` and `STAGING_API_BASE_URL`.
+
+## Rollback (if cutover fails)
+- Re-enable the Coolify apps (they still pull `:staging` from GHCR) while the
+  Ansible path is fixed. No data migration is involved (staging is disposable).

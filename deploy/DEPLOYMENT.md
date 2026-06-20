@@ -1,5 +1,11 @@
 # TMS Deployment Guide
 
+> **Updated (Phase 1):** Deployment is now Ansible-driven. Host setup =
+> `ansible-playbook bootstrap.yml`; releases = `deploy.yml` (or GitHub Actions on
+> push to `staging`). Secrets are rendered from Ansible Vault — do **not** hand-edit
+> `.env` on the host. The manual `.env` credential table and Coolify webhook steps
+> below are superseded; see `deploy/ansible/` and `deploy/RUNBOOK-staging-cutover.md`.
+
 Complete guide for deploying the Thesis Management System on a VPS with Docker and Docker Compose.
 
 ## Architecture
