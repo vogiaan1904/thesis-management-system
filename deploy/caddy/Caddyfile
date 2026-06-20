@@ -1,0 +1,23 @@
+{
+	email {$CADDY_ACME_EMAIL}
+}
+
+{$CADDY_DOMAIN} {
+	encode gzip zstd
+
+	request_body {
+		max_size 50MB
+	}
+
+	# API, WebSocket, and Swagger go to the NestJS server.
+	# reverse_proxy upgrades WebSocket connections automatically.
+	@api path /api/* /socket.io/* /docs /docs/*
+	handle @api {
+		reverse_proxy server:3000
+	}
+
+	# Everything else is the static SPA served by the client's nginx.
+	handle {
+		reverse_proxy client:80
+	}
+}
