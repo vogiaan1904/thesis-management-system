@@ -1,10 +1,11 @@
 # ---- Build stage ----
 FROM node:22-alpine AS builder
 
-# VITE_API_URL is baked into the JS bundle at build time.
-# For Docker Compose (production): leave empty — nginx proxies /api to the server container.
-# For Coolify (standalone): set to the server's public URL, e.g. https://api.staging.yourdomain.com
-ARG VITE_API_BASE_URL=""
+# VITE_API_BASE_URL is baked into the JS bundle at build time.
+# Caddy topology (current): "/api" — same-origin relative; Caddy routes /api to the server.
+# NOTE: an EMPTY string is falsy in the client and falls back to http://localhost:3000/api,
+# so the relative value MUST be the literal "/api", not "".
+ARG VITE_API_BASE_URL="/api"
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
 WORKDIR /app
