@@ -11,7 +11,7 @@
 
 	# API, WebSocket, and Swagger go to the NestJS server.
 	# reverse_proxy upgrades WebSocket connections automatically.
-	@api path /api/* /socket.io/* /docs /docs/*
+	@api path /api/* /socket.io/* /api-docs /api-docs/*
 	handle @api {
 		reverse_proxy server:3000
 	}
