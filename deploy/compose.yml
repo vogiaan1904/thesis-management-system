@@ -155,7 +155,7 @@ services:
       FRONTEND_CALLBACK_URL: ${FRONTEND_CALLBACK_URL}
 
       # Auth hardening (prod defaults: password auth off, instructor pre-registration on,
-      # admin role driven by ADMIN_EMAILS whitelist — see deploy/.env.example)
+      # admin role driven by ADMIN_EMAILS whitelist — see deploy/ansible/group_vars/staging/vars.yml)
       PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-false}
       INSTRUCTOR_REQUIRE_PRE_REGISTRATION: ${INSTRUCTOR_REQUIRE_PRE_REGISTRATION:-true}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
