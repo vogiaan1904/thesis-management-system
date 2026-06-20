@@ -1,0 +1,46 @@
+---
+- name: Install TMS backup timer
+  hosts: "{{ target | default('staging') }}"
+  become: true
+  tasks:
+    - name: Install backup script
+      ansible.builtin.copy:
+        src: ../scripts/backup.sh
+        dest: "{{ tms_dir }}/scripts/backup.sh"
+        mode: "0750"
+        owner: deploy
+        group: deploy
+
+    - name: Install systemd service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/tms-backup.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=TMS nightly backup
+          [Service]
+          Type=oneshot
+          Environment=TMS_DIR={{ tms_dir }}
+          Environment=BACKUP_DIR={{ backup_dir }}
+          Environment=RETENTION_DAILY={{ backup_retention_daily }}
+          ExecStart={{ tms_dir }}/scripts/backup.sh
+
+    - name: Install systemd timer (02:30 daily)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/tms-backup.timer
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Run TMS backup nightly
+          [Timer]
+          OnCalendar=*-*-* 02:30:00
+          Persistent=true
+          [Install]
+          WantedBy=timers.target
+
+    - name: Enable and start the timer
+      ansible.builtin.systemd:
+        name: tms-backup.timer
+        enabled: true
+        state: started
+        daemon_reload: true
