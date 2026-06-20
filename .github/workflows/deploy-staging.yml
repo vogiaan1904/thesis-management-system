@@ -1,4 +1,4 @@
-name: Deploy Staging (Coolify)
+name: Deploy Staging
 
 on:
   push:
@@ -113,7 +113,7 @@ jobs:
           context: .
           file: deploy/Dockerfile.server
           push: true
-          # "staging" mutable tag is what Coolify pulls; SHA tag enables rollback
+          # "staging" mutable tag for convenience; SHA tag enables rollback
           tags: |
             ${{ env.IMAGE_PREFIX }}/server:staging
             ${{ env.IMAGE_PREFIX }}/server:${{ steps.meta.outputs.tag }}
@@ -129,30 +129,49 @@ jobs:
           tags: |
             ${{ env.IMAGE_PREFIX }}/client:staging
             ${{ env.IMAGE_PREFIX }}/client:${{ steps.meta.outputs.tag }}
-          # Use static-only nginx (no upstream proxy) — client and server run
-          # as separate Coolify apps, not on the same Docker network.
-          # VITE_API_URL is baked into the JS bundle so the browser hits the
-          # server's public URL directly.
+          # Static nginx serves the JS bundle; Caddy routes /api to the server container.
           build-args: |
             NGINX_CONF=deploy/nginx/nginx.static.conf
-            VITE_API_BASE_URL=${{ secrets.STAGING_API_BASE_URL }}
+            VITE_API_BASE_URL=/api
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # ── Trigger Coolify to pull the new :staging images ───────────────────────
-  deploy-coolify:
-    name: Trigger Coolify Deployment
+  # ── Deploy to staging via Ansible (replaces Coolify webhooks) ──────────────
+  deploy-staging:
+    name: Deploy to Staging (Ansible)
     runs-on: ubuntu-latest
     needs: build-and-push
     steps:
-      - name: Trigger Coolify — server
-        run: |
-          curl --fail --silent --show-error \
-            -X GET "${{ secrets.COOLIFY_WEBHOOK_URL_SERVER }}" \
-            -H "Authorization: Bearer ${{ secrets.COOLIFY_TOKEN }}"
+      - uses: actions/checkout@v4
 
-      - name: Trigger Coolify — client
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible
+        run: pip install ansible
+
+      - name: Configure SSH
         run: |
-          curl --fail --silent --show-error \
-            -X GET "${{ secrets.COOLIFY_WEBHOOK_URL_CLIENT }}" \
-            -H "Authorization: Bearer ${{ secrets.COOLIFY_TOKEN }}"
+          mkdir -p ~/.ssh
+          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.STAGING_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Write vault password
+        run: echo "${{ secrets.ANSIBLE_VAULT_PASSWORD }}" > /tmp/vault_pass
+        # removed in the next step's env via --vault-password-file
+
+      - name: Run Ansible deploy
+        working-directory: deploy/ansible
+        run: |
+          ansible-playbook deploy.yml \
+            --limit staging \
+            --private-key ~/.ssh/id_ed25519 \
+            --vault-password-file /tmp/vault_pass \
+            -e image_tag=${{ needs.build-and-push.outputs.image_tag }} \
+            -e env_name=staging
+
+      - name: Clean up secrets
+        if: always()
+        run: rm -f /tmp/vault_pass ~/.ssh/id_ed25519
