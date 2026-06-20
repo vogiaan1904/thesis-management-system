@@ -1,0 +1,80 @@
+---
+- name: Deploy TMS
+  hosts: "{{ target | default('staging') }}"
+  become: true
+  vars:
+    compose_files: "-f compose.yml -f compose.{{ env_name | default('staging') }}.yml"
+  tasks:
+    - name: Ensure host subdirectories exist
+      ansible.builtin.file:
+        path: "{{ tms_dir }}/{{ item }}"
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0750"
+      loop: ["caddy", "scripts"]
+
+    - name: Copy deploy artifacts to the host (builtin copy — no collections)
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ tms_dir }}/{{ item.dest }}"
+        mode: "{{ item.mode | default('0644') }}"
+      loop:
+        - { src: "../compose.yml", dest: "compose.yml" }
+        - { src: "../compose.staging.yml", dest: "compose.staging.yml" }
+        - { src: "../caddy/Caddyfile", dest: "caddy/Caddyfile" }
+        - { src: "../scripts/garage-init.sh", dest: "scripts/garage-init.sh", mode: "0750" }
+        - { src: "../scripts/backup.sh", dest: "scripts/backup.sh", mode: "0750" }
+
+    - name: Render .env
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ tms_dir }}/.env"
+        owner: deploy
+        group: deploy
+        mode: "0600"
+
+    - name: Render garage.toml
+      ansible.builtin.template:
+        src: templates/garage.toml.j2
+        dest: "{{ tms_dir }}/garage.toml"
+        owner: deploy
+        group: deploy
+        mode: "0600"
+
+    - name: Log in to GHCR
+      ansible.builtin.shell: >
+        echo '{{ vault_ghcr_token }}' |
+        docker login ghcr.io -u '{{ vault_ghcr_username }}' --password-stdin
+      no_log: true
+      changed_when: false
+
+    - name: Pull images
+      ansible.builtin.command:
+        cmd: docker compose {{ compose_files }} pull server client caddy
+        chdir: "{{ tms_dir }}"
+      changed_when: true
+
+    - name: Bring the stack up
+      ansible.builtin.command:
+        cmd: docker compose {{ compose_files }} up -d
+        chdir: "{{ tms_dir }}"
+      changed_when: true
+
+    - name: Prune dangling images
+      ansible.builtin.command: docker image prune -f
+      changed_when: false
+
+    - name: Smoke test the health endpoint through the running server container
+      ansible.builtin.command:
+        cmd: docker compose {{ compose_files }} exec -T server wget -qO- http://localhost:{{ app_port }}/api/health
+        chdir: "{{ tms_dir }}"
+      register: health
+      retries: 5
+      delay: 6
+      until: health.rc == 0
+      changed_when: false
+
+    - name: Show health result
+      ansible.builtin.debug:
+        var: health.stdout
