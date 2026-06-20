@@ -1,0 +1,82 @@
+---
+- name: Bootstrap TMS host
+  hosts: "{{ target | default('staging') }}"
+  become: true
+  tasks:
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, ufw, gnupg, python3]
+        state: present
+        update_cache: true
+
+    - name: Check whether Docker is installed
+      ansible.builtin.command: docker --version
+      register: docker_check
+      failed_when: false
+      changed_when: false
+
+    - name: Install Docker via the official convenience script
+      ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+      when: docker_check.rc != 0
+
+    - name: Ensure Docker service is enabled and running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Configure Docker log rotation
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        mode: "0644"
+        content: |
+          {
+            "log-driver": "json-file",
+            "log-opts": { "max-size": "10m", "max-file": "3" }
+          }
+      notify: Restart Docker
+
+    - name: Create deploy user
+      ansible.builtin.user:
+        name: deploy
+        groups: docker
+        shell: /bin/bash
+        append: true
+
+    - name: Create TMS directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0750"
+      loop:
+        - "{{ tms_dir }}"
+        - "{{ tms_dir }}/backups"
+
+    - name: Allow SSH, HTTP, HTTPS through ufw (idempotent — ufw skips existing rules)
+      ansible.builtin.command: "ufw allow {{ item }}/tcp"
+      register: ufw_allow
+      changed_when: "'Rule added' in ufw_allow.stdout"
+      loop: ["22", "80", "443"]
+
+    - name: Enable ufw (non-interactive)
+      ansible.builtin.command: ufw --force enable
+      register: ufw_enable
+      changed_when: "'active' in ufw_enable.stdout"
+
+    - name: Create swap file (2G) if absent
+      ansible.builtin.shell: |
+        fallocate -l 2G /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile
+        swapon /swapfile
+        grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      args:
+        creates: /swapfile
+
+  handlers:
+    - name: Restart Docker
+      ansible.builtin.service:
+        name: docker
+        state: restarted
