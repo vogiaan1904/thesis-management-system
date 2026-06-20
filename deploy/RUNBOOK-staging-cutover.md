@@ -5,6 +5,7 @@ One-time migration. Staging data is disposable (wipe-and-reseed).
 ## Pre-checks
 - [ ] `deploy/ansible/inventory.ini` `tms-staging` `ansible_host` = real IP.
 - [ ] `group_vars/staging/vars.yml` filled (domain, repo, mail, OAuth).
+- [ ] `github_repository` in `group_vars/staging/vars.yml` matches the GHCR image path exactly, **lowercased** (GHCR lowercases `owner/repo`); it must equal the repo that GitHub Actions pushes to.
 - [ ] `group_vars/staging/vault.yml` filled with real secrets.
 - [ ] GitHub secrets set: `STAGING_SSH_KEY`, `STAGING_HOST`, `ANSIBLE_VAULT_PASSWORD`.
 - [ ] DNS A record for `CADDY_DOMAIN` points at the staging VPS; ports 80/443 open.

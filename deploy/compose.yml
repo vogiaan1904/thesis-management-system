@@ -167,6 +167,11 @@ services:
       MAX_APPLICATIONS_PER_STUDENT: ${MAX_APPLICATIONS_PER_STUDENT:-3}
       MAX_STUDENTS_PER_INSTRUCTOR: ${MAX_STUDENTS_PER_INSTRUCTOR:-10}
       BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-10}
+
+      # AI domain classification + slow-query logging
+      SLOW_QUERY_THRESHOLD_MS: ${SLOW_QUERY_THRESHOLD_MS:-200}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:${PORT:-3000}/api/health || exit 1"]
       interval: 15s
