@@ -1,0 +1,55 @@
+---
+# Non-secret staging configuration. Secrets live in vault.yml (encrypted).
+github_repository: "CHANGE_ME_owner/repo"
+image_tag: "staging" # overridden per-deploy via -e image_tag=staging-<sha>
+
+# App config
+node_env: production
+app_port: 3000
+api_prefix: api
+cors_origin: "https://staging.example.edu.vn"
+caddy_domain: "staging.example.edu.vn"
+caddy_acme_email: "admin@example.edu.vn"
+
+# Postgres / app DB
+postgres_db: tms
+postgres_user: tms_user
+
+# Storage buckets (defaults match compose)
+storage_bucket_thesis_registration_forms: thesis-registration-forms
+storage_bucket_transcripts: thesis-transcripts
+storage_bucket_reports: thesis-reports
+storage_bucket_verification_files: verification-files
+storage_bucket_enrollment_files: enrollment-files
+
+# JWT / session lifetimes (non-secret)
+jwt_expiration: "7d"
+jwt_refresh_expiration: "30d"
+
+# Mail (non-secret parts). mail_user is the SMTP login — often differs from
+# mail_from (e.g. SendGrid uses "apikey", Mailgun a postmaster address).
+mail_host: "smtp.example.com"
+mail_port: 587
+mail_user: "no-reply@example.edu.vn"
+mail_from: "TMS <no-reply@example.edu.vn>"
+
+# Auth hardening (prod posture)
+password_auth_enabled: false
+instructor_require_pre_registration: true
+admin_emails: ""
+
+# Microsoft OAuth
+microsoft_oauth_enabled: false
+microsoft_tenant_id: common
+microsoft_student_domain: student.hcmiu.edu.vn
+microsoft_instructor_domain: hcmiu.edu.vn
+microsoft_redirect_uri: "https://staging.example.edu.vn/api/auth/microsoft/callback"
+frontend_callback_url: "https://staging.example.edu.vn/auth/callback"
+
+# Misc
+slow_query_threshold_ms: 200
+gemini_model: "gemini-2.5-flash"
+
+# Backups (Task 9)
+backup_dir: "/opt/tms/backups"
+backup_retention_daily: 7
