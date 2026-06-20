@@ -19,10 +19,10 @@ RUN npm run build
 # ---- Production stage ----
 FROM nginx:alpine AS production
 
-# Which nginx config to use:
-#   deploy/nginx/nginx.conf        — Docker Compose (proxies /api to server:3000)
-#   deploy/nginx/nginx.static.conf — Coolify / standalone (static files only)
-ARG NGINX_CONF=deploy/nginx/nginx.conf
+# The client container's nginx only serves the static SPA. Caddy (the edge proxy)
+# terminates TLS and routes /api, /socket.io, /api-docs to the server — so nginx
+# here does NOT proxy the API; it just serves files with SPA fallback.
+ARG NGINX_CONF=deploy/nginx/nginx.static.conf
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY ${NGINX_CONF} /etc/nginx/nginx.conf

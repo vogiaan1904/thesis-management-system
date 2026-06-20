@@ -1,379 +1,205 @@
 # TMS Deployment Guide
 
-> **Updated (Phase 1):** Deployment is now Ansible-driven. Host setup =
-> `ansible-playbook bootstrap.yml`; releases = `deploy.yml` (or GitHub Actions on
-> push to `staging`). Secrets are rendered from Ansible Vault — do **not** hand-edit
-> `.env` on the host. The manual `.env` credential table and Coolify webhook steps
-> below are superseded; see `deploy/ansible/` and `deploy/RUNBOOK-staging-cutover.md`.
+How the Thesis Management System is built, shipped, and run. One paradigm for
+every environment: a **Docker Compose** stack behind a **Caddy** edge proxy,
+deployed by **Ansible** (secrets from **Ansible Vault**), triggered by **GitHub
+Actions**. No Coolify, no per-environment tooling.
 
-Complete guide for deploying the Thesis Management System on a VPS with Docker and Docker Compose.
+> **Doing the first staging cutover?** Follow [`RUNBOOK-staging-cutover.md`](./RUNBOOK-staging-cutover.md).
+> This file is the reference for how the pieces fit and for day-2 operations.
+
+---
 
 ## Architecture
 
 ```
-Internet
-   |
-   v
- Nginx (:80/:443)
-   ├── /api/*        -> NestJS server (:3000)
-   ├── /socket.io/*  -> NestJS WebSocket
-   ├── /docs         -> Swagger UI
-   └── /*            -> React SPA (static files)
+Browser
+  │  HTTPS (:443) — Caddy auto-provisions the TLS cert (Let's Encrypt)
+  ▼
+Caddy (edge proxy, the only host-published service)
+  ├── /api/*  /socket.io/*  /api-docs/*  → server:3000  (NestJS)
+  └── /*                                  → client:80    (React SPA via nginx)
 
-Internal:
-   ├── PostgreSQL (:5432)
-   ├── Redis (:6379)
-   └── Garage S3 (:3900)
+Internal Docker network (tms-network), not exposed to the host:
+  ├── server     (NestJS; runs `prisma migrate deploy` on boot)
+  ├── client     (nginx serving the static SPA)
+  ├── postgres
+  ├── redis
+  ├── garage      (S3-compatible object storage)
+  └── garage-init (one-shot: creates buckets + access key, then exits)
 ```
 
-All services run as Docker containers on a single VM, orchestrated by Docker Compose.
+All services run as containers on a single VM, defined in `compose.yml`.
 
 ---
 
-## First-Time Setup
-
-### 1. Prerequisites on VPS
-
-```bash
-# Install Docker
-curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER
-# Log out and log back in for group change to take effect
-
-# Verify
-docker --version
-docker compose version
-```
-
-### 2. Create deployment directory
-
-```bash
-sudo mkdir -p /opt/tms
-sudo chown $USER:$USER /opt/tms
-cd /opt/tms
-```
-
-### 3. Copy deployment files
-
-From your local machine (or clone the repo):
-
-```bash
-# Option A: scp from local
-scp deploy/docker-compose.prod.yml user@your-vps:/opt/tms/
-scp deploy/.env.example user@your-vps:/opt/tms/.env
-scp deploy/garage.toml user@your-vps:/opt/tms/garage.toml
-scp -r deploy/nginx user@your-vps:/opt/tms/
-scp -r deploy/scripts user@your-vps:/opt/tms/
-
-# Option B: clone repo on VPS, then copy
-git clone https://github.com/your-org/thesis-management-system.git /tmp/tms-src
-cp /tmp/tms-src/deploy/docker-compose.prod.yml /opt/tms/
-cp /tmp/tms-src/deploy/.env.example /opt/tms/.env
-cp /tmp/tms-src/deploy/garage.toml /opt/tms/
-cp -r /tmp/tms-src/deploy/nginx /opt/tms/
-cp -r /tmp/tms-src/deploy/scripts /opt/tms/
-```
-
-Your `/opt/tms` directory should look like:
+## Directory layout
 
 ```
-/opt/tms/
-├── docker-compose.prod.yml
-├── .env
-├── garage.toml
+deploy/
+├── compose.yml                 # Canonical stack (all services + Caddy)
+├── compose.staging.yml         # Thin staging override (resource limits)
+├── caddy/
+│   └── Caddyfile               # Edge: TLS + routing
+├── Dockerfile.server           # Builds the server image
+├── Dockerfile.client           # Builds the client image (static SPA + nginx)
 ├── nginx/
-│   └── nginx.conf
-└── scripts/
-    └── garage-init.sh
+│   └── nginx.static.conf       # Client container's nginx (static files only)
+├── scripts/
+│   ├── garage-init.sh          # Garage bucket/key bootstrap (run by compose)
+│   └── backup.sh               # Nightly pg_dump + Garage snapshot (run by systemd)
+├── ansible/
+│   ├── ansible.cfg
+│   ├── inventory.ini           # [staging] / [production] hosts
+│   ├── bootstrap.yml           # Host prep: Docker, ufw, swap, deploy user
+│   ├── deploy.yml              # Render config → pull → up -d → smoke test
+│   ├── backup.yml              # Install the nightly backup systemd timer
+│   ├── group_vars/staging/
+│   │   ├── vars.yml            # Non-secret config (domain, repo, mail, OAuth…)
+│   │   └── vault.yml.example   # Key template for the encrypted vault (see below)
+│   └── templates/
+│       ├── env.j2              # Renders /opt/tms/.env on the host
+│       └── garage.toml.j2      # Renders /opt/tms/garage.toml on the host
+├── DEPLOYMENT.md               # This file
+└── RUNBOOK-staging-cutover.md  # One-time staging migration steps
 ```
 
-### 4. Configure environment variables
+`/opt/tms/.env` and `/opt/tms/garage.toml` are **generated on the host by
+Ansible** from the templates above — never hand-edited, never committed.
+
+---
+
+## How a deployment happens
+
+### Automatic (GitHub Actions)
+
+`.github/workflows/deploy-staging.yml` runs on push to the `staging` branch:
+
+1. **Gates** — lint, typecheck, tests.
+2. **Build & push** — builds the server and client images, tags them
+   `staging` and `staging-<sha>`, pushes to GHCR. The client is built with
+   `VITE_API_BASE_URL=/api` so the browser calls the API same-origin through Caddy.
+3. **Deploy** — installs Ansible and runs `deploy.yml --limit staging`, passing
+   the `staging-<sha>` image tag.
+
+Required GitHub secrets: `STAGING_HOST`, `STAGING_SSH_KEY`, `ANSIBLE_VAULT_PASSWORD`.
+
+### What `deploy.yml` does on the host
+
+1. Copies `compose.yml`, `compose.staging.yml`, `caddy/Caddyfile`, and `scripts/`
+   to `/opt/tms`.
+2. Renders `/opt/tms/.env` and `/opt/tms/garage.toml` from the templates +
+   variables (vault decrypted in memory; files written mode `0600`).
+3. `docker login ghcr.io`, then `docker compose pull`.
+4. `docker compose up -d` — the server image runs `prisma migrate deploy` on
+   boot, so migrations apply automatically.
+5. Smoke-tests `/api/health` (retries until the server answers — this doubles as
+   the migration-success gate).
+
+### Manual deploy (operator, no CI)
+
+From a machine with the deploy SSH key and the vault password:
 
 ```bash
-cd /opt/tms
-nano .env   # or vim .env
-```
-
-Fill in all `CHANGE_ME_*` values:
-
-| Variable | How to generate |
-|----------|----------------|
-| `POSTGRES_PASSWORD` | `openssl rand -base64 24` |
-| `REDIS_PASSWORD` | `openssl rand -base64 24` |
-| `JWT_SECRET` | `openssl rand -base64 48` |
-| `GARAGE_ADMIN_TOKEN` | `openssl rand -hex 32` |
-| `STORAGE_ACCESS_KEY` | `openssl rand -hex 12` (prefix with `GK`) |
-| `STORAGE_SECRET_KEY` | `openssl rand -hex 32` |
-| `GITHUB_REPOSITORY` | `your-github-username/thesis-management-system` |
-| `IMAGE_TAG` | `latest` (or a specific git SHA) |
-| `MAIL_*` | Your SMTP credentials (Gmail app password, etc.) |
-
-### 5. Configure Garage storage
-
-Edit `garage.toml` and set a real `rpc_secret`:
-
-```bash
-# Generate a new secret
-openssl rand -hex 32
-
-# Edit the file
-nano /opt/tms/garage.toml
-# Replace the rpc_secret and admin_token values
-```
-
-The `admin_token` in `garage.toml` must match `GARAGE_ADMIN_TOKEN` in `.env`.
-
-### 6. Login to GitHub Container Registry
-
-```bash
-# Create a GitHub Personal Access Token (PAT) with `read:packages` scope
-# at https://github.com/settings/tokens
-echo "YOUR_GITHUB_PAT" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
-```
-
-### 7. Start all services
-
-```bash
-cd /opt/tms
-docker compose -f docker-compose.prod.yml up -d
-```
-
-### 8. Verify deployment
-
-```bash
-# Check all containers are running
-docker compose -f docker-compose.prod.yml ps
-
-# Check logs for errors
-docker compose -f docker-compose.prod.yml logs server --tail 50
-docker compose -f docker-compose.prod.yml logs client --tail 20
-
-# Test the API
-curl http://localhost/api/health  # or your domain
-
-# Test the frontend
-curl -s http://localhost | head -5
-```
-
-### 9. (Optional) SSL with Let's Encrypt
-
-```bash
-# Install certbot on the VPS host
-sudo apt install -y certbot
-
-# Stop nginx container temporarily (frees port 80)
-docker compose -f docker-compose.prod.yml stop client
-
-# Get certificate
-sudo certbot certonly --standalone -d your-domain.edu.vn
-
-# Restart
-docker compose -f docker-compose.prod.yml start client
-```
-
-Then update `nginx.conf` to serve on port 443 with SSL and mount the certs. Add to `docker-compose.prod.yml` under the `client` service:
-
-```yaml
-client:
-  ports:
-    - "80:80"
-    - "443:443"
-  volumes:
-    - /etc/letsencrypt/live/your-domain.edu.vn:/etc/ssl/certs:ro
-    - /etc/letsencrypt/archive/your-domain.edu.vn:/etc/ssl/archive:ro
+cd deploy/ansible
+ansible-playbook deploy.yml --limit staging --ask-vault-pass \
+  -e image_tag=staging-<sha> -e env_name=staging
 ```
 
 ---
 
-## CI/CD Pipeline
+## First-time host setup
 
-### GitHub Actions Overview
+The full staging procedure is in [`RUNBOOK-staging-cutover.md`](./RUNBOOK-staging-cutover.md).
+In short:
 
-| Workflow | Trigger | What it does |
-|----------|---------|-------------|
-| `ci.yml` | Every PR + push to `main` | Lint, typecheck, test, build |
-| `deploy.yml` | Push to `main` + manual | Build Docker images, push to GHCR, deploy via SSH |
-
-### Required GitHub Secrets
-
-Go to **Settings > Secrets and variables > Actions** in your GitHub repo:
-
-| Secret | Value |
-|--------|-------|
-| `VM_HOST` | VPS IP address or hostname |
-| `VM_USER` | SSH username on VPS |
-| `VM_SSH_KEY` | Private SSH key (paste the full `id_ed25519` content) |
-
-`GITHUB_TOKEN` is provided automatically — no setup needed for pushing to GHCR.
-
-### Setting up SSH key for deployment
-
-```bash
-# On your local machine (or in GitHub Actions)
-ssh-keygen -t ed25519 -C "github-actions-deploy" -f deploy_key -N ""
-
-# Copy public key to VPS
-ssh-copy-id -i deploy_key.pub user@your-vps
-
-# Copy private key content to GitHub Secret VM_SSH_KEY
-cat deploy_key
-```
-
-### GitHub Environment (optional but recommended)
-
-Create a `production` environment at **Settings > Environments > New environment**:
-- Add protection rules (require manual approval)
-- Restrict to `main` branch only
+1. **Inventory** — set the real IP in `ansible/inventory.ini` (`tms-staging`).
+2. **Non-secret config** — fill `ansible/group_vars/staging/vars.yml` (domain,
+   `github_repository` lowercased, mail, OAuth, etc.).
+3. **Secrets (vault)** — create the encrypted vault from the example keys:
+   ```bash
+   cd deploy/ansible/group_vars/staging
+   cp vault.yml.example vault.yml
+   # fill in real values, then encrypt:
+   ansible-vault encrypt vault.yml
+   # later edits: ansible-vault edit vault.yml
+   ```
+   The encrypted `vault.yml` is safe to commit. Store the vault password in your
+   password manager and as the GitHub secret `ANSIBLE_VAULT_PASSWORD`.
+4. **DNS + firewall** — point the domain's A record at the VM; allow 22/80/443.
+5. **Bootstrap then deploy**:
+   ```bash
+   cd deploy/ansible
+   ansible-playbook bootstrap.yml --limit staging --ask-vault-pass
+   ansible-playbook deploy.yml    --limit staging --ask-vault-pass -e image_tag=staging
+   ansible-playbook backup.yml    --limit staging --ask-vault-pass
+   ```
 
 ---
 
-## Deploying a New Version
+## Day-2 operations
 
-### Automatic (recommended)
-
-1. Merge your PR into `main`
-2. GitHub Actions automatically:
-   - Runs CI checks
-   - Builds Docker images tagged with the git SHA
-   - Pushes images to GHCR
-   - SSHs into VPS and runs `docker compose pull && up -d`
-
-### Manual via GitHub Actions
-
-1. Go to **Actions > Deploy > Run workflow**
-2. Optionally specify an image tag (defaults to latest commit SHA)
-
-### Manual via SSH
+Run on the VM from `/opt/tms` (compose reads both files):
 
 ```bash
-ssh user@your-vps
-cd /opt/tms
+COMPOSE="docker compose -f compose.yml -f compose.staging.yml"
 
-# Pull latest images
-export IMAGE_TAG=latest   # or a specific commit SHA
-docker compose -f docker-compose.prod.yml pull server client
-
-# Restart app containers only (infra stays running)
-docker compose -f docker-compose.prod.yml up -d server client
-
-# Verify
-docker compose -f docker-compose.prod.yml ps
-docker compose -f docker-compose.prod.yml logs server --tail 30
+$COMPOSE ps                       # service status / health
+$COMPOSE logs -f server           # follow server logs
+$COMPOSE restart server           # restart one service
+docker stats                      # resource usage
 ```
 
-### Manual build on VPS (no GHCR)
+### Rollback
 
-If you prefer building directly on the VPS:
+Images are tagged per commit (`staging-<sha>`). Redeploy a previous tag:
 
 ```bash
-ssh user@your-vps
-cd /opt/tms
-
-# Clone or pull latest code
-git clone https://github.com/your-org/thesis-management-system.git /tmp/tms-src
-# or: cd /tmp/tms-src && git pull
-
-# Build images locally
-docker build -f /tmp/tms-src/deploy/Dockerfile.server -t tms-server:latest /tmp/tms-src
-docker build -f /tmp/tms-src/deploy/Dockerfile.client -t tms-client:latest /tmp/tms-src
-
-# Update compose to use local images instead of ghcr.io
-# Edit docker-compose.prod.yml: change image to tms-server:latest / tms-client:latest
-
-docker compose -f docker-compose.prod.yml up -d
+cd deploy/ansible
+ansible-playbook deploy.yml --limit staging --ask-vault-pass \
+  -e image_tag=staging-<previous-sha> -e env_name=staging
 ```
+
+Note: Prisma migrations are forward-only. Rolling back code is safe only if that
+image is schema-compatible with the already-migrated database; a release that
+changed the schema may need a database restore.
+
+### Backups
+
+`backup.yml` installs a systemd timer (`tms-backup.timer`, nightly 02:30) that
+runs `scripts/backup.sh`: `pg_dump | gzip` + a Garage data snapshot into
+`/opt/tms/backups`, pruned to the retention window. Restore:
+
+```bash
+gunzip -c /opt/tms/backups/db_<stamp>.sql.gz | \
+  docker exec -i tms-postgres psql -U <POSTGRES_USER> <POSTGRES_DB>
+```
+
+(Offsite copy via rclone is a commented hook in `backup.sh` — enable once a
+target exists.)
 
 ---
 
-## Common Operations
+## Production (Phase 2)
 
-### View logs
-
-```bash
-# All services
-docker compose -f docker-compose.prod.yml logs -f
-
-# Specific service
-docker compose -f docker-compose.prod.yml logs -f server
-docker compose -f docker-compose.prod.yml logs -f client
-
-# Last N lines
-docker compose -f docker-compose.prod.yml logs --tail 100 server
-```
-
-### Restart a service
-
-```bash
-docker compose -f docker-compose.prod.yml restart server
-```
-
-### Check resource usage
-
-```bash
-docker stats
-```
-
-### Database backup
-
-```bash
-# Backup
-docker exec tms-postgres pg_dump -U $POSTGRES_USER $POSTGRES_DB > backup_$(date +%Y%m%d_%H%M%S).sql
-
-# Restore
-docker exec -i tms-postgres psql -U $POSTGRES_USER $POSTGRES_DB < backup_20260421.sql
-```
-
-Set up automated daily backups with cron:
-
-```bash
-crontab -e
-# Add:
-0 2 * * * cd /opt/tms && docker exec tms-postgres pg_dump -U tms_user tms | gzip > /opt/tms/backups/backup_$(date +\%Y\%m\%d).sql.gz
-```
-
-### Run Prisma migrations manually
-
-```bash
-docker exec -it tms-server npx prisma migrate deploy
-```
-
-### Rollback to a previous version
-
-```bash
-cd /opt/tms
-
-# Set the image tag to a previous commit SHA
-export IMAGE_TAG=abc1234deadbeef
-docker compose -f docker-compose.prod.yml pull server client
-docker compose -f docker-compose.prod.yml up -d server client
-```
+Production (the university datacenter VM) uses the **same** playbooks and stack
+via the `[production]` group in `inventory.ini`. Its environment-specific pieces
+(image delivery for a no-egress host, a self-hosted runner vs. operator-run
+deploy, and the TLS toggle for when the university fronts TLS) are designed but
+not yet wired — see the design spec. Until then, only the `[staging]` path is active.
 
 ---
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
-| Container exits immediately | `docker logs tms-server` to check error |
-| DB connection refused | Verify `DATABASE_URL` uses service name `postgres`, not `localhost` |
-| WebSocket not connecting | Check `nginx.conf` has `/socket.io/` with `Upgrade` headers |
-| React routes return 404 | Nginx `try_files $uri /index.html` must be present |
-| GHCR pull denied | Run `docker login ghcr.io` on VPS; check repo/package visibility |
-| Garage init fails | Check `GARAGE_ADMIN_TOKEN` matches `admin_token` in `garage.toml` |
-| Prisma migration fails | `docker logs tms-server`; verify `DATABASE_URL`; check `prisma/migrations/` |
-| Port 80 already in use | `sudo lsof -i :80` to find the process; stop it or change the port |
-| Out of disk space | `docker system prune -a` to clean unused images/containers |
-
----
-
-## Security Checklist
-
-- [ ] All `CHANGE_ME_*` values in `.env` replaced with strong random values
-- [ ] `.env` file is `chmod 600` (readable only by owner)
-- [ ] `garage.toml` has a unique `rpc_secret`
-- [ ] SSH key authentication only (disable password auth)
-- [ ] Firewall allows only ports 80, 443, and 22
-- [ ] GitHub Secrets configured (not hardcoded in code)
-- [ ] GHCR packages are private (or scoped to org)
-- [ ] SSL certificate installed for production domain
-- [ ] Database backups are scheduled
+| Problem | Check |
+|---------|-------|
+| Container exits immediately | `docker logs tms-server` |
+| DB connection refused | `DATABASE_URL` uses the service name `postgres`, not `localhost` |
+| TLS cert not issued | Domain's A record points at the VM; ports 80/443 reachable; check `docker logs tms-caddy` |
+| API returns the SPA / 404 | Caddy `@api` matcher covers the path; client built with `VITE_API_BASE_URL=/api` |
+| WebSocket not connecting | `/socket.io/*` is in the Caddy `@api` matcher |
+| GHCR pull denied | `github_repository` is lowercased and matches the pushed image; vault GHCR creds valid |
+| Garage init fails | `GARAGE_ADMIN_TOKEN` matches `admin_token` in the rendered `garage.toml` |
+| Out of disk | `docker system prune -a` |
+```
