@@ -130,7 +130,12 @@ In short:
 5. **Bootstrap then deploy**:
    ```bash
    cd deploy/ansible
-   ansible-playbook bootstrap.yml --limit staging --ask-vault-pass
+   # First bootstrap connects as root (the `deploy` user is created by bootstrap
+   # itself, which also installs deploy_ssh_public_key into its authorized_keys).
+   # inventory sets ansible_user=deploy, so override it with -e ansible_user=root
+   # (extra-vars beat -u). Add --ask-pass (password root) or --private-key (key root).
+   ansible-playbook bootstrap.yml --limit staging -e ansible_user=root --ask-vault-pass
+   # Subsequent playbooks use the inventory's ansible_user=deploy.
    ansible-playbook deploy.yml    --limit staging --ask-vault-pass -e image_tag=staging
    ansible-playbook backup.yml    --limit staging --ask-vault-pass
    ```

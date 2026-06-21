@@ -1,15 +1,21 @@
 ---
 # Non-secret staging configuration. Secrets live in vault.yml (encrypted).
-github_repository: "CHANGE_ME_owner/repo"
+github_repository: "vogiaan1904/thesis-management-system"
 image_tag: "staging" # overridden per-deploy via -e image_tag=staging-<sha>
+
+# Host access. Public half of the key whose private half is the CI secret
+# STAGING_SSH_KEY (and/or your operator key). bootstrap installs this into the
+# deploy user's authorized_keys so deploy.yml/backup.yml (and CI) can SSH in as
+# `deploy`. Paste one full public key line ("ssh-ed25519 AAAA... comment").
+deploy_ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOXgTC7Wdb4cPIZkG1UpBuK4QCrX5+E7yULlJskVwLTj github-actions-csetms-deploy"
 
 # App config
 node_env: production
 app_port: 3000
 api_prefix: api
-cors_origin: "https://staging.example.edu.vn"
-caddy_domain: "staging.example.edu.vn"
-caddy_acme_email: "admin@example.edu.vn"
+cors_origin: "https://csetms.vogiaan.dev"
+caddy_domain: "csetms.vogiaan.dev"
+caddy_acme_email: "vogiaan1904@gmail.com"
 
 # Postgres / app DB
 postgres_db: tms
@@ -23,8 +29,8 @@ storage_bucket_verification_files: verification-files
 storage_bucket_enrollment_files: enrollment-files
 
 # JWT / session lifetimes (non-secret)
-jwt_expiration: "7d"
-jwt_refresh_expiration: "30d"
+jwt_expiration: "1d"
+jwt_refresh_expiration: "7d"
 
 # Mail (non-secret parts). mail_user is the SMTP login — often differs from
 # mail_from (e.g. SendGrid uses "apikey", Mailgun a postmaster address).
@@ -43,8 +49,8 @@ microsoft_oauth_enabled: false
 microsoft_tenant_id: common
 microsoft_student_domain: student.hcmiu.edu.vn
 microsoft_instructor_domain: hcmiu.edu.vn
-microsoft_redirect_uri: "https://staging.example.edu.vn/api/auth/microsoft/callback"
-frontend_callback_url: "https://staging.example.edu.vn/auth/callback"
+microsoft_redirect_uri: "https://csetms.vogiaan.dev/api/auth/microsoft/callback"
+frontend_callback_url: "https://csetms.vogiaan.dev/auth/callback"
 
 # Misc
 slow_query_threshold_ms: 200
