@@ -6,6 +6,7 @@ One-time migration. Staging data is disposable (wipe-and-reseed).
 - [ ] `deploy/ansible/inventory.ini` `tms-staging` `ansible_host` = real IP.
 - [ ] `group_vars/staging/vars.yml` filled (domain, repo, mail, OAuth).
 - [ ] `github_repository` in `group_vars/staging/vars.yml` matches the GHCR image path exactly, **lowercased** (GHCR lowercases `owner/repo`); it must equal the repo that GitHub Actions pushes to.
+- [ ] `deploy_ssh_public_key` in `group_vars/staging/vars.yml` set to the **public** half of the deploy key (the private half becomes the `STAGING_SSH_KEY` secret). bootstrap installs it into the `deploy` user so deploy/CI can SSH in.
 - [ ] `group_vars/staging/vault.yml` filled with real secrets.
 - [ ] GitHub secrets set: `STAGING_SSH_KEY`, `STAGING_HOST`, `ANSIBLE_VAULT_PASSWORD`.
 - [ ] DNS A record for `CADDY_DOMAIN` points at the staging VPS; ports 80/443 open.
@@ -17,7 +18,13 @@ One-time migration. Staging data is disposable (wipe-and-reseed).
 2. From a machine with the deploy SSH key and the vault password:
    ```bash
    cd deploy/ansible
-   ansible-playbook bootstrap.yml --limit staging --ask-vault-pass
+   # First run: the `deploy` user does not exist yet, so connect as root.
+   # NOTE: inventory sets ansible_user=deploy, which overrides `-u root`; you
+   # MUST override it with `-e ansible_user=root` (extra-vars win). Add
+   # `--ask-pass` if root logs in by password, or `--private-key <file>` if by key.
+   ansible-playbook bootstrap.yml --limit staging -e ansible_user=root --ask-vault-pass
+   # bootstrap creates `deploy` and installs deploy_ssh_public_key for it.
+   # From here on, the inventory's ansible_user=deploy is used.
    ansible-playbook deploy.yml    --limit staging --ask-vault-pass \
      -e image_tag=staging -e env_name=staging
    ansible-playbook backup.yml    --limit staging --ask-vault-pass

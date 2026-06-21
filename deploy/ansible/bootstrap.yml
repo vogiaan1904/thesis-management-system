@@ -43,6 +43,37 @@
         shell: /bin/bash
         append: true
 
+    - name: Ensure deploy user's .ssh directory
+      ansible.builtin.file:
+        path: /home/deploy/.ssh
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0700"
+
+    - name: Install deploy user's authorized SSH key
+      ansible.builtin.copy:
+        dest: /home/deploy/.ssh/authorized_keys
+        content: "{{ deploy_ssh_public_key }}\n"
+        owner: deploy
+        group: deploy
+        mode: "0600"
+      when:
+        - deploy_ssh_public_key is defined
+        - deploy_ssh_public_key | length > 0
+        - deploy_ssh_public_key != "CHANGE_ME_DEPLOY_SSH_PUBLIC_KEY"
+
+    - name: Fail early if the deploy SSH public key was not provided
+      ansible.builtin.fail:
+        msg: >-
+          deploy_ssh_public_key is unset or still the placeholder. Set it in
+          group_vars/staging/vars.yml (the public half of STAGING_SSH_KEY),
+          otherwise deploy.yml/backup.yml and CI cannot SSH in as `deploy`.
+      when: >-
+        deploy_ssh_public_key is not defined
+        or deploy_ssh_public_key | length == 0
+        or deploy_ssh_public_key == "CHANGE_ME_DEPLOY_SSH_PUBLIC_KEY"
+
     - name: Create TMS directories
       ansible.builtin.file:
         path: "{{ item }}"
