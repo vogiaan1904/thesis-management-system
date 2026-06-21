@@ -1,7 +1,7 @@
 ---
 - name: Deploy TMS
   hosts: "{{ target | default('staging') }}"
-  become: true
+  become: false
   vars:
     compose_files: "-f compose.yml -f compose.{{ env_name | default('staging') }}.yml"
   tasks:
