@@ -84,6 +84,8 @@
       loop:
         - "{{ tms_dir }}"
         - "{{ tms_dir }}/backups"
+        - "{{ tms_dir }}/caddy"
+        - "{{ tms_dir }}/scripts"
 
     - name: Allow SSH, HTTP, HTTPS through ufw (idempotent — ufw skips existing rules)
       ansible.builtin.command: "ufw allow {{ item }}/tcp"
