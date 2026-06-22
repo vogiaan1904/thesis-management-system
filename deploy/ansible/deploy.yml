@@ -9,8 +9,6 @@
       ansible.builtin.file:
         path: "{{ tms_dir }}/{{ item }}"
         state: directory
-        owner: deploy
-        group: deploy
         mode: "0750"
       loop: ["caddy", "scripts"]
 
@@ -26,20 +24,18 @@
         - { src: "../scripts/garage-init.sh", dest: "scripts/garage-init.sh", mode: "0750" }
         - { src: "../scripts/backup.sh", dest: "scripts/backup.sh", mode: "0750" }
 
+    # No owner/group: as the deploy user we can't chown, and the file is
+    # created deploy-owned anyway. mode 0600 keeps secrets unreadable.
     - name: Render .env
       ansible.builtin.template:
         src: templates/env.j2
         dest: "{{ tms_dir }}/.env"
-        owner: deploy
-        group: deploy
         mode: "0600"
 
     - name: Render garage.toml
       ansible.builtin.template:
         src: templates/garage.toml.j2
         dest: "{{ tms_dir }}/garage.toml"
-        owner: deploy
-        group: deploy
         mode: "0600"
 
     - name: Log in to GHCR
