@@ -40,12 +40,12 @@ mail_user: "no-reply@example.edu.vn"
 mail_from: "TMS <no-reply@example.edu.vn>"
 
 # Auth hardening (prod posture)
-password_auth_enabled: false
+password_auth_enabled: true
 instructor_require_pre_registration: true
-admin_emails: ""
+admin_emails: "admin@example.com"
 
 # Microsoft OAuth
-microsoft_oauth_enabled: false
+microsoft_oauth_enabled: true
 microsoft_tenant_id: common
 microsoft_student_domain: student.hcmiu.edu.vn
 microsoft_instructor_domain: hcmiu.edu.vn
