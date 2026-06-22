@@ -3,10 +3,7 @@
 How the Thesis Management System is built, shipped, and run. One paradigm for
 every environment: a **Docker Compose** stack behind a **Caddy** edge proxy,
 deployed by **Ansible** (secrets from **Ansible Vault**), triggered by **GitHub
-Actions**. No Coolify, no per-environment tooling.
-
-> **Doing the first staging cutover?** Follow [`RUNBOOK-staging-cutover.md`](./RUNBOOK-staging-cutover.md).
-> This file is the reference for how the pieces fit and for day-2 operations.
+Actions**.
 
 ---
 
