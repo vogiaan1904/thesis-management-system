@@ -13,6 +13,9 @@ services:
         limits:
           memory: 128M
   postgres:
+    # Loopback-only bind STG to allow GUI client to reach the DB through an SSH tunnel
+    ports:
+      - "127.0.0.1:5432:5432"
     deploy:
       resources:
         limits:
