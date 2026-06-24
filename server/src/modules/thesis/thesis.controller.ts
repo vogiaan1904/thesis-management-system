@@ -33,7 +33,6 @@ import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
-import { Throttle } from '@nestjs/throttler';
 
 // Multer configuration for file uploads (memory storage — files go to S3, not disk)
 const multerConfig = {
@@ -48,7 +47,10 @@ const multerConfig = {
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'application/msword',
     ];
-    if (allowedMimes.includes(file.mimetype)) {
+    const allowedExtensions = /\.(pdf|docx|doc)$/i;
+    const mimeOk = allowedMimes.includes(file.mimetype);
+    const extOk = allowedExtensions.test(file.originalname);
+    if (mimeOk && extOk) {
       callback(null, true);
     } else {
       callback(new Error('Only PDF and DOCX files are allowed'), false);
@@ -91,7 +93,6 @@ export class ThesisController {
     return this.thesisService.getById(id);
   }
 
-  @Throttle({ short: { limit: 10, ttl: 60000 } })
   @Post(':id/submit')
   @Roles(UserRole.STUDENT)
   @UseInterceptors(FileInterceptor('file', multerConfig))
