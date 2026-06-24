@@ -50,7 +50,7 @@ export class AppConfigService {
       nodeEnv: this.nodeEnv,
       port: this.getNumber('PORT') || 3000,
       apiPrefix: this.get('API_PREFIX') || 'api',
-      corsOrigin: this.get('CORS_ORIGIN') || '*',
+      corsOrigin: this.get('CORS_ORIGIN') || (this.isProd ? '' : '*'),
 
       // Registration period
       registrationStartDate:
@@ -140,7 +140,7 @@ export class AppConfigService {
     return {
       secret: this.get('SESSION_SECRET') || this.jwtConfig.secret, // Fallback to JWT secret
       resave: false,
-      saveUninitialized: true, // Must be true for OAuth state to be saved
+      saveUninitialized: false, // Only save when OAuth flow actually starts (passport writes state)
       cookie: {
         secure: this.isProd, // Use secure cookies in production
         httpOnly: true,

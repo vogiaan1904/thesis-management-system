@@ -10,6 +10,71 @@ import {
   MockPrismaService,
 } from '../../test/helpers/prisma.mock';
 
+describe('AuthService startup guard', () => {
+  function buildModule(overrides: {
+    isProd: boolean;
+    jwtSecret: string;
+    adminCount?: number;
+    adminEmails?: string[];
+  }) {
+    const mockPrisma = createMockPrismaService();
+    (mockPrisma.user.count as jest.Mock).mockResolvedValue(overrides.adminCount ?? 1);
+
+    const mockConfig = {
+      isProd: overrides.isProd,
+      authConfig: {
+        passwordAuthEnabled: false,
+        adminEmails: overrides.adminEmails ?? [],
+        instructorRequirePreRegistration: true,
+      },
+      jwtConfig: {
+        secret: overrides.jwtSecret,
+        expiresIn: '7d',
+        refreshSecret: 'refresh',
+        refreshExpiresIn: '30d',
+      },
+    };
+
+    return Test.createTestingModule({
+      providers: [
+        AuthService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: JwtService, useValue: { sign: jest.fn(), verify: jest.fn() } },
+        { provide: AppConfigService, useValue: mockConfig },
+      ],
+    }).compile();
+  }
+
+  it('should throw on startup in production when JWT secret is the default placeholder', async () => {
+    const module = await buildModule({
+      isProd: true,
+      jwtSecret: 'your-super-secret-jwt-key-change-this',
+    });
+    const service = module.get(AuthService);
+    await expect(service.onModuleInit()).rejects.toThrow(
+      'JWT_SECRET must be set to a strong random value in production',
+    );
+  });
+
+  it('should not throw in development even with default JWT secret', async () => {
+    const module = await buildModule({
+      isProd: false,
+      jwtSecret: 'your-super-secret-jwt-key-change-this',
+    });
+    const service = module.get(AuthService);
+    await expect(service.onModuleInit()).resolves.not.toThrow();
+  });
+
+  it('should not throw in production when JWT secret is strong', async () => {
+    const module = await buildModule({
+      isProd: true,
+      jwtSecret: 'a-very-long-random-secret-that-is-at-least-32-chars-long!!',
+    });
+    const service = module.get(AuthService);
+    await expect(service.onModuleInit()).resolves.not.toThrow();
+  });
+});
+
 describe('AuthService.validateUser', () => {
   let service: AuthService;
   let prisma: MockPrismaService;
