@@ -226,14 +226,29 @@ const orderBy = getSortParams(filterDto, ['createdAt', 'status'], 'createdAt', '
 `getSortParams` supports nested fields via dot notation (`'student.fullName'` → `{ student: { fullName: order } }`).
 
 ### Guards
-Both `JwtAuthGuard` and `RolesGuard` are registered globally as `APP_GUARD` in `app.module.ts`. Methods only need the `@Roles(...)` decorator; per-controller `@UseGuards` is redundant (but kept on legacy controllers for readability). New controllers should rely on the globals:
+`ThrottlerGuard`, `JwtAuthGuard`, and `RolesGuard` are registered globally as `APP_GUARD` in `app.module.ts` (in that order — throttling fires first). Methods only need the `@Roles(...)` decorator; per-controller `@UseGuards` is redundant (but kept on legacy controllers for readability). New controllers should rely on the globals:
 
 ```typescript
 @Roles(UserRole.ADMIN)   // enforced automatically
 @Public()                // bypass JwtAuthGuard when needed
+@SkipThrottle()          // bypass ThrottlerGuard for lightweight reads
+@Throttle({ short: { limit: 5, ttl: 60000 } })  // override per-method
 ```
 
 `RolesGuard.canActivate` returns `true` when `@Roles()` metadata is absent, so unrestricted endpoints stay reachable (still JWT-protected by the global `JwtAuthGuard`).
+
+### Rate Limiting (@nestjs/throttler v6)
+
+Global limits (applied to all routes by default):
+- `short`: 60 requests per 60 seconds
+- `long`: 300 requests per 900 seconds (15 min)
+
+Per-method overrides:
+- `POST /auth/login`: 5 req/min (brute-force protection)
+- File upload endpoints (pre-thesis, thesis, instructors, thesis-registration-forms): 10 req/min
+- EDUSoft Excel upload endpoints (course-enrollments): 5 req/min
+
+`GET /auth/oauth/status` and `GET /auth/microsoft` use `@SkipThrottle()` since they are lightweight reads called on every frontend load.
 
 ### Event Emission
 ```typescript
@@ -291,7 +306,7 @@ npm run prisma:generate                       # Generate client
 
 **May 22, 2026 (prod auth hardening)** — Production now requires Microsoft OAuth: `POST /auth/login` is gated by `PasswordAuthGuard` (env `PASSWORD_AUTH_ENABLED`, default `false` in prod), and `POST /auth/register` was removed entirely (it accepted an arbitrary `role` from the request body, allowing self-provisioning). New envs `ADMIN_EMAILS` (whitelist that drives ADMIN promotion/demotion on OAuth) and `INSTRUCTOR_REQUIRE_PRE_REGISTRATION` (rejects unprovisioned `@hcmiu.edu.vn` logins, default `true` in prod) close the "any `@hcmiu.edu.vn` mail auto-becomes INSTRUCTOR" hole. `MicrosoftStrategy` no longer decides roles — all resolution lives in `AuthService.findOrCreateOAuthUser`. `GET /auth/oauth/status` extended with `passwordAuthEnabled` so the frontend can hide the password form. See "Auth & Role Assignment" section above. `deploy/.env.example`, `deploy/docker-compose.prod.yml`, and `server/.env.example` updated. 587 tests pass.
 
-**Last Updated**: Jun 18, 2026 — Server best-practices hardening from the architecture audit: Prisma slow-query logging, AI-classifier write atomicity, reports N+1 fix, and removal of dead (never-wired) email code (`MailerModule` kept wired for future re-enable). See top entry above. Earlier: Committee generation — `councilSize` up to 5 end-to-end, chair-before-supervisor seating, cost-aware chair matching (prefers reviewer-chairs), and a chair-feasibility-gated consolidation pass. Earlier: Reviewer batch plan switched from greedy to optimal min-cost max-flow (`reviewer-matching.util.ts`). Earlier: authorization + status-flow hardening (C1/C2/H1/H2 from business-rule audit). Earlier note: Frontend default `councilSize` raised from 3 to 5 (`CommitteeGenerationOverview.tsx`) so the MAX semantics (introduced May 20) have room to operate; with the default at 3, the floor `MIN_COUNCIL_SIZE=3` equaled the ceiling and every council was pinned at exactly 3 members. A short-lived experimental per-reviewer cap (`MAX_THESES_PER_REVIEWER_PER_COUNCIL=4`) was added then reverted — it did not change the structural "one reviewer per council" pattern (still 100% same-reviewer per resulting council), and implicitly overrode the admin's `maxThesesPerCouncil` setting.
+**Last Updated**: Jun 24, 2026 — Security hardening Task 1: Rate limiting via `@nestjs/throttler` v6. Global limits (short: 60/min, long: 300/15min), strict 5/min on login, 10/min on file uploads, 5/min on EDUSoft Excel uploads. `ThrottlerGuard` registered as global `APP_GUARD` before `JwtAuthGuard`. See Guards and Rate Limiting sections above. Earlier: Server best-practices hardening from the architecture audit: Prisma slow-query logging, AI-classifier write atomicity, reports N+1 fix, and removal of dead (never-wired) email code (`MailerModule` kept wired for future re-enable). See top entry above. Earlier: Committee generation — `councilSize` up to 5 end-to-end, chair-before-supervisor seating, cost-aware chair matching (prefers reviewer-chairs), and a chair-feasibility-gated consolidation pass. Earlier: Reviewer batch plan switched from greedy to optimal min-cost max-flow (`reviewer-matching.util.ts`). Earlier: authorization + status-flow hardening (C1/C2/H1/H2 from business-rule audit). Earlier note: Frontend default `councilSize` raised from 3 to 5 (`CommitteeGenerationOverview.tsx`) so the MAX semantics (introduced May 20) have room to operate; with the default at 3, the floor `MIN_COUNCIL_SIZE=3` equaled the ceiling and every council was pinned at exactly 3 members. A short-lived experimental per-reviewer cap (`MAX_THESES_PER_REVIEWER_PER_COUNCIL=4`) was added then reverted — it did not change the structural "one reviewer per council" pattern (still 100% same-reviewer per resulting council), and implicitly overrode the admin's `maxThesesPerCouncil` setting.
 
 **May 20, 2026** — `councilSize` is now a **maximum** (ceiling), not an exact target. Generation may produce committees smaller than `councilSize` when fewer natural members exist, bounded below by a floor of 3 (`MIN_COUNCIL_SIZE` in `defense-councils.service.ts`). Algorithm change in `generateDraftCouncils`: cluster supervisors (SHOULD) still greedily fill up to the cap, but domain-matched outsiders are added only when total members are below the floor (or to host a required external chair). New post-generation invariants: throws if a council exceeds `councilSize` (max) or is below 3 (floor). DTO description on `councilSize` updated. UI shows "Up to 3 / 4 / 5" and label "Max committee size" (`CommitteeGenerationOverview.tsx`). 19 generate-spec tests passing including 2 new max-semantics cases.
 
