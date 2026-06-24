@@ -4,8 +4,12 @@ import {
   SubscribeMessage,
   ConnectedSocket,
   MessageBody,
+  OnGatewayConnection,
+  OnGatewayDisconnect,
 } from '@nestjs/websockets';
+import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
+import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { PreThesisApplicationStatus } from '@prisma/client';
 
@@ -44,22 +48,61 @@ interface VerificationPayload {
 
 @WebSocketGateway({
   namespace: 'pre-thesis-applications',
-  cors: { origin: '*' },
+  cors: { origin: process.env.CORS_ORIGIN || false },
 })
-export class PreThesisApplicationsGateway {
-  constructor(private prisma: PrismaService) {}
+export class PreThesisApplicationsGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
+  private readonly logger = new Logger(PreThesisApplicationsGateway.name);
 
   @WebSocketServer()
   server: Server;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+  ) {}
+
+  async handleConnection(client: Socket) {
+    try {
+      const token =
+        (client.handshake.auth?.token as string) ||
+        (client.handshake.query?.token as string);
+
+      if (!token) {
+        client.disconnect();
+        return;
+      }
+
+      const payload = this.jwtService.verify(token);
+      const userId: string = payload.sub;
+
+      client.data.userId = userId;
+      client.join(`user-${userId}`);
+
+      this.logger.log(`User ${userId} connected to pre-thesis-applications`);
+    } catch (error) {
+      this.logger.warn(`Pre-thesis-applications socket auth failed: ${(error as Error).message}`);
+      client.disconnect();
+    }
+  }
+
+  handleDisconnect(client: Socket) {
+    const userId = client.data?.userId as string | undefined;
+    if (userId) {
+      this.logger.log(`User ${userId} disconnected from pre-thesis-applications`);
+    }
+  }
 
   @SubscribeMessage('subscribe-topic')
   async handleSubscribeTopic(
     @ConnectedSocket() client: Socket,
     @MessageBody() topicId: string,
   ) {
+    if (!client.data.userId) return;
+
     client.join(`topic-${topicId}`);
 
-    // Send current slot availability
     const topic = await this.prisma.preThesisTopic.findUnique({
       where: { id: topicId },
     });
@@ -81,17 +124,16 @@ export class PreThesisApplicationsGateway {
     client.leave(`topic-${topicId}`);
   }
 
-  // Called when instructor accepts/denies
   notifyStatusChange(application: ApplicationStatusPayload) {
-    // Notify the specific student
-    this.server.emit(`student-${application.studentId}`, {
-      type: 'status-change',
-      applicationId: application.id,
-      newStatus: application.status,
-      instructorComment: application.instructorComment,
-    });
+    // Target the specific student's room — not a global broadcast
+    this.server
+      .to(`user-${application.studentId}`)
+      .emit('status-change', {
+        applicationId: application.id,
+        newStatus: application.status,
+        instructorComment: application.instructorComment,
+      });
 
-    // Update slot count for all subscribers
     if (
       application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED &&
       application.topic
@@ -105,38 +147,37 @@ export class PreThesisApplicationsGateway {
     }
   }
 
-  // Called when new application is submitted
   notifyNewApplication(application: NewApplicationPayload) {
-    // Notify instructor
-    if (application.topic && application.topic.instructorId) {
-      this.server.emit(`instructor-${application.topic.instructorId}`, {
-        type: 'new-application',
-        applicationId: application.id,
-        studentName: application.student.fullName,
-        studentId: application.student.userId,
-        topicCode: application.topic.topicCode,
-        topicTitle: application.topic.title,
-      });
+    if (application.topic?.instructorId) {
+      // Target the instructor's room — not a global broadcast
+      this.server
+        .to(`user-${application.topic.instructorId}`)
+        .emit('new-application', {
+          applicationId: application.id,
+          studentName: application.student.fullName,
+          studentId: application.student.userId,
+          topicCode: application.topic.topicCode,
+          topicTitle: application.topic.title,
+        });
     }
   }
 
-  // Called when verification is complete
   notifyVerificationComplete(application: VerificationPayload) {
-    // Notify student
-    this.server.emit(`student-${application.studentId}`, {
-      type: 'verification-complete',
-      applicationId: application.id,
-      status: application.status,
-    });
-
-    // Notify instructor
-    if (application.topic && application.topic.instructorId) {
-      this.server.emit(`instructor-${application.topic.instructorId}`, {
-        type: 'verification-complete',
+    this.server
+      .to(`user-${application.studentId}`)
+      .emit('verification-complete', {
         applicationId: application.id,
-        studentName: application.student?.fullName,
         status: application.status,
       });
+
+    if (application.topic?.instructorId) {
+      this.server
+        .to(`user-${application.topic.instructorId}`)
+        .emit('verification-complete', {
+          applicationId: application.id,
+          studentName: application.student?.fullName,
+          status: application.status,
+        });
     }
   }
 }

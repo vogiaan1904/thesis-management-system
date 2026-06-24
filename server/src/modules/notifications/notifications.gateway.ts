@@ -10,7 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 
 @WebSocketGateway({
   namespace: 'notifications',
-  cors: { origin: '*' },
+  cors: { origin: process.env.CORS_ORIGIN || false },
 })
 export class NotificationsGateway
   implements OnGatewayConnection, OnGatewayDisconnect
