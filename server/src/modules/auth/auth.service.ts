@@ -28,6 +28,20 @@ export class AuthService implements OnModuleInit {
   // account. With strict demotion enabled, a typo in ADMIN_EMAILS plus the seeded admin
   // logging in once is enough to leave the system with zero admins.
   async onModuleInit() {
+    // Fail fast in production if the JWT secret is the shipped placeholder.
+    // A forged token signed with the default secret would be indistinguishable
+    // from a real one.
+    if (this.configService.isProd) {
+      const { secret } = this.configService.jwtConfig;
+      const PLACEHOLDER = 'your-super-secret-jwt-key-change-this';
+      if (!secret || secret === PLACEHOLDER) {
+        throw new Error(
+          'JWT_SECRET must be set to a strong random value in production. ' +
+            'Set it in deploy/.env and restart.',
+        );
+      }
+    }
+
     if (!this.configService.isProd) return;
     const { adminEmails, passwordAuthEnabled } = this.configService.authConfig;
     const adminCount = await this.prisma.user.count({
