@@ -13,6 +13,7 @@ import {
   UploadedFile,
   BadRequestException,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Response, Express } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -45,6 +46,7 @@ export class CourseEnrollmentsController {
    * Upload EDUSoft Excel for PRE_THESIS course verification
    * Verifies PreThesisApplication records against enrollment data
    */
+  @Throttle({ short: { limit: 5, ttl: 60000 } })
   @Post('pre-thesis/upload')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -88,6 +90,7 @@ export class CourseEnrollmentsController {
    * Upload EDUSoft Excel for THESIS course verification
    * Verifies Thesis enrollment status against EDUSoft enrollment data
    */
+  @Throttle({ short: { limit: 5, ttl: 60000 } })
   @Post('thesis/upload')
   @UseInterceptors(
     FileInterceptor('file', {
