@@ -33,6 +33,7 @@ import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
+import { Throttle } from '@nestjs/throttler';
 
 // Multer configuration for file uploads (memory storage — files go to S3, not disk)
 const multerConfig = {
@@ -90,6 +91,7 @@ export class ThesisController {
     return this.thesisService.getById(id);
   }
 
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
   @Post(':id/submit')
   @Roles(UserRole.STUDENT)
   @UseInterceptors(FileInterceptor('file', multerConfig))

@@ -3,6 +3,7 @@ import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handleba
 import { BullModule } from '@nestjs/bull';
 import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { join } from 'path';
@@ -40,6 +41,14 @@ import { AppConfigService } from './shared/services/config.service';
 @Module({
   imports: [
     SharedModule,
+    ThrottlerModule.forRootAsync({
+      useFactory: () => ({
+        throttlers: [
+          { name: 'short', ttl: 60000, limit: 60 },   // 60 req / min default
+          { name: 'long',  ttl: 900000, limit: 300 },  // 300 req / 15 min
+        ],
+      }),
+    }),
     PrismaModule,
     StorageModule,
     BullModule.forRootAsync({
@@ -107,6 +116,10 @@ import { AppConfigService } from './shared/services/config.service';
     {
       provide: APP_FILTER,
       useClass: AllExceptionsFilter,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
     {
       provide: APP_GUARD,

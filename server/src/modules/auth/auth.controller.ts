@@ -24,6 +24,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { Throttle, SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -34,6 +35,7 @@ export class AuthController {
   ) {}
 
   // Gated by PasswordAuthGuard: returns 403 when PASSWORD_AUTH_ENABLED=false (prod default).
+  @Throttle({ short: { limit: 5, ttl: 60000 } })
   @Public()
   @UseGuards(PasswordAuthGuard, AuthGuard('local'))
   @Post('login')
@@ -60,6 +62,7 @@ export class AuthController {
 
   // ============ OAuth Endpoints ============
 
+  @SkipThrottle()
   @Public()
   @Get('oauth/status')
   @ApiOperation({
@@ -78,6 +81,7 @@ export class AuthController {
     };
   }
 
+  @SkipThrottle()
   @Public()
   @Get('microsoft')
   @UseGuards(AuthGuard('microsoft'))

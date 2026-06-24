@@ -31,6 +31,7 @@ import { InstructorsService } from './instructors.service';
 import { PreRegisterInstructorDto } from './dto/pre-register-instructor.dto';
 import { UpdateInstructorProfileDto } from './dto/update-instructor-profile.dto';
 import { AdminUpdateInstructorDto } from './dto/admin-update-instructor.dto';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('instructors')
 @Controller('instructors')
@@ -104,6 +105,7 @@ export class InstructorsController {
     return this.instructorsService.updateProfile(userId, dto);
   }
 
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
   @Post('saved-signature')
   @Roles(UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Save a default signature for reuse (PNG)' })
