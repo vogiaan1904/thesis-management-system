@@ -32,7 +32,6 @@ import {
   ApiConsumes,
   ApiBody,
 } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 
 // Multer configuration for pre-thesis file uploads (memory storage — files go to S3, not disk)
 const multerConfig = {
@@ -47,7 +46,10 @@ const multerConfig = {
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'application/msword',
     ];
-    if (allowedMimes.includes(file.mimetype)) {
+    const allowedExtensions = /\.(pdf|docx|doc)$/i;
+    const mimeOk = allowedMimes.includes(file.mimetype);
+    const extOk = allowedExtensions.test(file.originalname);
+    if (mimeOk && extOk) {
       callback(null, true);
     } else {
       callback(new Error('Only PDF and DOCX files are allowed'), false);
@@ -133,7 +135,6 @@ export class PreThesisController {
 
   // ============ SUBMISSION ENDPOINTS ============
 
-  @Throttle({ short: { limit: 10, ttl: 60000 } })
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
   @Post(':id/submissions')
