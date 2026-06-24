@@ -13,7 +13,6 @@ import {
   UploadedFile,
   BadRequestException,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import type { Response, Express } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -29,6 +28,11 @@ import {
 import { UpdateEnrollmentCreditsDto } from './dto/update-enrollment-credits.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
+function sanitizeCsvCell(value: string): string {
+  if (/^[=+\-@]/.test(value)) return `'${value}`;
+  return value;
+}
+
 @Controller('course-enrollments')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.ADMIN)
@@ -41,7 +45,6 @@ export class CourseEnrollmentsController {
    * Upload EDUSoft Excel for PRE_THESIS course verification
    * Verifies PreThesisApplication records against enrollment data
    */
-  @Throttle({ short: { limit: 5, ttl: 60000 } })
   @Post('pre-thesis/upload')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -85,7 +88,6 @@ export class CourseEnrollmentsController {
    * Upload EDUSoft Excel for THESIS course verification
    * Verifies Thesis enrollment status against EDUSoft enrollment data
    */
-  @Throttle({ short: { limit: 5, ttl: 60000 } })
   @Post('thesis/upload')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -137,8 +139,8 @@ export class CourseEnrollmentsController {
   ) {
     const { periodId, courseType, page, limit } = query;
     const pagination = new PaginationDto();
-    if (page) pagination.page = parseInt(page, 10);
-    if (limit) pagination.limit = parseInt(limit, 10);
+    pagination.page = Math.max(1, parseInt(page || '1', 10) || 1);
+    pagination.limit = Math.min(100, Math.max(1, parseInt(limit || '10', 10) || 10));
 
     return this.courseEnrollmentsService.findAllBatches(
       { periodId, courseType },
@@ -163,7 +165,7 @@ export class CourseEnrollmentsController {
     const header = 'Student ID,Full Name,Credits,Created At';
     const rows = data.map(
       (e) =>
-        `"${e.studentId}","${e.studentName}",${e.credits ?? ''},"${e.createdAt?.toISOString() ?? ''}"`,
+        `"${sanitizeCsvCell(e.studentId)}","${sanitizeCsvCell(e.studentName)}",${e.credits ?? ''},"${e.createdAt?.toISOString() ?? ''}"`,
     );
     const csv = [header, ...rows].join('\n');
 
@@ -202,8 +204,8 @@ export class CourseEnrollmentsController {
       sortOrder,
     } = query;
     const pagination = new PaginationDto();
-    if (page) pagination.page = parseInt(page, 10);
-    if (limit) pagination.limit = parseInt(limit, 10);
+    pagination.page = Math.max(1, parseInt(page || '1', 10) || 1);
+    pagination.limit = Math.min(100, Math.max(1, parseInt(limit || '10', 10) || 10));
     if (sortBy) pagination.sortBy = sortBy;
     if (sortOrder) pagination.sortOrder = sortOrder;
 
