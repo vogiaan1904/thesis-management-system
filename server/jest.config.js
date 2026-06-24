@@ -27,7 +27,6 @@ module.exports = {
     '^@protogen/(.*)$': '<rootDir>/protogen/$1',
     '^@protos/(.*)$': '<rootDir>/protos/$1',
   },
-  forceExit: true,
   globals: {
     'ts-jest': {
       tsconfig: {
