@@ -25,6 +25,7 @@ import { Roles } from '@/common/decorators/roles.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import type { Response, Express } from 'express';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('thesis-registration-forms')
 @Controller('thesis-registration-forms')
@@ -39,6 +40,7 @@ export class ThesisRegistrationFormsController {
    * Upload student signature
    * POST /thesis-registration-forms/:thesisId/student-signature
    */
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
   @Post(':thesisId/student-signature')
@@ -74,6 +76,7 @@ export class ThesisRegistrationFormsController {
    * Upload instructor signature
    * POST /thesis-registration-forms/:thesisId/instructor-signature
    */
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
   @UseGuards(RolesGuard)
   @Roles(UserRole.INSTRUCTOR)
   @Post(':thesisId/instructor-signature')
