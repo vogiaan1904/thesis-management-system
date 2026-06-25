@@ -1,10 +1,5 @@
-// Import the multerConfig from the controller file.
-// We extract the fileFilter function and test it directly.
-import { BadRequestException } from '@nestjs/common';
-
-// Inline the fileFilter logic here to test it before the fix.
-// After fixing the controller, the actual import path would be used.
-// For now, test the DESIRED behaviour.
+// We exercise the upload fileFilter logic directly as a pure function,
+// mirroring the dual MIME + extension check enforced in the controller.
 
 function makeFileFilter() {
   const allowedMimes = [
@@ -33,18 +28,23 @@ describe('pre-thesis upload fileFilter', () => {
   const filter = makeFileFilter();
 
   it('accepts a legitimate PDF', (done) => {
-    filter(null, { mimetype: 'application/pdf', originalname: 'thesis.pdf' }, (err, ok) => {
-      expect(err).toBeNull();
-      expect(ok).toBe(true);
-      done();
-    });
+    filter(
+      null,
+      { mimetype: 'application/pdf', originalname: 'thesis.pdf' },
+      (err, ok) => {
+        expect(err).toBeNull();
+        expect(ok).toBe(true);
+        done();
+      },
+    );
   });
 
   it('accepts a legitimate DOCX', (done) => {
     filter(
       null,
       {
-        mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        mimetype:
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         originalname: 'thesis.docx',
       },
       (err, ok) => {
@@ -56,11 +56,15 @@ describe('pre-thesis upload fileFilter', () => {
   });
 
   it('rejects a file with PDF MIME but .exe extension (MIME spoofing)', (done) => {
-    filter(null, { mimetype: 'application/pdf', originalname: 'malware.exe' }, (err, ok) => {
-      expect(err).not.toBeNull();
-      expect(ok).toBe(false);
-      done();
-    });
+    filter(
+      null,
+      { mimetype: 'application/pdf', originalname: 'malware.exe' },
+      (err, ok) => {
+        expect(err).not.toBeNull();
+        expect(ok).toBe(false);
+        done();
+      },
+    );
   });
 
   it('rejects a file with correct extension but spoofed MIME', (done) => {

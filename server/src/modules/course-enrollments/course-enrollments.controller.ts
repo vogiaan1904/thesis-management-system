@@ -143,7 +143,10 @@ export class CourseEnrollmentsController {
     const { periodId, courseType, page, limit } = query;
     const pagination = new PaginationDto();
     pagination.page = Math.max(1, parseInt(page || '1', 10) || 1);
-    pagination.limit = Math.min(100, Math.max(1, parseInt(limit || '10', 10) || 10));
+    pagination.limit = Math.min(
+      100,
+      Math.max(1, parseInt(limit || '10', 10) || 10),
+    );
 
     return this.courseEnrollmentsService.findAllBatches(
       { periodId, courseType },
@@ -208,7 +211,10 @@ export class CourseEnrollmentsController {
     } = query;
     const pagination = new PaginationDto();
     pagination.page = Math.max(1, parseInt(page || '1', 10) || 1);
-    pagination.limit = Math.min(100, Math.max(1, parseInt(limit || '10', 10) || 10));
+    pagination.limit = Math.min(
+      100,
+      Math.max(1, parseInt(limit || '10', 10) || 10),
+    );
     if (sortBy) pagination.sortBy = sortBy;
     if (sortOrder) pagination.sortOrder = sortOrder;
 
