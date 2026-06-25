@@ -3,8 +3,11 @@ name: CI
 on:
   pull_request:
     branches: [main, staging, claude/*]
-  # push to main is handled by deploy.yml (which has its own CI gates)
-  # push to staging is handled by deploy-staging.yml (which has its own CI gates)
+  # PR checks are this workflow's main job — deploy workflows run post-merge and
+  # cannot gate a PR. Staging pushes are validated by deploy-staging.yml (its own
+  # CI gates), so they are intentionally omitted here. main has no deploy workflow
+  # yet (deployment is via Ansible), so CI runs on push to keep it covered; drop
+  # this push trigger once a production workflow with its own gates exists.
   push:
     branches: [main]
 
