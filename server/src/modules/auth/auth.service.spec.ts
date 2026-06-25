@@ -18,7 +18,9 @@ describe('AuthService startup guard', () => {
     adminEmails?: string[];
   }) {
     const mockPrisma = createMockPrismaService();
-    (mockPrisma.user.count as jest.Mock).mockResolvedValue(overrides.adminCount ?? 1);
+    (mockPrisma.user.count as jest.Mock).mockResolvedValue(
+      overrides.adminCount ?? 1,
+    );
 
     const mockConfig = {
       isProd: overrides.isProd,
@@ -39,7 +41,10 @@ describe('AuthService startup guard', () => {
       providers: [
         AuthService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: JwtService, useValue: { sign: jest.fn(), verify: jest.fn() } },
+        {
+          provide: JwtService,
+          useValue: { sign: jest.fn(), verify: jest.fn() },
+        },
         { provide: AppConfigService, useValue: mockConfig },
       ],
     }).compile();
@@ -137,10 +142,7 @@ describe('AuthService.validateUser', () => {
   it('trims and lowercases the email and uses case-insensitive lookup', async () => {
     prisma.user.findFirst.mockResolvedValue(baseUser);
 
-    await service.validateUser(
-      '  JANE.DOE@HCMIU.edu.vn  ',
-      'correct-password',
-    );
+    await service.validateUser('  JANE.DOE@HCMIU.edu.vn  ', 'correct-password');
 
     expect(prisma.user.findFirst).toHaveBeenCalledWith({
       where: {

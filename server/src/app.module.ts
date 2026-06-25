@@ -44,8 +44,8 @@ import { AppConfigService } from './shared/services/config.service';
     ThrottlerModule.forRootAsync({
       useFactory: () => ({
         throttlers: [
-          { name: 'short', ttl: 60000, limit: 60 },   // 60 req / min default
-          { name: 'long',  ttl: 900000, limit: 300 },  // 300 req / 15 min
+          { name: 'short', ttl: 60000, limit: 60 }, // 60 req / min default
+          { name: 'long', ttl: 900000, limit: 300 }, // 300 req / 15 min
         ],
       }),
     }),

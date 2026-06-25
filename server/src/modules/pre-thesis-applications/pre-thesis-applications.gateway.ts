@@ -82,7 +82,9 @@ export class PreThesisApplicationsGateway
 
       this.logger.log(`User ${userId} connected to pre-thesis-applications`);
     } catch (error) {
-      this.logger.warn(`Pre-thesis-applications socket auth failed: ${(error as Error).message}`);
+      this.logger.warn(
+        `Pre-thesis-applications socket auth failed: ${(error as Error).message}`,
+      );
       client.disconnect();
     }
   }
@@ -90,7 +92,9 @@ export class PreThesisApplicationsGateway
   handleDisconnect(client: Socket) {
     const userId = client.data?.userId as string | undefined;
     if (userId) {
-      this.logger.log(`User ${userId} disconnected from pre-thesis-applications`);
+      this.logger.log(
+        `User ${userId} disconnected from pre-thesis-applications`,
+      );
     }
   }
 
@@ -126,13 +130,11 @@ export class PreThesisApplicationsGateway
 
   notifyStatusChange(application: ApplicationStatusPayload) {
     // Target the specific student's room — not a global broadcast
-    this.server
-      .to(`user-${application.studentId}`)
-      .emit('status-change', {
-        applicationId: application.id,
-        newStatus: application.status,
-        instructorComment: application.instructorComment,
-      });
+    this.server.to(`user-${application.studentId}`).emit('status-change', {
+      applicationId: application.id,
+      newStatus: application.status,
+      instructorComment: application.instructorComment,
+    });
 
     if (
       application.status === PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED &&
