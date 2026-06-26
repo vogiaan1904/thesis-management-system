@@ -1,17 +1,7 @@
 ---
-# VAULT KEY STRUCTURE EXAMPLE — DO NOT COMMIT WITH REAL VALUES
-#
-# This file documents the exact keys expected in vault.yml (the encrypted vault).
-# To create the real vault:
-#   1. Copy this file: cp vault.yml.example vault.yml
-#   2. Fill in real secrets (generate with: openssl rand -base64 24, openssl rand -hex 32, etc.)
-#   3. Encrypt it: ansible-vault encrypt vault.yml
-#      OR create fresh: ansible-vault create vault.yml  (paste keys + real values in the editor)
-#   4. Store the vault password securely (password manager + GitHub secret ANSIBLE_VAULT_PASSWORD).
-#   5. The real encrypted vault.yml is committed to the repo. This .example file is NOT a secret.
-#
-# DO NOT commit this file with real secrets in it.
-# DO NOT commit an unencrypted vault.yml.
+# Key structure for vault.yml (the encrypted vault). Copy to vault.yml, fill in
+# real secrets, then `ansible-vault encrypt vault.yml`. See infra/DEPLOYMENT.md.
+# DO NOT commit real secrets or an unencrypted vault.yml.
 
 vault_postgres_password: "CHANGE_ME"
 vault_redis_password: "CHANGE_ME"
@@ -26,6 +16,6 @@ vault_mail_password: "CHANGE_ME"
 vault_microsoft_client_id: ""
 vault_microsoft_client_secret: ""
 vault_gemini_api_key: ""
-# GHCR pull token (PAT with read:packages) used by deploy.yml docker login
+# GHCR pull token (PAT with read:packages)
 vault_ghcr_username: "CHANGE_ME"
 vault_ghcr_token: "CHANGE_ME"

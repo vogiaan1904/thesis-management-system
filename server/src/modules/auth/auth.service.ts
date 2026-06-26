@@ -37,7 +37,7 @@ export class AuthService implements OnModuleInit {
       if (!secret || secret === PLACEHOLDER) {
         throw new Error(
           'JWT_SECRET must be set to a strong random value in production. ' +
-            'Set it in deploy/.env and restart.',
+            'Set it in infra/.env and restart.',
         );
       }
     }
@@ -51,7 +51,7 @@ export class AuthService implements OnModuleInit {
     if (adminCount === 0 && adminEmails.length === 0) {
       this.logger.error(
         'STARTUP WARNING: production has zero active ADMIN users and ADMIN_EMAILS is empty. ' +
-          'No one can administer the system. Set ADMIN_EMAILS in deploy/.env and restart.',
+          'No one can administer the system. Set ADMIN_EMAILS in infra/.env and restart.',
       );
     } else if (adminCount === 0 && adminEmails.length > 0) {
       this.logger.warn(

@@ -33,7 +33,7 @@ All services run as containers on a single VM, defined in `compose.yml`.
 ## Directory layout
 
 ```
-deploy/
+infra/
 ├── compose.yml                 # Canonical stack (all services + Caddy)
 ├── compose.staging.yml         # Thin staging override (resource limits)
 ├── caddy/
@@ -98,7 +98,7 @@ Required GitHub secrets: `STAGING_HOST`, `STAGING_SSH_KEY`, `ANSIBLE_VAULT_PASSW
 From a machine with the deploy SSH key and the vault password:
 
 ```bash
-cd deploy/ansible
+cd infra/ansible
 ansible-playbook deploy.yml --limit staging --ask-vault-pass \
   -e image_tag=staging-<sha> -e env_name=staging
 ```
@@ -115,7 +115,7 @@ In short:
    `github_repository` lowercased, mail, OAuth, etc.).
 3. **Secrets (vault)** — create the encrypted vault from the example keys:
    ```bash
-   cd deploy/ansible/group_vars/staging
+   cd infra/ansible/group_vars/staging
    cp vault.yml.example vault.yml
    # fill in real values, then encrypt:
    ansible-vault encrypt vault.yml
@@ -126,7 +126,7 @@ In short:
 4. **DNS + firewall** — point the domain's A record at the VM; allow 22/80/443.
 5. **Bootstrap then deploy**:
    ```bash
-   cd deploy/ansible
+   cd infra/ansible
    # First bootstrap connects as root (the `deploy` user is created by bootstrap
    # itself, which also installs deploy_ssh_public_key into its authorized_keys).
    # inventory sets ansible_user=deploy, so override it with -e ansible_user=root
@@ -157,7 +157,7 @@ docker stats                      # resource usage
 Images are tagged per commit (`staging-<sha>`). Redeploy a previous tag:
 
 ```bash
-cd deploy/ansible
+cd infra/ansible
 ansible-playbook deploy.yml --limit staging --ask-vault-pass \
   -e image_tag=staging-<previous-sha> -e env_name=staging
 ```

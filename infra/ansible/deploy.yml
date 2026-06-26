@@ -24,8 +24,6 @@
         - { src: "../scripts/garage-init.sh", dest: "scripts/garage-init.sh", mode: "0750" }
         - { src: "../scripts/backup.sh", dest: "scripts/backup.sh", mode: "0750" }
 
-    # No owner/group: as the deploy user we can't chown, and the file is
-    # created deploy-owned anyway. mode 0600 keeps secrets unreadable.
     - name: Render .env
       ansible.builtin.template:
         src: templates/env.j2

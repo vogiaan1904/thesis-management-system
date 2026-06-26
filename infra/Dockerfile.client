@@ -1,10 +1,8 @@
 # ---- Build stage ----
 FROM node:22-alpine AS builder
 
-# VITE_API_BASE_URL is baked into the JS bundle at build time.
-# Caddy topology (current): "/api" — same-origin relative; Caddy routes /api to the server.
-# NOTE: an EMPTY string is falsy in the client and falls back to http://localhost:3000/api,
-# so the relative value MUST be the literal "/api", not "".
+# VITE_API_BASE_URL is baked into the bundle at build time. Must be the literal
+# "/api": an empty string is falsy and falls back to http://localhost:3000/api.
 ARG VITE_API_BASE_URL="/api"
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
@@ -19,10 +17,7 @@ RUN npm run build
 # ---- Production stage ----
 FROM nginx:alpine AS production
 
-# The client container's nginx only serves the static SPA. Caddy (the edge proxy)
-# terminates TLS and routes /api, /socket.io, /api-docs to the server — so nginx
-# here does NOT proxy the API; it just serves files with SPA fallback.
-ARG NGINX_CONF=deploy/nginx/nginx.static.conf
+ARG NGINX_CONF=infra/nginx/nginx.static.conf
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY ${NGINX_CONF} /etc/nginx/nginx.conf
