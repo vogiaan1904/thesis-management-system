@@ -42,7 +42,7 @@ admin_emails: "ttknuong@hcmiu.edu.vn"
 
 # Microsoft OAuth
 microsoft_oauth_enabled: true
-microsoft_tenant_id: common
+microsoft_tenant_id: a7380202-eb54-415a-9b66-4d9806cfab42
 microsoft_student_domain: student.hcmiu.edu.vn
 microsoft_instructor_domain: hcmiu.edu.vn
 microsoft_redirect_uri: "https://csetms.vogiaan.dev/api/auth/microsoft/callback"
