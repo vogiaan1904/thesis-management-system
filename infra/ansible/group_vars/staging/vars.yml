@@ -3,10 +3,7 @@
 github_repository: "vogiaan1904/thesis-management-system"
 image_tag: "staging" # overridden per-deploy via -e image_tag=staging-<sha>
 
-# Host access. Public half of the key whose private half is the CI secret
-# STAGING_SSH_KEY (and/or your operator key). bootstrap installs this into the
-# deploy user's authorized_keys so deploy.yml/backup.yml (and CI) can SSH in as
-# `deploy`. Paste one full public key line ("ssh-ed25519 AAAA... comment").
+# Public half of the deploy SSH key (private half is the CI secret STAGING_SSH_KEY).
 deploy_ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOXgTC7Wdb4cPIZkG1UpBuK4QCrX5+E7yULlJskVwLTj github-actions-csetms-deploy"
 
 # App config
@@ -21,25 +18,24 @@ caddy_acme_email: "vogiaan1904@gmail.com"
 postgres_db: tms
 postgres_user: tms_user
 
-# Storage buckets (defaults match compose)
+# Storage buckets
 storage_bucket_thesis_registration_forms: thesis-registration-forms
 storage_bucket_transcripts: thesis-transcripts
 storage_bucket_reports: thesis-reports
 storage_bucket_verification_files: verification-files
 storage_bucket_enrollment_files: enrollment-files
 
-# JWT / session lifetimes (non-secret)
+# JWT / session lifetimes
 jwt_expiration: "1d"
 jwt_refresh_expiration: "7d"
 
-# Mail (non-secret parts). mail_user is the SMTP login — often differs from
-# mail_from (e.g. SendGrid uses "apikey", Mailgun a postmaster address).
+# Mail
 mail_host: "smtp.example.com"
 mail_port: 587
 mail_user: "no-reply@example.edu.vn"
 mail_from: "TMS <no-reply@example.edu.vn>"
 
-# Auth hardening (prod posture)
+# Auth hardening
 password_auth_enabled: true
 instructor_require_pre_registration: true
 admin_emails: "ttknuong@hcmiu.edu.vn"
@@ -56,6 +52,6 @@ frontend_callback_url: "https://csetms.vogiaan.dev/auth/callback"
 slow_query_threshold_ms: 200
 gemini_model: "gemini-2.5-flash"
 
-# Backups (Task 9)
+# Backups
 backup_dir: "/opt/tms/backups"
 backup_retention_daily: 7

@@ -1,6 +1,4 @@
-# Staging override — thin, env-specific only. Combine with:
-#   docker compose -f compose.yml -f compose.staging.yml ...
-# Production gets its own override in Phase 2.
+# Staging override. Use with: docker compose -f compose.yml -f compose.staging.yml
 services:
   server:
     deploy:
@@ -13,7 +11,7 @@ services:
         limits:
           memory: 128M
   postgres:
-    # Loopback-only bind STG to allow GUI client to reach the DB through an SSH tunnel
+    # Loopback-only: reachable via SSH tunnel, not publicly exposed
     ports:
       - "127.0.0.1:5432:5432"
     deploy:

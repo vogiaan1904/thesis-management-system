@@ -1,8 +1,6 @@
 #!/bin/sh
-# Garage single-node initialization script (Garage v2).
-# Layout assignment uses the CLI via docker exec (Admin API UpdateClusterLayout
-# is non-functional in Garage v2). Key import and bucket operations use the
-# Admin HTTP API which works correctly after layout is applied.
+# Garage v2 single-node init. Layout is assigned via the CLI (the
+# UpdateClusterLayout Admin API is broken in v2); keys/buckets use the Admin API.
 
 set -e
 
@@ -32,7 +30,7 @@ for i in $(seq 1 40); do
   sleep 3
 done
 
-# ── Layout (via CLI — UpdateClusterLayout API is broken in Garage v2) ────────
+# ── Layout ──
 
 echo "[garage-init] Checking cluster layout..."
 # Strip whitespace before parsing so grep works on both compact and pretty-printed JSON

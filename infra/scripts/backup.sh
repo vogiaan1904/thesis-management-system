@@ -27,7 +27,7 @@ echo "[backup] pruning older than ${RETENTION_DAILY} days..."
 find "${BACKUP_DIR}" -name 'db_*.sql.gz' -mtime "+${RETENTION_DAILY}" -delete
 find "${BACKUP_DIR}" -name 'garage_*.tar.gz' -mtime "+${RETENTION_DAILY}" -delete
 
-# Offsite (enable once a target exists — spec open question #2):
+# Offsite copy (enable once a target exists):
 # rclone copy "${BACKUP_DIR}" "remote:tms-backups/$(hostname)" --max-age 25h
 
 echo "[backup] done: ${STAMP}"

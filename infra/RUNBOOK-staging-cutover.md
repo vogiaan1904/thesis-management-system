@@ -3,7 +3,7 @@
 One-time migration. Staging data is disposable (wipe-and-reseed).
 
 ## Pre-checks
-- [ ] `deploy/ansible/inventory.ini` `tms-staging` `ansible_host` = real IP.
+- [ ] `infra/ansible/inventory.ini` `tms-staging` `ansible_host` = real IP.
 - [ ] `group_vars/staging/vars.yml` filled (domain, repo, mail, OAuth).
 - [ ] `github_repository` in `group_vars/staging/vars.yml` matches the GHCR image path exactly, **lowercased** (GHCR lowercases `owner/repo`); it must equal the repo that GitHub Actions pushes to.
 - [ ] `deploy_ssh_public_key` in `group_vars/staging/vars.yml` set to the **public** half of the deploy key (the private half becomes the `STAGING_SSH_KEY` secret). bootstrap installs it into the `deploy` user so deploy/CI can SSH in.
@@ -17,7 +17,7 @@ One-time migration. Staging data is disposable (wipe-and-reseed).
    resources (free ports 80/443 and avoid container-name clashes).
 2. From a machine with the deploy SSH key and the vault password:
    ```bash
-   cd deploy/ansible
+   cd infra/ansible
    # First run: the `deploy` user does not exist yet, so connect as root.
    # NOTE: inventory sets ansible_user=deploy, which overrides `-u root`; you
    # MUST override it with `-e ansible_user=root` (extra-vars win). Add

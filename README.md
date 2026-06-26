@@ -87,7 +87,7 @@ thesis-management-system/
 │   │   └── shared/         # Cross-module providers
 │   ├── prisma/             # Schema, migrations, seeds
 │   └── templates/          # Email & DOCX document templates
-├── deploy/                 # Docker, Ansible, Caddy/Nginx, runbooks
+├── infra/                  # Docker, Ansible, Caddy/Nginx, runbooks
 ├── docker-compose.dev.yml  # Local dev stack (db, redis, storage, server, client)
 ├── DOCUMENT.md             # Business logic & domain documentation
 └── server/API_DOC.md       # REST API reference
@@ -178,15 +178,15 @@ Every configurable value is documented inline in `server/.env.example` and `clie
 |----------|----------|
 | [DOCUMENT.md](DOCUMENT.md) | Business logic, workflows, status flows, permissions |
 | [server/API_DOC.md](server/API_DOC.md) | REST API endpoint reference |
-| [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md) | Deployment guide |
-| [deploy/RUNBOOK-staging-cutover.md](deploy/RUNBOOK-staging-cutover.md) | Staging cutover runbook |
+| [infra/DEPLOYMENT.md](infra/DEPLOYMENT.md) | Deployment guide |
+| [infra/RUNBOOK-staging-cutover.md](infra/RUNBOOK-staging-cutover.md) | Staging cutover runbook |
 | [server/templates/documents/README.md](server/templates/documents/README.md) | DOCX template authoring guide |
 
 ---
 
 ## Deployment
 
-Production deployment is automated with Docker and Ansible. Compose files, provisioning playbooks, reverse-proxy configs (Caddy/Nginx), and backup scripts live in [`deploy/`](deploy/). A CI workflow and a staging deploy workflow are defined in [`.github/workflows/`](.github/workflows/). See [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md) for the full procedure.
+Production deployment is automated with Docker and Ansible. Compose files, provisioning playbooks, reverse-proxy configs (Caddy/Nginx), and backup scripts live in [`infra/`](infra/). A CI workflow and a staging deploy workflow are defined in [`.github/workflows/`](.github/workflows/). See [infra/DEPLOYMENT.md](infra/DEPLOYMENT.md) for the full procedure.
 
 ---
 

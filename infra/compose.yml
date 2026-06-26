@@ -11,10 +11,7 @@ volumes:
   caddy_config:
 
 services:
-  # ============================================
-  # INFRASTRUCTURE
-  # ============================================
-
+  # Infrastructure
   postgres:
     image: postgres:15-alpine
     container_name: tms-postgres
@@ -91,10 +88,7 @@ services:
     networks:
       - tms-network
 
-  # ============================================
-  # APPLICATION
-  # ============================================
-
+  # Application
   server:
     image: ghcr.io/${GITHUB_REPOSITORY}/server:${IMAGE_TAG:-latest}
     container_name: tms-server
@@ -104,15 +98,15 @@ services:
       API_PREFIX: ${API_PREFIX:-api}
       CORS_ORIGIN: ${CORS_ORIGIN}
 
-      # Database (URL constructed from separate credentials so postgres service can also use them)
+      # Database
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
 
-      # Redis (host/port fixed to service names; password from .env)
+      # Redis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
 
-      # Storage (Garage S3-compatible; endpoint fixed to service name)
+      # Storage
       STORAGE_ENDPOINT: garage
       STORAGE_PORT: 3900
       STORAGE_USE_SSL: "false"
@@ -130,7 +124,7 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-30d}
 
-      # Session (for OAuth state management)
+      # Session
       SESSION_SECRET: ${SESSION_SECRET}
 
       # Email
@@ -144,7 +138,7 @@ services:
       MAX_FILE_SIZE: ${MAX_FILE_SIZE:-10485760}
       ALLOWED_FILE_TYPES: ${ALLOWED_FILE_TYPES:-pdf,doc,docx,xls,xlsx,png,jpg,jpeg}
 
-      # Microsoft OAuth (set MICROSOFT_OAUTH_ENABLED=true to activate)
+      # Microsoft OAuth
       MICROSOFT_OAUTH_ENABLED: ${MICROSOFT_OAUTH_ENABLED:-false}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
@@ -154,13 +148,12 @@ services:
       MICROSOFT_INSTRUCTOR_DOMAIN: ${MICROSOFT_INSTRUCTOR_DOMAIN:-hcmiu.edu.vn}
       FRONTEND_CALLBACK_URL: ${FRONTEND_CALLBACK_URL}
 
-      # Auth hardening (prod defaults: password auth off, instructor pre-registration on,
-      # admin role driven by ADMIN_EMAILS whitelist — see deploy/ansible/group_vars/staging/vars.yml)
+      # Auth hardening
       PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-false}
       INSTRUCTOR_REQUIRE_PRE_REGISTRATION: ${INSTRUCTOR_REQUIRE_PRE_REGISTRATION:-true}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
 
-      # Business rules (optional overrides; defaults are usually fine)
+      # Business rules
       REGISTRATION_START_DATE: ${REGISTRATION_START_DATE:-}
       REGISTRATION_END_DATE: ${REGISTRATION_END_DATE:-}
       VERIFICATION_START_DATE: ${VERIFICATION_START_DATE:-}
