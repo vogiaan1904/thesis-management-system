@@ -14,6 +14,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { LoggerMiddleware } from './common/middlewares/logger.middleware';
 import { StorageModule } from './infra/storage/storage.module';
+import { ReferenceDataModule } from './infra/reference-data/reference-data.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BatchRequirementsModule } from './modules/batch-requirements/batch-requirements.module';
 import { CourseEnrollmentsModule } from './modules/course-enrollments/course-enrollments.module';
@@ -51,6 +52,7 @@ import { AppConfigService } from './shared/services/config.service';
     }),
     PrismaModule,
     StorageModule,
+    ReferenceDataModule,
     BullModule.forRootAsync({
       useFactory: (configService: AppConfigService) => ({
         redis: {
