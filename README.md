@@ -290,13 +290,15 @@ cp vault.yml.example vault.yml    # fill in real values
 ansible-vault encrypt vault.yml
 ```
 
-**Required GitHub repository secrets** for the deploy workflow:
+**GitHub repository secrets you need to create.** The repository was handed over with **no secrets configured** — all previous values were deleted because they belonged to the original author's infrastructure. Add these under **Settings → Secrets and variables → Actions** before re-enabling the deploy workflow:
 
-| Secret | Purpose |
-|--------|---------|
-| `STAGING_SSH_KEY` | Private half of the `deploy_ssh_public_key` in `vars.yml` |
-| `STAGING_HOST` | Deploy host, used to seed `known_hosts` before Ansible connects |
-| `ANSIBLE_VAULT_PASSWORD` | Decrypts `vault.yml` during the deploy |
+| Secret to add | Value |
+|---------------|-------|
+| `STAGING_SSH_KEY` | Private half of the `deploy_ssh_public_key` you put in `vars.yml` |
+| `STAGING_HOST` | Deploy host address, used to seed `known_hosts` before Ansible connects |
+| `ANSIBLE_VAULT_PASSWORD` | The password you chose when running `ansible-vault encrypt` above |
+
+Until all three exist, the deploy workflow will fail at its SSH step even if you re-enable it.
 
 Pushing to `staging` triggers the deploy; `main` is not wired to an automatic deployment.
 

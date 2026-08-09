@@ -41,7 +41,8 @@ One-time migration. Staging data is disposable (wipe-and-reseed).
 
 ## Decommission
 - [ ] Delete the Coolify TMS project/resources.
-- [ ] Remove GitHub secrets `COOLIFY_*` and `STAGING_API_BASE_URL`.
+- [x] Remove GitHub secrets `COOLIFY_*` and `STAGING_API_BASE_URL`. Done at
+      handover — all repository secrets were deleted, not just these.
 
 ## Rollback (if cutover fails)
 - Re-enable the Coolify apps (they still pull `:staging` from GHCR) while the
