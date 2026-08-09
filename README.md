@@ -4,6 +4,8 @@ A full-stack web application for managing the end-to-end thesis lifecycle at the
 
 > **Scope:** Built specifically for the CSE program (IT, CS, DS majors). The instruction language is English, and the entire codebase follows an English-only naming convention.
 
+**New maintainers start here:** read [Handover Notes](#handover-notes) before the first deployment — several values must be replaced for your own environment.
+
 ---
 
 ## Overview
@@ -22,6 +24,32 @@ The system is organised around **two independent workflows** that share infrastr
 Each workflow moves through a configurable **period lifecycle** (Planning → Registration → Review → Verification → Execution), with batch credit requirements, slot management, notifications, grading, and defense-council scheduling layered on top.
 
 For the complete business rules, status flows, and permission matrix, see **[DOCUMENT.md](DOCUMENT.md)**.
+
+---
+
+## Architecture
+
+![System architecture](assets/system-architecture.png)
+
+The whole application runs as a single Docker Compose stack on one VPS. Caddy terminates TLS and is the only container exposed to the internet.
+
+| Component | Role |
+|-----------|------|
+| **tms-caddy** | Reverse proxy and automatic TLS. Routes `/api`, `/socket.io`, and `/api-docs` to the server; everything else to the client. |
+| **tms-client** | React single-page app, built to static assets and served by Nginx. |
+| **tms-server** | NestJS API. Holds all business logic, REST endpoints, and the WebSocket gateway. |
+| **PostgreSQL** | Primary datastore, accessed through Prisma. |
+| **Redis** | Backing store for Bull job queues (batch EDUSoft Excel processing). |
+| **Garage** | S3-compatible object storage for signatures, reports, and uploaded spreadsheets. |
+
+Two external services are optional and degrade gracefully when unconfigured:
+
+- **Microsoft Entra ID** (formerly Azure AD) — OAuth 2.0 sign-in for students and instructors. Password auth remains available as a fallback via `PASSWORD_AUTH_ENABLED`.
+- **Google Gemini** — auto-classifies newly created domains into domain groups. Without an API key, classification is simply skipped and admins assign groups manually.
+
+Inside the server, cross-cutting concerns are split out: Prisma for data access, Bull for queued work, `@nestjs/schedule` for cron tasks, Socket.IO for live notification pushes, and docxtemplater/ExcelJS for document generation.
+
+Deployment is image-based. GitHub Actions builds the client and server images, publishes them to GHCR, and Ansible pulls and restarts the stack on the target host. See [infra/DEPLOYMENT.md](infra/DEPLOYMENT.md).
 
 ---
 
@@ -53,17 +81,18 @@ For the complete business rules, status flows, and permission matrix, see **[DOC
 
 | Layer | Technology |
 |-------|-----------|
-| **Backend** | NestJS 10 · TypeScript · REST + WebSocket (Socket.io) |
-| **Database** | PostgreSQL · Prisma ORM |
-| **Auth** | JWT + Passport · Microsoft (Azure AD) OAuth · password auth |
-| **Queue** | Bull + Redis (batch Excel processing) |
-| **Object storage** | S3-compatible (Garage in dev, MinIO/Garage in prod) |
+| **Backend** | NestJS 10 · TypeScript · REST + WebSocket (Socket.IO 4) |
+| **Database** | PostgreSQL 15 · Prisma 5 |
+| **Auth** | JWT + Passport · Microsoft Entra ID OAuth 2.0 · optional password auth |
+| **Queue** | Bull 4 + Redis 7 (batch Excel processing) |
+| **Object storage** | S3-compatible via the MinIO client (Garage in both dev and production) |
 | **Email** | Nodemailer + Handlebars templates |
 | **Files** | ExcelJS (verification), docxtemplater (DOCX generation) |
 | **AI** | Google Gemini (optional domain auto-classification) |
-| **Frontend** | React 18 · TypeScript · Vite · Tailwind CSS |
-| **Data layer** | TanStack React Query · Axios · React Router |
-| **Deploy** | Docker Compose · Ansible · Caddy / Nginx |
+| **API docs** | Swagger — served at `/api-docs` outside production |
+| **Frontend** | React 18 · TypeScript · Vite 7 · Tailwind CSS 3 |
+| **Data layer** | TanStack React Query 5 · Axios · React Router 6 |
+| **Deploy** | Docker Compose · Ansible · Caddy · Nginx · GitHub Actions · GHCR |
 
 ---
 
@@ -88,6 +117,7 @@ thesis-management-system/
 │   ├── prisma/             # Schema, migrations, seeds
 │   └── templates/          # Email & DOCX document templates
 ├── infra/                  # Docker, Ansible, Caddy/Nginx, runbooks
+├── assets/                 # Diagrams and images used by the documentation
 ├── docker-compose.dev.yml  # Local dev stack (db, redis, storage, server, client)
 ├── DOCUMENT.md             # Business logic & domain documentation
 └── server/API_DOC.md       # REST API reference
@@ -101,8 +131,8 @@ thesis-management-system/
 
 ### Prerequisites
 
-- **Node.js** 18.19+ (LTS)
-- **Docker** & **Docker Compose** (recommended for local infrastructure)
+- **Node.js** 22 LTS — CI builds and tests on 22
+- **Docker** and **Docker Compose** (recommended for local infrastructure)
 - Or, for a fully manual setup: **PostgreSQL** 15+, **Redis** 7+, and an S3-compatible store
 
 ### Option A — Docker Compose (recommended)
@@ -117,6 +147,7 @@ docker compose -f docker-compose.dev.yml up --build
 ```
 
 - API: http://localhost:3000/api
+- API docs: http://localhost:3000/api-docs
 - Client: http://localhost:5173
 
 ### Option B — Manual setup
@@ -129,7 +160,7 @@ npm install
 cp .env.example .env          # then edit DB, JWT, mail, storage, etc.
 npm run prisma:generate
 npm run db:reset              # push schema + seed demo data
-npm run start:dev            # http://localhost:3000/api
+npm run start:dev             # http://localhost:3000/api
 ```
 
 **2. Frontend**
@@ -138,14 +169,28 @@ npm run start:dev            # http://localhost:3000/api
 cd client
 npm install
 cp .env.example .env          # VITE_API_BASE_URL=http://localhost:3000/api
-npm run dev                  # http://localhost:5173
+npm run dev                   # http://localhost:5173
 ```
 
 > Run `npm run db:reset` in `server/` before a demo to get clean, consistent data.
 
+### Seed accounts
+
+`npm run db:reset` creates one admin, 23 instructors, and a demo student. Passwords come from the environment and default to development-only values:
+
+| Variable | Default | Applies to |
+|----------|---------|------------|
+| `SEED_ADMIN_PASSWORD` | `admin123` | `admin@hcmiu.edu.vn` |
+| `SEED_INSTRUCTOR_PASSWORD` | `instructor123` | All seeded instructor accounts |
+| `SEED_STUDENT_PASSWORD` | `student123` | The demo student account |
+
+The seed prints the accounts it created when it finishes. **Set real values in `.env` before seeding anything reachable from the internet.**
+
+Bulk student fixtures are seeded separately from `server/prisma/sql/`, after the main seed. These contain real cohort data and should not be loaded into a public environment.
+
 ### Environment variables
 
-Every configurable value is documented inline in `server/.env.example` and `client/.env.example` — copy each to `.env` and adjust. Key groups on the server: database, JWT, email (SMTP), Redis, object storage, registration period dates, system limits, Microsoft OAuth, and the optional Gemini API key.
+Every configurable value is documented inline in `server/.env.example` and `client/.env.example` — copy each to `.env` and adjust. Key groups on the server: database, JWT, email (SMTP), Redis, object storage, registration period dates, system limits, Microsoft OAuth, seed passwords, and the optional Gemini API key.
 
 ---
 
@@ -156,10 +201,11 @@ Every configurable value is documented inline in `server/.env.example` and `clie
 | Script | Description |
 |--------|-------------|
 | `npm run start:dev` | Start the API in watch mode |
-| `npm run build` / `npm run start:prod` | Production build & run |
+| `npm run build` / `npm run start:prod` | Production build and run |
 | `npm run test` / `npm run test:cov` | Unit tests / with coverage |
 | `npm run prisma:studio` | Open the Prisma database GUI |
 | `npm run db:reset` | Reset schema and reseed demo data |
+| `npm run prisma:seed:staging` | Seed the staging dataset instead of the demo one |
 | `npm run lint` / `npm run format` | Lint / format |
 
 **Client** (run inside `client/`)
@@ -172,6 +218,38 @@ Every configurable value is documented inline in `server/.env.example` and `clie
 
 ---
 
+## Development Workflow
+
+### Branches
+
+| Branch | Purpose |
+|--------|---------|
+| `main` | Released, deployable code. Default branch. |
+| `staging` | Pre-production verification; deployed by the staging workflow. |
+| `dev` | Integration branch for day-to-day work. |
+
+Feature work branches off `dev` and merges back via pull request. Delete feature branches once merged.
+
+### Testing
+
+The backend has 658 unit tests across 35 suites covering services, business rules, permissions, and status transitions:
+
+```bash
+cd server && npm test
+```
+
+CI runs lint, type-check, tests, and a Docker build for both applications on every push and pull request. Keep it green — the deployment workflow builds from the same images.
+
+### Conventions
+
+Project-specific rules live in [`.claude/`](.claude/) and apply to human and AI contributors alike. The most important is [English-only naming](.claude/rules/english-only-naming.md): all identifiers, enum values, database columns, API fields, UI labels, log output, and comments must be in English.
+
+The single documented exception is the EDUSoft Excel header aliases in `CourseEnrollmentsService`, which must accept Vietnamese input headers because EDUSoft exports them that way. Grade export documents are likewise generated with Vietnamese headings because they are official university forms.
+
+Database changes are made by editing `server/prisma/schema.prisma` and running the Prisma CLI. Do not hand-write migration SQL.
+
+---
+
 ## Documentation
 
 | Document | Contents |
@@ -181,12 +259,52 @@ Every configurable value is documented inline in `server/.env.example` and `clie
 | [infra/DEPLOYMENT.md](infra/DEPLOYMENT.md) | Deployment guide |
 | [infra/RUNBOOK-staging-cutover.md](infra/RUNBOOK-staging-cutover.md) | Staging cutover runbook |
 | [server/templates/documents/README.md](server/templates/documents/README.md) | DOCX template authoring guide |
+| [CLAUDE.md](CLAUDE.md) | Repository orientation for AI coding assistants |
 
 ---
 
 ## Deployment
 
-Production deployment is automated with Docker and Ansible. Compose files, provisioning playbooks, reverse-proxy configs (Caddy/Nginx), and backup scripts live in [`infra/`](infra/). A CI workflow and a staging deploy workflow are defined in [`.github/workflows/`](.github/workflows/). See [infra/DEPLOYMENT.md](infra/DEPLOYMENT.md) for the full procedure.
+Production deployment is automated with Docker and Ansible. Compose files, provisioning playbooks, reverse-proxy configs (Caddy/Nginx), and backup scripts live in [`infra/`](infra/). The CI and staging deploy workflows are defined in [`.github/workflows/`](.github/workflows/). See [infra/DEPLOYMENT.md](infra/DEPLOYMENT.md) for the full procedure.
+
+---
+
+## Handover Notes
+
+This repository was handed over to the School of Computer Science and Engineering for ongoing development and maintenance. Environment-specific values were replaced with placeholders and must be filled in before the first deployment.
+
+**Replace every `CHANGE_ME` before deploying:**
+
+| Location | What to set |
+|----------|-------------|
+| `infra/ansible/inventory.ini` | Uncomment `tms-staging` and set the real host IP |
+| `infra/ansible/group_vars/staging/vars.yml` | Domain, ACME email, `github_repository`, deploy SSH public key, `admin_emails` |
+
+The staging deploy runs `ansible-playbook --limit staging`, which reads its target from `inventory.ini`. Until that host line is uncommented the `[staging]` group is empty and the deploy job will match no hosts, so fill in the inventory first.
+
+**Secrets are not in the repository.** Create the Ansible vault from its template, then encrypt it — it is gitignored and must stay out of version control:
+
+```bash
+cd infra/ansible/group_vars/staging
+cp vault.yml.example vault.yml    # fill in real values
+ansible-vault encrypt vault.yml
+```
+
+**Required GitHub repository secrets** for the deploy workflow:
+
+| Secret | Purpose |
+|--------|---------|
+| `STAGING_SSH_KEY` | Private half of the `deploy_ssh_public_key` in `vars.yml` |
+| `STAGING_HOST` | Deploy host, used to seed `known_hosts` before Ansible connects |
+| `ANSIBLE_VAULT_PASSWORD` | Decrypts `vault.yml` during the deploy |
+
+Pushing to `staging` triggers the deploy; `main` is not wired to an automatic deployment.
+
+**Also review:**
+
+- `MICROSOFT_TENANT_ID`, client ID, and client secret must point at your own Entra ID app registration, with redirect URIs matching your domain.
+- `admin_emails` determines who receives the ADMIN role on first login. Set it before anyone signs in.
+- `server/prisma/sql/` contains real student cohort data used as fixtures. Treat it as personal data: keep the repository private, or remove those files before making it public.
 
 ---
 
