@@ -1,4 +1,5 @@
 import { Thesis, RegistrationFormSignatureStatus } from '../../types';
+import { thesisService } from '../../services/api';
 import Modal from '../common/Modal';
 import { User, FileText, Calendar, CheckCircle, XCircle, Download, ExternalLink, Mail, Phone, BookOpen, Circle } from 'lucide-react';
 import { format } from 'date-fns';
@@ -24,8 +25,19 @@ export default function ThesisDetailModal({
   const submissions = thesis.submissions || [];
 
   const handleDownload = async (submissionId: string, fileName: string) => {
-    // TODO: Implement download functionality
-    console.log('Download:', submissionId, fileName);
+    try {
+      const blob = await thesisService.downloadFile(submissionId);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
   };
 
   return (

@@ -154,7 +154,7 @@ These 20 invariants from the spec should be covered in every comprehensive test 
 
 ## Output Guidelines
 
-- **ALWAYS write test plans to a markdown file in `/Users/vogiaan/coding/hcmiu/thesis/thesis-management-system/testing/`** — do NOT display full tables in chat
+- **ALWAYS write test plans to a markdown file in the repo's `testing/` directory** — do NOT display full tables in chat
 - File naming convention: `{feature-or-domain}-test-plan.md` (kebab-case), e.g. `thesis-grading-council-test-plan.md`
 - Use the `Write` tool to create the file; after creation, respond in chat with only a brief summary: file path, section headings, total test count, and priority breakdown
 - Always structure test cases as **markdown tables** inside the file

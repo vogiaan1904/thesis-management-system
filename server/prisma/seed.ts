@@ -15,6 +15,13 @@ dotenv.config();
 const prisma = new PrismaClient();
 const SALT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS || '10', 10);
 
+// Seed account passwords. Override via .env before seeding a shared or
+// internet-reachable environment — the defaults are for local development only.
+const SEED_ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'admin123';
+const SEED_INSTRUCTOR_PASSWORD =
+  process.env.SEED_INSTRUCTOR_PASSWORD || 'instructor123';
+const SEED_STUDENT_PASSWORD = process.env.SEED_STUDENT_PASSWORD || 'student123';
+
 async function main() {
   console.log('[SEED] Starting database seed...');
   console.log(`[SEED] Using bcrypt salt rounds: ${SALT_ROUNDS}`);
@@ -22,7 +29,7 @@ async function main() {
   // ============ USERS ============
   console.log('[SEED] Creating users...');
 
-  const adminPassword = await bcrypt.hash('ttknuongAdmin123', SALT_ROUNDS);
+  const adminPassword = await bcrypt.hash(SEED_ADMIN_PASSWORD, SALT_ROUNDS);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@example.com' },
     update: {},
@@ -36,7 +43,10 @@ async function main() {
     },
   });
 
-  const instructorPassword = await bcrypt.hash('instructor123', SALT_ROUNDS);
+  const instructorPassword = await bcrypt.hash(
+    SEED_INSTRUCTOR_PASSWORD,
+    SALT_ROUNDS,
+  );
   const instructorSeeds = [
     {
       userId: 'INST001',
@@ -220,7 +230,7 @@ async function main() {
     inst23,
   ] = instructors;
 
-  const studentPassword = await bcrypt.hash('student123', SALT_ROUNDS);
+  const studentPassword = await bcrypt.hash(SEED_STUDENT_PASSWORD, SALT_ROUNDS);
   await prisma.user.upsert({
     where: { email: 'student@example.com' },
     update: {},
@@ -1476,9 +1486,9 @@ async function main() {
   console.log('[SEED] Database seeded successfully');
   console.log('');
   console.log('[SEED] Test accounts:');
-  console.log('  Admin: admin@example.com / admin123');
+  console.log(`  Admin: admin@example.com / ${SEED_ADMIN_PASSWORD}`);
   console.log(
-    '  Instructors: <name>@hcmiu.edu.vn / instructor123 (23 instructors)',
+    `  Instructors: <name>@hcmiu.edu.vn / ${SEED_INSTRUCTOR_PASSWORD} (23 instructors)`,
   );
   console.log(
     '  e.g. instructor01@example.com, instructor05@example.com, instructor09@example.com',
@@ -1502,7 +1512,7 @@ async function main() {
   );
   console.log('');
   console.log(
-    '[SEED] 1 demo student: student@student.hcmiu.edu.vn / student123',
+    `[SEED] 1 demo student: student@student.hcmiu.edu.vn / ${SEED_STUDENT_PASSWORD}`,
   );
   console.log(
     '[SEED] Bulk students are seeded separately via SQL (prisma/sql/).',

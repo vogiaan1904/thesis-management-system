@@ -1,18 +1,24 @@
 ---
 # Non-secret staging configuration. Secrets live in vault.yml (encrypted).
-github_repository: "vogiaan1904/thesis-management-system"
+#
+# Every CHANGE_ME below must be filled in for your own environment before the
+# first deploy. See infra/DEPLOYMENT.md for the full setup walkthrough.
+
+# GitHub repo that publishes the container images to GHCR.
+github_repository: "CHANGE_ME/thesis-management-system"
 image_tag: "staging" # overridden per-deploy via -e image_tag=staging-<sha>
 
 # Public half of the deploy SSH key (private half is the CI secret STAGING_SSH_KEY).
-deploy_ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOXgTC7Wdb4cPIZkG1UpBuK4QCrX5+E7yULlJskVwLTj github-actions-csetms-deploy"
+# Generate with: ssh-keygen -t ed25519 -C "github-actions-tms-deploy"
+deploy_ssh_public_key: "CHANGE_ME"
 
 # App config
 node_env: production
 app_port: 3000
 api_prefix: api
-cors_origin: "https://csetms.vogiaan.dev"
-caddy_domain: "csetms.vogiaan.dev"
-caddy_acme_email: "vogiaan1904@gmail.com"
+cors_origin: "https://CHANGE_ME.example.edu.vn"
+caddy_domain: "CHANGE_ME.example.edu.vn"
+caddy_acme_email: "CHANGE_ME@example.edu.vn"
 
 # Postgres / app DB
 postgres_db: tms
@@ -38,15 +44,16 @@ mail_from: "TMS <no-reply@example.edu.vn>"
 # Auth hardening
 password_auth_enabled: true
 instructor_require_pre_registration: true
-admin_emails: "admin@example.com"
+# Comma-separated list of accounts granted the ADMIN role on first login.
+admin_emails: "CHANGE_ME@hcmiu.edu.vn"
 
 # Microsoft OAuth
 microsoft_oauth_enabled: true
 microsoft_tenant_id: a7380202-eb54-415a-9b66-4d9806cfab42
 microsoft_student_domain: student.hcmiu.edu.vn
 microsoft_instructor_domain: hcmiu.edu.vn
-microsoft_redirect_uri: "https://csetms.vogiaan.dev/api/auth/microsoft/callback"
-frontend_callback_url: "https://csetms.vogiaan.dev/auth/callback"
+microsoft_redirect_uri: "https://CHANGE_ME.example.edu.vn/api/auth/microsoft/callback"
+frontend_callback_url: "https://CHANGE_ME.example.edu.vn/auth/callback"
 
 # Misc
 slow_query_threshold_ms: 200

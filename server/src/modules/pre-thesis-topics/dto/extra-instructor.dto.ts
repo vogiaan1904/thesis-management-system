@@ -4,14 +4,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class ExtraInstructorDto {
   @ApiProperty({
     description: 'Full name of the extra instructor',
-    example: 'Dr. Nguyễn Văn A',
+    example: 'Dr. Nguyen Van A',
   })
   @IsString()
   name: string;
 
   @ApiPropertyOptional({
     description: 'Academic title',
-    example: 'TS.',
+    example: 'Ph.D.',
   })
   @IsOptional()
   @IsString()
@@ -51,7 +51,7 @@ export class ExtraInstructorDto {
 
   @ApiPropertyOptional({
     description: 'University name (for external advisors)',
-    example: 'Đại học Bách Khoa',
+    example: 'Ho Chi Minh City University of Technology',
   })
   @IsOptional()
   @IsString()
@@ -59,7 +59,7 @@ export class ExtraInstructorDto {
 
   @ApiPropertyOptional({
     description: 'Department or faculty',
-    example: 'Khoa Khoa học Máy tính',
+    example: 'Faculty of Computer Science',
   })
   @IsOptional()
   @IsString()

@@ -81,7 +81,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      console.log('AuthContext.login called');
       const data = await authService.login(email, password);
       // Normalize role to lowercase for consistent client-side checks
       const normalizedUser: User = {
