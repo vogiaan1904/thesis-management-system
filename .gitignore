@@ -20,6 +20,10 @@ dist-ssr
 .env.dev
 .env.stg
 
+# Ansible secrets — deploy from a local vault.yml, never commit it.
+# See infra/ansible/group_vars/staging/vault.yml.example for the key structure.
+infra/ansible/group_vars/*/vault.yml
+
 # Uploads
 **/uploads/*
 !**/uploads/.gitkeep

@@ -31,13 +31,19 @@ dotenv.config();
 const prisma = new PrismaClient();
 const SALT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS || '10', 10);
 
+// Seed account passwords. These MUST be overridden via .env for any deployed
+// staging environment — the defaults are placeholders, not usable credentials.
+const SEED_ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'admin123';
+const SEED_INSTRUCTOR_PASSWORD =
+  process.env.SEED_INSTRUCTOR_PASSWORD || 'instructor123';
+
 async function main() {
   console.log('[SEED:STAGING] Starting staging database seed...');
 
   // ============ USERS ============
   console.log('[SEED:STAGING] Creating users...');
 
-  const adminPassword = await bcrypt.hash('ttknuongAdmin123', SALT_ROUNDS);
+  const adminPassword = await bcrypt.hash(SEED_ADMIN_PASSWORD, SALT_ROUNDS);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@hcmiu.edu.vn' },
     update: {},
@@ -53,7 +59,10 @@ async function main() {
 
   // Instructors are pre-registered so they can log in via Microsoft OAuth.
   // Password is set only as a fallback (PASSWORD_AUTH_ENABLED=false in prod).
-  const instructorPassword = await bcrypt.hash('instructor123', SALT_ROUNDS);
+  const instructorPassword = await bcrypt.hash(
+    SEED_INSTRUCTOR_PASSWORD,
+    SALT_ROUNDS,
+  );
   const instructorSeeds = [
     {
       userId: 'INST001',
@@ -836,9 +845,9 @@ async function main() {
   console.log('[SEED:STAGING] Staging database seeded successfully');
   console.log('');
   console.log('[SEED:STAGING] Accounts:');
-  console.log('  Admin:       admin@hcmiu.edu.vn / admin123');
+  console.log(`  Admin:       admin@hcmiu.edu.vn / ${SEED_ADMIN_PASSWORD}`);
   console.log(
-    '  Instructors: <initials><lastname>@hcmiu.edu.vn / instructor123',
+    `  Instructors: <initials><lastname>@hcmiu.edu.vn / ${SEED_INSTRUCTOR_PASSWORD}`,
   );
   console.log(
     '               e.g. hlvan@hcmiu.edu.vn, hktu@hcmiu.edu.vn, ltson@hcmiu.edu.vn',

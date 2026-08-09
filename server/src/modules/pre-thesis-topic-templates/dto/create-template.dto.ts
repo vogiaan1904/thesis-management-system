@@ -37,7 +37,7 @@ class ReferenceDto {
 export class CreateTemplateDto {
   @ApiProperty({
     description: 'Topic title',
-    example: 'Nghiên cứu ứng dụng Machine Learning trong y tế',
+    example: 'Applying Machine Learning to Medical Diagnosis',
   })
   @IsString()
   @IsNotEmpty()

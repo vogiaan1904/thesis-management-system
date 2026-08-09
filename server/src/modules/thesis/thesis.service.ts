@@ -1350,7 +1350,7 @@ export class ThesisService {
 
   /**
    * Find User UUIDs whose fullName matches the search term after removing diacritics.
-   * Enables searching "vo gia an" to match "Võ Gia Ân".
+   * Enables searching "nguyen van an" to match "Nguyễn Văn Ân".
    */
   private async getStudentIdsByUnaccentedName(
     search: string,

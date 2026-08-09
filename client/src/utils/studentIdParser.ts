@@ -20,9 +20,9 @@ export interface StudentIdInfo {
 
 // CSE Major mappings (IT department only)
 const CSE_MAJOR_MAP: Record<string, string> = {
-  'ITIT': 'Công nghệ thông tin (Information Technology)',
-  'ITCS': 'Khoa học máy tính (Computer Science)',
-  'ITDS': 'Khoa học dữ liệu (Data Science)',
+  'ITIT': 'Information Technology',
+  'ITCS': 'Computer Science',
+  'ITDS': 'Data Science',
 };
 
 // Program type mappings

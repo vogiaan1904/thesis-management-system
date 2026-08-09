@@ -28,24 +28,24 @@ export interface StudentIdInfo {
 // CSE Major mappings (IT department only)
 const CSE_MAJOR_MAP: Record<string, string> = {
   // IT - Information Technology (CSE majors only)
-  IT: 'Công nghệ thông tin (Information Technology)',
-  CS: 'Khoa học máy tính (Computer Science)',
-  DS: 'Khoa học dữ liệu (Data Science)',
-  CE: 'Kỹ thuật máy tính (Computer Engineering)',
-  NE: 'Kỹ thuật mạng (Network Engineering)',
+  IT: 'Information Technology',
+  CS: 'Computer Science',
+  DS: 'Data Science',
+  CE: 'Computer Engineering',
+  NE: 'Network Engineering',
 };
 
 // Program type mappings
 const PROGRAM_MAP: Record<string, string> = {
-  IU: 'Chính quy (Regular)', // International University standard
-  WE: 'Liên thông (Articulation)', // Work-Experience pathway
-  PT: 'Bán thời gian (Part-time)', // Part-time
-  CQ: 'Chính quy (Regular)', // Chính quy
-  CN: 'Chất lượng cao (High Quality)', // Chất lượng cao
-  B2: 'Bằng 2 (Second Degree)', // Bằng 2
-  SN: 'Song ngữ (Bilingual)', // Song ngữ
-  VH: 'Vừa làm vừa học (Part-time)', // VLVH - Vừa làm vừa học
-  TX: 'Từ xa (Distance)', // Từ xa
+  IU: 'Regular', // International University standard
+  WE: 'Articulation', // Work-Experience pathway
+  PT: 'Part-time',
+  CQ: 'Regular',
+  CN: 'High Quality',
+  B2: 'Second Degree',
+  SN: 'Bilingual',
+  VH: 'Part-time', // Combined work and study
+  TX: 'Distance',
 };
 
 /**

@@ -66,25 +66,20 @@ export default function Login() {
     setLoading(true);
 
     try {
-      console.log('Attempting login with email:', email);
       const success = await login(email, password);
-      console.log('Login success:', success);
 
       if (success) {
         // Get user from localStorage (set by authService)
         const userStr = localStorage.getItem('user');
-        console.log('User from localStorage:', userStr);
 
         if (userStr) {
           const user = JSON.parse(userStr);
           // Redirect based on role (now normalized to lowercase)
           switch (user.role.toLowerCase()) {
             case 'student':
-              console.log('Navigating to /student');
               navigate('/student');
               break;
             case 'instructor':
-              console.log('Navigating to /instructor');
               navigate('/instructor');
               break;
             case 'admin':
@@ -92,7 +87,6 @@ export default function Login() {
               navigate('/admin');
               break;
             default:
-              console.log('Unknown role, navigating to /');
               navigate('/');
           }
         } else {

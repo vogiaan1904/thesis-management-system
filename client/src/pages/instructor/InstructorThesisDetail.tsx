@@ -33,6 +33,22 @@ export default function InstructorThesisDetail() {
   const [loading, setLoading] = useState(true);
   const [showDropModal, setShowDropModal] = useState(false);
 
+  const handleDownload = async (submissionId: string, fileName: string) => {
+    try {
+      const blob = await thesisService.downloadFile(submissionId);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
+  };
+
   const fetchData = async () => {
     if (!id) return;
     try {
@@ -428,7 +444,7 @@ export default function InstructorThesisDetail() {
                   </div>
                   {submission.type === 'REPORT' ? (
                     <button
-                      onClick={() => console.log('Download:', submission.id)}
+                      onClick={() => handleDownload(submission.id, submission.fileName || 'report.pdf')}
                       className="p-1.5 text-gray-400 hover:text-[#7C2946] transition-colors"
                     >
                       <Download className="h-4 w-4" strokeWidth={1.5} />
