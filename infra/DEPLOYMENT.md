@@ -80,6 +80,10 @@ Ansible** from the templates above — never hand-edited, never committed.
    the `staging-<sha>` image tag.
 
 Required GitHub secrets: `STAGING_HOST`, `STAGING_SSH_KEY`, `ANSIBLE_VAULT_PASSWORD`.
+None of these are currently set — the repository was handed over with its secrets
+cleared, so you must create all three under **Settings → Secrets and variables →
+Actions**. The `Deploy Staging` workflow is also disabled; re-enable it once the
+secrets and the inventory host are in place.
 
 ### What `deploy.yml` does on the host
 
