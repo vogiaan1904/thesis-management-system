@@ -300,6 +300,14 @@ ansible-vault encrypt vault.yml
 
 Pushing to `staging` triggers the deploy; `main` is not wired to an automatic deployment.
 
+> **The Deploy Staging workflow is currently disabled.** It was turned off at handover because it pointed at the original author's staging host, which is being decommissioned — every run would fail at the SSH step. Once you have provisioned your own host and set the secrets above, re-enable it:
+>
+> ```bash
+> gh workflow enable "Deploy Staging"
+> ```
+>
+> Or use the Actions tab: select **Deploy Staging**, then **Enable workflow**. The CI workflow is unaffected and still runs on pull requests and pushes to `main`.
+
 **Also review:**
 
 - `MICROSOFT_TENANT_ID`, client ID, and client secret must point at your own Entra ID app registration, with redirect URIs matching your domain.
