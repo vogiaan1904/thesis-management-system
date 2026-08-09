@@ -110,9 +110,11 @@ ansible-playbook deploy.yml --limit staging --ask-vault-pass \
 The full staging procedure is in [`RUNBOOK-staging-cutover.md`](./RUNBOOK-staging-cutover.md).
 In short:
 
-1. **Inventory** — set the real IP in `ansible/inventory.ini` (`tms-staging`).
-2. **Non-secret config** — fill `ansible/group_vars/staging/vars.yml` (domain,
-   `github_repository` lowercased, mail, OAuth, etc.).
+1. **Inventory** — uncomment the `tms-staging` line in `ansible/inventory.ini`
+   and set the real IP.
+2. **Non-secret config** — replace every `CHANGE_ME` in
+   `ansible/group_vars/staging/vars.yml` (domain, ACME email,
+   `github_repository` lowercased, deploy key, admin emails, mail, OAuth).
 3. **Secrets (vault)** — create the encrypted vault from the example keys:
    ```bash
    cd infra/ansible/group_vars/staging
@@ -121,8 +123,9 @@ In short:
    ansible-vault encrypt vault.yml
    # later edits: ansible-vault edit vault.yml
    ```
-   The encrypted `vault.yml` is safe to commit. Store the vault password in your
-   password manager and as the GitHub secret `ANSIBLE_VAULT_PASSWORD`.
+   `vault.yml` is gitignored and must stay out of version control — keep it on
+   the deploy machine only. Store the vault password in your password manager
+   and as the GitHub secret `ANSIBLE_VAULT_PASSWORD`.
 4. **DNS + firewall** — point the domain's A record at the VM; allow 22/80/443.
 5. **Bootstrap then deploy**:
    ```bash
