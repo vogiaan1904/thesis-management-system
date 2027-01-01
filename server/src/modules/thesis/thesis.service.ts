@@ -1323,13 +1323,9 @@ export class ThesisService {
           enrollmentAdminComment: comment,
           enrollmentVerifiedBy: adminId,
           enrollmentVerifiedAt: new Date(),
-          ...(force && thesis.status !== ThesisStatus.IN_PROGRESS
-            ? {
-                status: ThesisStatus.DROPPED,
-                finalGrade: null,
-                completedAt: null,
-              }
-            : {}),
+          status: ThesisStatus.DROPPED,
+          finalGrade: null,
+          completedAt: null,
         },
       });
     });
@@ -1424,22 +1420,15 @@ export class ThesisService {
         await tx.thesisReviewer.deleteMany({
           where: { thesisId: { in: activeIds } },
         });
-
-        // Set active theses to DROPPED
-        await tx.thesis.updateMany({
-          where: { id: { in: activeIds } },
-          data: {
-            status: ThesisStatus.DROPPED,
-            finalGrade: null,
-            completedAt: null,
-          },
-        });
       }
 
-      // Revoke all enrollments
+      // Revoke all enrollments and set the theses to DROPPED
       await tx.thesis.updateMany({
         where: { id: { in: thesisIds } },
         data: {
+          status: ThesisStatus.DROPPED,
+          finalGrade: null,
+          completedAt: null,
           enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
           enrollmentAdminComment: comment,
           enrollmentVerifiedBy: adminId,

@@ -13,6 +13,7 @@ import {
   DiscrepancyAction,
   PreThesisApplicationStatus,
   ThesisEnrollmentStatus,
+  ThesisStatus,
   TopicStatus,
 } from '@prisma/client';
 import {
@@ -569,6 +570,11 @@ export class VerificationDiscrepanciesService {
         where: { id: entityId },
         data: {
           enrollmentStatus: ThesisEnrollmentStatus.ADMIN_REVOKED,
+          // Past IN_PROGRESS there may be grades, so dropping needs the forced
+          // revoke in ThesisService
+          ...(thesis.status === ThesisStatus.IN_PROGRESS && {
+            status: ThesisStatus.DROPPED,
+          }),
           enrollmentAdminComment:
             resolution ||
             'Revoked via discrepancy resolution: student not enrolled in EDUSoft',

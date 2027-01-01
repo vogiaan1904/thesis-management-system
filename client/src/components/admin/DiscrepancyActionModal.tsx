@@ -19,7 +19,7 @@ const TYPE_B_ACTIONS: ActionOption[] = [
     value: 'REMOVE_APPLICATION',
     label: 'Remove Application',
     description: 'Revoke the student\'s application/enrollment.',
-    consequence: 'The linked application will be set to ADMIN_REVOKED. The topic slot will be freed. Student and instructor will be notified.',
+    consequence: 'The linked application will be set to ADMIN_REVOKED. For a pre-thesis, the topic slot will be freed. A thesis still in progress will be marked as Dropped, which cannot be undone. Student and instructor will be notified.',
     icon: <Trash2 className="h-4 w-4" strokeWidth={1.5} />,
     variant: 'warning',
   },
