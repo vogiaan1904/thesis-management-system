@@ -8,12 +8,17 @@ argument-hint: [feature description]
 
 # Full-Stack Feature Implementation
 
-When implementing a feature that touches both backend and server, follow this order.
+When implementing a feature that touches both backend and frontend, follow this order.
 
-**CRITICAL**: Before writing code in any layer, use the Skill tool to invoke the appropriate skill and follow its conventions strictly:
+Before writing code in a layer, invoke its skill:
 - Backend code → `backend-dev`
 - Frontend code → `frontend-dev`
 - Database changes → `database-operations`
+- Business rules → `business-analysis`
+- Unit tests → `backend-testing`
+- Documentation → `sync-docs`
+
+Ask the user about unclear business rules before designing.
 
 ## Step 1: Understand the Domain
 
@@ -31,7 +36,7 @@ Use the Skill tool to invoke `backend-dev`, then follow its conventions for:
 3. **Service** — Implement business logic in the service
 4. **Controller** — Add endpoints with proper guards
 5. **Module** — Register new providers/controllers
-6. **Type check IMMEDIATELY** — Run `cd server && npx tsc --noEmit`. Do NOT proceed to frontend until this passes.
+6. **Type check** — `cd server && npx tsc --noEmit` must pass before the frontend step
 
 ## Step 3: Frontend (client/)
 
@@ -44,7 +49,7 @@ Use the Skill tool to invoke `frontend-dev`, then follow its conventions for:
 5. **Page** — Integrate into page component
 6. **Route** — Add route if new page
 7. **Sidebar** — Add navigation entry if needed
-8. **Type check IMMEDIATELY** — Run `cd client && npx tsc --noEmit`. Fix before proceeding.
+8. **Type check** — `cd client && npx tsc --noEmit`
 
 ## Step 3b: Notification Events (if the feature affects user workflow)
 

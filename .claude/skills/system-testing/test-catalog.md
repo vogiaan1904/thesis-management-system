@@ -118,7 +118,7 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 
 ### Business Rule Tests
 - Instructor-only creation (student cannot create)
-- Auto-creates ThesisEnrollment for each student
+- Sets `enrollmentStatus = PENDING_VERIFICATION` on the thesis
 - Thesis ↔ pre-thesis completely independent
 - Period status: create allowed in REGISTRATION, REVIEW only
 - Submission deadline enforcement
@@ -181,8 +181,8 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 - Different batch years + majors → different requirements
 
 ### Period Status Enforcement
-- Upload allowed in REVIEW, VERIFICATION only
-- Credit update allowed in REVIEW, VERIFICATION only
+- Upload allowed in REGISTRATION (preview only), REVIEW, VERIFICATION
+- Credit update allowed in REGISTRATION, REVIEW, VERIFICATION
 
 ---
 
@@ -223,7 +223,7 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 
 ### Edge Cases
 - Solo project: student2 signature slot does not affect allSigned
-- Re-signing: delete → upload new (old signature removed from MinIO)
+- Re-signing: delete → upload new (old signature removed from storage)
 - allSigned flips to false when a signature is deleted after being true
 
 ---
@@ -231,38 +231,38 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 ## 10. Grading (GRD)
 
 ### Feature Tests
-- Supervisor grades HD (0-100)
-- Reviewer grades PB (0-100)
-- Council member grades UV (their column only)
+- Supervisor submits supervisor grade (0-100)
+- Reviewer submits reviewer grade (0-100)
+- Council member submits their own council grade
 - View grades by thesis
 
 ### Authorization Tests (Relationship-Based)
-- HD: only thesis supervisor → 403 for anyone else
-- PB: only assigned reviewer → 403 for anyone else
-- UV: only council member at matching position → 403 for anyone else
+- Supervisor grade: only thesis supervisor → 403 for anyone else
+- Reviewer grade: only assigned reviewer → 403 for anyone else
+- Council grade: only a member of the thesis's council → 403 for anyone else
 - Supervisor, Reviewer, Council Member are NOT roles — they're relationships
 
 ### Auto-Calculation Tests
-- Phase 1: both HD and PB submitted → auto-calculate avg
+- Phase 1: both supervisor and reviewer grades submitted → auto-calculate avg
   - avg ≥ 50 → ELIGIBLE_FOR_DEFENSE
   - avg < 50 → NOT_ELIGIBLE
-- Phase 2: all UV grades submitted → auto-calculate final
-  - 5-column council (3 members): avg(HD, PB, UV1, UV2, UV3)
-  - 6-column council (4 members): avg(HD, PB, UV1, UV2, UV3, UV4)
+- Phase 2: all council grades submitted → auto-calculate final
+  - 3-member council: avg(supervisor, reviewer, 3 council grades)
+  - 5-member council: avg(supervisor, reviewer, 5 council grades)
   - final ≥ 50 → COMPLETED
   - final < 50 → FAILED
 
 ### Boundary Tests
-- HD=50, PB=49 → avg=49.5 → NOT_ELIGIBLE (< 50)
-- HD=50, PB=50 → avg=50.0 → ELIGIBLE_FOR_DEFENSE (≥ 50)
+- Supervisor=50, Reviewer=49 → avg=49.5 → NOT_ELIGIBLE (< 50)
+- Supervisor=50, Reviewer=50 → avg=50.0 → ELIGIBLE_FOR_DEFENSE (≥ 50)
 - All grades = 50 → final=50.0 → COMPLETED
 - One grade = 0, rest = 100 → compute exact average, check threshold
 
 ### Student Visibility Tests
 - IN_PROGRESS: no grade card
 - SUBMITTED, PHASE1_GRADING: "grading in progress" — no scores
-- ELIGIBLE_FOR_DEFENSE: sees HD, PB, phase 1 avg, eligibility
-- NOT_ELIGIBLE: sees HD, PB, phase 1 avg, eligibility
+- ELIGIBLE_FOR_DEFENSE: sees supervisor and reviewer grades, phase 1 avg, eligibility
+- NOT_ELIGIBLE: sees supervisor and reviewer grades, phase 1 avg, eligibility
 - DEFENSE_SCHEDULED: phase 1 grades + "defense scheduled" with council name
 - COMPLETED/FAILED: all grades + final grade + pass/fail
 
@@ -279,7 +279,7 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 
 ### Business Rule Tests
 - Council must have exactly 1 CHAIR and 1 SECRETARY
-- Member position (1-4) maps to UV column
+- Council has 3-5 members
 - Each thesis in exactly 1 council (unique thesisId)
 - Only ELIGIBLE_FOR_DEFENSE theses can be assigned
 - A lecturer CAN sit on multiple councils
@@ -319,7 +319,7 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 ### Business Rule Tests
 - Events emitted via EventEmitter2, NOT direct NotificationsService calls
 - Correct recipients per event (see notification event table in business.md)
-- HIGH priority → email + socket
+- All priorities → DB + socket (no email)
 - MEDIUM/LOW → socket only
 
 ---
@@ -361,9 +361,9 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 | Create thesis | — | Yes | — |
 | Upload EDUSoft | — | — | Yes |
 | Manage periods | — | — | Yes |
-| Grade HD | — | Own theses | — |
-| Grade PB | — | Assigned theses | — |
-| Grade UV | — | Council theses | — |
+| Grade as supervisor | — | Own theses | — |
+| Grade as reviewer | — | Assigned theses | — |
+| Grade as council member | — | Council theses | — |
 | Sign registration form | Own slot | Own theses | View only |
 
 ---
@@ -374,16 +374,16 @@ Detailed test areas per domain. Read this when generating comprehensive test cas
 Admin creates period → Instructor creates topic → Student applies → Instructor accepts → Admin uploads EDUSoft → System verifies → PreThesis created → Student submits deliverable → Period archived
 
 ### FF-02: Complete Thesis Lifecycle (Solo)
-Admin creates period → Instructor creates thesis (1 student) → Admin uploads EDUSoft → Enrollment verified → Student signs → Instructor signs → allSigned = true → Admin marks submitted → Reviewer assigned → HD + PB graded → Eligible → Council created → UV graded → Final grade → COMPLETED
+Admin creates period → Instructor creates thesis (1 student) → Admin uploads EDUSoft → Enrollment verified → Student signs → Instructor signs → allSigned = true → Admin marks submitted → Reviewer assigned → supervisor + reviewer graded → Eligible → Council created → council graded → Final grade → COMPLETED
 
 ### FF-03: Complete Thesis Lifecycle (Team)
 Same as FF-02 but with 2 students, student2 signature required, both enrollments verified
 
 ### FF-04: Thesis Failure Path
-...→ HD=30, PB=40 → avg=35 < 50 → NOT_ELIGIBLE (terminal)
+...→ Supervisor=30, Reviewer=40 → avg=35 < 50 → NOT_ELIGIBLE (terminal)
 
 ### FF-05: Thesis Defense Failure
-...→ Eligible → Defense → UV grades low → final avg < 50 → FAILED
+...→ Eligible → Defense → council grades low → final avg < 50 → FAILED
 
 ### FF-06: Thesis Dropped
 Instructor creates thesis → Supervisor marks DROPPED during progress check → terminal

@@ -8,14 +8,12 @@ user-invocable: true
 
 Before writing any backend code, **read `server/CLAUDE.md`** for the full architecture, schema, and endpoint reference.
 
-## Critical: Verify Before Trusting
+## Verify before trusting
 
-**Treat `server/CLAUDE.md` as a hint, not ground truth.** Before using any field name, service method, or module path mentioned in docs:
+Treat `server/CLAUDE.md` as a hint. Before using any field name, service method, or module path mentioned in docs:
 1. **Verify schema fields exist**: grep `server/prisma/schema.prisma` for the field/model name
 2. **Verify service methods exist**: grep the actual module directory for the method name
 3. **Verify module structure**: glob `server/src/modules/<name>/` to confirm file layout
-
-The implementer is an LLM. Documentation may be stale. Always verify independently.
 
 ## Architecture
 
@@ -45,7 +43,7 @@ NestJS v10 + TypeScript + PostgreSQL (Prisma ORM) + Garage (S3-compatible file s
 | `defense-councils/` | Council management, generation, grade export |
 | `ai/` | Gemini: domain auto-classification cron |
 | `documents/` | DOCX generation |
-| `notifications/` | Persistent notifications (DB + Socket.io + Email) |
+| `notifications/` | Persistent notifications (DB + Socket.io; email is not sent) |
 
 **Notification sub-files**: `notification-events.ts` (constants + payloads), `notification.listener.ts` (@OnEvent handlers), `notifications.gateway.ts` (Socket.io), `notifications.controller.ts` (REST), `notifications.service.ts` (createAndSend)
 
@@ -54,7 +52,7 @@ NestJS v10 + TypeScript + PostgreSQL (Prisma ORM) + Garage (S3-compatible file s
 1. **Pre-thesis vs Thesis are INDEPENDENT workflows** — no automatic thesis creation from pre-thesis
 2. **Thesis creation is instructor-initiated ONLY** via `POST /thesis`
 3. **Never skip status transitions** — follow defined flows
-4. **Guard usage**: `@UseGuards(JwtAuthGuard, RolesGuard)` + `@Roles(UserRole.ADMIN)` etc.
+4. **Guards**: `ThrottlerGuard`, `JwtAuthGuard` and `RolesGuard` are global. Add `@Roles(...)` to restrict a route and `@Public()` to open one; `@UseGuards` is not needed
 5. **Error handling**: Use NestJS exceptions (`BadRequestException`, `NotFoundException`, `ForbiddenException`)
 6. **Route ordering**: Bulk/export/stats routes BEFORE `:id` parameterized routes — NestJS matches top-down
 7. **Heuristic-first validation**: Use simple checks (null, length, regex) before expensive DB lookups. Reserve complex logic for genuinely complex decisions.
@@ -91,12 +89,12 @@ Business logic services emit events; `NotificationListener` handles them. **Neve
 ```typescript
 // 1. Inject EventEmitter2 (globally available — no module import needed)
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { NotificationEvents } from '../notifications/notification-events';
+import { NOTIFICATION_EVENTS } from '../notifications/notification-events';
 
 constructor(private readonly eventEmitter: EventEmitter2) {}
 
 // 2. Emit after business logic succeeds
-this.eventEmitter.emit(NotificationEvents.APPLICATION_SUBMITTED, {
+this.eventEmitter.emit(NOTIFICATION_EVENTS.APPLICATION_SUBMITTED, {
   applicationId: application.id,
   studentId: student.id,
   studentName: student.fullName,
@@ -107,7 +105,7 @@ this.eventEmitter.emit(NotificationEvents.APPLICATION_SUBMITTED, {
 
 ```typescript
 // 3. Handle in notification.listener.ts
-@OnEvent(NotificationEvents.APPLICATION_SUBMITTED)
+@OnEvent(NOTIFICATION_EVENTS.APPLICATION_SUBMITTED)
 async handleApplicationSubmitted(payload: ApplicationSubmittedPayload) {
   await this.notificationsService.createAndSend({
     userId: payload.instructorId,
@@ -123,7 +121,7 @@ async handleApplicationSubmitted(payload: ApplicationSubmittedPayload) {
 
 Socket.io gateway (`/notifications` namespace) uses JWT from handshake auth:
 ```typescript
-// Client connects with: { auth: { token: "Bearer <jwt>" } }
+// Client connects with: { auth: { token: "<jwt>" }   // raw token, no "Bearer " prefix }
 // Gateway emits: socket.emit('notification', notificationObject)
 // Gateway emits: socket.emit('unread-count', number)
 ```
@@ -133,11 +131,11 @@ Socket.io gateway (`/notifications` namespace) uses JWT from handshake auth:
 Before considering implementation done, grep for these violations:
 - `notificationsService.createAndSend` in any file outside `notification.listener.ts` → BUG (must use EventEmitter)
 - Service method without `assertPeriodStatus()` that mutates data → likely missing period guard
-- Controller endpoint without `@UseGuards(JwtAuthGuard, RolesGuard)` → security hole
+- Restricted controller endpoint without `@Roles(...)` → any logged-in user can call it
 
 ## After Making Changes
 
-1. **Run `npx tsc --noEmit` IMMEDIATELY** — do not proceed until it passes
+1. Run `npx tsc --noEmit` and fix errors before moving on
 2. **Update `server/CLAUDE.md`**
 3. Update `server/API_DOC.md` if endpoints changed
 4. Verify schema: `server/prisma/schema.prisma`
