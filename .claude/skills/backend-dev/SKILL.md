@@ -6,11 +6,11 @@ user-invocable: true
 
 # Backend Development — Thesis Management System
 
-Before writing any backend code, **read `server/CLAUDE.md`** for the full architecture, schema, and endpoint reference.
+Before writing any backend code, read `server/CLAUDE.md` for conventions and gotchas, `server/prisma/schema.prisma` for the data model, and `server/API_DOC.md` for endpoints.
 
 ## Verify before trusting
 
-Treat `server/CLAUDE.md` as a hint. Before using any field name, service method, or module path mentioned in docs:
+Before using any field name, service method, or module path mentioned in docs:
 1. **Verify schema fields exist**: grep `server/prisma/schema.prisma` for the field/model name
 2. **Verify service methods exist**: grep the actual module directory for the method name
 3. **Verify module structure**: glob `server/src/modules/<name>/` to confirm file layout
@@ -42,7 +42,6 @@ NestJS v10 + TypeScript + PostgreSQL (Prisma ORM) + Garage (S3-compatible file s
 | `thesis-grades/` | Criteria-based grading, auto-calculation, exports |
 | `defense-councils/` | Council management, generation, grade export |
 | `ai/` | Gemini: domain auto-classification cron |
-| `documents/` | DOCX generation |
 | `notifications/` | Persistent notifications (DB + Socket.io; email is not sent) |
 
 **Notification sub-files**: `notification-events.ts` (constants + payloads), `notification.listener.ts` (@OnEvent handlers), `notifications.gateway.ts` (Socket.io), `notifications.controller.ts` (REST), `notifications.service.ts` (createAndSend)
@@ -136,6 +135,6 @@ Before considering implementation done, grep for these violations:
 ## After Making Changes
 
 1. Run `npx tsc --noEmit` and fix errors before moving on
-2. **Update `server/CLAUDE.md`**
+2. Add to `server/CLAUDE.md` only if you found a trap or made a decision the code does not show
 3. Update `server/API_DOC.md` if endpoints changed
 4. Verify schema: `server/prisma/schema.prisma`

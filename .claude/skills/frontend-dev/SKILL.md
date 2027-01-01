@@ -7,15 +7,15 @@ user-invocable: true
 # Frontend Development — Thesis Management System
 
 
-Before writing any frontend code, **read `client/CLAUDE.md`** for the full design system, component inventory, and conventions.
+Before writing any frontend code, read `client/CLAUDE.md` for conventions and gotchas, and `DESIGN_STYLE.md` (next to this file) for the design system.
 
 ## Before you start
 
-0. **Treat `client/CLAUDE.md` as a hint** — before using any named component, hook, or utility, glob/grep to verify it actually exists at the stated path. Components may have been renamed, moved, or deleted since docs were last updated.
+0. **Verify names** — before using a component, hook, or utility named in any doc, glob/grep to confirm it exists at the stated path.
 1. **Reuse before you build** — Check `client/src/components/common/` for existing components (Button, Modal, ConfirmModal, Dropdown, StatusBadge, etc.)
 2. **Read the design style guide** — Read `.claude/skills/frontend-dev/DESIGN_STYLE.md` for established UI patterns (stat grids, hero numbers, card layouts, dropdowns, badges). Follow those patterns exactly for visual consistency.
 3. **Never use raw `<select>`** — Always use `Dropdown` from `components/common/Dropdown.tsx`
-4. **Never use `Eye` icon** — Use a `View` text button instead
+4. **Never use `Eye` icon** — In tables, make the row clickable (`DESIGN_STYLE.md` §12)
 5. **Never use `red-600` on buttons** — Danger buttons use `variant="danger"` which maps to `#7C2946`
 
 ## Key Architecture Rules
@@ -197,7 +197,8 @@ client/src/
 5. Add to page
 6. Add route in router config
 7. Add sidebar entry if needed
-8. **Update `client/CLAUDE.md`**
+8. Add an entry to `src/utils/navGroups.ts` so the page gets a title
+9. Add to `client/CLAUDE.md` only if you found a trap or made a decision the code does not show
 
 ## Design System Quick Reference
 
@@ -220,7 +221,7 @@ Use `<InfoBox>` from `components/common/InfoBox.tsx` for all instructional / con
 ```tsx
 import InfoBox from '../../components/common/InfoBox';
 
-// Place inline next to a title, or pass via PageHeader's infoTitle + infoContent props
+// Inline use, inside a page section
 <InfoBox title="Panel Title">
   <p className="text-xs text-gray-500">Descriptive content here.</p>
   <ul className="list-disc list-inside space-y-1 text-xs text-gray-500">
@@ -228,12 +229,11 @@ import InfoBox from '../../components/common/InfoBox';
   </ul>
 </InfoBox>
 
-// Most common usage — via PageHeader:
-<PageHeader
-  title="Page Title"
-  infoTitle="Panel Title"
-  infoContent={<div className="space-y-4">...</div>}
-/>
+// Most common usage: page-level info, shown in the Navbar.
+// PageHeader's infoTitle/infoContent props are ignored, so do not use them.
+import { useSetNavbarInfo } from '../../contexts/NavbarInfoContext';
+
+useSetNavbarInfo('Panel Title', <div className="space-y-4">...</div>);
 ```
 
 ## Notification Socket Pattern
@@ -248,7 +248,7 @@ The combined hook (`useNotifications`) wraps socket + React Query:
 
 ## React Query Cache Keys
 
-Always invalidate related keys on mutation success. See `client/CLAUDE.md` for the full cache key reference.
+Always invalidate related keys on mutation success. Grep `queryKey` in `client/src` for the exact key; a wrong key fails silently.
 
 Notification-specific keys:
 ```typescript

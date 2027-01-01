@@ -9,7 +9,7 @@ argument-hint: [analysis target: e.g. "pre-thesis application flow", "period tra
 # Business Analysis — Thesis Management System
 
 Reference doc: `.claude/skills/business-analysis/references/business.md` (compact rules cheat-sheet)
-Primary source of truth: `DOCUMENT.md` + `server/CLAUDE.md` + `client/CLAUDE.md`
+Primary source of truth: `DOCUMENT.md`
 
 ---
 
@@ -49,7 +49,7 @@ age
 1. Read the relevant section of `references/business.md` for quick reference
 2. For grading/defense/reviewer/council rules, read `references/grading-defense.md` (dedicated spec)
 3. If the rule is complex or unclear, go to `DOCUMENT.md` for the canonical spec
-4. Check `server/CLAUDE.md` → "Business Logic" section for implementation notes
+4. Check `server/CLAUDE.md` → "Gotchas" for behavior that is easy to misread
 
 ### Step 3: Inspect the Implementation
 

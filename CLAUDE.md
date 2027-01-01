@@ -1,53 +1,45 @@
 # CSE-HCMIU Thesis Management System
 
-Orientation for AI coding assistants working in this repository. Human-facing
-setup instructions live in [README.md](README.md).
+React SPA in `client/`, NestJS API in `server/`, deployment in `infra/`. Each of
+`client/` and `server/` has its own CLAUDE.md with the conventions for that half.
 
-## Layout
-
-| Path | What it is |
-|------|-----------|
-| `client/` | React 18 + Vite SPA — see [client/CLAUDE.md](client/CLAUDE.md) |
-| `server/` | NestJS REST + WebSocket API — see [server/CLAUDE.md](server/CLAUDE.md) |
-| `infra/` | Docker, Ansible, Caddy/Nginx, deployment runbooks |
-| `DOCUMENT.md` | Business rules, status flows, permission matrix |
-| `server/API_DOC.md` | REST API reference |
-
-Read the sub-directory `CLAUDE.md` for the half of the stack you are editing —
-they carry the conventions, module map, and patterns that actually matter.
-
-## Project rules
-
-`.claude/rules/` holds mandatory rules that override default behaviour. Most
-important:
-
-- **[english-only-naming.md](.claude/rules/english-only-naming.md)** — all
-  identifiers, enum values, DB columns, API fields, UI labels, log output, and
-  comments must be in English. The single exception is the EDUSoft Excel header
-  aliases in `CourseEnrollmentsService`, which must accept Vietnamese input
-  headers because EDUSoft exports them that way.
-
-## Two-workflow architecture
-
-Pre-Thesis (student-initiated) and Thesis (instructor-initiated) are
-**independent**. Completing a pre-thesis does *not* create a thesis. Before
-changing anything that touches status transitions, registration, or grading,
-read the relevant section of `DOCUMENT.md` — the flows have non-obvious
-constraints.
-
-## Local development
+## Commands
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build   # full stack
-cd server && npm run db:reset                          # reset + seed database
-cd server && npm test                                  # backend unit tests
+docker compose -f docker-compose.dev.yml up --build   # full local stack
+cd server && npx tsc --noEmit                         # typecheck server
+cd server && npx jest src/modules/thesis/thesis.service.spec.ts   # one test file
+cd server && npm test                                 # all server unit tests
+cd client && npx tsc --noEmit                         # typecheck client
 ```
 
-Seed account passwords come from `SEED_ADMIN_PASSWORD`,
-`SEED_INSTRUCTOR_PASSWORD`, and `SEED_STUDENT_PASSWORD` in `server/.env`. The
-built-in defaults are for local development only.
+Before reporting a change as done, typecheck each half you touched and run the
+server tests for the modules you touched.
+
+## Domain rules
+
+- Pre-Thesis (student applies to a topic) and Thesis (instructor creates it) are
+  independent workflows. Completing a pre-thesis never creates a thesis.
+- Read the relevant section of `DOCUMENT.md` before changing status transitions,
+  registration, verification, or grading. If it disagrees with the code, say so
+  instead of silently picking one.
+- The UI says "Committee"; the database and API say `council`.
 
 ## Database changes
 
-Modify `server/prisma/schema.prisma` and run the Prisma CLI. Never hand-write a
-migration SQL file.
+- Edit `server/prisma/schema.prisma`, then run
+  `npx prisma migrate dev --name <change>` in `server/`. Never hand-write
+  migration SQL.
+- `npm run db:reset` wipes the database and uses `prisma db push`, which skips
+  migrations. Production boots with `prisma migrate deploy`, so a schema change
+  without a generated migration works locally and breaks on deploy.
+
+## Git
+
+Branch from `dev` and open pull requests into `dev`. `main` is released code.
+
+## Keeping these files useful
+
+Add a line only for something the code does not show: a trap, a decision, or a
+correction made more than once. Do not list components, hooks, routes, models, or
+endpoints here; those lists go stale.
