@@ -59,6 +59,7 @@ export function createMockPrismaService() {
 
     // Grading & defense
     domain: createModelMock(),
+    preThesisTopicDomain: createModelMock(),
     instructorDomain: createModelMock(),
     thesisReviewer: createModelMock(),
     thesisGrade: createModelMock(),

@@ -654,8 +654,13 @@ export class GradeExportService {
       const thesis = ct.thesis;
       const studentName =
         thesis.studentName ?? thesis.student?.fullName ?? 'Unknown';
-      // Sheet name limited to 31 chars in Excel
-      const sheetName = studentName.substring(0, 31);
+      const studentId = thesis.student?.userId ?? thesis.studentUserId ?? '';
+      // Excel limits sheet names to 31 chars and requires them to be unique, so
+      // students who share a name also get their ID
+      let sheetName = studentName.substring(0, 31);
+      if (workbook.getWorksheet(sheetName)) {
+        sheetName = `${studentName.substring(0, 30 - studentId.length)} ${studentId}`;
+      }
 
       const ws = workbook.addWorksheet(sheetName);
 
@@ -695,8 +700,7 @@ export class GradeExportService {
       r4.getCell(4).value = studentName;
       r4.getCell(6).value = 'ID:';
       r4.getCell(6).font = { bold: true, size: 10 };
-      r4.getCell(7).value =
-        thesis.student?.userId ?? thesis.studentUserId ?? '';
+      r4.getCell(7).value = studentId;
 
       // Row 5: Thesis title
       const r5 = ws.addRow([]);
