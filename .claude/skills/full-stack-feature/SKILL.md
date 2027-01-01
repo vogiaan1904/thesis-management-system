@@ -23,8 +23,8 @@ Ask the user about unclear business rules before designing.
 ## Step 1: Understand the Domain
 
 1. Read `server/prisma/schema.prisma` for current data model (**ground truth for types**)
-2. Read `server/CLAUDE.md` for backend architecture overview (**treat as hint, verify against code**)
-3. Read `client/CLAUDE.md` for frontend conventions and component inventory (**treat as hint, verify against code**)
+2. Read `server/CLAUDE.md` for backend conventions and gotchas
+3. Read `client/CLAUDE.md` for frontend conventions and gotchas
 4. Identify which workflow this belongs to: **Pre-Thesis** (student-initiated) or **Thesis** (instructor-initiated)
 
 ## Step 2: Backend (server/)
@@ -62,9 +62,9 @@ If the feature creates state changes users need to know about, follow the event-
 
 ## Step 4: Update Documentation
 
-1. Update `server/CLAUDE.md` — New endpoints, schema changes, business logic, event emitters
-2. Update `client/CLAUDE.md` — New components, hooks, routes, cache keys
-3. Update `server/API_DOC.md` if endpoints changed
+1. Update `server/API_DOC.md` if endpoints changed
+2. Update `DOCUMENT.md` if business rules changed (use the `sync-docs` skill)
+3. Add to a `CLAUDE.md` only for a trap or decision the code does not show
 
 ## Roles
 

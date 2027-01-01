@@ -10,7 +10,7 @@ argument-hint: [describe what you need]
 
 ## Schema Location
 
-The source of truth is `server/prisma/schema.prisma`. **Always read it before making changes.** The schema is the only authoritative reference for models, enums, and field names. CLAUDE.md tables may be stale — when in doubt, trust the schema file.
+The source of truth is `server/prisma/schema.prisma`. **Always read it before making changes.** The schema is the only authoritative reference for models, enums, and field names. If a doc disagrees with it, trust the schema file.
 
 ## Commands
 
@@ -43,4 +43,4 @@ Two things that are easy to get wrong:
 2. Run `npx prisma migrate dev --name describe_change` in server/
 3. Run `npx prisma generate` (usually auto-runs after migrate)
 4. Update seed data in `server/prisma/seed.ts` if needed
-5. Update `server/CLAUDE.md` with schema changes
+5. Commit the generated migration with the schema change; production runs `prisma migrate deploy`

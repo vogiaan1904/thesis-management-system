@@ -1,6 +1,6 @@
 # Business Rules Reference — CSE Thesis Management System
 
-> Compact cheat-sheet for quick rule lookup. Canonical source: `DOCUMENT.md` + `server/CLAUDE.md`.
+> Compact cheat-sheet for quick rule lookup. Canonical source: `DOCUMENT.md`.
 > Grading & defense spec: `grading-defense.md` (detailed business rules for reviewer assignment, defense councils, grading).
 > Last synced: January 1, 2027
 

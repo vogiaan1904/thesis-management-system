@@ -12,7 +12,7 @@
 
 - **Whitespace over decoration** — Use spacing, borders, and typography to create hierarchy. Avoid colored background sections (no `bg-blue-50`, `bg-green-50` patchwork).
 - **Numbers are heroes** — Key metrics use large bold `tabular-nums`. Supporting context is small and gray.
-- **Card container (canonical)** — Top-level page cards use `bg-white rounded-lg shadow-sm` (matching `client/CLAUDE.md`). Do **not** add `border border-gray-200` to page-level cards. The `border border-gray-200` used in the §2–§9 examples below applies to *inner* sub-containers (stat-grid cells, bordered sections, compact item cards) — not to the outer page card. Shadows: `shadow-sm` (cards) → `shadow-md` (hover) → `shadow-lg` (modals).
+- **Card container (canonical)** — Top-level page cards use `bg-white rounded-lg shadow-sm`. Do **not** add `border border-gray-200` to page-level cards. The `border border-gray-200` used in the §2–§9 examples below applies to *inner* sub-containers (stat-grid cells, bordered sections, compact item cards) — not to the outer page card. Shadows: `shadow-sm` (cards) → `shadow-md` (hover) → `shadow-lg` (modals).
 - **Density over sprawl** — Combine related info on one line with dot `·` separators. Avoid stacking when inline works.
 - **Group, don't list** — When showing repeated items, group by a meaningful dimension (year, status, category) with section headers.
 
@@ -750,3 +750,31 @@ For a single action-required state, render only when count > 0, otherwise render
 ```
 
 **Examples:** `ThesisManagement.tsx` (A + B), `InstructorStudentTheses.tsx` (C), `PreThesisApplications.tsx` (A + B), `InstructorApplications.tsx` (A)
+
+---
+
+## 19. Status Colors, Forms, Modals, and Page Width
+
+**Status badge colors** (`bg-{color}-100 text-{color}-800`):
+
+| Color | Meaning |
+|-------|---------|
+| Green | Success, verified, completed |
+| Yellow | Pending, in progress |
+| Red | Errors, denied |
+| Blue | Pre-thesis, informational |
+| Purple | Thesis |
+| Indigo | Execution period |
+| Amber | EDUSoft discrepancies |
+| Orange | Not enrolled |
+| Gray | Neutral, revoked, archived, disabled |
+
+**Form inputs:** `w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]`. Do not use `focus:border-transparent` or `font-mono`. Add `items-end` to two-column form grids so inputs line up under labels of different heights.
+
+**File drop zone:** `border-2 border-dashed border-gray-300` when idle, `border-[#7C2946] bg-purple-50` while dragging.
+
+**Modals:** read-only modals close with the X only. Action modals have a Cancel button at the bottom.
+
+**Page width:** list pages and full-page forms use the full content width. Detail pages use `max-w-4xl mx-auto`.
+
+**Selected table row:** `bg-[#7C2946]/5`.

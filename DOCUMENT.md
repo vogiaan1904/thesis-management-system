@@ -331,7 +331,7 @@ Students with a `PreThesis` record (created when their application is `VERIFIED`
 
 ## Workflow B: Thesis (Instructor-Initiated)
 
-### Phase B1: Thesis Creation (REGISTRATION or EXECUTION status)
+### Phase B1: Thesis Creation (REGISTRATION or REVIEW status)
 
 #### Step B1.1: Instructor Creates Thesis
 
@@ -405,7 +405,7 @@ Students can optionally submit deliverables. There are no mandatory phases — s
 
 **Submission types:** Same as pre-thesis — `REPORT` (file upload) or `REPOSITORY` (GitHub link)
 
-**Thesis status:** Follows the expanded lifecycle: `IN_PROGRESS → SUBMITTED → PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE/NOT_ELIGIBLE → DEFENSE_SCHEDULED → COMPLETED/FAILED`. Supervisor can mark as `DROPPED` from `IN_PROGRESS`. See "Thesis Execution Status" section for full details.
+**Thesis status:** Follows the expanded lifecycle: `IN_PROGRESS → SUBMITTED → PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE/NOT_ELIGIBLE → DEFENSE_SCHEDULED → COMPLETED/FAILED`. Supervisor can mark as `DROPPED` from `IN_PROGRESS`, `SUBMITTED`, or `PHASE1_GRADING`. See "Thesis Execution Status" section for full details.
 
 **Deadline enforcement:** Submissions blocked after `submissionDeadline` (if set on the period).
 
@@ -455,7 +455,7 @@ The thesis registration form requires digital signatures from all parties. This 
 
 #### Step B3.4: Thesis Completion
 
-Admin marks thesis as COMPLETED after all deliverables and signatures are in order.
+Admin marks thesis as COMPLETED after all deliverables and signatures are in order. Allowed only from `DEFENSE_SCHEDULED`; any other status is rejected.
 
 **API:** `POST /thesis/admin/:id/complete` (Admin only)
 
@@ -521,7 +521,7 @@ Any status can be manually → [ADMIN_REVOKED]
 ```
 [IN_PROGRESS] → [SUBMITTED] → [PHASE1_GRADING] → [ELIGIBLE_FOR_DEFENSE] or [NOT_ELIGIBLE]
 [ELIGIBLE_FOR_DEFENSE] → [DEFENSE_SCHEDULED] → [COMPLETED] or [FAILED]
-Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
+Special: [IN_PROGRESS] | [SUBMITTED] | [PHASE1_GRADING] → [DROPPED] (supervisor marks, terminal)
 ```
 
 **Status transitions:**
@@ -532,7 +532,7 @@ Special: [IN_PROGRESS] → [DROPPED] (supervisor marks, terminal)
 - `ELIGIBLE_FOR_DEFENSE → DEFENSE_SCHEDULED`: Triggered when thesis is assigned to a defense council
 - `DEFENSE_SCHEDULED → COMPLETED`: Auto-calculated when all UV grades submitted and `avg(all grades) ≥ 50`
 - `DEFENSE_SCHEDULED → FAILED`: Auto-calculated when `avg(all grades) < 50` (terminal)
-- `IN_PROGRESS → DROPPED`: Supervisor marks thesis as dropped (terminal, no undo)
+- `IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED`: Supervisor marks thesis as dropped (terminal, no undo)
 
 **Grading (Phase 1 — Supervisor + Reviewer):**
 - HD grade: submitted by thesis supervisor only (score 0-100)
@@ -731,7 +731,7 @@ Provides a consolidated admin view of a single thesis with:
 This replaces the previously separate "Grade Summary" and "Reviewer Assignment" pages, which have been removed.
 
 **Mark as Dropped:**
-- Only the thesis supervisor can mark their IN_PROGRESS thesis as DROPPED
+- Only the thesis supervisor can mark their thesis as DROPPED, from IN_PROGRESS, SUBMITTED, or PHASE1_GRADING
 - Terminal status — no undo, thesis exits the pipeline entirely
 
 ### Period Status
