@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { applicationService } from '../../services/api';
 import { usePeriod } from '../../contexts/PeriodContext';
 import { PreThesisTopic } from '../../types';
+import { sanitizeErrorMessage } from '../../utils/formatNotification';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { AlertCircle, Calendar, Clock } from 'lucide-react';
@@ -47,7 +49,15 @@ export default function ApplicationModal({
         window.location.reload();
       }, 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to submit application');
+      // The server's reason, not Axios's "Request failed with status code ..."
+      const reason = isAxiosError<{ message?: string | string[] }>(err)
+        ? err.response?.data?.message
+        : undefined;
+      setError(
+        reason
+          ? sanitizeErrorMessage([reason].flat().join(', '))
+          : 'Failed to submit application. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
