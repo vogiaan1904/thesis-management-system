@@ -53,10 +53,13 @@ export default function ThesisGradeCard({ thesisId, status }: ThesisGradeCardPro
   const showPhase2 = PHASE2_VISIBLE.includes(status);
   const showInProgress = GRADING_IN_PROGRESS.includes(status);
 
-  // Don't show the card at all for early statuses or DROPPED
-  if (!showPhase1 && !showInProgress) return null;
+  const isVisible = showPhase1 || showInProgress;
 
-  const { data, isLoading } = useThesisGrades(thesisId);
+  // Hooks must run on every render, so hidden statuses disable the query with an empty id
+  const { data, isLoading } = useThesisGrades(isVisible ? thesisId : '');
+
+  // Don't show the card at all for early statuses or DROPPED
+  if (!isVisible) return null;
 
   if (isLoading) {
     return (
