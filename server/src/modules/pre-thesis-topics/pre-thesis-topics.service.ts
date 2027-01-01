@@ -342,6 +342,28 @@ export class PreThesisTopicsService {
     }));
   }
 
+  /** Rules for every topic edit, whether by its instructor or an admin. */
+  private assertTopicUpdateAllowed(
+    topic: {
+      currentStudents: number;
+      period: { id: string; status: string };
+    },
+    maxStudents?: number,
+  ) {
+    assertPeriodStatus(
+      topic.period,
+      ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
+      'update topic',
+    );
+
+    // Validate maxStudents is not less than currentStudents
+    if (maxStudents !== undefined && maxStudents < topic.currentStudents) {
+      throw new BadRequestException(
+        `Cannot set maxStudents to ${maxStudents} — topic already has ${topic.currentStudents} enrolled students`,
+      );
+    }
+  }
+
   async update(
     id: string,
     instructorId: string,
@@ -349,6 +371,9 @@ export class PreThesisTopicsService {
   ) {
     const topic = await this.prisma.preThesisTopic.findUnique({
       where: { id },
+      include: {
+        period: { select: { id: true, status: true } },
+      },
     });
 
     if (!topic) {
@@ -359,6 +384,8 @@ export class PreThesisTopicsService {
     if (topic.instructorId !== instructorId) {
       throw new ForbiddenException('You can only update your own topics');
     }
+
+    this.assertTopicUpdateAllowed(topic, updateTopicDto.maxStudents);
 
     // Extract extraInstructors and domainIds for special handling
     const { extraInstructors, domainIds, ...restData } = updateTopicDto;
@@ -587,21 +614,7 @@ export class PreThesisTopicsService {
       throw new NotFoundException('Topic not found');
     }
 
-    assertPeriodStatus(
-      topic.period,
-      ['PLANNING', 'REGISTRATION', 'REVIEW', 'VERIFICATION', 'EXECUTION'],
-      'update topic',
-    );
-
-    // Validate maxStudents is not less than currentStudents
-    if (
-      dto.maxStudents !== undefined &&
-      dto.maxStudents < topic.currentStudents
-    ) {
-      throw new BadRequestException(
-        `Cannot set maxStudents to ${dto.maxStudents} — topic already has ${topic.currentStudents} enrolled students`,
-      );
-    }
+    this.assertTopicUpdateAllowed(topic, dto.maxStudents);
 
     const { extraInstructors, domainIds, ...restData } = dto;
 
