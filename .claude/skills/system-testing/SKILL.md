@@ -63,6 +63,14 @@ Domain codes:
 - `DOM` — Domains
 - `INS` — Instructors
 
+### Link to Browser Tests
+
+The `feature` skill turns a plan into Playwright tests. `testing/<feature>-test-plan.md` is
+checked against `client/e2e/<feature>.spec.ts`, and each test title starts with the ID it
+covers (`FT-PTA-001: ...`). Once that spec exists, the run fails for every ID in the plan
+without a test, so keep cases meant for manual or API testing in a separate plan. Never
+reuse or renumber an ID.
+
 ### Priority Levels
 
 | Priority | Criteria |
