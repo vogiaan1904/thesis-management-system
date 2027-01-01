@@ -96,6 +96,24 @@ describe('GradeExportService', () => {
       ]);
     });
 
+    it('should leave a grade blank until it is entered, but keep a real zero', async () => {
+      prisma.period.findUnique.mockResolvedValue({
+        semester: 1,
+        academicYear: '2025-2026',
+      });
+      prisma.thesis.findMany.mockResolvedValue([
+        makeThesis({ grades: [{ gradeType: 'REVIEWER', score: 0 }] }),
+      ]);
+
+      const workbook = await reopen(
+        await service.generatePhase1GradeSummary('period-1'),
+      );
+      const row = rowWith(workbook.worksheets[0], 'Smart Campus');
+
+      expect(row[6] ?? null).toBeNull();
+      expect(row[7]).toBe(0);
+    });
+
     it('should throw NotFoundException for an unknown period', async () => {
       prisma.period.findUnique.mockResolvedValue(null);
 
@@ -106,7 +124,7 @@ describe('GradeExportService', () => {
   });
 
   describe('generateCommitteeGradeSummary', () => {
-    it("should put each grade in its member's column and average all of them", async () => {
+    const mockCouncil = (grades: unknown[]) =>
       prisma.defenseCouncil.findUnique.mockResolvedValue({
         period: { semester: 1, academicYear: '2025-2026' },
         members: [
@@ -118,24 +136,17 @@ describe('GradeExportService', () => {
             user: { fullName: 'Secretary' },
           },
         ],
-        theses: [
-          {
-            thesis: makeThesis({
-              grades: [
-                { gradeType: 'COUNCIL', graderId: 'secretary', score: 65 },
-                { gradeType: 'COUNCIL', graderId: 'chair', score: 75 },
-                { gradeType: 'COUNCIL', graderId: 'member', score: 80 },
-                { gradeType: 'REVIEWER', graderId: 'reviewer-1', score: 70 },
-                {
-                  gradeType: 'SUPERVISOR',
-                  graderId: 'supervisor-1',
-                  score: 60,
-                },
-              ],
-            }),
-          },
-        ],
+        theses: [{ thesis: makeThesis({ grades }) }],
       });
+
+    it("should put each grade in its member's column", async () => {
+      mockCouncil([
+        { gradeType: 'COUNCIL', graderId: 'secretary', score: 65 },
+        { gradeType: 'COUNCIL', graderId: 'chair', score: 75 },
+        { gradeType: 'COUNCIL', graderId: 'member', score: 80 },
+        { gradeType: 'REVIEWER', graderId: 'reviewer-1', score: 70 },
+        { gradeType: 'SUPERVISOR', graderId: 'supervisor-1', score: 60 },
+      ]);
 
       const workbook = await reopen(
         await service.generateCommitteeGradeSummary('council-1'),
@@ -143,9 +154,41 @@ describe('GradeExportService', () => {
       const row = rowWith(workbook.worksheets[0], 'Smart Campus');
       // Columns I-M: supervisor, reviewer, then members in listed order
       expect(row.slice(8, 13)).toEqual([60, 70, 75, 80, 65]);
+    });
+
+    it('should average to one decimal, and only once all five grades are in', async () => {
+      mockCouncil([]);
+
+      const workbook = await reopen(
+        await service.generateCommitteeGradeSummary('council-1'),
+      );
+      const row = rowWith(workbook.worksheets[0], 'Smart Campus');
+
       expect(row[13]).toMatchObject({
-        formula: expect.stringMatching(/^ROUND\(AVERAGE\(I(\d+):M\1\),0\)$/),
+        formula: expect.stringMatching(
+          /^IF\(COUNT\(I(\d+):M\1\)=5,ROUND\(AVERAGE\(I\1:M\1\),1\),""\)$/,
+        ),
       });
+    });
+
+    it('should leave a grade blank until it is entered, but keep a real zero', async () => {
+      mockCouncil([
+        { gradeType: 'SUPERVISOR', graderId: 'supervisor-1', score: 60 },
+        { gradeType: 'COUNCIL', graderId: 'member', score: 0 },
+      ]);
+
+      const workbook = await reopen(
+        await service.generateCommitteeGradeSummary('council-1'),
+      );
+      const row = rowWith(workbook.worksheets[0], 'Smart Campus');
+
+      expect(Array.from(row.slice(8, 13), (cell) => cell ?? null)).toEqual([
+        60,
+        null,
+        null,
+        0,
+        null,
+      ]);
     });
   });
 
