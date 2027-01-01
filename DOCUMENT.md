@@ -233,7 +233,7 @@ Admin uploads an Excel file from EDUSoft containing students enrolled in the **p
 
 **Expected Excel columns:** No., Student ID, Full name, Date of birth, Class, Credits
 
-**Credits column is optional.** If absent or blank for some rows, those `CourseEnrollment` records are stored with `credits = null`.
+**Credits column is optional.** If absent, blank, or not a number (e.g. "N/A") for some rows, those `CourseEnrollment` records are stored with `credits = null`. Credits already stored for the student, such as a value an admin entered by hand, are kept and used for verification.
 
 **API:** `POST /course-enrollments/pre-thesis/upload` (Admin, multipart/form-data)
 
@@ -353,7 +353,7 @@ The instructor directly creates a thesis project and assigns students. There is 
 
 Admin uploads an Excel file from EDUSoft containing students enrolled in the **thesis course** (separate from the pre-thesis course upload).
 
-**Credits column is optional.** If absent or blank for some rows, those `CourseEnrollment` records are stored with `credits = null`.
+**Credits column is optional.** If absent, blank, or not a number (e.g. "N/A") for some rows, those `CourseEnrollment` records are stored with `credits = null`. Credits already stored for the student, such as a value an admin entered by hand, are kept and used for verification.
 
 **API:** `POST /course-enrollments/thesis/upload` (Admin, multipart/form-data)
 
