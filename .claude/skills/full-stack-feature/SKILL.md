@@ -1,14 +1,16 @@
 ---
 name: feature
-description: Use when implementing a new full-stack feature that spans both client and server. Guides through the complete workflow from database to UI.
+description: Use when implementing a new full-stack feature that spans both client and server. Guides through the complete workflow from acceptance criteria to recorded UI evidence.
 user-invocable: true
-allowed-tools: Read, Grep, Glob, Edit, Write, Bash(cd server && npx tsc --noEmit), Bash(cd client && npx tsc --noEmit)
+allowed-tools: Read, Grep, Glob, Edit, Write, Agent(ui-verifier), Bash(cd server && npx tsc --noEmit), Bash(cd client && npx tsc --noEmit), Bash(cd server && npx jest *), Bash(cd server && npm test), Bash(cd client && npm run test:e2e *), Bash(cd client && npm run e2e:stack)
 argument-hint: [feature description]
 ---
 
 # Full-Stack Feature Implementation
 
 When implementing a feature that touches both backend and frontend, follow this order.
+A feature is done only when every acceptance criterion passes in the real web UI, with
+evidence written by Playwright and not by you.
 
 Before writing code in a layer, invoke its skill:
 - Backend code → `backend-dev`
@@ -16,6 +18,7 @@ Before writing code in a layer, invoke its skill:
 - Database changes → `database-operations`
 - Business rules → `business-analysis`
 - Unit tests → `backend-testing`
+- Acceptance criteria → `system-testing`
 - Documentation → `sync-docs`
 
 Ask the user about unclear business rules before designing.
@@ -26,6 +29,15 @@ Ask the user about unclear business rules before designing.
 2. Read `server/CLAUDE.md` for backend conventions and gotchas
 3. Read `client/CLAUDE.md` for frontend conventions and gotchas
 4. Identify which workflow this belongs to: **Pre-Thesis** (student-initiated) or **Thesis** (instructor-initiated)
+
+## Step 1b: Define Done
+
+Before writing code, write 3-8 acceptance criteria in `testing/<feature>-test-plan.md`,
+using the table and ID format from `system-testing` (e.g. `FT-PTA-001`). Include at least
+one forbidden or invalid case, and word each expected result as something visible in the UI.
+
+Show the criteria and the design to the user, and wait for approval of both. After that,
+changing or dropping a criterion needs the user's approval again.
 
 ## Step 2: Backend (server/)
 
@@ -60,11 +72,44 @@ If the feature creates state changes users need to know about, follow the event-
 4. Add `@OnEvent` handler in `notification.listener.ts`
 5. Run Prisma migration
 
-## Step 4: Update Documentation
+## Step 4: Verify
+
+If the change is backend-only, do part a, skip b-d, and say so in the summary.
+
+**a. Existing checks.** Type checks and the server unit tests for the modules you touched.
+Add server API e2e tests (`server/test/`) where they fit.
+
+**b. Explore.** Run `cd client && npm run e2e:stack` in the background. It serves the app at
+http://localhost:5174 on a clean, seeded, throwaway database; the accounts are in
+`client/e2e/fixtures.ts` and their passwords in `client/e2e/env.js`. Use the feature in the
+browser as each role, and check layout, console errors, and failed requests. Then stop the
+stack: the tests start their own on the same ports.
+
+**c. Loop.** Write one Playwright test per criterion in `client/e2e/<feature>.spec.ts`. The
+title starts with the criterion's ID, and the file name matches the plan's. Use `openAs` and
+`capture` from `fixtures.ts`; screenshot the state that proves the expected result. Run
+`cd client && npm run test:e2e -- <feature>`, fix the cause of any failure, and rerun.
+- Never skip or weaken a test, or edit anything in `testing/evidence/`.
+- A run fails if a planned ID has no test, so a run filtered with `-g` never counts.
+- After 3 failed rounds, stop and report `BLOCKED` with what you tried.
+
+**d. Review.** Start a fresh `ui-verifier` agent with the paths of the plan, the spec, and the
+newest evidence folder, and nothing about your own conclusions. A rejection goes back to c
+and counts as a round.
+
+Evidence can show personal data and this repository is public, so it stays in the gitignored
+`testing/` folder. Never commit it.
+
+## Step 5: Update Documentation
 
 1. Update `server/API_DOC.md` if endpoints changed
 2. Update `DOCUMENT.md` if business rules changed (use the `sync-docs` skill)
 3. Add to a `CLAUDE.md` only for a trap or decision the code does not show
+
+## Step 6: Finish
+
+Report the result of each criterion as it appears in the generated `summary.md`, the evidence
+path, and anything that was skipped or could not be verified.
 
 ## Roles
 

@@ -8,10 +8,15 @@ React 18, TypeScript, Vite, Tailwind, React Query, React Router 6.
 npm run dev
 npx tsc --noEmit
 npm run build      # typecheck and production build
+npm run test:e2e -- <feature>   # browser tests in e2e/<feature>.spec.ts
+npm run e2e:stack               # the same app and database, to explore by hand
 ```
 
-There are no client tests and no linter, so the typecheck is the only automated
-check. For visual changes, look at the page in a browser or say that you didn't.
+There are no client unit tests and no linter. The browser tests need Docker, Google
+Chrome, and `npx playwright install ffmpeg` once. They use their own throwaway database,
+and write evidence to `../testing/evidence/` (gitignored; never commit it). They fail if
+an ID in `../testing/<feature>-test-plan.md` has no test. For visual changes, look at the
+page in a browser or say that you didn't.
 
 ## Styling
 

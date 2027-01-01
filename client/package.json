@@ -16,6 +16,8 @@
     "socket.io-client": "^4.8.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
     "@types/react": "^18.2.38",
     "@types/react-dom": "^18.2.17",
     "@types/react-signature-canvas": "^1.0.7",
@@ -29,6 +31,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "tsc -p e2e && playwright test",
+    "e2e:stack": "node e2e/stack.js"
   }
 }

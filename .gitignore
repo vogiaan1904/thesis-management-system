@@ -44,3 +44,6 @@ testing/
 *.sw?
 
 
+
+# Browser test output, including signed-in sessions
+client/test-results/
