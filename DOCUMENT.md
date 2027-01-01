@@ -182,6 +182,8 @@ Instructors publish pre-thesis topics for students to browse and apply to. Topic
 
 **Slot system:** Each topic has `maxStudents` and `currentStudents`. When `currentStudents >= maxStudents`, topic status becomes `FULL` and no new applications are accepted.
 
+**Editing rules:** For both the owning instructor and admins, `maxStudents` cannot go below `currentStudents`, and topics in an `ARCHIVED` period cannot be edited.
+
 **API:**
 - `POST /pre-thesis-topics` — Create topic (Instructor)
 - `POST /pre-thesis-topic-templates/:id/clone/:periodId` — Clone from template
@@ -384,6 +386,8 @@ Admin can set the credit value for any `CourseEnrollment` record. The system imm
 
 Admin can also manually verify or revoke individual thesis enrollments. These operations update `Thesis.enrollmentStatus` directly — there is no separate enrollment table.
 
+**Revoking also drops the thesis:** `Thesis.status` becomes `DROPPED` (terminal), so verifying the enrollment again does not bring the thesis back. A thesis past `IN_PROGRESS` can only be revoked with `force: true`, which also deletes its grades, reviewer, and council assignment. Resolving a discrepancy with `REMOVE_APPLICATION` drops an `IN_PROGRESS` thesis too, but leaves the status of later ones unchanged.
+
 **API:**
 - `GET /thesis/admin/all?enrollmentStatus=...` — List theses filtered by enrollment status (Admin)
 - `GET /thesis/admin/enrollment-stats?periodId=...` — Stats breakdown by `enrollmentStatus` for a period
@@ -521,7 +525,7 @@ Any status can be manually → [ADMIN_REVOKED]
 ```
 [IN_PROGRESS] → [SUBMITTED] → [PHASE1_GRADING] → [ELIGIBLE_FOR_DEFENSE] or [NOT_ELIGIBLE]
 [ELIGIBLE_FOR_DEFENSE] → [DEFENSE_SCHEDULED] → [COMPLETED] or [FAILED]
-Special: [IN_PROGRESS] | [SUBMITTED] | [PHASE1_GRADING] → [DROPPED] (supervisor marks, terminal)
+Special: [IN_PROGRESS] | [SUBMITTED] | [PHASE1_GRADING] → [DROPPED] (supervisor marks, or admin revokes enrollment; terminal)
 ```
 
 **Status transitions:**
@@ -533,6 +537,7 @@ Special: [IN_PROGRESS] | [SUBMITTED] | [PHASE1_GRADING] → [DROPPED] (superviso
 - `DEFENSE_SCHEDULED → COMPLETED`: Auto-calculated when all UV grades submitted and `avg(all grades) ≥ 50`
 - `DEFENSE_SCHEDULED → FAILED`: Auto-calculated when `avg(all grades) < 50` (terminal)
 - `IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED`: Supervisor marks thesis as dropped (terminal, no undo)
+- `IN_PROGRESS → DROPPED`: Admin revokes the thesis enrollment (later statuses need `force: true`)
 
 **Grading (Phase 1 — Supervisor + Reviewer):**
 - HD grade: submitted by thesis supervisor only (score 0-100)
@@ -551,6 +556,7 @@ Special: [IN_PROGRESS] | [SUBMITTED] | [PHASE1_GRADING] → [DROPPED] (superviso
 - Individual criterion scores are stored per council member per thesis (model: `CouncilGradeCriteria`)
 - The total score (sum of 7 criteria) is stored as the council member's grade in `ThesisGrade.score`
 - When all council members have graded, system auto-calculates final grade (average of all supervisor + reviewer + council grades) and transitions to COMPLETED or FAILED
+- Pass/fail uses the unrounded average. Grade exports show the average to one decimal, and leave missing grades (and the average, until all are in) blank
 
 **Student Grade Visibility:**
 - Students can view their thesis grades ONLY after each phase completes — no real-time per-grade visibility
