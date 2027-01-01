@@ -37,7 +37,7 @@ jobs:
         run: cd client && npm ci
 
       - name: Lint server
-        run: cd server && npm run lint
+        run: cd server && npm run lint:check
 
       - name: Typecheck server
         run: cd server && npx tsc --noEmit
@@ -48,6 +48,11 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/tms_test
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      JWT_SECRET: ci-test-jwt-secret-at-least-32-chars
     services:
       postgres:
         image: postgres:15-alpine
@@ -88,13 +93,12 @@ jobs:
       - name: Generate Prisma client
         run: cd server && npx prisma generate
 
-      - name: Run tests
+      - name: Run unit tests
         run: cd server && npm test
-        env:
-          DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/tms_test
-          REDIS_HOST: localhost
-          REDIS_PORT: 6379
-          JWT_SECRET: ci-test-jwt-secret-at-least-32-chars
+
+      # Applies the migrations to the test database first
+      - name: Run e2e tests
+        run: cd server && npm run test:e2e
 
   build:
     name: Build

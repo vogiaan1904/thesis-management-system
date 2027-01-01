@@ -59,6 +59,7 @@ import { AppConfigService } from './shared/services/config.service';
           host: configService.redisConfig.host,
           port: configService.redisConfig.port,
           password: configService.redisConfig.password || undefined,
+          db: configService.redisConfig.db,
         },
       }),
       inject: [AppConfigService],
