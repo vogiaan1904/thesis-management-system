@@ -210,6 +210,18 @@ export class CourseEnrollmentsService {
         typeof cell === 'string' &&
         /full\s*name|họ\s*(và\s*)?tên|^hoten$|^ho\s*ten$/i.test(cell.trim());
 
+      // A merged name header leaves blank cells after it; the name spans those
+      // and stops before the next header.
+      const findNameEnd = (
+        row: (string | number | boolean)[],
+        nameStart: number,
+      ): number => {
+        if (nameStart === -1) return -1;
+        let end = nameStart;
+        while (end + 1 < row.length && row[end + 1] === '') end++;
+        return end;
+      };
+
       // Find the header row by locating the row containing "Student ID" / "MSSV"
       let headerRowIndex = -1;
       let studentIdColIndex = -1;
@@ -230,22 +242,7 @@ export class CourseEnrollmentsService {
           // Find Full name column(s) — may span merged cells
           nameStartColIndex = row.findIndex((cell) => isFullNameHeader(cell));
 
-          // Name ends at the column before the next non-empty header after name
-          if (nameStartColIndex !== -1) {
-            nameEndColIndex = nameStartColIndex;
-            for (let j = nameStartColIndex + 1; j < row.length; j++) {
-              if (
-                row[j] !== '' &&
-                j !== creditsColIndex &&
-                j !== studentIdColIndex
-              ) {
-                break;
-              }
-              if (row[j] === '') {
-                nameEndColIndex = j;
-              }
-            }
-          }
+          nameEndColIndex = findNameEnd(row, nameStartColIndex);
 
           break;
         }
@@ -297,21 +294,7 @@ export class CourseEnrollmentsService {
           studentIdColIndex = repeatedStudentIdIdx;
           creditsColIndex = row.findIndex((cell) => isCreditsHeader(cell));
           nameStartColIndex = row.findIndex((cell) => isFullNameHeader(cell));
-          if (nameStartColIndex !== -1) {
-            nameEndColIndex = nameStartColIndex;
-            for (let j = nameStartColIndex + 1; j < row.length; j++) {
-              if (
-                row[j] !== '' &&
-                j !== creditsColIndex &&
-                j !== studentIdColIndex
-              ) {
-                break;
-              }
-              if (row[j] === '') {
-                nameEndColIndex = j;
-              }
-            }
-          }
+          nameEndColIndex = findNameEnd(row, nameStartColIndex);
           consecutiveEmpty = 0;
           this.logger.log(
             `Found section ${sectionsFound} header at row ${i}: studentId col=${studentIdColIndex}, credits col=${creditsColIndex}`,
@@ -355,10 +338,9 @@ export class CourseEnrollmentsService {
         }
         const studentName = nameParts.join(' ').trim();
 
-        const parsedCredits: number | null =
-          creditsColIndex === -1 || credits === undefined || credits === ''
-            ? null
-            : parseInt(String(credits), 10);
+        // Text such as "N/A" means the credits are missing, same as a blank cell
+        const creditsValue = parseInt(String(credits ?? ''), 10);
+        const parsedCredits = Number.isNaN(creditsValue) ? null : creditsValue;
 
         if (parsedCredits === null) {
           nullCreditsCount++;
@@ -393,7 +375,7 @@ export class CourseEnrollmentsService {
       const UPSERT_BATCH_SIZE = 100;
       for (let i = 0; i < enrollments.length; i += UPSERT_BATCH_SIZE) {
         const chunk = enrollments.slice(i, i + UPSERT_BATCH_SIZE);
-        await this.prisma.$transaction(
+        const saved = await this.prisma.$transaction(
           chunk.map((enrollment) =>
             this.prisma.courseEnrollment.upsert({
               where: {
@@ -415,38 +397,12 @@ export class CourseEnrollmentsService {
             }),
           ),
         );
+        // Verify against the stored credits, which keep an admin's manual value
+        // when the file leaves them blank
+        saved.forEach(({ credits }, index) => {
+          chunk[index].credits = credits;
+        });
       }
-
-      // Update batch with total students and mark COMPLETED
-      await this.prisma.enrollmentBatch.update({
-        where: { id: batchId },
-        data: {
-          totalStudents: enrollments.length,
-          processedAt: new Date(),
-          status: BatchStatus.COMPLETED,
-        },
-      });
-
-      // Remove the raw Excel from object storage — the DB records are the
-      // authoritative audit trail; no download endpoint serves this file.
-      await this.storageService.deleteFile(
-        this.storageService.BUCKETS.ENROLLMENT_FILES,
-        fileUrl,
-      );
-
-      this.logger.log(`Batch ${batchId} processed successfully`);
-      this.gateway.notifyBatchCompleted(
-        batchId,
-        BatchStatus.COMPLETED,
-        batch.courseType,
-        enrollments.length,
-      );
-      this.eventEmitter.emit(NOTIFICATION_EVENTS.BATCH_PROCESSING_COMPLETE, {
-        batchId,
-        courseType: batch.courseType,
-        totalStudents: enrollments.length,
-        status: BatchStatus.COMPLETED,
-      });
 
       // Skip application/enrollment verification during REGISTRATION so that
       // uploads in the open phase act as a preview: discrepancies are detected
@@ -470,6 +426,34 @@ export class CourseEnrollmentsService {
 
       // Discrepancy detection always runs — it's a pure set-difference report.
       await this.verificationDiscrepanciesService.detectDiscrepancies(batchId);
+
+      // Remove the raw Excel from object storage — the DB records are the
+      // authoritative audit trail; no download endpoint serves this file.
+      await this.removeUploadedFile(fileUrl);
+
+      // Update batch with total students and mark COMPLETED
+      await this.prisma.enrollmentBatch.update({
+        where: { id: batchId },
+        data: {
+          totalStudents: enrollments.length,
+          processedAt: new Date(),
+          status: BatchStatus.COMPLETED,
+        },
+      });
+
+      this.logger.log(`Batch ${batchId} processed successfully`);
+      this.gateway.notifyBatchCompleted(
+        batchId,
+        BatchStatus.COMPLETED,
+        batch.courseType,
+        enrollments.length,
+      );
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.BATCH_PROCESSING_COMPLETE, {
+        batchId,
+        courseType: batch.courseType,
+        totalStudents: enrollments.length,
+        status: BatchStatus.COMPLETED,
+      });
     } catch (error) {
       this.logger.error(`Failed to process batch ${batchId}:`, error);
 
@@ -480,14 +464,7 @@ export class CourseEnrollmentsService {
       });
 
       // Best-effort cleanup — processing failed so the file is no longer useful
-      try {
-        await this.storageService.deleteFile(
-          this.storageService.BUCKETS.ENROLLMENT_FILES,
-          fileUrl,
-        );
-      } catch {
-        // Ignore; DB record remains as audit trail
-      }
+      await this.removeUploadedFile(fileUrl);
 
       this.gateway.notifyBatchCompleted(
         batchId,
@@ -497,6 +474,18 @@ export class CourseEnrollmentsService {
       );
 
       throw error;
+    }
+  }
+
+  /** Best-effort: a leftover file must not change the outcome of the import. */
+  private async removeUploadedFile(fileUrl: string): Promise<void> {
+    try {
+      await this.storageService.deleteFile(
+        this.storageService.BUCKETS.ENROLLMENT_FILES,
+        fileUrl,
+      );
+    } catch (error) {
+      this.logger.warn(`Could not remove ${fileUrl}: ${error.message}`);
     }
   }
 

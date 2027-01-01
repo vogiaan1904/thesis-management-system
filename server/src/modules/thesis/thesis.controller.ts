@@ -14,7 +14,6 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response, Express } from 'express';
-import { memoryStorage } from 'multer';
 import { StorageService } from '../../infra/storage/storage.service';
 import {
   ApiTags,
@@ -32,35 +31,9 @@ import { UpdateThesisInfoDto } from './dto/update-thesis-info.dto';
 import { VerifyEnrollmentDto } from './dto/verify-enrollment.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { documentUploadOptions } from '../../common/utils/document-upload.util';
 import { UserRole } from '@prisma/client';
 import { Throttle } from '@nestjs/throttler';
-
-// Multer configuration for file uploads (memory storage — files go to S3, not disk)
-const multerConfig = {
-  storage: memoryStorage(),
-  fileFilter: (
-    req: Express.Request,
-    file: Express.Multer.File,
-    callback: (error: Error | null, acceptFile: boolean) => void,
-  ) => {
-    const allowedMimes = [
-      'application/pdf',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/msword',
-    ];
-    const allowedExtensions = /\.(pdf|docx|doc)$/i;
-    const mimeOk = allowedMimes.includes(file.mimetype);
-    const extOk = allowedExtensions.test(file.originalname);
-    if (mimeOk && extOk) {
-      callback(null, true);
-    } else {
-      callback(new Error('Only PDF and DOCX files are allowed'), false);
-    }
-  },
-  limits: {
-    fileSize: 50 * 1024 * 1024, // 50MB max
-  },
-};
 
 @ApiTags('Thesis')
 @ApiBearerAuth()
@@ -97,7 +70,7 @@ export class ThesisController {
   @Throttle({ short: { limit: 10, ttl: 60000 } })
   @Post(':id/submit')
   @Roles(UserRole.STUDENT)
-  @UseInterceptors(FileInterceptor('file', multerConfig))
+  @UseInterceptors(FileInterceptor('file', documentUploadOptions))
   @ApiOperation({ summary: 'Submit a deliverable (report or repository)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

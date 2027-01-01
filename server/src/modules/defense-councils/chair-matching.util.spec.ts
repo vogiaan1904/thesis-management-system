@@ -15,7 +15,9 @@ function ctx(opts: Partial<ClusterChairContext> = {}): ClusterChairContext {
 
 describe('checkChairCardinality', () => {
   it('returns null when no theses are eligible', () => {
-    expect(checkChairCardinality(0, 8, [{ userId: 'a', maxCouncils: 1 }])).toBeNull();
+    expect(
+      checkChairCardinality(0, 8, [{ userId: 'a', maxCouncils: 1 }]),
+    ).toBeNull();
   });
 
   it('flags zero chair candidates', () => {
@@ -208,7 +210,10 @@ describe('findChairAssignment', () => {
     // The cost-aware matcher prefers the reviewer-chair (cost 0) even though
     // the external candidate is listed first.
     const clusters = [
-      ctx({ mandatoryReviewerIds: new Set(['r1']), hasRoomForExternalChair: true }),
+      ctx({
+        mandatoryReviewerIds: new Set(['r1']),
+        hasRoomForExternalChair: true,
+      }),
     ];
     const chairs: ChairCandidate[] = [{ userId: 'e1' }, { userId: 'r1' }];
     const result = findChairAssignment(clusters, chairs);

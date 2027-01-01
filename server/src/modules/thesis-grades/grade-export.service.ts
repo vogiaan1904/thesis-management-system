@@ -154,11 +154,12 @@ export class GradeExportService {
         thesis.studentName ?? thesis.student?.fullName ?? '',
         supervisorName,
         reviewerName,
-        supervisorGrade?.score ?? 0,
-        reviewerGrade?.score ?? 0,
+        // Blank, not 0, so a missing grade cannot be read as a real zero
+        supervisorGrade?.score ?? null,
+        reviewerGrade?.score ?? null,
       ]);
 
-      dataRow.eachCell((cell) => {
+      dataRow.eachCell({ includeEmpty: true }, (cell) => {
         cell.border = {
           top: { style: 'thin' },
           bottom: { style: 'thin' },
@@ -548,25 +549,25 @@ export class GradeExportService {
       dataRow.getCell(7).value = supervisorName;
       dataRow.getCell(8).value = thesis.reviewer?.reviewer?.fullName ?? '';
 
-      // HD grade
-      dataRow.getCell(gradeStartCol).value = supervisorGrade?.score ?? 0;
-      // PB grade
-      dataRow.getCell(pbCol).value = reviewerGrade?.score ?? 0;
+      // Grades not entered yet stay blank, so they cannot be read as real zeros
+      dataRow.getCell(gradeStartCol).value = supervisorGrade?.score ?? null;
+      dataRow.getCell(pbCol).value = reviewerGrade?.score ?? null;
 
-      // UV grades per member
+      // One grade per council member
       gradingMembers.forEach((member, idx) => {
         const uvGrade = thesis.grades.find(
           (g) =>
             g.gradeType === GradeType.COUNCIL && g.graderId === member.userId,
         );
-        dataRow.getCell(uvStartCol + idx).value = uvGrade?.score ?? 0;
+        dataRow.getCell(uvStartCol + idx).value = uvGrade?.score ?? null;
       });
 
-      // Average formula
+      // Average to one decimal like the website, and only once every grade is in
       const startColLetter = this.colLetter(gradeStartCol);
       const endColLetter = this.colLetter(uvStartCol + uvCount - 1);
+      const gradeRange = `${startColLetter}${rowNum}:${endColLetter}${rowNum}`;
       dataRow.getCell(avgCol).value = {
-        formula: `ROUND(AVERAGE(${startColLetter}${rowNum}:${endColLetter}${rowNum}),0)`,
+        formula: `IF(COUNT(${gradeRange})=${uvCount + 2},ROUND(AVERAGE(${gradeRange}),1),"")`,
       } as ExcelJS.CellFormulaValue;
 
       // Style data cells
@@ -654,8 +655,13 @@ export class GradeExportService {
       const thesis = ct.thesis;
       const studentName =
         thesis.studentName ?? thesis.student?.fullName ?? 'Unknown';
-      // Sheet name limited to 31 chars in Excel
-      const sheetName = studentName.substring(0, 31);
+      const studentId = thesis.student?.userId ?? thesis.studentUserId ?? '';
+      // Excel limits sheet names to 31 chars and requires them to be unique, so
+      // students who share a name also get their ID
+      let sheetName = studentName.substring(0, 31);
+      if (workbook.getWorksheet(sheetName)) {
+        sheetName = `${studentName.substring(0, 30 - studentId.length)} ${studentId}`;
+      }
 
       const ws = workbook.addWorksheet(sheetName);
 
@@ -695,8 +701,7 @@ export class GradeExportService {
       r4.getCell(4).value = studentName;
       r4.getCell(6).value = 'ID:';
       r4.getCell(6).font = { bold: true, size: 10 };
-      r4.getCell(7).value =
-        thesis.student?.userId ?? thesis.studentUserId ?? '';
+      r4.getCell(7).value = studentId;
 
       // Row 5: Thesis title
       const r5 = ws.addRow([]);

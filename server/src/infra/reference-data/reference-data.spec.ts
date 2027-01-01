@@ -1,8 +1,5 @@
 // server/src/infra/reference-data/reference-data.spec.ts
-import {
-  DOMAIN_TAXONOMY,
-  BATCH_CREDIT_REQUIREMENTS,
-} from './reference-data';
+import { DOMAIN_TAXONOMY, BATCH_CREDIT_REQUIREMENTS } from './reference-data';
 
 describe('reference-data constants', () => {
   it('has groups, each with a name, description and at least one domain', () => {
@@ -23,7 +20,9 @@ describe('reference-data constants', () => {
 
   it('builds 35 batch requirements (7 years x 5 majors), unique per (year, major)', () => {
     expect(BATCH_CREDIT_REQUIREMENTS).toHaveLength(35);
-    const keys = BATCH_CREDIT_REQUIREMENTS.map((r) => `${r.batchYear}-${r.major}`);
+    const keys = BATCH_CREDIT_REQUIREMENTS.map(
+      (r) => `${r.batchYear}-${r.major}`,
+    );
     expect(new Set(keys).size).toBe(35);
     for (const r of BATCH_CREDIT_REQUIREMENTS) {
       expect(r.thesisCourseCredits).toBe(10);

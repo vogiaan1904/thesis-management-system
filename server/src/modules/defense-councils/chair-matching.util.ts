@@ -57,9 +57,7 @@ export interface ChairMatchingResult {
   infeasibleClusters: InfeasibleClusterDiagnostic[];
 }
 
-type EligibilityVerdict =
-  | { ok: true }
-  | { ok: false; reason: string };
+type EligibilityVerdict = { ok: true } | { ok: false; reason: string };
 
 function isEligible(
   candidate: ChairCandidate,
@@ -72,8 +70,7 @@ function isEligible(
   if (!alreadySeated && !cluster.hasRoomForExternalChair) {
     return {
       ok: false,
-      reason:
-        'cluster has no free seat (mandatory reviewers fill the council)',
+      reason: 'cluster has no free seat (mandatory reviewers fill the council)',
     };
   }
   return { ok: true };
@@ -262,7 +259,11 @@ export function checkChairCardinality(
   eligibleThesesCount: number,
   maxThesesPerCouncil: number,
   chairCandidates: ChairCandidate[],
-): { minCouncilsNeeded: number; totalChairCapacity: number; reason: string } | null {
+): {
+  minCouncilsNeeded: number;
+  totalChairCapacity: number;
+  reason: string;
+} | null {
   if (eligibleThesesCount === 0) return null;
   if (chairCandidates.length === 0) {
     return {

@@ -121,6 +121,7 @@ export class AppConfigService {
       host: this.get('REDIS_HOST') || 'localhost',
       port: this.getNumber('REDIS_PORT') || 6379,
       password: this.get('REDIS_PASSWORD') || '',
+      db: this.getNumber('REDIS_DB'),
     };
   }
 

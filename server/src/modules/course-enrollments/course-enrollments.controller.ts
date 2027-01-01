@@ -27,12 +27,8 @@ import {
   UploadThesisExcelDto,
 } from './dto/upload-excel.dto';
 import { UpdateEnrollmentCreditsDto } from './dto/update-enrollment-credits.dto';
-import { PaginationDto } from '../../common/dto/pagination.dto';
-
-function sanitizeCsvCell(value: string): string {
-  if (/^[=+\-@]/.test(value)) return `'${value}`;
-  return value;
-}
+import { parsePagination } from '../../common/utils/pagination.util';
+import { toCsvCell } from '../../common/utils/csv.util';
 
 @Controller('course-enrollments')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -141,12 +137,7 @@ export class CourseEnrollmentsController {
     },
   ) {
     const { periodId, courseType, page, limit } = query;
-    const pagination = new PaginationDto();
-    pagination.page = Math.max(1, parseInt(page || '1', 10) || 1);
-    pagination.limit = Math.min(
-      100,
-      Math.max(1, parseInt(limit || '10', 10) || 10),
-    );
+    const pagination = parsePagination(page, limit);
 
     return this.courseEnrollmentsService.findAllBatches(
       { periodId, courseType },
@@ -171,7 +162,7 @@ export class CourseEnrollmentsController {
     const header = 'Student ID,Full Name,Credits,Created At';
     const rows = data.map(
       (e) =>
-        `"${sanitizeCsvCell(e.studentId)}","${sanitizeCsvCell(e.studentName)}",${e.credits ?? ''},"${e.createdAt?.toISOString() ?? ''}"`,
+        `${toCsvCell(e.studentId)},${toCsvCell(e.studentName)},${e.credits ?? ''},"${e.createdAt?.toISOString() ?? ''}"`,
     );
     const csv = [header, ...rows].join('\n');
 
@@ -209,12 +200,7 @@ export class CourseEnrollmentsController {
       sortBy,
       sortOrder,
     } = query;
-    const pagination = new PaginationDto();
-    pagination.page = Math.max(1, parseInt(page || '1', 10) || 1);
-    pagination.limit = Math.min(
-      100,
-      Math.max(1, parseInt(limit || '10', 10) || 10),
-    );
+    const pagination = parsePagination(page, limit);
     if (sortBy) pagination.sortBy = sortBy;
     if (sortOrder) pagination.sortOrder = sortOrder;
 

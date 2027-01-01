@@ -14,7 +14,6 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response, Express } from 'express';
-import { memoryStorage } from 'multer';
 import { PreThesisService } from './pre-thesis.service';
 import { StorageService } from '../../infra/storage/storage.service';
 import { CreatePreThesisSubmissionDto } from './dto/create-pre-thesis-submission.dto';
@@ -23,6 +22,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { documentUploadOptions } from '../../common/utils/document-upload.util';
 import { UserRole } from '@prisma/client';
 import {
   ApiTags,
@@ -33,33 +33,6 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-
-// Multer configuration for pre-thesis file uploads (memory storage — files go to S3, not disk)
-const multerConfig = {
-  storage: memoryStorage(),
-  fileFilter: (
-    req: Express.Request,
-    file: Express.Multer.File,
-    callback: (error: Error | null, acceptFile: boolean) => void,
-  ) => {
-    const allowedMimes = [
-      'application/pdf',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/msword',
-    ];
-    const allowedExtensions = /\.(pdf|docx|doc)$/i;
-    const mimeOk = allowedMimes.includes(file.mimetype);
-    const extOk = allowedExtensions.test(file.originalname);
-    if (mimeOk && extOk) {
-      callback(null, true);
-    } else {
-      callback(new Error('Only PDF and DOCX files are allowed'), false);
-    }
-  },
-  limits: {
-    fileSize: 50 * 1024 * 1024, // 50MB max
-  },
-};
 
 @ApiTags('pre-thesis')
 @Controller('pre-thesis')
@@ -140,7 +113,7 @@ export class PreThesisController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.STUDENT)
   @Post(':id/submissions')
-  @UseInterceptors(FileInterceptor('file', multerConfig))
+  @UseInterceptors(FileInterceptor('file', documentUploadOptions))
   @ApiOperation({
     summary: 'Submit a pre-thesis deliverable (report or repository)',
   })

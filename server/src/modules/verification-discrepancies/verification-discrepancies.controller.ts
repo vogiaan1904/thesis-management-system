@@ -14,7 +14,8 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { PaginationDto } from '../../common/dto/pagination.dto';
+import { parsePagination } from '../../common/utils/pagination.util';
+import { toCsvCell } from '../../common/utils/csv.util';
 import {
   UserRole,
   User,
@@ -72,9 +73,7 @@ export class VerificationDiscrepanciesController {
     @Query('sortBy') sortBy?: string,
     @Query('sortOrder') sortOrder?: 'asc' | 'desc',
   ) {
-    const pagination = new PaginationDto();
-    if (page) pagination.page = parseInt(page, 10);
-    if (limit) pagination.limit = parseInt(limit, 10);
+    const pagination = parsePagination(page, limit);
     if (sortBy) pagination.sortBy = sortBy;
     if (sortOrder) pagination.sortOrder = sortOrder;
 
@@ -155,14 +154,14 @@ export class VerificationDiscrepanciesController {
 
     const rows = discrepancies.map((d) =>
       [
-        d.studentId,
-        `"${(d.studentName || '').replace(/"/g, '""')}"`,
+        toCsvCell(d.studentId),
+        toCsvCell(d.studentName),
         d.discrepancyType,
         d.courseType,
         d.status,
         d.action || '',
-        `"${(d.resolution || '').replace(/"/g, '""')}"`,
-        d.resolver?.fullName || '',
+        toCsvCell(d.resolution),
+        toCsvCell(d.resolver?.fullName),
         d.resolvedAt ? new Date(d.resolvedAt).toISOString() : '',
         new Date(d.createdAt).toISOString(),
       ].join(','),

@@ -13,8 +13,9 @@ cd server && npm test                                 # all server unit tests
 cd client && npx tsc --noEmit                         # typecheck client
 ```
 
-Before reporting a change as done, typecheck each half you touched and run the
-server tests for the modules you touched.
+A Stop hook (`.claude/hooks/typecheck.sh`) typechecks both halves whenever you
+finish. It does not run tests, so run the server tests for the modules you touched
+before reporting a change as done.
 
 ## Domain rules
 

@@ -25,6 +25,7 @@ export default [
         Buffer: 'readonly',
         console: 'readonly',
         fetch: 'readonly',
+        setTimeout: 'readonly',
         // Jest
         describe: 'readonly',
         it: 'readonly',

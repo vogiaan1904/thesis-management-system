@@ -141,3 +141,19 @@ export function getSortParams(
 
   return { [field]: order };
 }
+
+const MAX_LIMIT = 100;
+
+/**
+ * Builds pagination from raw query strings, for endpoints that don't bind PaginationDto.
+ * Zero and non-numeric values fall back to the defaults; the rest is clamped.
+ */
+export function parsePagination(page?: string, limit?: string): PaginationDto {
+  const pagination = new PaginationDto();
+  pagination.page = Math.max(1, parseInt(page, 10) || pagination.page);
+  pagination.limit = Math.min(
+    MAX_LIMIT,
+    Math.max(1, parseInt(limit, 10) || pagination.limit),
+  );
+  return pagination;
+}

@@ -55,8 +55,7 @@ export const DOMAIN_TAXONOMY: DomainGroupDefinition[] = [
   },
   {
     group: 'Natural Language Processing',
-    description:
-      'Text and language understanding, generation, and processing',
+    description: 'Text and language understanding, generation, and processing',
     domains: [
       'Natural Language Processing',
       'Text Mining',
@@ -302,8 +301,7 @@ export const DOMAIN_TAXONOMY: DomainGroupDefinition[] = [
   },
   {
     group: 'Algorithms & Complexity',
-    description:
-      'Algorithm design, computational complexity, and optimization',
+    description: 'Algorithm design, computational complexity, and optimization',
     domains: [
       'Algorithms',
       'Computational Complexity',
@@ -378,8 +376,7 @@ export const DOMAIN_TAXONOMY: DomainGroupDefinition[] = [
   },
   {
     group: 'Education Technology',
-    description:
-      'E-learning, intelligent tutoring, and educational computing',
+    description: 'E-learning, intelligent tutoring, and educational computing',
     domains: [
       'Educational Technology',
       'E-Learning',
