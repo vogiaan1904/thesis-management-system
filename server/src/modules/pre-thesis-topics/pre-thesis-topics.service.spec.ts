@@ -178,6 +178,36 @@ describe('PreThesisTopicsService', () => {
       expect(prisma.preThesisTopic.update).not.toHaveBeenCalled();
     });
 
+    it('should allow lowering the limit to the number of enrolled students', async () => {
+      storedTopic({ currentStudents: 2 });
+
+      await service.update('topic-1', OWNER, { maxStudents: 2 });
+
+      expect(prisma.preThesisTopic.update.mock.calls[0][0].data).toEqual({
+        maxStudents: 2,
+      });
+    });
+
+    it.each([
+      [
+        'a limit below the number of enrolled students',
+        { currentStudents: 2 },
+        { maxStudents: 1 },
+      ],
+      [
+        'any change in an archived period',
+        { period: { id: 'period-1', status: 'ARCHIVED' } },
+        { title: 'New title' },
+      ],
+    ])('should refuse %s', async (_reason, overrides, dto) => {
+      storedTopic(overrides);
+
+      await expect(service.update('topic-1', OWNER, dto)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.preThesisTopic.update).not.toHaveBeenCalled();
+    });
+
     it('should replace the domains when a new list is given', async () => {
       storedTopic();
       prisma.domain.findMany.mockResolvedValue([{ id: 'ai' }]);
