@@ -53,8 +53,12 @@ describe('ThesisService — Edge Case Fixes', () => {
         .mockResolvedValueOnce({ ...thesis, status: 'DROPPED' });
       prisma.thesis.update.mockResolvedValue({ ...thesis, status: 'DROPPED' });
 
-      const result = await service.markDropped('t1', 'sup1');
-      expect(result).toBeDefined();
+      await service.markDropped('t1', 'sup1');
+
+      expect(prisma.thesis.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { status: 'DROPPED' },
+      });
     });
 
     it('should allow drop from SUBMITTED', async () => {
@@ -71,8 +75,12 @@ describe('ThesisService — Edge Case Fixes', () => {
         .mockResolvedValueOnce({ ...thesis, status: 'DROPPED' });
       prisma.thesis.update.mockResolvedValue({ ...thesis, status: 'DROPPED' });
 
-      const result = await service.markDropped('t1', 'sup1');
-      expect(result).toBeDefined();
+      await service.markDropped('t1', 'sup1');
+
+      expect(prisma.thesis.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { status: 'DROPPED' },
+      });
     });
 
     it('should allow drop from PHASE1_GRADING and clean up grades', async () => {
@@ -91,9 +99,12 @@ describe('ThesisService — Edge Case Fixes', () => {
       prisma.thesisReviewer.deleteMany.mockResolvedValue({ count: 1 });
       prisma.thesis.update.mockResolvedValue({ ...thesis, status: 'DROPPED' });
 
-      const result = await service.markDropped('t1', 'sup1');
+      await service.markDropped('t1', 'sup1');
 
-      expect(result).toBeDefined();
+      expect(prisma.thesis.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { status: 'DROPPED' },
+      });
       expect(prisma.thesisGrade.deleteMany).toHaveBeenCalledWith({
         where: { thesisId: 't1' },
       });
@@ -165,8 +176,17 @@ describe('ThesisService — Edge Case Fixes', () => {
         enrollmentStatus: 'ADMIN_REVOKED',
       });
 
-      const result = await service.revokeEnrollment('t1', 'admin1', 'reason');
-      expect(result).toBeDefined();
+      await service.revokeEnrollment('t1', 'admin1', 'reason');
+
+      expect(prisma.thesis.update.mock.calls[0][0]).toMatchObject({
+        where: { id: 't1' },
+        data: {
+          enrollmentStatus: 'ADMIN_REVOKED',
+          enrollmentAdminComment: 'reason',
+          enrollmentVerifiedBy: 'admin1',
+        },
+      });
+      expect(prisma.thesisGrade.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should block revoke for PHASE1_GRADING thesis without force', async () => {
@@ -226,15 +246,29 @@ describe('ThesisService — Edge Case Fixes', () => {
         enrollmentStatus: 'ADMIN_REVOKED',
       });
 
-      const result = await service.revokeEnrollment(
-        't1',
-        'admin1',
-        'reason',
-        true,
-      );
-      expect(result).toBeDefined();
-      expect(prisma.thesisGrade.deleteMany).toHaveBeenCalled();
-      expect(prisma.thesisReviewer.deleteMany).toHaveBeenCalled();
+      await service.revokeEnrollment('t1', 'admin1', 'reason', true);
+
+      expect(prisma.thesis.update.mock.calls[0][0]).toMatchObject({
+        where: { id: 't1' },
+        data: {
+          enrollmentStatus: 'ADMIN_REVOKED',
+          status: 'DROPPED',
+          finalGrade: null,
+          completedAt: null,
+        },
+      });
+      expect(prisma.gradeCriteria.deleteMany).toHaveBeenCalledWith({
+        where: { thesisGradeId: { in: ['g1'] } },
+      });
+      for (const model of [
+        prisma.thesisGrade,
+        prisma.thesisReviewer,
+        prisma.defenseCouncilThesis,
+      ]) {
+        expect(model.deleteMany).toHaveBeenCalledWith({
+          where: { thesisId: 't1' },
+        });
+      }
     });
 
     it('should emit ENROLLMENT_REVOKED notification', async () => {

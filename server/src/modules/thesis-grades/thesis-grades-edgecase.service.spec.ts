@@ -73,12 +73,17 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         status: 'NOT_ELIGIBLE',
       });
 
-      const result = await service.submitSupervisorGrade(
+      await service.submitSupervisorGrade(
         { thesisId: 't1', criteria: lowCriteria },
         'sup1',
       );
 
-      expect(result).toBeDefined();
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 't1' },
+          data: expect.objectContaining({ status: 'NOT_ELIGIBLE' }),
+        }),
+      );
       expect(prisma.thesisGrade.upsert).toHaveBeenCalled();
     });
 
@@ -101,12 +106,17 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         status: 'ELIGIBLE_FOR_DEFENSE',
       });
 
-      const result = await service.submitSupervisorGrade(
+      await service.submitSupervisorGrade(
         { thesisId: 't1', criteria: validCriteria },
         'sup1',
       );
 
-      expect(result).toBeDefined();
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 't1' },
+          data: expect.objectContaining({ status: 'ELIGIBLE_FOR_DEFENSE' }),
+        }),
+      );
     });
 
     it('should reject grading when thesis is DEFENSE_SCHEDULED', async () => {
@@ -181,12 +191,21 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         ]);
       prisma.thesis.update.mockResolvedValue({ id: 't1', status: 'COMPLETED' });
 
-      const result = await service.submitCouncilGrade(
+      await service.submitCouncilGrade(
         { thesisId: 't1', criteria: councilCriteria },
         'grader1',
       );
 
-      expect(result).toBeDefined();
+      // (60 + 70 + 75 + 80 + 65) / 5
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 't1' },
+          data: expect.objectContaining({
+            status: 'COMPLETED',
+            finalGrade: 70,
+          }),
+        }),
+      );
     });
 
     it('should allow re-grading when thesis is FAILED', async () => {
@@ -217,12 +236,20 @@ describe('ThesisGradesService — Grade Correction Edge Cases', () => {
         ]);
       prisma.thesis.update.mockResolvedValue({ id: 't1', status: 'COMPLETED' });
 
-      const result = await service.submitCouncilGrade(
+      await service.submitCouncilGrade(
         { thesisId: 't1', criteria: councilCriteria },
         'grader1',
       );
 
-      expect(result).toBeDefined();
+      expect(prisma.thesis.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 't1' },
+          data: expect.objectContaining({
+            status: 'COMPLETED',
+            finalGrade: 70,
+          }),
+        }),
+      );
     });
 
     it('should reject when thesis is PHASE1_GRADING', async () => {

@@ -425,9 +425,15 @@ describe('PreThesisApplicationsService', () => {
       prisma.preThesisApplication.update.mockResolvedValue(updatedApp);
       prisma.preThesisTopic.update.mockResolvedValue({});
 
-      await expect(
-        service.reviewApplication(INSTRUCTOR_ID, acceptDto),
-      ).resolves.toBeDefined();
+      await service.reviewApplication(INSTRUCTOR_ID, acceptDto);
+
+      expect(prisma.preThesisApplication.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: PreThesisApplicationStatus.INSTRUCTOR_ACCEPTED,
+          }),
+        }),
+      );
     });
 
     it('should allow review when period is REVIEW', async () => {
@@ -442,9 +448,15 @@ describe('PreThesisApplicationsService', () => {
       });
       prisma.preThesisApplication.update.mockResolvedValue(updatedApp);
 
-      await expect(
-        service.reviewApplication(INSTRUCTOR_ID, rejectDto),
-      ).resolves.toBeDefined();
+      await service.reviewApplication(INSTRUCTOR_ID, rejectDto);
+
+      expect(prisma.preThesisApplication.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: PreThesisApplicationStatus.INSTRUCTOR_DENIED,
+          }),
+        }),
+      );
     });
 
     it('should throw when period is ARCHIVED', async () => {
