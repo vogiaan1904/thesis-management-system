@@ -847,7 +847,7 @@ async function main() {
   console.log('[SEED:STAGING] Accounts:');
   console.log(`  Admin:       admin@example.com / ${SEED_ADMIN_PASSWORD}`);
   console.log(
-    `  Instructors: <initials><lastname>@hcmiu.edu.vn / ${SEED_INSTRUCTOR_PASSWORD}`,
+    `  Instructors: instructor<NN>@example.com / ${SEED_INSTRUCTOR_PASSWORD}`,
   );
   console.log(
     '               e.g. instructor05@example.com, instructor06@example.com, instructor09@example.com',

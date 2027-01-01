@@ -134,9 +134,9 @@ After seeding, use these accounts for testing:
 
 | Role       | Email                            | Password      |
 | ---------- | -------------------------------- | ------------- |
-| Admin      | admin.cse@hcmiu.edu.vn           | admin123      |
-| Instructor | nguyen.van.a@hcmiu.edu.vn        | instructor123 |
-| Student    | ITCSIU22999@student.hcmiu.edu.vn | student123    |
+| Admin      | admin@example.com                | admin123      |
+| Instructor | instructor01@example.com         | instructor123 |
+| Student    | student@example.com              | student123    |
 
 See [DEMO_DATA.md](./DEMO_DATA.md) for complete list and testing scenarios.
 

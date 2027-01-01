@@ -1,7 +1,7 @@
 -- =============================================================================
--- SQL Seed: Thesis Reviewer Assignments for HK22526
+-- SQL Seed: Thesis Reviewer Assignments for SEM2-2526
 --
--- Assigns reviewers to all SUBMITTED theses in the current period (HK22526).
+-- Assigns reviewers to all SUBMITTED theses in the current period (SEM2-2526).
 -- Run in a SQL query editor (pgAdmin, DBeaver, etc.) AFTER seed-students.sql.
 --
 -- Business rules:
@@ -11,39 +11,25 @@
 --   - ADMIN001 is recorded as the assigner
 --
 -- Reviewer rotation:
---   INST001 supervises -> INST002 reviews
---   INST002 supervises -> INST003 reviews
---   INST003 supervises -> INST004 reviews
---   INST004 supervises -> INST005 reviews
---   INST005 supervises -> INST006 reviews
---   INST006 supervises -> INST001 reviews
+--   each of the 23 instructors is reviewed by the next one (INST023 wraps to INST001)
 --
 -- Idempotent: skips theses that already have a reviewer.
 -- =============================================================================
 
--- STEP 1: Insert reviewer assignments for all SUBMITTED theses in HK22526
+-- STEP 1: Insert reviewer assignments for all SUBMITTED theses in SEM2-2526
 INSERT INTO thesis_reviewers (id, "thesisId", "reviewerId", "assignedBy", "assignedAt")
 SELECT
   gen_random_uuid(),
   t.id,
-  CASE
-    WHEN t."instructorId" = (SELECT id FROM users WHERE "userId" = 'INST001')
-      THEN (SELECT id FROM users WHERE "userId" = 'INST002')
-    WHEN t."instructorId" = (SELECT id FROM users WHERE "userId" = 'INST002')
-      THEN (SELECT id FROM users WHERE "userId" = 'INST003')
-    WHEN t."instructorId" = (SELECT id FROM users WHERE "userId" = 'INST003')
-      THEN (SELECT id FROM users WHERE "userId" = 'INST004')
-    WHEN t."instructorId" = (SELECT id FROM users WHERE "userId" = 'INST004')
-      THEN (SELECT id FROM users WHERE "userId" = 'INST005')
-    WHEN t."instructorId" = (SELECT id FROM users WHERE "userId" = 'INST005')
-      THEN (SELECT id FROM users WHERE "userId" = 'INST006')
-    WHEN t."instructorId" = (SELECT id FROM users WHERE "userId" = 'INST006')
-      THEN (SELECT id FROM users WHERE "userId" = 'INST001')
-  END,
+  (SELECT reviewer.id
+   FROM users supervisor
+   JOIN users reviewer
+     ON reviewer."userId" = 'INST' || lpad((substr(supervisor."userId", 5)::int % 23 + 1)::text, 3, '0')
+   WHERE supervisor.id = t."instructorId"),
   (SELECT id FROM users WHERE "userId" = 'ADMIN001'),
   NOW()
 FROM theses t
-WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
   AND t.status = 'SUBMITTED'
   AND NOT EXISTS (
     SELECT 1 FROM thesis_reviewers tr WHERE tr."thesisId" = t.id
@@ -52,7 +38,7 @@ WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
 -- STEP 2: Transition those theses from SUBMITTED to PHASE1_GRADING
 UPDATE theses
 SET status = 'PHASE1_GRADING', "updatedAt" = NOW()
-WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+WHERE "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
   AND status = 'SUBMITTED'
   AND EXISTS (
     SELECT 1 FROM thesis_reviewers tr WHERE tr."thesisId" = theses.id

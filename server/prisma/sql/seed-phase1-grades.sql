@@ -1,8 +1,8 @@
 -- =============================================================================
--- SQL Seed: Phase 1 Grades (Supervisor + Reviewer) for HK22526
+-- SQL Seed: Phase 1 Grades (Supervisor + Reviewer) for SEM2-2526
 --
 -- Inserts SUPERVISOR and REVIEWER grades with criteria-based scoring
--- for all PHASE1_GRADING theses in HK22526.
+-- for all PHASE1_GRADING theses in SEM2-2526.
 --
 -- Each grade has 7 criteria (GradeCriteria) matching the official rubric:
 --   #1: max 15  #2: max 10  #3: max 20  #4: max 20
@@ -53,7 +53,7 @@ FROM (
     ROW_NUMBER() OVER (ORDER BY t."createdAt", t.id) AS rn,
     CEIL(COUNT(*) OVER () * 0.85) AS passing_count
   FROM theses t
-  WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+  WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
     AND t.status = 'PHASE1_GRADING'
     AND NOT EXISTS (
       SELECT 1 FROM thesis_grades tg
@@ -81,7 +81,7 @@ CROSS JOIN (
 ) AS c("criterionIndex", "maxScore")
 WHERE tg."gradeType" = 'SUPERVISOR'
   AND tg."thesisId" IN (
-    SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+    SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
   )
   AND NOT EXISTS (
     SELECT 1 FROM grade_criteria gc
@@ -99,7 +99,7 @@ FROM (
   JOIN thesis_grades tg2 ON tg2.id = gc."thesisGradeId"
   WHERE tg2."gradeType" = 'SUPERVISOR'
     AND tg2."thesisId" IN (
-      SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+      SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
     )
   GROUP BY gc."thesisGradeId"
 ) criteria_sum
@@ -133,7 +133,7 @@ FROM (
     ROW_NUMBER() OVER (ORDER BY t."createdAt", t.id) AS rn,
     CEIL(COUNT(*) OVER () * 0.85) AS passing_count
   FROM theses t
-  WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+  WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
     AND t.status = 'PHASE1_GRADING'
     AND NOT EXISTS (
       SELECT 1 FROM thesis_grades tg
@@ -159,7 +159,7 @@ CROSS JOIN (
 ) AS c("criterionIndex", "maxScore")
 WHERE tg."gradeType" = 'REVIEWER'
   AND tg."thesisId" IN (
-    SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+    SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
   )
   AND NOT EXISTS (
     SELECT 1 FROM grade_criteria gc
@@ -175,7 +175,7 @@ FROM (
   JOIN thesis_grades tg2 ON tg2.id = gc."thesisGradeId"
   WHERE tg2."gradeType" = 'REVIEWER'
     AND tg2."thesisId" IN (
-      SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+      SELECT id FROM theses WHERE "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
     )
   GROUP BY gc."thesisGradeId"
 ) criteria_sum
@@ -185,7 +185,7 @@ WHERE tg.id = criteria_sum."thesisGradeId";
 -- (phase1 avg >= 50)
 UPDATE theses
 SET status = 'ELIGIBLE_FOR_DEFENSE', "updatedAt" = NOW()
-WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+WHERE "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
   AND status = 'PHASE1_GRADING'
   AND id IN (
     SELECT s.id FROM (
@@ -195,7 +195,7 @@ WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
       FROM theses t
       JOIN thesis_grades sup ON sup."thesisId" = t.id AND sup."gradeType" = 'SUPERVISOR'
       JOIN thesis_grades rev ON rev."thesisId" = t.id AND rev."gradeType" = 'REVIEWER'
-      WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+      WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
         AND t.status = 'PHASE1_GRADING'
     ) s
     WHERE s.phase1_avg >= 50
@@ -205,7 +205,7 @@ WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
 -- (phase1 avg < 50)
 UPDATE theses
 SET status = 'NOT_ELIGIBLE', "updatedAt" = NOW()
-WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+WHERE "periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
   AND status = 'PHASE1_GRADING'
   AND id IN (
     SELECT s.id FROM (
@@ -215,7 +215,7 @@ WHERE "periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
       FROM theses t
       JOIN thesis_grades sup ON sup."thesisId" = t.id AND sup."gradeType" = 'SUPERVISOR'
       JOIN thesis_grades rev ON rev."thesisId" = t.id AND rev."gradeType" = 'REVIEWER'
-      WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'HK22526')
+      WHERE t."periodId" = (SELECT id FROM periods WHERE code = 'SEM2-2526')
         AND t.status = 'PHASE1_GRADING'
     ) s
     WHERE s.phase1_avg < 50

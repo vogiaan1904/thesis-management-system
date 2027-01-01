@@ -872,15 +872,15 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
 
   describe('real-world scenario (matches grading sheet pattern)', () => {
     it('should reproduce the expected council from the department example', async () => {
-      // Simulates: Demo Instructor 09 (4 theses), Demo Instructor 20 (5 theses)
-      // Cross-review: Supervisor A reviews Supervisor B's, Supervisor B reviews Supervisor A's, Reviewer C reviews both
+      // Simulates: Supervisor A (4 theses), Supervisor B (5 theses)
+      // Cross-review: A reviews B's, B reviews A's, Reviewer C reviews both
       const theses = [
-        // Demo Instructor 09's theses
+        // Supervisor A's theses
         makeThesis('t1', 'son', 'tung'),
         makeThesis('t2', 'son', 'phuong'),
         makeThesis('t3', 'son', 'tung'),
         makeThesis('t4', 'son', 'phuong'),
-        // Demo Instructor 20's theses
+        // Supervisor B's theses
         makeThesis('t5', 'tung', 'son'),
         makeThesis('t6', 'tung', 'son'),
         makeThesis('t7', 'tung', 'phuong'),
@@ -903,11 +903,11 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
         chairCandidates: [{ userId: 'phuong' }],
       });
 
-      // Supervisor A + Supervisor B merged (shared reviewers), 9 theses ≤ 10, 2 supervisors ≤ 3
+      // A + B merged (shared reviewers), 9 theses ≤ 10, 2 supervisors ≤ 3
       expect(result).toHaveLength(1);
       expect(result[0].theses).toHaveLength(9);
 
-      // Supervisor A and Supervisor B are mandatory (supervisors), Reviewer C fills remaining seat (reviewer)
+      // A and B are mandatory (supervisors), Reviewer C fills remaining seat (reviewer)
       const memberIds = result[0].members.map((m) => m.userId).sort();
       expect(memberIds).toEqual(['phuong', 'son', 'tung']);
 
@@ -916,7 +916,7 @@ describe('DefenseCouncilsService — generateDraftCouncils', () => {
       expect(chair!.userId).toBe('phuong');
       expect(chair!.isSupervisor).toBe(false);
 
-      // Supervisor A or Supervisor B should be Secretary (both are supervisors)
+      // A or B should be Secretary (both are supervisors)
       const secretary = result[0].members.find((m) => m.role === 'SECRETARY');
       expect(['son', 'tung']).toContain(secretary!.userId);
       expect(secretary!.isSupervisor).toBe(true);
