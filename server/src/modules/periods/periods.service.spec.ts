@@ -527,9 +527,14 @@ describe('PeriodsService', () => {
         makePeriod({ status: 'REGISTRATION' }),
       );
 
-      await expect(
-        service.update('period-1', { maxApplicationsPerStudent: 5 }),
-      ).resolves.toBeDefined();
+      await service.update('period-1', { maxApplicationsPerStudent: 5 });
+
+      expect(prisma.period.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'period-1' },
+          data: expect.objectContaining({ maxApplicationsPerStudent: 5 }),
+        }),
+      );
     });
 
     it('should update a period in REVIEW status', async () => {
@@ -537,9 +542,14 @@ describe('PeriodsService', () => {
       prisma.period.findUnique.mockResolvedValue(period);
       prisma.period.update.mockResolvedValue(makePeriod({ status: 'REVIEW' }));
 
-      await expect(
-        service.update('period-1', { maxApplicationsPerStudent: 5 }),
-      ).resolves.toBeDefined();
+      await service.update('period-1', { maxApplicationsPerStudent: 5 });
+
+      expect(prisma.period.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'period-1' },
+          data: expect.objectContaining({ maxApplicationsPerStudent: 5 }),
+        }),
+      );
     });
 
     it('should update a period in VERIFICATION status', async () => {
@@ -549,9 +559,14 @@ describe('PeriodsService', () => {
         makePeriod({ status: 'VERIFICATION' }),
       );
 
-      await expect(
-        service.update('period-1', { maxApplicationsPerStudent: 5 }),
-      ).resolves.toBeDefined();
+      await service.update('period-1', { maxApplicationsPerStudent: 5 });
+
+      expect(prisma.period.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'period-1' },
+          data: expect.objectContaining({ maxApplicationsPerStudent: 5 }),
+        }),
+      );
     });
 
     it('should throw BadRequestException when updating EXECUTION period', async () => {
@@ -991,6 +1006,17 @@ describe('PeriodsService', () => {
   // setCurrent
   // =========================================================================
   describe('setCurrent', () => {
+    const expectOnlyCurrent = (id: string) => {
+      expect(prisma.period.updateMany).toHaveBeenCalledWith({
+        where: { isCurrent: true },
+        data: { isCurrent: false },
+      });
+      expect(prisma.period.update).toHaveBeenCalledWith({
+        where: { id },
+        data: { isCurrent: true },
+      });
+    };
+
     it('should set a REGISTRATION period as current', async () => {
       const period = makePeriod({ status: 'REGISTRATION' });
       // First call: findOne in setCurrent, second call: findOne at end
@@ -1016,7 +1042,9 @@ describe('PeriodsService', () => {
       prisma.period.updateMany.mockResolvedValue({ count: 0 });
       prisma.period.update.mockResolvedValue({ ...period, isCurrent: true });
 
-      await expect(service.setCurrent('period-1')).resolves.toBeDefined();
+      await service.setCurrent('period-1');
+
+      expectOnlyCurrent('period-1');
     });
 
     it('should set a VERIFICATION period as current', async () => {
@@ -1028,7 +1056,9 @@ describe('PeriodsService', () => {
       prisma.period.updateMany.mockResolvedValue({ count: 0 });
       prisma.period.update.mockResolvedValue({ ...period, isCurrent: true });
 
-      await expect(service.setCurrent('period-1')).resolves.toBeDefined();
+      await service.setCurrent('period-1');
+
+      expectOnlyCurrent('period-1');
     });
 
     it('should unset previous current period and set new one', async () => {
@@ -1131,7 +1161,9 @@ describe('PeriodsService', () => {
       prisma.period.updateMany.mockResolvedValue({ count: 1 });
       prisma.period.update.mockResolvedValue({ ...period, isCurrent: true });
 
-      await expect(service.setCurrent('period-new')).resolves.toBeDefined();
+      await service.setCurrent('period-new');
+
+      expectOnlyCurrent('period-new');
     });
 
     it('should allow setting when same period is already current', async () => {
@@ -1149,7 +1181,9 @@ describe('PeriodsService', () => {
       prisma.period.update.mockResolvedValue(period);
 
       // Should not throw because currentPeriod.id === id
-      await expect(service.setCurrent('period-1')).resolves.toBeDefined();
+      await service.setCurrent('period-1');
+
+      expectOnlyCurrent('period-1');
     });
 
     it('should throw NotFoundException when period does not exist', async () => {
