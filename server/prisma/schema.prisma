@@ -50,7 +50,7 @@ enum ThesisStatus {
   DEFENSE_SCHEDULED // Assigned to a defense council
   COMPLETED // All grades in, final avg >= 50
   FAILED // Final avg < 50 (terminal)
-  DROPPED // Supervisor marked during progress check (terminal)
+  DROPPED // Supervisor marked during progress check, or admin revoked enrollment (terminal)
 }
 
 // Pre-thesis execution status

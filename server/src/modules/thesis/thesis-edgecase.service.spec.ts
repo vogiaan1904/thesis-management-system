@@ -156,7 +156,7 @@ describe('ThesisService — Edge Case Fixes', () => {
   describe('revokeEnrollment — grading guard', () => {
     const basePeriod = { id: 'p1', status: 'EXECUTION' };
 
-    it('should allow revoke for IN_PROGRESS thesis without force', async () => {
+    it('should drop an IN_PROGRESS thesis without force', async () => {
       const thesis = {
         id: 't1',
         status: 'IN_PROGRESS',
@@ -184,6 +184,7 @@ describe('ThesisService — Edge Case Fixes', () => {
           enrollmentStatus: 'ADMIN_REVOKED',
           enrollmentAdminComment: 'reason',
           enrollmentVerifiedBy: 'admin1',
+          status: 'DROPPED',
         },
       });
       expect(prisma.thesisGrade.deleteMany).not.toHaveBeenCalled();
@@ -300,6 +301,64 @@ describe('ThesisService — Edge Case Fixes', () => {
           instructorId: 'sup1',
         }),
       );
+    });
+  });
+
+  describe('bulkRevokeEnrollments', () => {
+    const setup = (...statuses: string[]) => {
+      prisma.thesis.findMany.mockResolvedValue(
+        statuses.map((status, i) => ({
+          id: `t${i + 1}`,
+          status,
+          periodId: 'p1',
+        })),
+      );
+      prisma.period.findMany.mockResolvedValue([
+        { id: 'p1', status: 'EXECUTION' },
+      ]);
+      prisma.thesisGrade.findMany.mockResolvedValue([]);
+    };
+
+    it('should revoke and drop every IN_PROGRESS thesis', async () => {
+      setup('IN_PROGRESS', 'IN_PROGRESS');
+
+      await service.bulkRevokeEnrollments(['t1', 't2'], 'admin1', 'reason');
+
+      expect(prisma.thesis.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['t1', 't2'] } },
+        data: expect.objectContaining({
+          enrollmentStatus: 'ADMIN_REVOKED',
+          status: 'DROPPED',
+        }),
+      });
+      expect(prisma.thesisGrade.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('should change nothing when one thesis is past IN_PROGRESS', async () => {
+      setup('IN_PROGRESS', 'COMPLETED');
+
+      await expect(
+        service.bulkRevokeEnrollments(['t1', 't2'], 'admin1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.thesis.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('should clear grading data and drop all theses when forced', async () => {
+      setup('IN_PROGRESS', 'PHASE1_GRADING');
+
+      await service.bulkRevokeEnrollments(['t1', 't2'], 'admin1', '', true);
+
+      expect(prisma.thesisReviewer.deleteMany).toHaveBeenCalledWith({
+        where: { thesisId: { in: ['t2'] } },
+      });
+      expect(prisma.thesis.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['t1', 't2'] } },
+        data: expect.objectContaining({
+          status: 'DROPPED',
+          finalGrade: null,
+          completedAt: null,
+        }),
+      });
     });
   });
 });

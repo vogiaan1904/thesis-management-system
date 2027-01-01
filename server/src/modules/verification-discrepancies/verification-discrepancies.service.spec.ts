@@ -240,6 +240,30 @@ describe('VerificationDiscrepanciesService', () => {
       );
     });
 
+    it.each([
+      ['drop an IN_PROGRESS', 'IN_PROGRESS', 'DROPPED'],
+      ['keep the status of a graded', 'COMPLETED', undefined],
+    ])(
+      'should %s thesis when its enrollment is revoked',
+      async (_behavior, status, savedStatus) => {
+        prisma.verificationDiscrepancy.findUnique.mockResolvedValue(
+          makeDiscrepancy({ courseType: CourseType.THESIS }),
+        );
+        prisma.thesis.findUnique.mockResolvedValue({ id: ENTITY_ID, status });
+
+        await service.resolveWithAction(
+          DISCREPANCY_ID,
+          DiscrepancyAction.REMOVE_APPLICATION,
+          'Not enrolled in EDUSoft',
+          ADMIN_ID,
+        );
+
+        expect(prisma.thesis.update.mock.calls[0][0].data.status).toBe(
+          savedStatus,
+        );
+      },
+    );
+
     // ── GRANT_EXEMPTION (Pre-Thesis) ──
     it('should revert pre-thesis application to INSTRUCTOR_ACCEPTED', async () => {
       const discrepancy = makeDiscrepancy();

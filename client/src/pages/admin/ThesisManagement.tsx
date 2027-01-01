@@ -736,7 +736,7 @@ export default function ThesisManagement() {
         onClose={() => setConfirmRevokeId(null)}
         onConfirm={() => confirmRevokeId && handleRevokeEnrollment(confirmRevokeId)}
         title="Revoke Enrollment"
-        message="Revoke this thesis enrollment? The student and instructor will be notified."
+        message="Revoke this thesis enrollment? The thesis will be marked as Dropped, which cannot be undone. The student and instructor will be notified."
         variant="danger"
         isLoading={revokeEnrollmentMutation.isPending}
       />
@@ -747,7 +747,7 @@ export default function ThesisManagement() {
         onClose={() => setShowBulkRevokeModal(false)}
         onConfirm={handleBulkRevokeEnrollment}
         title="Bulk Revoke Enrollments"
-        message={`Revoke enrollment for ${selectedRevocableEnrollments.length} thesis(es)? Already-revoked entries will be skipped.`}
+        message={`Revoke enrollment for ${selectedRevocableEnrollments.length} thesis(es)? They will be marked as Dropped, which cannot be undone. Already-revoked entries will be skipped.`}
         variant="danger"
         isLoading={bulkRevokeEnrollmentMutation.isPending}
       />
