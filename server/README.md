@@ -303,8 +303,8 @@ docker-compose up -d
 # Unit tests
 npm run test
 
-# E2E tests
-npm run test:e2e
+# E2E tests (erases the database, whose name must end in _test)
+DATABASE_URL=postgresql://root:root@localhost:5432/tms_test npm run test:e2e
 
 # Test coverage
 npm run test:cov

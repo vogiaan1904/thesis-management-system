@@ -232,7 +232,7 @@ Feature work branches off `dev` and merges back via pull request. Delete feature
 
 ### Testing
 
-The backend has 658 unit tests across 35 suites covering services, business rules, permissions, and status transitions:
+The backend has unit tests for services, business rules, and status transitions, and end-to-end tests for login, roles, and the EDUSoft import. See [`server/CLAUDE.md`](server/CLAUDE.md) for the end-to-end setup.
 
 ```bash
 cd server && npm test

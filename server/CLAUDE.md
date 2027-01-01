@@ -14,8 +14,16 @@ npx jest -t "part of a test name"
 npx eslint src/modules/<module>                        # lint without writing
 ```
 
-`npm run lint` runs with `--fix` over the whole server and rewrites files. Use the
-scoped command above to keep unrelated changes out of your diff.
+`npm run lint` rewrites files across the whole server; `npm run lint:check` (what CI
+runs) only reports.
+
+E2E tests need Postgres and Redis running. They erase the database they use, so they
+refuse any whose name doesn't end in `_test`:
+
+```bash
+docker exec tms-postgres createdb -U root tms_test   # once
+DATABASE_URL=postgresql://root:root@localhost:5432/tms_test npm run test:e2e
+```
 
 ## Conventions
 
