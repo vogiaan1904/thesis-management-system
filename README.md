@@ -181,12 +181,12 @@ npm run dev                   # http://localhost:5173
 | Variable | Default | Applies to |
 |----------|---------|------------|
 | `SEED_ADMIN_PASSWORD` | `admin123` | `admin@example.com` |
-| `SEED_INSTRUCTOR_PASSWORD` | `instructor123` | All seeded instructor accounts |
-| `SEED_STUDENT_PASSWORD` | `student123` | The demo student account |
+| `SEED_INSTRUCTOR_PASSWORD` | `instructor123` | `instructor01@example.com` to `instructor23@example.com` |
+| `SEED_STUDENT_PASSWORD` | `student123` | `student@example.com` |
 
 The seed prints the accounts it created when it finishes. **Set real values in `.env` before seeding anything reachable from the internet.**
 
-Bulk student fixtures are seeded separately from `server/prisma/sql/`, after the main seed. These contain real cohort data and should not be loaded into a public environment.
+Bulk student fixtures are seeded separately from `server/prisma/sql/`, after the main seed. All people, IDs, emails, and thesis titles in them are fictional and produced by `server/prisma/generate-seed-sql.js`.
 
 ### Environment variables
 
@@ -314,7 +314,7 @@ Pushing to `staging` triggers the deploy; `main` is not wired to an automatic de
 
 - `MICROSOFT_TENANT_ID`, client ID, and client secret must point at your own Entra ID app registration, with redirect URIs matching your domain.
 - `admin_emails` determines who receives the ADMIN role on first login. Set it before anyone signs in.
-- `server/prisma/sql/` contains real student cohort data used as fixtures. Treat it as personal data: keep the repository private, or remove those files before making it public.
+- Seed data is fictional. Never commit real student or staff data; keep source files in the gitignored `docs/` directory. Register real instructors through the admin instructor pre-registration feature, not through a seed file.
 
 ---
 

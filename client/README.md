@@ -59,20 +59,11 @@ npm run preview
 
 ### Demo Login
 
-After backend seeding, use these CSE-HCMIU accounts for testing:
+After `npm run db:reset` in `server/`, use these fictional accounts (passwords come from the `SEED_*` variables in `server/.env`):
 
-**Students:**
-- ITCSIU22999@student.hcmiu.edu.vn (IT major)
-- ITITDS22242@student.hcmiu.edu.vn (DS major)
-- ITITCS22243@student.hcmiu.edu.vn (CS major)
-
-**Instructors:**
-- nguyen.van.a@hcmiu.edu.vn
-- tran.thi.b@hcmiu.edu.vn
-- le.van.c@hcmiu.edu.vn
-
-**Administrator:**
-- admin.cse@hcmiu.edu.vn
+- **Student:** student@example.com
+- **Instructors:** instructor01@example.com to instructor23@example.com
+- **Administrator:** admin@example.com
 
 ## Project Structure
 

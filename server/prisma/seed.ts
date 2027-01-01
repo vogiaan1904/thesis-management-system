@@ -1488,10 +1488,10 @@ async function main() {
   console.log('[SEED] Test accounts:');
   console.log(`  Admin: admin@example.com / ${SEED_ADMIN_PASSWORD}`);
   console.log(
-    `  Instructors: <name>@hcmiu.edu.vn / ${SEED_INSTRUCTOR_PASSWORD} (23 instructors)`,
+    `  Instructors: instructor<NN>@example.com / ${SEED_INSTRUCTOR_PASSWORD} (23 instructors)`,
   );
   console.log(
-    '  e.g. instructor01@example.com, instructor05@example.com, instructor09@example.com',
+    '  e.g. instructor01@example.com ... instructor23@example.com',
   );
   console.log('');
   console.log('[SEED] Periods:');
@@ -1512,7 +1512,7 @@ async function main() {
   );
   console.log('');
   console.log(
-    `[SEED] 1 demo student: student@student.hcmiu.edu.vn / ${SEED_STUDENT_PASSWORD}`,
+    `[SEED] 1 demo student: student@example.com / ${SEED_STUDENT_PASSWORD}`,
   );
   console.log(
     '[SEED] Bulk students are seeded separately via SQL (prisma/sql/).',

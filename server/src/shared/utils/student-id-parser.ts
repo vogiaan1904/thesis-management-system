@@ -8,7 +8,7 @@
  * - BB: Batch year (2 digits) - e.g., 22 for 2022
  * - XXX: Sequence number (3 digits)
  *
- * Example: ITCSIU22999 = IT dept + CS major + IU program + batch 22 + seq 241
+ * Example: ITCSIU22999 = IT dept + CS major + IU program + batch 22 + seq 999
  *
  * Note: This is CSE-specific, only recognizes IT majors
  */
