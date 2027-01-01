@@ -1,4 +1,31 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(!**/.env.example)",
+      "Read(**/vault.yml)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(*git push*--force*)",
+      "Bash(*git push* -f*)",
+      "Bash(*ansible-vault *)"
+    ],
+    "ask": [
+      "Bash(*npm run db:reset*)",
+      "Bash(*npm run db:fresh*)",
+      "Bash(*npm run prisma:reset*)",
+      "Bash(*prisma migrate reset*)",
+      "Bash(*prisma db push*)",
+      "Bash(*docker compose* down*)",
+      "Bash(*docker-compose* down*)",
+      "Bash(*docker volume *)",
+      "Bash(*ansible-playbook *)",
+      "Bash(*gh secret *)"
+    ]
+  },
   "hooks": {
     "Stop": [
       {

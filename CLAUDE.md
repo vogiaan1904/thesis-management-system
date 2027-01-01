@@ -39,6 +39,14 @@ before reporting a change as done.
 
 Branch from `dev` and open pull requests into `dev`. `main` is released code.
 
+## Secrets
+
+- Never read or print values from `.env*` or `vault.yml`, including through scripts,
+  `docker exec env`, or `docker compose config`. Use `.env.example` for key names.
+- This repository is public. Stage files by name and check the staged diff for secrets.
+- Start `Bash(...)` deny and ask rules in `.claude/settings.json` with `*`. Hooks can
+  prefix a command, and a rule anchored to the start then silently stops matching.
+
 ## Keeping these files useful
 
 Add a line only for something the code does not show: a trap, a decision, or a
