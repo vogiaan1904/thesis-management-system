@@ -6,7 +6,9 @@ import { createMockPrismaService } from '../../test/helpers/prisma.mock';
 import { ReferenceDataSeederService } from './reference-data-seeder.service';
 import { seedReferenceData } from './seed-reference-data';
 
-const mockedSeed = seedReferenceData as jest.MockedFunction<typeof seedReferenceData>;
+const mockedSeed = seedReferenceData as jest.MockedFunction<
+  typeof seedReferenceData
+>;
 
 describe('ReferenceDataSeederService', () => {
   let service: ReferenceDataSeederService;

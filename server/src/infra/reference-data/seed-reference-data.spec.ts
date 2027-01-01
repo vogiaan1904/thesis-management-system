@@ -30,14 +30,20 @@ describe('seedReferenceData', () => {
     expect(arg.skipDuplicates).toBe(true);
     const seededNames = arg.data.map((d: any) => d.name);
     expect(new Set(seededNames).size).toBe(seededNames.length); // deduped
-    expect(arg.data.every((d: any) => d.needsGroupClassification === false)).toBe(true);
+    expect(
+      arg.data.every((d: any) => d.needsGroupClassification === false),
+    ).toBe(true);
   });
 
   it('upserts every group and bulk-inserts memberships with skipDuplicates', async () => {
     await run();
-    expect(prisma.domainGroup.upsert).toHaveBeenCalledTimes(DOMAIN_TAXONOMY.length);
+    expect(prisma.domainGroup.upsert).toHaveBeenCalledTimes(
+      DOMAIN_TAXONOMY.length,
+    );
     expect(prisma.domainGroupMember.createMany).toHaveBeenCalledTimes(1);
-    expect(prisma.domainGroupMember.createMany.mock.calls[0][0].skipDuplicates).toBe(true);
+    expect(
+      prisma.domainGroupMember.createMany.mock.calls[0][0].skipDuplicates,
+    ).toBe(true);
   });
 
   it('upserts all batch requirements keyed by (batchYear, major)', async () => {
@@ -45,7 +51,8 @@ describe('seedReferenceData', () => {
     expect(prisma.batchCreditRequirement.upsert).toHaveBeenCalledTimes(
       BATCH_CREDIT_REQUIREMENTS.length,
     );
-    const firstWhere = prisma.batchCreditRequirement.upsert.mock.calls[0][0].where;
+    const firstWhere =
+      prisma.batchCreditRequirement.upsert.mock.calls[0][0].where;
     expect(firstWhere).toHaveProperty('batchYear_major');
   });
 
@@ -54,6 +61,8 @@ describe('seedReferenceData', () => {
     expect(prisma.domain.deleteMany).not.toHaveBeenCalled();
     expect(prisma.domainGroupMember.deleteMany).not.toHaveBeenCalled();
     expect(Object.keys(result.domainIdByName).length).toBeGreaterThan(0);
-    expect(result.counts.batchRequirements).toBe(BATCH_CREDIT_REQUIREMENTS.length);
+    expect(result.counts.batchRequirements).toBe(
+      BATCH_CREDIT_REQUIREMENTS.length,
+    );
   });
 });
