@@ -120,7 +120,11 @@ describe('ThesisService', () => {
   let service: ThesisService;
   let prisma: MockPrismaService;
   let eventEmitter: { emit: jest.Mock };
-  let storageService: { uploadFile: jest.Mock; deleteFile: jest.Mock; BUCKETS: Record<string, string> };
+  let storageService: {
+    uploadFile: jest.Mock;
+    deleteFile: jest.Mock;
+    BUCKETS: Record<string, string>;
+  };
 
   beforeEach(async () => {
     prisma = createMockPrismaService();

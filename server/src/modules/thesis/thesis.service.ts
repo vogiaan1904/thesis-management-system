@@ -620,13 +620,14 @@ export class ThesisService {
     });
 
     if (!sub) throw new NotFoundException('Submission not found');
-    if (!sub.filePath) throw new NotFoundException('No file attached to this submission');
+    if (!sub.filePath)
+      throw new NotFoundException('No file attached to this submission');
 
     if (userRole !== UserRole.ADMIN) {
       const owns =
-        sub.thesis.studentId === userId ||
-        sub.thesis.instructorId === userId;
-      if (!owns) throw new ForbiddenException('Not authorized to download this file');
+        sub.thesis.studentId === userId || sub.thesis.instructorId === userId;
+      if (!owns)
+        throw new ForbiddenException('Not authorized to download this file');
     }
 
     return sub;

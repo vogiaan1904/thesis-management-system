@@ -830,7 +830,10 @@ export class DefenseCouncilsService {
       // External chair only fits when a seat isn't taken by a mandatory reviewer.
       hasRoomForExternalChair: m.clusterReviewerIds.size < councilSize,
     }));
-    const matchingResult = findChairAssignment(clusterContexts, chairCandidates);
+    const matchingResult = findChairAssignment(
+      clusterContexts,
+      chairCandidates,
+    );
     if (!matchingResult.feasible) {
       throw new BadRequestException(
         this.buildChairInfeasibilityMessage(
@@ -1762,8 +1765,12 @@ export class DefenseCouncilsService {
       consolidated = false;
 
       // Rank every feasible-by-caps merge where at least one cluster is under-full.
-      const candidates: { i: number; j: number; score: number; fill: number }[] =
-        [];
+      const candidates: {
+        i: number;
+        j: number;
+        score: number;
+        fill: number;
+      }[] = [];
       for (let i = 0; i < clusters.length; i++) {
         for (let j = i + 1; j < clusters.length; j++) {
           const combinedReviewers = new Set([
@@ -1790,7 +1797,8 @@ export class DefenseCouncilsService {
 
       // Cohesive merges first, then tightest fill. Deterministic index tie-break.
       candidates.sort(
-        (a, b) => b.score - a.score || b.fill - a.fill || a.i - b.i || a.j - b.j,
+        (a, b) =>
+          b.score - a.score || b.fill - a.fill || a.i - b.i || a.j - b.j,
       );
 
       // Commit the best merge whose result keeps a feasible global chair
