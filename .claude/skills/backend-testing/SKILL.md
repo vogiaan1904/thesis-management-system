@@ -8,12 +8,12 @@ argument-hint: [service name or file path to test]
 
 # Backend Unit Testing — Thesis Management System
 
-## Pre-Check (ALWAYS do before writing tests)
+## Before writing tests
 
 1. **Read the service file** — understand every method, its dependencies, and business logic
 2. **Read `server/CLAUDE.md`** (as a hint) — understand the business rules relevant to the service
 3. **Read `server/prisma/schema.prisma`** — understand the models and enums involved (this is ground truth for types)
-4. **Identify ALL constructor dependencies** — every injected service needs a mock. Grep the actual constructor, do not rely on the dependency table below (it may be outdated).
+4. **List every constructor dependency** from the service itself; each needs a mock
 5. **Check `server/src/test/helpers/prisma.mock.ts`** — use the shared mock factory
 
 ## Test File Conventions
@@ -96,19 +96,17 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 // );
 ```
 
-### MinioService
+### StorageService
 
 ```typescript
-import { MinioService } from '../../infra/minio/minio.service';
+import { StorageService } from '../../infra/storage/storage.service';
 
+// Mock only the methods and buckets the service under test uses
 {
-  provide: MinioService,
+  provide: StorageService,
   useValue: {
-    putObject: jest.fn().mockResolvedValue(undefined),
-    getObject: jest.fn().mockResolvedValue(Buffer.from('test')),
-    removeObject: jest.fn().mockResolvedValue(undefined),
-    bucketExists: jest.fn().mockResolvedValue(true),
-    makeBucket: jest.fn().mockResolvedValue(undefined),
+    BUCKETS: { THESIS_REGISTRATION_FORMS: 'forms', ENROLLMENT_FILES: 'enrollment' },
+    // one jest.fn() per StorageService method the service calls
   },
 }
 ```
@@ -234,14 +232,14 @@ const mockPeriod = { id: 'p1', code: 'SEM12025', status: 'REGISTRATION', isActiv
   registrationStartDate: new Date(), registrationEndDate: new Date(), ... 20 more fields };
 ```
 
-## Critical Rules (NEVER violate)
+## Rules
 
-1. **ALWAYS `afterEach(() => jest.clearAllMocks())`** — prevents test pollution
-2. **NEVER mock the service under test** — only mock its dependencies
-3. **NEVER test decorators/guards** in unit tests — those belong in e2e tests
-4. **ALWAYS `await` async methods** — missing await causes false positives
+1. **Use `afterEach(() => jest.clearAllMocks())`** — prevents test pollution
+2. **Do not mock the service under test** — only mock its dependencies
+3. **Do not test decorators/guards** in unit tests — those belong in e2e tests
+4. **`await` async methods** — missing await causes false positives
 5. **Use `expect.objectContaining()`** for partial matching — avoid brittle exact matches
-6. **NEVER import the real PrismaService** as a provider — always use the mock factory
+6. **Do not import the real PrismaService** as a provider — always use the mock factory
 7. **Group tests by method** using nested `describe` blocks
 8. **Test error paths explicitly** — especially for try/catch blocks that swallow errors
 9. **Do NOT test Logger calls** unless logging IS the business logic
@@ -268,24 +266,6 @@ cd server && npm run test:cov
 # Run tests matching a pattern
 cd server && npx jest --testNamePattern="should create notification"
 ```
-
-## Service Dependency Reference
-
-Quick lookup for what each service injects:
-
-| Service | Dependencies to Mock |
-|---------|---------------------|
-| `PreThesisApplicationsService` | `PrismaService`, `AppConfigService`, `PreThesisApplicationsGateway`, `EventEmitter2` |
-| `ThesisService` | `PrismaService`, `EventEmitter2` |
-| `ThesisEnrollmentsService` | `PrismaService`, `CreditCheckerService`, `EventEmitter2` |
-| `ThesisRegistrationFormsService` | `PrismaService`, `MinioService`, `EventEmitter2` |
-| `CourseEnrollmentsService` | `PrismaService`, `MinioService`, `CreditCheckerService`, `Queue` (Bull), `CourseEnrollmentsGateway`, `EventEmitter2`, `VerificationDiscrepanciesService` |
-| `NotificationsService` | `PrismaService`, `MailerService`, `NotificationsGateway`, `AppConfigService` |
-| `NotificationListener` | `NotificationsService` |
-| `PeriodsService` | `PrismaService`, `EventEmitter2` |
-| `CreditCheckerService` | `PrismaService` |
-| `BatchRequirementsService` | `PrismaService` |
-| `PreThesisTopicsService` | `PrismaService` |
 
 ## Workflow
 

@@ -8,8 +8,8 @@ description: Generate structured test case tables for the CSE Thesis Management 
 ## Quick Start
 
 1. Read business docs to understand the domain being tested:
-   - `.claude/skills/business-analysis/business.md` — compact rules cheat-sheet
-   - `.claude/skills/business-analysis/grading-defense.md` — grading & defense spec
+   - `.claude/skills/business-analysis/references/business.md` — compact rules cheat-sheet
+   - `.claude/skills/business-analysis/references/grading-defense.md` — grading & defense spec
    - `DOCUMENT.md` — canonical full spec
 2. Identify which **test type** the user wants (see Test Types below)
 3. Identify which **domain** to test (see Domain Reference below)
@@ -54,7 +54,7 @@ Domain codes:
 - `CE` — Course Enrollments (EDUSoft)
 - `SIG` — Signatures / Registration Forms
 - `BR` — Batch Requirements
-- `GRD` — Grading (HD/PB/UV)
+- `GRD` — Grading (supervisor, reviewer, council)
 - `DC` — Defense Councils
 - `REV` — Thesis Reviewers
 - `NOT` — Notifications
@@ -123,9 +123,9 @@ For detailed test areas per domain, see [test-catalog.md](test-catalog.md).
 | **Thesis** | Instructor-only creation, independent from pre-thesis, expanded status flow | Creation, status lifecycle, DROPPED marking |
 | **Credit Verification** | Formula calculation, smart upsert, null credits handling, re-verify on credit update | EDUSoft upload, PENDING_CREDIT_UPDATE resolution, re-upload preserves manual credits |
 | **Signatures** | Signing order, allSigned calculation, re-signing, thesis-only | Solo vs team flows, order enforcement, allSigned edge cases |
-| **Grading** | Relationship-based auth (not role-based), phase auto-calculation, threshold 50 | HD/PB by correct person only, phase 1 auto-calc, final grade auto-calc |
-| **Defense Councils** | 3-4 members, CHAIR+MEMBER+SECRETARY, position→UV column mapping | Council creation, thesis assignment, UV grading per position |
-| **Notifications** | Event-driven only, never direct calls, priority-based delivery | Event emission after business logic, correct recipients, HIGH → email |
+| **Grading** | Relationship-based auth (not role-based), phase auto-calculation, threshold 50 | supervisor and reviewer grades by the correct person only, phase 1 auto-calc, final grade auto-calc |
+| **Defense Councils** | 3-5 members, CHAIR+MEMBER+SECRETARY | Council creation, thesis assignment, grading per member |
+| **Notifications** | Event-driven only, never direct calls, DB + socket delivery (no email) | Event emission after business logic, correct recipients, priority ordering |
 
 ## Key Invariants to Always Test
 
@@ -148,13 +148,13 @@ These 20 invariants from the spec should be covered in every comprehensive test 
 15. Batch requirements coverage before REGISTRATION
 16. Reviewer ≠ thesis supervisor
 17. Each thesis in exactly 1 defense council
-18. Each council member grades exactly 1 UV column
-19. Phase 1 auto-calculated when both HD and PB submitted
-20. Final grade auto-calculated when all UV grades submitted
+18. Each council member submits exactly 1 grade per thesis
+19. Phase 1 auto-calculated when both supervisor and reviewer grades are submitted
+20. Final grade auto-calculated when all council grades are submitted
 
 ## Output Guidelines
 
-- **ALWAYS write test plans to a markdown file in the repo's `testing/` directory** — do NOT display full tables in chat
+- **Write test plans to a markdown file in the repo's `testing/` directory** — do NOT display full tables in chat
 - File naming convention: `{feature-or-domain}-test-plan.md` (kebab-case), e.g. `thesis-grading-council-test-plan.md`
 - Use the `Write` tool to create the file; after creation, respond in chat with only a brief summary: file path, section headings, total test count, and priority breakdown
 - Always structure test cases as **markdown tables** inside the file
@@ -233,4 +233,4 @@ Install dependency once: `pip3 install openpyxl --break-system-packages`.
 | 7 | Admin | Transition REGISTRATION → REVIEW → VERIFICATION | Period advances | No new student apps in REVIEW |
 | 8 | Admin | Upload EDUSoft Excel | CourseEnrollment records created | Discrepancies detected |
 | 9 | System | Auto-verify accepted applications | Status → VERIFIED or INVALID_CREDITS or PENDING_CREDIT_UPDATE | PreThesis auto-created for VERIFIED |
-| 10 | Student | Submit deliverable | PreThesisSubmission created | File in MinIO / repo URL saved |
+| 10 | Student | Submit deliverable | PreThesisSubmission created | File in storage / repo URL saved |

@@ -1,7 +1,6 @@
 # UI Design Style Guide — Thesis Management System
 
-> ⚠️ **MANDATORY: READ THIS FILE IN FULL BEFORE WRITING ANY FRONTEND CODE.**
-> Do not skim. Do not rely on memory from prior sessions. Every section contains rules that affect the output.
+> Read this file before writing frontend code: each section contains rules that affect the output.
 > Violations result in inconsistent UI that must be redone — reading costs less than fixing.
 
 > **Reference this file** when designing new components, pages, cards, modals, or dropdowns.
@@ -429,7 +428,7 @@ Status badge text like "Defense Scheduled" will wrap across two lines without `w
 - **Never** use colored badge-style buttons (amber/orange borders) for row actions
 - **Never** mix button text sizes within the same column
 
-**Examples:** `PreThesisApplications.tsx`, `ThesisEnrollments.tsx`, `DefenseCommittees.tsx`
+**Examples:** `PreThesisApplications.tsx`, `ThesisManagement.tsx`, `DefenseCommittees.tsx`
 
 ---
 
@@ -491,7 +490,7 @@ useEffect(() => { table.onPageChange(1); }, [search]);
 - **Never** use `BulkActionsToolbar` floating bottom bar — all actions are inline in the filter bar
 - All pages use identical search width and input styling for consistency
 
-**Examples:** All admin table pages (PreThesis, ThesisEnrollments, CourseEnrollments, VerificationDiscrepancies)
+**Examples:** All admin table pages (PreThesis, ThesisManagement, CourseEnrollments, VerificationDiscrepancies)
 
 ---
 
