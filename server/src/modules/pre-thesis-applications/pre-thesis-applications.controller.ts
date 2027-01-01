@@ -23,6 +23,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { toCsvCell } from '../../common/utils/csv.util';
 import { AdminUpdateApplicationDto } from './dto/admin-update-application.dto';
 import { ApplicationFilterDto } from './dto/application-filter.dto';
 import { ApplyTopicDto } from './dto/apply-topic.dto';
@@ -100,9 +101,20 @@ export class PreThesisApplicationsController {
 
     const header =
       'Student ID,Student Name,Email,Program,Major,Topic,Instructor,Status,Applied At';
-    const rows = data.map(
-      (app) =>
-        `"${app.student.userId}","${app.student.fullName}","${app.student.email}","${app.student.program ?? ''}","${app.student.major ?? ''}","${app.topic.title}","${app.topic.instructor.fullName}","${app.status}","${app.createdAt?.toISOString() ?? ''}"`,
+    const rows = data.map((app) =>
+      [
+        app.student.userId,
+        app.student.fullName,
+        app.student.email,
+        app.student.program,
+        app.student.major,
+        app.topic.title,
+        app.topic.instructor.fullName,
+        app.status,
+        app.createdAt?.toISOString(),
+      ]
+        .map(toCsvCell)
+        .join(','),
     );
     const csv = [header, ...rows].join('\n');
 
