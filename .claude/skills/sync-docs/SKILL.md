@@ -12,7 +12,7 @@ Review the current conversation and update the two project documentation files t
 | File | Role | Style |
 |------|------|-------|
 | `DOCUMENT.md` | Canonical spec — primary source of truth | Narrative, detailed, with API paths and code examples |
-| `.claude/skills/business-analysis/business.md` | Compact cheat-sheet for quick rule lookup | Tables, bullet lists, no narrative |
+| `.claude/skills/business-analysis/references/business.md` | Compact cheat-sheet for quick rule lookup | Tables, bullet lists, no narrative |
 
 ---
 
@@ -51,7 +51,7 @@ Write a short internal list of changes before touching files.
 
 ## Step 3 — Update `business.md`
 
-1. Read the full current `.claude/skills/business-analysis/business.md`
+1. Read the full current `.claude/skills/business-analysis/references/business.md`
 2. Make targeted edits to existing tables/sections, or add new sections
 3. Keep entries compact — one line per rule where possible
 4. Do **not** duplicate information from `DOCUMENT.md` verbatim; summarise to cheat-sheet density

@@ -2,7 +2,7 @@
 
 > Compact cheat-sheet for quick rule lookup. Canonical source: `DOCUMENT.md` + `server/CLAUDE.md`.
 > Grading & defense spec: `grading-defense.md` (detailed business rules for reviewer assignment, defense councils, grading).
-> Last synced: May 16, 2026
+> Last synced: January 1, 2027
 
 ---
 
@@ -35,7 +35,7 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 | REVIEW | Instructors review applications. No new student applications. Instructors can still create theses. Admin **can begin** EDUSoft upload & credit verification early. |
 | VERIFICATION | Admin continues/completes EDUSoft verification. Resolve discrepancies & pending credit updates. |
 | EXECUTION | Students submit deliverables (optional, no phases). Signature workflow active. |
-| ARCHIVED | Terminal. No changes. All theses must be COMPLETED first. |
+| ARCHIVED | Terminal. No changes. All theses must be in a terminal state first. |
 
 **Key Period Dates (must be in this order):**
 - `planningStartDate` / `planningEndDate` — Admin config window
@@ -52,7 +52,7 @@ PLANNING → REGISTRATION → REVIEW → VERIFICATION → EXECUTION → ARCHIVED
 **Academic year rule:** `academicYear` format `YYYY-YYYY`, Y2 must equal Y1 + 1. E.g., `2025-2026` valid; `2024-2026` invalid.
 
 **Auto-transition cron:** Runs daily at 00:05 AM (Asia/Ho_Chi_Minh) for periods with `autoTransition = true`.
-EXECUTION → ARCHIVED is **never** automatic (requires all theses COMPLETED).
+EXECUTION → ARCHIVED is **never** automatic (requires all theses in a terminal state).
 
 **Period Status Enforcement — Allowed statuses per operation:**
 
@@ -64,8 +64,8 @@ EXECUTION → ARCHIVED is **never** automatic (requires all theses COMPLETED).
 | Instructor creates thesis | `REGISTRATION`, `REVIEW` |
 | Thesis deliverable submission | all except `ARCHIVED` |
 | Mark thesis completed | all except `ARCHIVED` |
-| EDUSoft Excel upload | `REVIEW`, `VERIFICATION` |
-| Manual credit update & re-verify | `REVIEW`, `VERIFICATION` |
+| EDUSoft Excel upload | `REGISTRATION` (preview only), `REVIEW`, `VERIFICATION` |
+| Manual credit update & re-verify | `REGISTRATION`, `REVIEW`, `VERIFICATION` |
 | Verify thesis enrollment (manual override) | `REVIEW`, `VERIFICATION` |
 | Revoke thesis enrollment | all except `ARCHIVED` (requires `force=true` if thesis is beyond IN_PROGRESS) |
 
@@ -176,14 +176,7 @@ PENDING_VERIFICATION   (set on thesis creation)
 
 ### Thesis Execution Status Flow
 
-```
-IN_PROGRESS → COMPLETED
-```
-
-- No mandatory phases — submissions are optional and do not drive status transitions
-- Submissions are a flat list (no `phase` field)
-- Single optional `submissionDeadline` on Period gates all submissions
-- Admin-only action to mark `COMPLETED`
+See [Thesis Status Flow](#thesis-status-flow-expanded) under Grading & Defense. Deliverables are a flat list (no `phase` field), gated by the period's optional `submissionDeadline`.
 
 ### Digital Signature Rules
 
@@ -195,7 +188,7 @@ IN_PROGRESS → COMPLETED
 - Instructor can only sign/delete for theses they supervise (`instructorId` match)
 - Admin: view/download only, cannot sign
 - Re-signing: delete existing signature → upload new PNG
-- PNG stored in MinIO: `{thesisId}/signatures/{student|instructor}-signature.png`
+- PNG stored in object storage (Garage, S3-compatible): `{thesisId}/signatures/{student|instructor}-signature.png`
 - Max file size: 2MB, format: PNG
 - DOCX form: unsigned (base) or with current signatures (signed), 150×50px embedded images
 
@@ -292,11 +285,11 @@ Admin can resolve or ignore each discrepancy.
 | Enrollment revoked | `revokeEnrollment()` / `bulkRevokeEnrollments()` (ThesisService admin) | Student + Instructor | HIGH |
 | Manual credit update | `updateCreditsAndReverify()` | Student | MEDIUM |
 | Reviewer assigned | `assignReviewer()` | Reviewer + Student | MEDIUM |
-| Phase 1 grade submitted | `submitGrade()` (HD or PB) | Admin | LOW |
+| Phase 1 grade submitted | `submitGrade()` (supervisor or reviewer) | Admin | LOW |
 | Defense eligibility | auto on both grades | Student + Supervisor | HIGH |
 | Thesis assigned to council | `assignThesisToCouncil()` | Student + Supervisor + Council | MEDIUM |
-| Phase 2 grade submitted | `submitGrade()` (UV) | Admin | LOW |
-| Final grade calculated | auto on all UV grades | Student + Supervisor | HIGH |
+| Phase 2 grade submitted | `submitGrade()` (council) | Admin | LOW |
+| Final grade calculated | auto on all council grades | Student + Supervisor | HIGH |
 | Thesis dropped | `markDropped()` | Student | HIGH |
 
 **Rule**: Business services emit via `EventEmitter2`. `NotificationListener` handles all events.
@@ -328,10 +321,11 @@ Example: ITCSIU22001 → IT Dept, CS Major, IU Program, 2022 batch, #001
 
 ---
 
-## File Storage (MinIO Buckets)
+## File Storage
 
-| Bucket | Contents |
-|--------|---------|
+Garage (S3-compatible). Bucket names come from env vars and are read through `StorageService.BUCKETS`; do not hardcode them.
+
+--------|---------|
 | `thesis-registration-forms` | Signature PNG files |
 | `thesis-reports` | Thesis report submissions (PDF/DOCX, max 50MB) |
 | `enrollment-files` | EDUSoft Excel uploads |
@@ -350,20 +344,20 @@ Special: IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED (supervisor, termi
 ```
 
 **Grade Correction**: Grades can be corrected (upserted) after initial submission:
-- Phase 1 (HD/PB): Correctable while thesis is PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE. Auto-recalculates eligibility and may reverse the status.
-- Phase 2 (UV): Correctable while thesis is DEFENSE_SCHEDULED, COMPLETED, or FAILED. Auto-recalculates final grade and may reverse pass/fail.
+- Phase 1 (supervisor and reviewer): Correctable while thesis is PHASE1_GRADING, ELIGIBLE_FOR_DEFENSE, or NOT_ELIGIBLE. Auto-recalculates eligibility and may reverse the status.
+- Phase 2 (council): Correctable while thesis is DEFENSE_SCHEDULED, COMPLETED, or FAILED. Auto-recalculates final grade and may reverse pass/fail.
 - Blocked once thesis has progressed beyond the relevant phase (e.g., Phase 1 grades cannot be corrected after DEFENSE_SCHEDULED).
 
 ### Grade Columns
 
-| Col | Graded by | Phase | Scope |
-|-----|-----------|-------|-------|
-| HD | Supervisor (GVHD) | 1 | Per-thesis |
-| PB | Reviewer (GVPB) | 1 | Per-thesis |
-| UV1-UV4 | Council members | 2 | Per-council (3-4 members) |
+| Column | Graded by | Phase | Scope |
+|--------|-----------|-------|-------|
+| Supervisor | Thesis supervisor | 1 | Per-thesis |
+| Reviewer | Assigned reviewer | 1 | Per-thesis |
+| Member 1-5 | Council members | 2 | Per-council (3-5 members) |
 
 - Scale: 0-100, equal weight, final = arithmetic average
-- Phase 1 fail: `(HD + PB) / 2 < 50` → `NOT_ELIGIBLE`
+- Phase 1 fail: `(supervisor + reviewer) / 2 < 50` → `NOT_ELIGIBLE`
 - Phase 2 fail: `avg(all columns) < 50` → `FAILED`
 
 ### Reviewer Assignment
@@ -388,7 +382,7 @@ Special: IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED (supervisor, termi
 - `balanceWeight` default: 1 (range 0-10) — penalty per existing assignment
 - Considers **all active instructors** (not just supervisors) as potential reviewers
 - Scoring: `+3 per matching domain`, `-(balanceWeight × workload)`, `-∞ if supervisor`
-- Greedy: theses with fewest eligible reviewers assigned first (prevents deadlocks)
+- Optimal batch assignment via min-cost max-flow
 - Output: `reviewerGroups[]` — each group = `{ reviewer, currentWorkload, newAssignments, theses[] }`
 - Unassigned theses (all at capacity) go to `unassigned[]` with reason
 - `POST /thesis-reviewers/apply-plan` — applies plan (`{ periodId, assignments: [{thesisId, reviewerId}] }`), partial success allowed
@@ -396,7 +390,7 @@ Special: IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED (supervisor, termi
 ### Defense Council
 
 - 3-5 members (admin-configurable): CHAIR (1) + MEMBER (1-3) + SECRETARY (1)
-- Each member grades their own UV column for ALL theses in that council
+- Each member grades their own column for all theses in that council
 - ~8 theses per council (default, configurable 3-20)
 - Supervisor/Reviewer CAN sit on the council evaluating their own theses
 - A lecturer CAN sit on multiple councils
@@ -415,7 +409,7 @@ Special: IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED (supervisor, termi
 - **`chairCandidates: { userId, maxCouncils? }[]` is REQUIRED** — backend throws `BadRequestException` if absent or empty; UI button is disabled until at least one chair candidate is added
 - `maxCouncils` caps chair assignments per instructor (omit = no cap, balanced fewest-first)
 - **Chair-supervisor exclusion**: chair cannot be on a council including any thesis they supervise (chair MAY be a reviewer of a thesis on that council)
-- External chair injection if no eligible chair among council members: displaces only a non-mandatory filler — a mandatory reviewer is never displaced
+- Chair matching runs before member filling and prefers a reviewer as chair; generation fails if any council cannot get one
 - Post-generation invariant: the algorithm asserts every thesis's reviewer is on its council and throws if not
 
 ### Instructor/Lecturer Management
@@ -429,9 +423,9 @@ Special: IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED (supervisor, termi
 
 | Action | Who can |
 |--------|---------|
-| Grade HD | Thesis supervisor only |
-| Grade PB | Assigned reviewer only |
-| Grade UV | Council member (their column only) |
+| Grade as supervisor | Thesis supervisor only |
+| Grade as reviewer | Assigned reviewer only |
+| Grade as council member | Council member (their own grade only) |
 | Assign reviewer | Admin |
 | Create/manage council | Admin |
 | View own grades | Student (after phase completes) |
@@ -442,9 +436,9 @@ Special: IN_PROGRESS | SUBMITTED | PHASE1_GRADING → DROPPED (supervisor, termi
 |---|---|
 | `IN_PROGRESS` | No grade card |
 | `SUBMITTED`, `PHASE1_GRADING` | "Grading in progress" — no scores |
-| `ELIGIBLE_FOR_DEFENSE`, `NOT_ELIGIBLE` | Phase 1: HD, PB, average, eligibility badge |
+| `ELIGIBLE_FOR_DEFENSE`, `NOT_ELIGIBLE` | Phase 1: supervisor and reviewer grades, average, eligibility badge |
 | `DEFENSE_SCHEDULED` | Phase 1 grades + "Defense scheduled" with council name |
-| `COMPLETED`, `FAILED` | Phase 1 + Phase 2 (UV1-4) + final grade + pass/fail |
+| `COMPLETED`, `FAILED` | Phase 1 + council grades + final grade + pass/fail |
 | `DROPPED` | No grade card |
 
 **Rule**: Grades are revealed per-phase, not per-grade. Student never sees individual grades before the phase completes.

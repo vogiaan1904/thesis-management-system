@@ -7,12 +7,11 @@ user-invocable: true
 # Frontend Development — Thesis Management System
 
 
-
 Before writing any frontend code, **read `client/CLAUDE.md`** for the full design system, component inventory, and conventions.
 
-## Mandatory Pre-Checks
+## Before you start
 
-0. **Treat `client/CLAUDE.md` as a hint, not ground truth** — Before using any named component, hook, or utility, glob/grep to verify it actually exists at the stated path. Components may have been renamed, moved, or deleted since docs were last updated.
+0. **Treat `client/CLAUDE.md` as a hint** — before using any named component, hook, or utility, glob/grep to verify it actually exists at the stated path. Components may have been renamed, moved, or deleted since docs were last updated.
 1. **Reuse before you build** — Check `client/src/components/common/` for existing components (Button, Modal, ConfirmModal, Dropdown, StatusBadge, etc.)
 2. **Read the design style guide** — Read `.claude/skills/frontend-dev/DESIGN_STYLE.md` for established UI patterns (stat grids, hero numbers, card layouts, dropdowns, badges). Follow those patterns exactly for visual consistency.
 3. **Never use raw `<select>`** — Always use `Dropdown` from `components/common/Dropdown.tsx`
@@ -25,8 +24,8 @@ Before writing any frontend code, **read `client/CLAUDE.md`** for the full desig
 - **SemesterSelector** renders ONCE in Navbar only — never add it to pages
 - **Period context**: Pages read `usePeriod().currentPeriod` — never add a period selector to a page
 - **Toast rule**: Success toasts in service layer (`src/services/api.ts`), error toasts in axios interceptor — no duplicates
-- **Toast positioning**: Toasts render below the navbar (`containerStyle.top: 70`) — never change this offset or toasts will overlap the navbar/notification bell
-- **Modals**: All forms go in modals, not separate pages. Use `<Modal>` from common — never inline custom modal markup
+- **Toast positioning**: configured once on `<Toaster>` in `App.tsx` (bottom-right)
+- **Forms**: short actions go in `<Modal>` from common (no custom modal markup). Create and edit forms for theses, topics and templates are full pages
 - **Icons**: All from `lucide-react`, always `strokeWidth={1.5}`
 
 ## State Management — Decision Tree
@@ -205,7 +204,7 @@ client/src/
 - **Primary color**: `#7C2946` (buttons, links, active states)
 - **Primary hover**: `#631d38`
 - **Page background**: `bg-gray-50`
-- **Cards & containers**: `bg-white border border-gray-200 rounded-lg` — see `DESIGN_STYLE.md` for pattern details (§2–9)
+- **Cards & containers**: page cards are `bg-white rounded-lg shadow-sm` with no border — see `DESIGN_STYLE.md` §1 for when inner containers take one
 - **Shadow scale**: `shadow-sm` → `shadow-md` (hover) → `shadow-lg` (modals)
 - **Text scale**: `text-gray-900` headings → `text-gray-700` body → `text-gray-500` muted
 - **Form inputs**: `focus:ring-2 focus:ring-[#7C2946] focus:border-[#7C2946]` (never `focus:border-transparent`)
@@ -241,31 +240,7 @@ import InfoBox from '../../components/common/InfoBox';
 
 When building real-time features using Socket.io alongside React Query:
 
-```typescript
-// useNotificationSocket.ts pattern
-import { useEffect, useRef } from 'react';
-import { io, Socket } from 'socket.io-client';
-
-export function useNotificationSocket(
-  onNotification: (n: AppNotification) => void,
-  onUnreadCount: (count: number) => void,
-) {
-  const socketRef = useRef<Socket | null>(null);
-  const token = localStorage.getItem('token');
-
-  useEffect(() => {
-    if (!token) return;
-    const socket = io(`${VITE_API_BASE_URL}/notifications`, {
-      auth: { token: `Bearer ${token}` },
-      transports: ['websocket'],
-    });
-    socket.on('notification', onNotification);
-    socket.on('unread-count', onUnreadCount);
-    socketRef.current = socket;
-    return () => { socket.disconnect(); };
-  }, [token]);
-}
-```
+See `client/src/hooks/useNotificationSocket.ts` for the working pattern: it reads `auth_token` from `localStorage`, passes the raw token as `auth.token`, and keeps callbacks in refs so the socket connects once.
 
 The combined hook (`useNotifications`) wraps socket + React Query:
 - On socket `notification` event: invalidate `['notifications', 'unread-count']` and `['notifications', 'list', page]`

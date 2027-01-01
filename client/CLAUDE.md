@@ -1,6 +1,6 @@
 # Client CLAUDE.md — CSE Thesis Management System Frontend
 
-> **ALWAYS UPDATE THIS FILE** when you: add/modify features, change types, update API, modify routes, change styling, add hooks/utilities, or add reusable components.
+> Update this file when you: add/modify features, change types, update API, modify routes, change styling, add hooks/utilities, or add reusable components. Describe how things are now; history belongs in git, so do not append a changelog.
 
 ---
 
@@ -20,12 +20,11 @@
 npm run dev          # Vite dev server
 npm run build        # Production build
 npx tsc --noEmit     # Type check only
-npm run lint         # ESLint
 ```
 
 ---
 
-## CRITICAL: Reuse Before You Build
+## Reuse before you build
 
 **Before creating any new component, check these locations first:**
 
@@ -89,7 +88,7 @@ npm run lint         # ESLint
 | `useInstructors.ts` | `useInstructors`, `useInstructorProfile`, `useUpdateInstructorProfile`, `usePreRegisterInstructor`, `useAdminUpdateInstructor` |
 | `useThesisReviewers.ts` | `useThesisReviewer`, `useReviewerSuggestions`, `useReviewerWorkload`, `useAssignReviewer`, `useRemoveReviewer`, `useBulkReviewerSuggestions`, `useBulkAssignReviewer`, `useGenerateReviewerPlan`, `useApplyReviewerPlan` |
 | `useThesisGrades.ts` | `useMyPendingGrades`, `useThesisGrades`, `usePeriodGradeSummary`, `useSubmitSupervisorGrade`, `useSubmitReviewerGrade`, `useSubmitCommitteeGrade`, `useGradingCriteria` |
-| `useDefenseCouncils.ts` | `useDefenseCouncils`, `useDefenseCouncil`, `useCouncilSuggestions`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
+| `useDefenseCommittees.ts` | `useDefenseCouncils`, `useDefenseCouncil`, `useCouncilSuggestions`, `useCreateDefenseCouncil`, `useAssignThesesToCouncil`, `useRemoveThesisFromCouncil`, `useDeleteDefenseCouncil` |
 
 **Instructor saved signature** (`instructorService` in `api.ts`): `saveSignature(blob)`, `getSavedSignature()`, `deleteSavedSignature()`. `InstructorSignatureModal` shows "Use saved signature" with preview + "Save as my default" checkbox.
 
@@ -177,7 +176,7 @@ All from `lucide-react`, always `strokeWidth={1.5}`. Sizes: `h-3` tiny, `h-3.5` 
 - **Table**: `<thead className="bg-gray-50">`, `<tbody className="divide-y divide-gray-100">`, `<tr className="hover:bg-gray-50/50">`. Headers: `<TableHeader>` or `<SortableTableHeader>`. Cells: `px-4 py-2`. Last column: empty `<TableHeader />` with `View` text button. Selected: `bg-[#7C2946]/5`.
 - **Sortable table**: Use `useTableState()` hook + `SortableTableHeader`/`TableHeader`/`SelectionCheckbox`/`TablePagination`. Bulk actions go inline in the filter bar (DESIGN_STYLE.md §13), not a floating toolbar.
 - **Modals**: Always use `<Modal>`. Read-only: X close only, no Cancel. Action modals: Cancel at bottom. Destructive = `variant="danger"` (`#7C2946`, never `red-600`). Inline destructive icons: `text-gray-500 hover:text-[#7C2946]`, never `text-red-*`.
-- **Toasts**: bottom-right, left border accent (green success, maroon error), max 340px, duration 3s/5s. **Never change `containerStyle.top`**.
+- **Toasts**: bottom-right, left border accent (green success, maroon error), max 340px, duration 3s/5s. Configured once on `<Toaster>` in `App.tsx`.
 
 ---
 
@@ -299,7 +298,7 @@ Active: `bg-[#7C2946]/10 text-[#7C2946]` · Inactive: `text-gray-600 hover:bg-gr
 - **No raw enum values in UI** — convert to human-readable, bold. Use `formatNotificationMessage()` for notifications.
 - **Role strings**: lowercase `"student"`, `"instructor"`, `"admin"`
 - **Pagination**: API limit 100, client displays 10/page
-- **Modals**: all forms in modals, not separate pages
+- **Forms**: short actions in modals; thesis, topic and template create/edit forms are full pages
 - **Adding a feature**: types → `api.ts` service → hook → component → page → route → sidebar → update CLAUDE.md
 - **UI terminology**: user-facing "Council" → "Committee" (sidebar, titles, modals). Code names stay `council`/`Council`.
 
@@ -332,24 +331,3 @@ type SubmissionType = "REPORT" | "REPOSITORY"
 - **Name**: auto-generated on backend. `PeriodFormData` has `semester` + `academicYear` (no `code`/`name`)
 - When editing: academic year and semester are read-only. All dates use `type="date"` (no time picker).
 
----
-
-**Jun 18, 2026** — Periods page Tier 2 + Tier 3. **Tier 2:** new `getPeriodStatusDot` helper + shared `PeriodStatusBadge` (`components/common/PeriodStatusBadge.tsx`) — neutral `bg-gray-100 text-gray-700` body with a small colored dot (DESIGN_STYLE §4). Swapped into `SemesterSelector`, `TopicFormModal`, `CreateTopic`, `EditInstructorTopic`, and `SemesterManagement` (card header + both transition-modal badges, replacing the Tier-1 gray/brand-tint). `getPeriodStatusColor` deleted (zero consumers). **Tier 3:** dropped the `SemesterManagement` left "Current period" sidebar → single full-width list. The active period (always first via backend `orderBy isCurrent desc`) now drops its 3-count header cluster and carries a 4-cell Stripe-style breakdown strip (Topics/Applications/Enrollments/Theses, each total + sub-line) sourced from the existing `getCurrent()` query; non-active cards unchanged. Removed the now-unused `GraduationCap` import. Verified via `tsc` + headless-Chrome screenshots.
-
-**Jun 17, 2026** — `SemesterManagement` (Periods page) color/density polish pass — toned down "too colorful / too complex" within the design system, **no layout change**. (1) Active-period sidebar header: dropped the maroon **gradient** strip (`bg-gradient-to-r from-[#7C2946] to-[#9e3a5d]`) for a flat white card with a `border-l-4 border-l-[#7C2946]` accent + flat `bg-[#7C2946]` "Active" badge (gradients violate the anti-AI-aesthetic rule). (2) **Muted the phase-color status badges** to neutral `bg-gray-100 text-gray-700` (sidebar Status row + each period-card header) — the lifecycle stepper already encodes phase, so the blue/green/yellow/purple/indigo `getPeriodStatusColor` rainbow was redundant double-coding. The shared `getPeriodStatusColor` helper (still used by `SemesterSelector`, `TopicFormModal`, `CreateTopic`, `EditInstructorTopic`) is **left intact** — change is page-local; its import was dropped from this file. (3) Transition-confirm modal badges neutralized: "from" = gray, "to" = brand tint `bg-[#7C2946]/10 text-[#7C2946]` (destination highlighted, on-palette). (4) `LifecycleTracker` lightened — completed rail/nodes are now `bg-[#7C2946]/40` so only the **current** node stays solid `#7C2946`; the non-actionable "ok" timing pill is muted to `bg-gray-100 text-gray-500` (yellow `warn` / amber `overdue` kept for real deadlines). Kept the per-card maroon "Active" pill as the single in-list active signal (the `ring-1` highlight alone is too subtle once the status badge is gray). Verified via headless-Chrome screenshot + `tsc`.
-
-**Jun 17, 2026** — `Dropdown` (`components/common/Dropdown.tsx`) menu-width fix. The menu was `w-full` (locked to the trigger width) with `truncate` on each option, so a narrow trigger (e.g. the `minWidth="110px"` "Move to…" dropdowns in `DraftCommitteeCard` and `ReviewerPlanDraftPanel`) truncated **every** option to an identical "Committe…", making them indistinguishable. Menu is now `min-w-full w-max` (at least as wide as the trigger, grows to fit the widest option) capped at `min(20rem, 100vw-1rem)`; `truncate` is kept so the cap still bounds runaway labels. Added auto-flip: a `useLayoutEffect` measures the (left-anchored) menu on open and switches it to `right-0` when it would overflow the right viewport edge — fixes the off-screen case for triggers sitting at the right edge of a full-width row. Verified via headless-Chrome screenshots; the change is overlay-only (menu is `absolute`), so other dropdowns with short options render unchanged (menu stays at trigger width).
-
-**Jun 17, 2026** — Reviewer & committee **generation/config screens** polish pass (within the design system). (1) Closed a no-exit gap in both config views: the reviewer config view (`ThesisManagement` `showPlanView`) now renders a `Thesis list → Reviewer Configuration` breadcrumb, and the committee config view (`DefenseCommittees` `showConfigView`) renders a `← Back to committees` link — previously the only way out of either was the sidebar (these are `useState` view-states within one route, so the back affordance is an onClick handler, not `PageHeader` `parentPath`). (2) Unified both entry buttons to the `Zap` icon (was `ClipboardList` on Thesis Management / `Settings` on Defense Committees), matching the in-screen Generate action. (3) `CommitteeGenerationOverview` stats changed from a bold 4-column number grid to the documented **compact stats strip** (matching `ReviewerPlanOverview`; stat cards are deprecated on operational pages); removed the now-double border under it; chair-candidates empty state is now a dashed box matching the reviewer empty state.
-
-**Jun 13, 2026** — Committee size ceiling raised from 4 to **5** members across the committee UI, matching the backend `councilSize` (now "up to 5"). Updated the hardcoded member-count validation in `CreateCommitteeModal` (add-member guard, `members ≤ 5`, `Members (n/5)` label, add button shown while `< 5`), `DraftCommitteeCard` (`validMemberCount ≤ 5`, "need 3-5" label, add-member while `< 5`), and `DraftReviewPanel` (`members > 5` → invalid). Grade rendering (`ThesisGradeCard`) was already dynamic on `councilGrades.length`, so UV5 columns render without change.
-
-**May 30, 2026** — `CommitteeGenerationOverview` gained a "Validate" button next to "Generate Committees" that runs the new `POST /defense-councils/check-feasibility` endpoint (hook: `useCheckCommitteeFeasibility` in `useDefenseCommittees.ts`; api: `defenseCommitteeService.checkFeasibility`). Result is shown inline below the form as a green success bar (with estimated committee count) or a maroon error bar listing every reason the matcher rejected the config (chair caps too low, chair supervises everywhere, etc.). Feasibility result is reset on any chair-config change (add/remove candidate, edit `maxCouncils`, change `maxThesesPerCouncil` or `councilSize`) so a stale "✓ feasible" cannot mislead.
-
-**May 26, 2026** — Topic & template detail/edit moved from modals to dedicated pages. New pages: `InstructorTopicDetail` (`/instructor/topics/:id`, mirrors `TopicDetailModal` layout — header chips, Instructor Information box, Research Domains, Description, Phase Requirements), `EditInstructorTopic` (`/instructor/topics/:id/edit`, mirrors `CreateTopic` form), `TemplateDetail` (`/instructor/templates/:id`), `CreateTemplate` (`/instructor/templates/create`), `EditTemplate` (`/instructor/templates/:id/edit`). `InstructorTopics` and `MyTopics` lists now navigate to these pages (Edit button → edit page, View text button → detail page) instead of opening modals. `TopicFormModal` is still used by `InstructorDashboard` (quick-create); `TemplateFormModal` is no longer referenced. Also: `formatNotification.humanize()` now leaves tokens containing digits unchanged (so API-uppercase IDs like `ITCSIU22999` / `S32526T001` are preserved instead of being title-cased to `ITCSIU22999`). Sidebar user name now uses `line-clamp-2` (was `truncate`) to wrap long names onto a max of 2 lines.
-
-**May 26, 2026** — `Login.tsx` now takes **email** instead of user ID for the password form: `<input type="email" id="email" autoComplete="email" placeholder="you@hcmiu.edu.vn">`. `authService.login(email, password)` and `AuthContext.login(email, password)` signatures updated accordingly; request body is `{ email, password }`. Backend matches case-insensitively, so capitalization doesn't matter.
-
-**May 22, 2026** — `Login.tsx` now reads `{ passwordAuthEnabled, microsoft: { enabled, studentDomain, instructorDomain } }` from `GET /auth/oauth/status` and hides the password form when `passwordAuthEnabled=false` (prod default). Helper text shows both student and instructor domains. `authService.register` removed from `api.ts` — admin/instructor provisioning is server-side only (see server `ADMIN_EMAILS` env + `POST /instructors/pre-register`).
-
-**Last Updated**: May 10, 2026 — Admin pre-thesis topics & pre-thesis management pages. New pages: `PreThesisTopics`, `PreThesisManagement`. New hooks: `useAdminTopics.ts`, `useAdminPreThesis.ts`. New API: `topicService.adminGetAll/adminGetStats/adminUpdate/adminDeactivate/adminDelete`, `adminPreThesisService.getAll/getStats`. New routes: `/admin/pre-thesis-topics`, `/admin/pre-thesis-management`. Type changes: `PreThesis` added `application?` and `_count?.submissions`; `PreThesisTopic._count` updated with `applications` and `preTheses`.

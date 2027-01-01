@@ -8,7 +8,7 @@ argument-hint: [analysis target: e.g. "pre-thesis application flow", "period tra
 
 # Business Analysis — Thesis Management System
 
-Reference doc: `.claude/skills/business-analysis/business.md` (compact rules cheat-sheet)
+Reference doc: `.claude/skills/business-analysis/references/business.md` (compact rules cheat-sheet)
 Primary source of truth: `DOCUMENT.md` + `server/CLAUDE.md` + `client/CLAUDE.md`
 
 ---
@@ -35,7 +35,7 @@ Determine which area you are analyzing:
 |--------|-----------|
 | Period lifecycle | `server/src/modules/periods/` · `common/utils/period-status.util.ts` |
 | Pre-thesis workflow | `server/src/modules/pre-thesis-applications/` · `pre-thesis-topics/` |
-| Thesis workflow | `server/src/modules/thesis/` · `thesis-enrollments/` |
+| Thesis workflow | `server/src/modules/thesis/` |
 | Credit verification | `server/src/modules/course-enrollments/` |
 | Signatures | `server/src/modules/thesis-registration-forms/` |
 | Batch requirements | `server/src/modules/batch-requirements/` |
@@ -46,8 +46,8 @@ Determine which area you are analyzing:
 
 ### Step 2: Load the Rules
 age
-1. Read the relevant section of `business.md` for quick reference
-2. For grading/defense/reviewer/council rules, read `grading-defense.md` (dedicated spec)
+1. Read the relevant section of `references/business.md` for quick reference
+2. For grading/defense/reviewer/council rules, read `references/grading-defense.md` (dedicated spec)
 3. If the rule is complex or unclear, go to `DOCUMENT.md` for the canonical spec
 4. Check `server/CLAUDE.md` → "Business Logic" section for implementation notes
 
@@ -66,7 +66,9 @@ grep -r "Roles\|RolesGuard" server/src/modules/TARGET_MODULE/ --include="*.ts"
 
 ### Step 4: Validate Against Rules
 
-**CRITICAL**: Do not accept "likely correct" as an outcome. Every checklist item must be either **PASS** (verified by reading the actual code, with file:line reference) or **FAIL** (with file + line number + what's wrong). "Probably fine" = FAIL until verified. The implementer is an LLM — verify independently.
+Mark every checklist item **PASS** or **FAIL** from the actual code, with a `file:line` reference. An item you have not verified is not a PASS.
+
+The lists below summarise the rules. Where they disagree with the code, report the disagreement rather than assuming either is right.
 
 Work through each checklist section below that applies.
 
@@ -93,8 +95,8 @@ Expected allowed statuses per operation (from spec):
 | Instructor creates thesis | `REGISTRATION`, `REVIEW` |
 | Thesis deliverable submission | all except `ARCHIVED` |
 | Mark thesis completed | all except `ARCHIVED` |
-| EDUSoft Excel upload | `REVIEW`, `VERIFICATION` |
-| Manual credit update + re-verify | `REVIEW`, `VERIFICATION` |
+| EDUSoft Excel upload | `REGISTRATION` (preview only), `REVIEW`, `VERIFICATION` |
+| Manual credit update + re-verify | `REGISTRATION`, `REVIEW`, `VERIFICATION` |
 | Verify enrollment (single) | `REVIEW`, `VERIFICATION` |
 | Batch verify enrollments | `REVIEW`, `VERIFICATION` |
 | Revoke enrollment | all except `ARCHIVED` |
@@ -113,7 +115,7 @@ Expected allowed statuses per operation (from spec):
 ### Thesis Enrollment Rules
 
 - [ ] Only instructor can create thesis (`POST /thesis`)
-- [ ] `ThesisEnrollment` auto-created for each student with `PENDING_VERIFICATION`
+- [ ] New thesis gets `enrollmentStatus = PENDING_VERIFICATION` (no separate enrollment model)
 - [ ] No slot system — instructor assigns students directly
 - [ ] Pre-thesis and thesis are **completely independent** — completing pre-thesis does NOT auto-create thesis
 
@@ -140,7 +142,7 @@ Expected allowed statuses per operation (from spec):
 
 ### Role & Permission Rules
 
-- [ ] All endpoints have `@UseGuards(JwtAuthGuard, RolesGuard)` + `@Roles(...)`
+- [ ] Restricted endpoints declare `@Roles(...)` (guards are global); `@Public()` only where intended
 - [ ] Student accesses only own data (check `studentId === req.user.id`)
 - [ ] Instructor accesses only own topics/theses (check `instructorId === req.user.id`)
 - [ ] Admin can view all, but cannot perform student/instructor-specific actions (e.g., sign)
@@ -150,20 +152,20 @@ Expected allowed statuses per operation (from spec):
 - [ ] Business services NEVER call `NotificationsService` directly
 - [ ] Events emitted via `EventEmitter2` AFTER business logic succeeds
 - [ ] Each business event maps to correct recipient(s) — see `business.md` notification table
-- [ ] HIGH priority events always trigger email + socket
+- [ ] Every notification is persisted and pushed over the socket (no email is sent)
 
 ### Grading & Defense Rules (see `grading-defense.md` for full spec)
 
 - [ ] Reviewer must NOT be the same person as thesis supervisor
 - [ ] Each thesis has exactly 1 reviewer (unique constraint on thesisId)
-- [ ] HD grade: only thesis supervisor can submit
-- [ ] PB grade: only assigned reviewer can submit
-- [ ] UV grade: only council member can submit, and only for their position's column
-- [ ] Phase 1 auto-calc: triggers when BOTH HD and PB are present → sets ELIGIBLE or NOT_ELIGIBLE
-- [ ] Final grade auto-calc: triggers when ALL UV grades are present → sets COMPLETED or FAILED
+- [ ] Supervisor grade: only the thesis supervisor can submit
+- [ ] Reviewer grade: only the assigned reviewer can submit
+- [ ] Council grade: only a member of the thesis's council can submit, and only their own
+- [ ] Phase 1 auto-calc: triggers when both supervisor and reviewer grades are present → `ELIGIBLE_FOR_DEFENSE` or `NOT_ELIGIBLE`
+- [ ] Final grade auto-calc: triggers when all council grades are present → `COMPLETED` or `FAILED`
 - [ ] Threshold: phase1 avg < 50 → NOT_ELIGIBLE; final avg < 50 → FAILED
 - [ ] Council has exactly 1 CHAIR and 1 SECRETARY; remaining are MEMBER
-- [ ] Council member position (1-4) maps to UV column; unique per council
+- [ ] Council has 3-5 members, each appearing once
 - [ ] A thesis can only be assigned to 1 council (unique constraint on thesisId)
 - [ ] Only ELIGIBLE_FOR_DEFENSE theses can be assigned to a council
 
@@ -219,7 +221,7 @@ FIX: [Recommended change]
 **What statuses can a thesis have?**
 `IN_PROGRESS` → `SUBMITTED` → `PHASE1_GRADING` → `ELIGIBLE_FOR_DEFENSE` or `NOT_ELIGIBLE`
 `ELIGIBLE_FOR_DEFENSE` → `DEFENSE_SCHEDULED` → `COMPLETED` or `FAILED`
-Special: `IN_PROGRESS` → `DROPPED` (supervisor marks, terminal)
+Special: `IN_PROGRESS` | `SUBMITTED` | `PHASE1_GRADING` → `DROPPED` (supervisor marks, terminal)
 
 **What statuses can a period have?**
 `PLANNING` → `REGISTRATION` → `REVIEW` → `VERIFICATION` → `EXECUTION` → `ARCHIVED`
