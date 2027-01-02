@@ -40,6 +40,25 @@ async function waitFor(url) {
   throw new Error(`${url} did not respond within a minute`);
 }
 
+// A second student, because the demo student may hold only three applications, and a topic
+// for each review test, because the API creates topics only while a period is in planning.
+const REVIEW_TEST_DATA = `
+  INSERT INTO users (id, "userId", "fullName", email, password, role, major, program, "updatedAt")
+    SELECT gen_random_uuid(), 'ITCSIU22901', 'Demo Applicant', 'applicant@example.com',
+      password, role, major, program, now()
+    FROM users WHERE email = 'student@example.com';
+  INSERT INTO pre_thesis_topics (id, "topicCode", "periodId", "topicType", title, description,
+      "maxStudents", "instructorId", "updatedAt")
+    SELECT gen_random_uuid(), added.code, "periodId", "topicType", added.title, description,
+      "maxStudents", "instructorId", now()
+    FROM pre_thesis_topics, (VALUES
+      ('S32526R005', 'Campus Room Booking System'),
+      ('S32526R006', 'Library Seat Finder'),
+      ('S32526R007', 'Shuttle Bus Tracker'),
+      ('S32526R008', 'Lab Equipment Inventory')
+    ) AS added (code, title)
+    WHERE "topicCode" = 'S32526C001';`;
+
 let stopping = false;
 function stop(code, reason) {
   if (stopping) return;
@@ -65,7 +84,8 @@ async function main() {
   compose(
     'exec', '-T', 'postgres', 'psql', '-U', 'root', '-d', 'tms_e2e_test', '-v', 'ON_ERROR_STOP=1', '-c',
     `UPDATE periods SET "registrationStartDate" = now() - interval '7 days',
-       "registrationEndDate" = now() + interval '7 days' WHERE code = 'SEM3-2526'`,
+       "registrationEndDate" = now() + interval '7 days' WHERE code = 'SEM3-2526';
+     ${REVIEW_TEST_DATA}`,
   );
 
   // From source, so a dev server's dist/ is left alone

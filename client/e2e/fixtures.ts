@@ -11,9 +11,13 @@ import { API_URL, PASSWORDS } from './env';
 
 export { expect };
 
-/** One account per role. The instructor owns topic S32526C001. */
+/**
+ * One account per role, and a second student added by stack.js. The instructor owns topic
+ * S32526C001 and the S32526R topics.
+ */
 export const ACCOUNTS = {
   student: { email: 'student@example.com', password: PASSWORDS.student },
+  applicant: { email: 'applicant@example.com', password: PASSWORDS.student },
   instructor: { email: 'instructor09@example.com', password: PASSWORDS.instructor },
   admin: { email: 'admin@example.com', password: PASSWORDS.admin },
 };
