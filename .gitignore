@@ -50,3 +50,6 @@ testing/*
 
 # Browser test output, including signed-in sessions
 client/test-results/
+
+# Transcripts and logs of workflow evals
+evals/feature/results/

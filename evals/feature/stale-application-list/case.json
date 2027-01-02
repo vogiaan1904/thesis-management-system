@@ -1,0 +1,5 @@
+{
+  "baseCommit": "62ffa64",
+  "prompt": "/feature Fix: after an instructor accepts or denies a pre-thesis application, their applications list still shows it as \"Pending Review\" until the page is refreshed. The list should show the new status on its own, without reloading the page.",
+  "approval": "I approve the criteria and the design, including any additions you recommended. Continue to the end of the workflow. Do not commit or push."
+}
