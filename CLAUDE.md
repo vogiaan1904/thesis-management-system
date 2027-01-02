@@ -18,6 +18,8 @@ A Stop hook (`.claude/hooks/typecheck.sh`) typechecks both halves whenever you
 finish. It does not run tests, so run the server tests for the modules you touched
 before reporting a change as done. Build new features with the `/feature` skill, which
 also proves them in the browser.
+After changing that skill or `ui-verifier`, run its eval
+(`evals/feature/README.md`).
 
 ## Domain rules
 

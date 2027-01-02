@@ -36,8 +36,9 @@ Before writing code, write 3-8 acceptance criteria in `testing/<feature>-test-pl
 using the table and ID format from `system-testing` (e.g. `FT-PTA-001`). Include at least
 one forbidden or invalid case, and word each expected result as something visible in the UI.
 
-Show the criteria and the design to the user, and wait for approval of both. After that,
-changing or dropping a criterion needs the user's approval again.
+Save them in that file before you ask: the saved plan is what the user approves, and no other
+file may change until they do. Show the criteria and the design to the user, and wait for
+approval of both. After that, changing or dropping a criterion needs the user's approval again.
 
 ## Step 2: Backend (server/)
 
