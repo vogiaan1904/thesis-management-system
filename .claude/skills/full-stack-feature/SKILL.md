@@ -97,8 +97,8 @@ title starts with the criterion's ID, and the file name matches the plan's. Use 
 newest evidence folder, and nothing about your own conclusions. A rejection goes back to c
 and counts as a round.
 
-Evidence can show personal data and this repository is public, so it stays in the gitignored
-`testing/` folder. Never commit it.
+Evidence is never committed. CI publishes its own copy for anyone to download, so plans,
+tests, and seed data must contain only fictional people.
 
 ## Step 5: Update Documentation
 
@@ -109,7 +109,17 @@ Evidence can show personal data and this repository is public, so it stays in th
 ## Step 6: Finish
 
 Report the result of each criterion as it appears in the generated `summary.md`, the evidence
-path, and anything that was skipped or could not be verified.
+path, and anything that was skipped or could not be verified. Name the videos of the criteria
+this change affects: the user watches those, because no agent can. A problem they spot becomes
+a new or stricter criterion, then back to Step 4c.
+
+Local evidence of uncommitted code is a draft. The final evidence is the "Browser tests" CI
+job on the pull request, which records the exact commit. When the user asks for a pull
+request, commit the test plan with the code, and put in the body:
+- the result table from `summary.md` (ID, criterion, result) and the `ui-verifier` verdict
+- a link to the pull request's `/checks` page, where `browser-evidence` is kept for 14 days
+
+Then wait for that job. If it fails, it goes back to Step 4c.
 
 ## Roles
 

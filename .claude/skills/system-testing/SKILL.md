@@ -162,7 +162,7 @@ These 20 invariants from the spec should be covered in every comprehensive test 
 
 ## Output Guidelines
 
-- **Write test plans to a markdown file in the repo's `testing/` directory** — do NOT display full tables in chat
+- **Write test plans to a markdown file in the repo's `testing/` directory** — do NOT display full tables in chat. Plans are committed to a public repository: never name a real person
 - File naming convention: `{feature-or-domain}-test-plan.md` (kebab-case), e.g. `thesis-grading-council-test-plan.md`
 - Use the `Write` tool to create the file; after creation, respond in chat with only a brief summary: file path, section headings, total test count, and priority breakdown
 - Always structure test cases as **markdown tables** inside the file
