@@ -15,10 +15,13 @@ dist-ssr
 
 # Environment files
 .env
-.env.local
-.env.*.local
-.env.dev
-.env.stg
+.env.*
+!.env.example
+
+# Keys and database dumps
+*.pem
+*.key
+*.dump
 
 # Ansible secrets — deploy from a local vault.yml, never commit it.
 # See infra/ansible/group_vars/staging/vault.yml.example for the key structure.

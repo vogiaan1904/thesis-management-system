@@ -7,7 +7,7 @@ allowed-tools: Bash(git status), Bash(git diff *), Bash(git log *), Bash(git add
 
 # Commit Changes
 
-Stage all uncommitted changes and create a well-formed conventional commit message based on the diff.
+Stage the uncommitted changes by name and create a well-formed conventional commit message based on the diff.
 
 ## Step 1 — Inspect current state
 
@@ -48,8 +48,8 @@ From the combined diff, identify:
 
 ## Step 3 — Stage and commit
 
-1. Run `git add -A` to stage all changes (tracked + untracked, excluding `.gitignore` entries)
-2. Confirm what will be committed with `git diff --cached --stat`
+1. Stage each intended file by name with `git add <path>...`. Never use `git add -A` or `git add .`: this repository is public, and a stray untracked file would be published
+2. Review `git diff --cached` for secrets, and confirm the file list with `git diff --cached --stat`
 3. Run the commit using a heredoc to preserve formatting:
 
 ```bash
