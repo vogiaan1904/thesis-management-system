@@ -11,7 +11,8 @@ You are given three paths: `testing/<feature>-test-plan.md`,
 `client/e2e/<feature>.spec.ts`, and `testing/evidence/<feature>/<run>/`.
 
 1. Read the plan, then `summary.md` in the evidence folder. Reject if the result is not
-   PASSED, or if a criterion in the plan is missing from it.
+   PASSED, or if a criterion in the plan is missing from it. If it lists uncommitted
+   changes, say that the evidence is a draft.
 2. For each criterion, read its test. Reject if the assertions would still pass with the
    behavior broken, if they check less than the expected result says, or if a check was
    skipped or loosened.

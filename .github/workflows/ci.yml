@@ -100,6 +100,52 @@ jobs:
       - name: Run e2e tests
         run: cd server && npm run test:e2e
 
+  browser-test:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The evidence is public, so this job gets no secrets and only the fictional seed data
+    permissions:
+      contents: read
+    steps:
+      # The pull request's own commit, not the temporary merge, so the evidence names it
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Install server dependencies
+        run: cd server && npm ci && npx prisma generate
+
+      # Chrome is already on the runner; Playwright needs its own ffmpeg to record video
+      - name: Install client dependencies
+        run: cd client && npm ci && npx playwright install ffmpeg
+
+      - name: Run browser tests
+        run: cd client && npm run test:e2e
+
+      # Links in the summaries only work inside the downloaded evidence
+      - name: Show results
+        if: ${{ !cancelled() }}
+        run: |
+          find testing/evidence -name summary.md -exec cat {} + \
+            | sed -E 's/\[([^]]+)\]\([^)]+\)/\1/g' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: testing/evidence/
+          retention-days: 14
+
   build:
     name: Build
     runs-on: ubuntu-latest

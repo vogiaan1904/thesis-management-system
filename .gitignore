@@ -28,7 +28,10 @@ infra/ansible/group_vars/*/vault.yml
 **/uploads/*
 !**/uploads/.gitkeep
 docs/
-testing/
+
+# Only the test plans are shared. Evidence and trackers stay local.
+testing/*
+!testing/*-test-plan.md
 
 */sql/
 

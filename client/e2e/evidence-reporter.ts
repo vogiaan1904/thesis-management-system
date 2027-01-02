@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import type {
   FullConfig,
@@ -18,6 +26,19 @@ const HTML_REPORT = path.join(ROOT, 'client/test-results/html');
 const git = (...args: string[]) =>
   execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trimEnd();
 
+/** Keeps the newest passing and the newest failing run of a feature; each run is over 20 MB. */
+function deleteOldRuns(featureFolder: string) {
+  const kept = new Set<boolean>();
+  const runs = readdirSync(featureFolder).filter((name) => /^\d{4}-\d\d-\d\dT/.test(name));
+  for (const name of runs.sort().reverse()) {
+    const folder = path.join(featureFolder, name);
+    const summary = path.join(folder, 'summary.md');
+    const passed = existsSync(summary) && /^# .*: PASSED$/m.test(readFileSync(summary, 'utf8'));
+    if (kept.has(passed)) rmSync(folder, { recursive: true });
+    else kept.add(passed);
+  }
+}
+
 /** Reads the criteria from the first and third columns of the plan's table. */
 function readPlan(file: string) {
   const criteria = new Map<string, string>();
@@ -34,14 +55,15 @@ function readPlan(file: string) {
 /**
  * Writes testing/evidence/<feature>/<time>-<sha>/ for each feature that ran, where
  * <feature>.spec.ts is checked against testing/<feature>-test-plan.md. The run fails
- * unless every planned criterion has a passing test with complete evidence.
+ * unless every planned criterion has a passing test with complete evidence. In CI the
+ * evidence must also describe exactly the commit that was checked out.
  */
 export default class EvidenceReporter implements Reporter {
   private readonly results = new Map<string, { test: TestCase; result: TestResult }[]>();
   private readonly startedAt = new Date();
   private readonly commit = git('rev-parse', '--short', 'HEAD');
   private readonly changes = git(
-    'status', '--porcelain', '--', 'client', 'server', 'docker-compose.e2e.yml',
+    'status', '--porcelain', '--', 'client', 'server', 'testing', 'docker-compose.e2e.yml',
   );
 
   onBegin(_config: FullConfig, suite: Suite) {
@@ -81,6 +103,7 @@ export default class EvidenceReporter implements Reporter {
     const rows: string[] = [];
     const problems: string[] = [];
     if (plan.size === 0) problems.push(`No criteria found in \`${planFile}\`.`);
+    if (process.env.CI && this.changes) problems.push('The run changed or added tracked files.');
 
     for (const { test } of runs) {
       const id = test.title.match(CRITERION_ID)?.[0];
@@ -136,6 +159,8 @@ export default class EvidenceReporter implements Reporter {
         '',
       ].join('\n'),
     );
+
+    deleteOldRuns(path.dirname(folder));
 
     console.log(`\n[evidence] ${feature}: ${passed ? 'PASSED' : 'FAILED'}`);
     for (const problem of problems) console.log(`[evidence]   ${problem.split('\n')[0]}`);
