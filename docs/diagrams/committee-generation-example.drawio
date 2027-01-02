@@ -1,0 +1,432 @@
+<mxGraphModel dx="2016" dy="3700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="2300" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=16;fontColor=#000000" value="Defense Committee Generation — Worked Example (8 theses, 4 instructors → 3 councils)" vertex="1">
+      <mxGeometry height="30" width="770" x="430" y="-450" as="geometry" />
+    </mxCell>
+    <mxCell id="ctx" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontSize=12;align=left;verticalAlign=middle;strokeWidth=1.5" value="&lt;ul&gt;&lt;li&gt;&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 16px;&quot;&gt;Sample Data:&amp;nbsp;&lt;/font&gt;&lt;br&gt;&lt;/font&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;-&lt;/span&gt;&lt;font style=&quot;font-size: 16px;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt; 8 eligible theses&lt;/b&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;&amp;nbsp;&lt;br&gt;&lt;/span&gt;&lt;/font&gt;&lt;/font&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;-&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;&lt;font size=&quot;3&quot;&gt;4 active instructors&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;&quot; size=&quot;3&quot;&gt;Config: &lt;br&gt;&lt;b style=&quot;&quot;&gt;- maxThesesPerCouncil = 3&lt;/b&gt;&amp;nbsp;&lt;br&gt;-&amp;nbsp;&lt;b style=&quot;&quot;&gt;councilSize = 3&lt;/b&gt;&lt;br&gt;- &lt;b style=&quot;&quot;&gt;chairCandidates&lt;/b&gt; = A, B, C  (Ph.D.+ only; D is M.Sc., not chair-eligible)&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="170" width="360" x="620" y="-410" as="geometry" />
+    </mxCell>
+    <mxCell id="s1_header" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontColor=#000000;spacingLeft=10" value="&lt;b&gt;INPUT&lt;/b&gt;  ·  8 thesis entities + 4 instructor entities · each instructor has BOTH a supervises-set (solid) and a reviews-set (dashed)" vertex="1">
+      <mxGeometry height="26" width="1620" x="40" y="-210" as="geometry" />
+    </mxCell>
+    <mxCell id="inst_A" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;Dr. A&lt;/b&gt;&lt;br&gt;Assoc. Prof.&lt;br&gt;&lt;br&gt;Reviewer of 4: &lt;b&gt;t1, t2, t3, t4&lt;/b&gt;&lt;br&gt;Supervisor of 2: &lt;b&gt;t5, t8&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="140" width="340" x="80" y="-150" as="geometry" />
+    </mxCell>
+    <mxCell id="inst_B" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;Dr. B&lt;/b&gt;&lt;br&gt;Ph.D.&lt;br&gt;&lt;br&gt;Reviewer of 2: &lt;b&gt;t5, t6&lt;/b&gt;&lt;br&gt;Supervisor of 2: &lt;b&gt;t1, t2&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="140" width="340" x="460" y="-150" as="geometry" />
+    </mxCell>
+    <mxCell id="inst_C" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;Dr. C&lt;/b&gt;&lt;br&gt;Ph.D.&lt;br&gt;&lt;br&gt;Reviewer of 1: &lt;b&gt;t7&lt;/b&gt;&lt;br&gt;Supervisor of 2: &lt;b&gt;t3, t6&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="140" width="340" x="840" y="-150" as="geometry" />
+    </mxCell>
+    <mxCell id="inst_D" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;Dr. D&lt;/b&gt;&lt;br&gt;M.Sc.&lt;br&gt;&lt;br&gt;Reviewer of 1: &lt;b&gt;t8&lt;/b&gt;&lt;br&gt;Supervisor of 2: &lt;b&gt;t4, t7&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="140" width="340" x="1220" y="-150" as="geometry" />
+    </mxCell>
+    <mxCell id="A_block" parent="1" style="swimlane;startSize=28;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;fontSize=12;align=center;strokeWidth=2;rounded=1" value="&lt;b&gt;A&#39;s reviewees (4 theses)&lt;/b&gt;" vertex="1">
+      <mxGeometry height="100" width="450" x="200" y="140" as="geometry" />
+    </mxCell>
+    <mxCell id="t1" parent="A_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t1&lt;/b&gt;&#xa;sup: B" vertex="1">
+      <mxGeometry height="60" width="95" x="15" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="t2" parent="A_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t2&lt;/b&gt;&#xa;sup: B" vertex="1">
+      <mxGeometry height="60" width="95" x="120" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="t3" parent="A_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t3&lt;/b&gt;&#xa;sup: C" vertex="1">
+      <mxGeometry height="60" width="95" x="225" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="t4" parent="A_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t4&lt;/b&gt;&#xa;sup: D" vertex="1">
+      <mxGeometry height="60" width="95" x="330" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="B_block" parent="1" style="swimlane;startSize=28;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;align=center;strokeWidth=2;rounded=1" value="&lt;b&gt;B&#39;s reviewees (2 theses)&lt;/b&gt;" vertex="1">
+      <mxGeometry height="100" width="220" x="680" y="140" as="geometry" />
+    </mxCell>
+    <mxCell id="t5" parent="B_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t5&lt;/b&gt;&#xa;sup: A" vertex="1">
+      <mxGeometry height="60" width="95" x="10" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="t6" parent="B_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t6&lt;/b&gt;&#xa;sup: C" vertex="1">
+      <mxGeometry height="60" width="95" x="110" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="C_block" parent="1" style="swimlane;startSize=28;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;align=center;strokeWidth=2;rounded=1" value="&lt;b&gt;C&#39;s reviewees (1 thesis)&lt;/b&gt;" vertex="1">
+      <mxGeometry height="100" width="150" x="950" y="140" as="geometry" />
+    </mxCell>
+    <mxCell id="t7" parent="C_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t7&lt;/b&gt;&#xa;sup: D" vertex="1">
+      <mxGeometry height="60" width="95" x="30" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="D_block" parent="1" style="swimlane;startSize=28;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=12;align=center;strokeWidth=2;rounded=1" value="&lt;b&gt;D&#39;s reviewees (1 thesis)&lt;/b&gt;" vertex="1">
+      <mxGeometry height="100" width="145" x="1115" y="140" as="geometry" />
+    </mxCell>
+    <mxCell id="t8" parent="D_block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t8&lt;/b&gt;&#xa;sup: A" vertex="1">
+      <mxGeometry height="60" width="95" x="20" y="32" as="geometry" />
+    </mxCell>
+    <mxCell id="role_note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;strokeWidth=1;dashed=1" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;Cross-role observations (drive the merge phase):&lt;/b&gt;&lt;br&gt;• &lt;b&gt;A↔D cross-link&lt;/b&gt;:&amp;nbsp;&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;- t4 (sup D, rev A) and t8 (sup A, rev D) =&amp;gt; each reviews the &lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;other&#39;s supervisee. Will boost A2⊕D merge score.&lt;br&gt;• &lt;b&gt;D supervises in two reviewer groups&lt;/b&gt;:&amp;nbsp;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;- t4 (in A&#39;s group) and t7 (in C&#39;s group). Will boost (A2⊕D)⊕C &lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;merge via shared-supervisor signal.&lt;br&gt;• &lt;b&gt;A reviews 4 theses&lt;/b&gt; — exceeds maxThesesPerCouncil = 3 → SPLIT required.&lt;/font&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="180" width="455" x="965" y="580" as="geometry" />
+    </mxCell>
+    <mxCell id="step1_arrow" edge="1" parent="1" style="edgeStyle=none;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=3;fontSize=13;fontStyle=1;labelBackgroundColor=#ffffff;" value="&lt;font style=&quot;font-size: 17px;&quot;&gt;&lt;b&gt;Step 1.&lt;/b&gt; Group theses by reviewer; split any group with &amp;gt; maxPerCouncil(3) theses&lt;/font&gt;">
+      <mxGeometry relative="1" x="-0.5556" as="geometry">
+        <mxPoint as="offset" />
+        <mxPoint x="850" y="260" as="sourcePoint" />
+        <mxPoint x="850" y="440" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="s2_header" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#000000;spacingLeft=10" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Step 1 output&lt;/b&gt;&amp;nbsp;:&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;- 5 initial clusters. &lt;br&gt;- A&#39;s 4-thesis group is split (4 &amp;gt; 3) into&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;- A1 (3) + A2 (1). B&#39;s 2 fit, C&#39;s 1 fits, D&#39;s 1 fits.&lt;/font&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="96" width="570" x="50" y="320" as="geometry" />
+    </mxCell>
+    <mxCell id="clusterA1" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster A1&lt;/b&gt; → 3 theses · rev: &lt;b&gt;A&lt;/b&gt; · sup: { B(2), C(1) }" vertex="1">
+      <mxGeometry height="130" width="310" x="50" y="435" as="geometry" />
+    </mxCell>
+    <mxCell id="A1_t1" parent="clusterA1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t1&lt;/b&gt;&#xa;B" vertex="1">
+      <mxGeometry height="55" width="70" x="40" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="A1_t2" parent="clusterA1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t2&lt;/b&gt;&#xa;B" vertex="1">
+      <mxGeometry height="55" width="70" x="120" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="A1_t3" parent="clusterA1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t3&lt;/b&gt;&#xa;C" vertex="1">
+      <mxGeometry height="55" width="70" x="200" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="A1_note" parent="clusterA1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="△ Chunk #1 of A&#39;s group" vertex="1">
+      <mxGeometry height="30" width="350" y="98" as="geometry" />
+    </mxCell>
+    <mxCell id="clusterA2" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster A2&lt;/b&gt; → 1 thesis · rev: &lt;b&gt;A&lt;/b&gt; · sup: { D }" vertex="1">
+      <mxGeometry height="130" width="250" x="380" y="435" as="geometry" />
+    </mxCell>
+    <mxCell id="A2_t4" parent="clusterA2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t4&lt;/b&gt;&#xa;D" vertex="1">
+      <mxGeometry height="55" width="70" x="90" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="A2_note" parent="clusterA2" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="△ Chunk #2: leftover t4" vertex="1">
+      <mxGeometry height="30" width="220" y="98" as="geometry" />
+    </mxCell>
+    <mxCell id="clusterB" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster B&lt;/b&gt; → 2 theses · rev: &lt;b&gt;B&lt;/b&gt; · sup: { A, C }" vertex="1">
+      <mxGeometry height="130" width="265" x="670" y="435" as="geometry" />
+    </mxCell>
+    <mxCell id="B_t5" parent="clusterB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t5&lt;/b&gt;&#xa;A" vertex="1">
+      <mxGeometry height="55" width="70" x="55" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="B_t6" parent="clusterB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t6&lt;/b&gt;&#xa;C" vertex="1">
+      <mxGeometry height="55" width="70" x="140" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="B_note" parent="clusterB" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="△ B&#39;s 2 theses fit (2 ≤ 3), no split." vertex="1">
+      <mxGeometry height="30" width="300" y="98" as="geometry" />
+    </mxCell>
+    <mxCell id="clusterC" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster C&lt;/b&gt; → 1 · rev: &lt;b&gt;C&lt;/b&gt; · sup: { D }" vertex="1">
+      <mxGeometry height="130" width="205" x="965" y="435" as="geometry" />
+    </mxCell>
+    <mxCell id="C_t7" parent="clusterC" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t7&lt;/b&gt;&#xa;D" vertex="1">
+      <mxGeometry height="55" width="70" x="67.5" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="C_note" parent="clusterC" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="△ Single-thesis cluster." vertex="1">
+      <mxGeometry height="30" width="235" y="98" as="geometry" />
+    </mxCell>
+    <mxCell id="clusterD" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster D&lt;/b&gt; → 1 · rev: &lt;b&gt;D&lt;/b&gt; · sup: { A }" vertex="1">
+      <mxGeometry height="130" width="210" x="1210" y="435" as="geometry" />
+    </mxCell>
+    <mxCell id="D_t8" parent="clusterD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t8&lt;/b&gt;&#xa;A" vertex="1">
+      <mxGeometry height="55" width="70" x="70" y="37.5" as="geometry" />
+    </mxCell>
+    <mxCell id="D_note" parent="clusterD" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="△ Single-thesis cluster." vertex="1">
+      <mxGeometry height="30" width="370" y="98" as="geometry" />
+    </mxCell>
+    <mxCell id="step2_arrow" edge="1" parent="1" style="edgeStyle=none;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=3;fontSize=13;fontStyle=1;labelBackgroundColor=#ffffff;align=left;" value="">
+      <mxGeometry relative="1" x="-0.5556" y="-600" as="geometry">
+        <mxPoint as="offset" />
+        <mxPoint x="850" y="590" as="sourcePoint" />
+        <mxPoint x="850" y="770" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="s3_header" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#000000;spacingLeft=10" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Step 2 — Iteration 1&lt;/b&gt;  ·  10 cluster pairs evaluated. The 4 pairs containing A1 all violate the thesis cap. Top scorers shown below.&lt;/font&gt;" vertex="1">
+      <mxGeometry height="26" width="1620" x="40" y="780" as="geometry" />
+    </mxCell>
+    <mxCell id="m_A1any" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=left;verticalAlign=middle;strokeWidth=1.5;dashed=1" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;font style=&quot;&quot; size=&quot;3&quot;&gt;A1 has 3 theses (= max).&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;&quot; size=&quot;3&quot;&gt;Any merge → ≥ 4 theses &amp;gt; 3 ✗&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;&quot; size=&quot;3&quot;&gt;&lt;b style=&quot;&quot;&gt;REJECT (capacity)&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="210" width="290" x="40" y="820" as="geometry" />
+    </mxCell>
+    <mxCell id="m_A2D" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2.5" value="&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;br&gt;&lt;ul&gt;&lt;li style=&quot;text-align: left;&quot;&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;Reviewers:&amp;nbsp;&lt;/b&gt;&lt;/font&gt;{ A, D } = 2 ≤ 3 ✓&lt;/li&gt;&lt;li style=&quot;text-align: left;&quot;&gt;&lt;b&gt;Theses:&lt;/b&gt; 1 + 1 = 2 ≤ 3 ✓&lt;/li&gt;&lt;li style=&quot;text-align: left;&quot;&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;Shared sups:&amp;nbsp;&lt;/b&gt;&lt;/font&gt;A2.sup = {D} ∩ D.sup = {A} = ∅ → 0&lt;/li&gt;&lt;li style=&quot;text-align: left;&quot;&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;Cross-links:&amp;nbsp;&lt;/b&gt;&lt;br&gt;&lt;/font&gt;- A2.rev = A ∈ D.sup = {A} (+2)&lt;br&gt;- D.rev = D ∈ A2.sup = {D} (+2)&lt;/li&gt;&lt;li style=&quot;text-align: left;&quot;&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;=&amp;gt; &lt;b&gt;Score &lt;/b&gt;= 0 + 2·2 + 0.5·domain = &lt;b&gt;4.0 &amp;gt; 0&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;li style=&quot;text-align: left;&quot;&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;ACCEPT — winner of iteration 1&lt;/b&gt; (mutual cross-link A↔D)&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="210" width="430" x="350" y="820" as="geometry" />
+    </mxCell>
+    <mxCell id="m_BC" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;align=left;verticalAlign=middle;strokeWidth=1.5" value="&lt;div style=&quot;line-height: 150%;&quot;&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Reviewers: &lt;/b&gt;{ B, C } = 2 ≤ 3 ✓&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Theses: &lt;/b&gt;2 + 1 = 3 ≤ 3 ✓&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Shared sups:&amp;nbsp;&lt;/b&gt;B.sup = {A,C} ∩ C.sup = {D} = ∅ → 0&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Cross-links: &lt;/b&gt;C.rev = C ∈ B.sup = {A,C} (+2)&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;=&amp;gt;&lt;b&gt; Score&lt;/b&gt; = 0 + 2 + domain = &lt;b&gt;~2.0&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;Valid but lower score — &lt;b&gt;not picked&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="210" width="400" x="800" y="820" as="geometry" />
+    </mxCell>
+    <mxCell id="m_BD" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;align=left;verticalAlign=middle;strokeWidth=1.5" value="&lt;div style=&quot;line-height: 150%;&quot;&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;&lt;b style=&quot;color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;&quot;&gt;Reviewers:&lt;/b&gt;&lt;span style=&quot;color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); font-weight: 400; background-color: transparent;&quot;&gt; { B, D } = 2 ≤ 3 ✓&lt;/span&gt;&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Theses: &lt;/b&gt;2 + 1 = 3 ≤ 3 ✓&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Shared sups:&lt;/b&gt; {A,C} ∩ {A} = {A} → +3&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Cross-links: &lt;/b&gt;none → 0&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;=&amp;gt; &lt;b&gt;Score &lt;/b&gt;= 3 + 0 + domain = &lt;b&gt;~3.0&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;Valid but lower score — &lt;b&gt;not picked&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="210" width="320" x="1220" y="820" as="geometry" />
+    </mxCell>
+    <mxCell id="iter1_arrow" edge="1" parent="1" style="edgeStyle=none;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=2.5;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="s4_header" value="&lt;font style=&quot;font-size: 18px;&quot;&gt; merge A2 ⊕ D, re-evaluate remaining pairs &lt;/font&gt;">
+      <mxGeometry relative="1" x="-0.1429" as="geometry">
+        <mxPoint as="offset" />
+        <mxPoint x="850" y="1040" as="sourcePoint" />
+        <mxPoint x="850" y="1030" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="s4_header" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#000000;spacingLeft=10" value="&lt;font style=&quot;&quot;&gt;&lt;b style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Step 2 — Iteration 2:&lt;/font&gt;&lt;span style=&quot;font-size: 17px;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;/b&gt;&lt;span style=&quot;font-size: 17px;&quot;&gt;4 clusters left:&lt;b&gt; A1,&amp;nbsp; (A2⊕D),&amp;nbsp; B,&amp;nbsp; C&lt;/b&gt;. Pairs containing A1 still violate capacity. Top scorer shown.&lt;/span&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="26" width="1620" x="40" y="1110" as="geometry" />
+    </mxCell>
+    <mxCell id="m_A2DC" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=left;verticalAlign=middle;strokeWidth=2.5" value="&lt;div style=&quot;line-height: 150%;&quot;&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Reviewers: {&lt;/b&gt; A, D, C } = 3 ≤ 3 ✓&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Theses: &lt;/b&gt;2 + 1 = 3 ≤ 3 ✓&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Shared sups:&lt;/b&gt; (A2⊕D).sup={A,D} ∩ C.sup={D} = {D} → +3&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Cross-links:&lt;/b&gt; D ∈ C.sup={D} (+2); C ∉ {A,D}, A ∉ {D} → +2&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;=&amp;gt; &lt;b&gt;Score &lt;/b&gt;= 3 + 2 + 0.5·domain = &lt;b&gt;5.0 &amp;gt; 0&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;ACCEPT — winner of iteration 2&lt;/b&gt;&amp;nbsp;&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="160" width="500" x="290" y="1150" as="geometry" />
+    </mxCell>
+    <mxCell id="m_A2DB" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=left;verticalAlign=middle;strokeWidth=1.5;dashed=1" value="&lt;div style=&quot;line-height: 150%;&quot;&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Reviewers: &lt;/b&gt;{ A, D, B } = 3 ≤ 3 ✓&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Theses: &lt;/b&gt;2 + 2 = &lt;b&gt;4&lt;/b&gt; &amp;gt; 3 ✗&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;REJECT (capacity)&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="160" width="280" x="810" y="1150" as="geometry" />
+    </mxCell>
+    <mxCell id="m_BC2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;align=left;verticalAlign=middle;strokeWidth=1.5" value="&lt;div style=&quot;line-height: 150%;&quot;&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;&lt;b&gt;Score unchanged:&lt;/b&gt; 2.0&lt;/font&gt;&lt;/li&gt;&lt;li&gt;&lt;font style=&quot;font-size: 14px; line-height: 150%;&quot;&gt;Lower than (A2⊕D) ⊕ C = 5.0 → &lt;b&gt;not picked&lt;/b&gt;&lt;/font&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="160" width="280" x="1110" y="1150" as="geometry" />
+    </mxCell>
+    <mxCell id="step2_out_arrow" edge="1" parent="1" style="edgeStyle=none;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=3;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="s5_header" value="&lt;font style=&quot;font-size: 18px;&quot;&gt; output: 3 clusters  &lt;/font&gt;">
+      <mxGeometry relative="1" x="0.4754" as="geometry">
+        <mxPoint y="1" as="offset" />
+        <mxPoint x="850" y="1570" as="sourcePoint" />
+        <mxPoint x="850" y="1320" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="s5_header" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#000000;spacingLeft=10" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;After Step 2&lt;/b&gt;  ·  3 final clusters → one council each&lt;/font&gt;" vertex="1">
+      <mxGeometry height="26" width="1620" x="40" y="1660" as="geometry" />
+    </mxCell>
+    <mxCell id="fc1" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster 1 (= A1)&lt;/b&gt; → 3 theses · rev: { A } · sup: { B(2), C(1) }" vertex="1">
+      <mxGeometry height="150" width="350" x="180" y="1695" as="geometry" />
+    </mxCell>
+    <mxCell id="fc1_t1" parent="fc1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t1&lt;/b&gt;&#xa;B" vertex="1">
+      <mxGeometry height="55" width="70" x="60" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc1_t2" parent="fc1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t2&lt;/b&gt;&#xa;B" vertex="1">
+      <mxGeometry height="55" width="70" x="140" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc1_t3" parent="fc1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t3&lt;/b&gt;&#xa;C" vertex="1">
+      <mxGeometry height="55" width="70" x="220" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc1_note" parent="fc1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="Will become &lt;b&gt;Council 1&lt;/b&gt; · 1 mandatory seat (A) + 2 filler seats" vertex="1">
+      <mxGeometry height="40" width="490" y="100" as="geometry" />
+    </mxCell>
+    <mxCell id="fc2" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster 2 (= A2 ⊕ D ⊕ C)&lt;/b&gt; → 3 theses · rev: { A, D, C } · sup: { A, D(2) }" vertex="1">
+      <mxGeometry height="150" width="420" x="640" y="1695" as="geometry" />
+    </mxCell>
+    <mxCell id="fc2_t4" parent="fc2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t4&lt;/b&gt;&#xa;D" vertex="1">
+      <mxGeometry height="55" width="70" x="95" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc2_t8" parent="fc2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t8&lt;/b&gt;&#xa;A" vertex="1">
+      <mxGeometry height="55" width="70" x="175" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc2_t7" parent="fc2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t7&lt;/b&gt;&#xa;D" vertex="1">
+      <mxGeometry height="55" width="70" x="255" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc2_note" parent="fc2" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="Will become &lt;b&gt;Council 2&lt;/b&gt; · 3 mandatory seats (A, D, C) — council is full" vertex="1">
+      <mxGeometry height="40" width="530" y="100" as="geometry" />
+    </mxCell>
+    <mxCell id="fc3" parent="1" style="swimlane;startSize=32;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Cluster 3 (= B)&lt;/b&gt; → 2 theses · rev: { B } · sup: { A, C }" vertex="1">
+      <mxGeometry height="150" width="330" x="1170" y="1695" as="geometry" />
+    </mxCell>
+    <mxCell id="fc3_t5" parent="fc3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t5&lt;/b&gt;&#xa;A" vertex="1">
+      <mxGeometry height="55" width="70" x="90" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc3_t6" parent="fc3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t6&lt;/b&gt;&#xa;C" vertex="1">
+      <mxGeometry height="55" width="70" x="170" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="fc3_note" parent="fc3" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000;spacingLeft=15" value="Will become &lt;b&gt;Council 3&lt;/b&gt; · 1 mandatory seat (B) + 2 filler seats" vertex="1">
+      <mxGeometry height="40" width="410" y="100" as="geometry" />
+    </mxCell>
+    <mxCell id="step3_arrow" edge="1" parent="1" style="edgeStyle=none;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=3;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;align=left;" value="">
+      <mxGeometry relative="1" x="1" y="146" as="geometry">
+        <mxPoint x="-56" y="115" as="offset" />
+        <mxPoint x="850" y="1855" as="sourcePoint" />
+        <mxPoint x="850" y="2070" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="cand1_box" parent="1" style="swimlane;startSize=28;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Council 1&lt;/b&gt; · 1 MUST seat (A) + 2 filler seats" vertex="1">
+      <mxGeometry height="220" width="500" x="40" y="2100" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_A" parent="cand1_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;A&lt;/b&gt; (Assoc. Prof.)&lt;br&gt;rev = 3 · sup = 0 · w = 0&lt;br&gt;score = 3·3 + 0 + 1 = &lt;b&gt;10&lt;/b&gt;&lt;br&gt;&lt;b&gt;★ MUST (reviewer)&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="120" width="150" x="15" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_B" parent="cand1_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;B&lt;/b&gt; (Ph.D.)&lt;br&gt;rev = 0 · sup = 2 · w = 0&lt;br&gt;score = 0 + 2·2 + 1 = &lt;b&gt;5&lt;/b&gt;&lt;br&gt;&lt;b&gt;★ FILLER #1 (top)&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="120" width="150" x="175" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_C" parent="cand1_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;C&lt;/b&gt; (Ph.D.)&lt;br&gt;rev = 0 · sup = 1 · w = 0&lt;br&gt;score = 0 + 1·2 + 1 = &lt;b&gt;3&lt;/b&gt;&lt;br&gt;&lt;b&gt;★ FILLER #2 (2nd seat)&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="120" width="150" x="335" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_summary" parent="cand1_box" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000" value="Selected: { A, B, C }    ·    Council 1 is full (3 seats)." vertex="1">
+      <mxGeometry height="30" width="500" y="180" as="geometry" />
+    </mxCell>
+    <mxCell id="cand2_box" parent="1" style="swimlane;startSize=28;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Council 2&lt;/b&gt; · 3 MUST seats (A, D, C) — full from mandatory" vertex="1">
+      <mxGeometry height="220" width="540" x="570" y="2100" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_A" parent="cand2_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;A&lt;/b&gt; (Assoc. Prof.)&lt;br&gt;rev = 1 · sup = 1 · w = 1&lt;br&gt;score = 3 + 2 + 1 − 0.5 = &lt;b&gt;5.5&lt;/b&gt;&lt;br&gt;&lt;b&gt;★ MUST (reviewer of t4)&lt;/b&gt;&lt;/font&gt;" vertex="1">
+      <mxGeometry height="120" width="160" x="15" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_D" parent="cand2_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;D&lt;/b&gt; (M.Sc.)&#xa;rev = 1 · sup = 2 · w = 0&#xa;score = 3 + 4 + 1 = &lt;b&gt;8&lt;/b&gt;&#xa;&lt;b&gt;★ MUST (reviewer of t8)&lt;/b&gt;" vertex="1">
+      <mxGeometry height="120" width="160" x="185" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_C" parent="cand2_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;C&lt;/b&gt; (Ph.D.)&#xa;rev = 1 · sup = 0 · w = 1&#xa;score = 3 + 0 + 1 − 0.5 = &lt;b&gt;3.5&lt;/b&gt;&#xa;&lt;b&gt;★ MUST (reviewer of t7)&lt;/b&gt;" vertex="1">
+      <mxGeometry height="120" width="160" x="355" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_summary" parent="cand2_box" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000" value="Selected: { A, D, C }    ·    No filler needed — all 3 seats taken by mandatory reviewers." vertex="1">
+      <mxGeometry height="30" width="540" y="170" as="geometry" />
+    </mxCell>
+    <mxCell id="cand3_box" parent="1" style="swimlane;startSize=28;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;spacingLeft=10;strokeWidth=2;rounded=1" value="&lt;b&gt;Council 3&lt;/b&gt; · 1 MUST seat (B) + 2 filler seats" vertex="1">
+      <mxGeometry height="220" width="500" x="1140" y="2100" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_B" parent="cand3_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;B&lt;/b&gt; (Ph.D.)&#xa;rev = 2 · sup = 0 · w = 1&#xa;score = 2·3 + 0 + 1 − 0.5 = &lt;b&gt;6.5&lt;/b&gt;&#xa;&lt;b&gt;★ MUST (reviewer)&lt;/b&gt;" vertex="1">
+      <mxGeometry height="120" width="150" x="15" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_A" parent="cand3_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;A&lt;/b&gt; (Assoc. Prof.)&#xa;rev = 0 · sup = 1 · w = 2&#xa;score = 0 + 2 + 1 − 1 = &lt;b&gt;2&lt;/b&gt;&#xa;&lt;b&gt;★ FILLER #1&lt;/b&gt;" vertex="1">
+      <mxGeometry height="120" width="150" x="175" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_C" parent="cand3_box" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;C&lt;/b&gt; (Ph.D.)&#xa;rev = 0 · sup = 1 · w = 2&#xa;score = 0 + 2 + 1 − 1 = &lt;b&gt;2&lt;/b&gt;&#xa;&lt;b&gt;★ FILLER #2&lt;/b&gt;" vertex="1">
+      <mxGeometry height="120" width="150" x="335" y="40" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_summary" parent="cand3_box" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000" value="Selected: { B, A, C }    ·    All cluster supervisors fit — no SHOULD violation." vertex="1">
+      <mxGeometry height="30" width="500" y="170" as="geometry" />
+    </mxCell>
+    <mxCell id="step4_panel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;strokeWidth=1.5" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;&lt;b&gt;Step 4. Chair = global Edmonds-Karp b-matching&lt;/b&gt;  (chair candidates ↔ clusters)&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size: 13px;&quot;&gt;&lt;b&gt;Eligible(chair, cluster)&lt;/b&gt; ⇔ chair ∉ cluster.supervisorIds  ∧  (chair already seated as mandatory reviewer  ∨  free seat exists: mandatoryReviewers &amp;lt; councilSize). Source→chair caps = maxCouncils (or ⌈K/uncapped⌉ grown on infeasibility, preserving balance). &lt;b&gt;Throws&lt;/b&gt; with per-cluster diagnostics if no perfect matching exists — silent fallback to &amp;quot;non-supervisor with highest title&amp;quot; is removed.&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;table style=&quot;font-size:13px;border-collapse:collapse;margin-left:8px;&quot;&gt;&lt;tr style=&quot;background:#ffe6cc;&quot;&gt;&lt;th style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;chair \ cluster&lt;/th&gt;&lt;th style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;Cluster 1 (A1)&lt;/th&gt;&lt;th style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;Cluster 2 (A2⊕D⊕C)&lt;/th&gt;&lt;th style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;Cluster 3 (B)&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;&lt;b&gt;A&lt;/b&gt;&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#d5e8d4;&quot;&gt;✓ mandatory reviewer&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#f8cecc;&quot;&gt;✗ supervises t8&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#f8cecc;&quot;&gt;✗ supervises t5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;&lt;b&gt;B&lt;/b&gt;&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#f8cecc;&quot;&gt;✗ supervises t1, t2&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#f8cecc;&quot;&gt;✗ no free seat (3 mandatories fill)&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#d5e8d4;&quot;&gt;✓ mandatory reviewer&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;&lt;b&gt;C&lt;/b&gt;&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#f8cecc;&quot;&gt;✗ supervises t3&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#d5e8d4;&quot;&gt;✓ mandatory reviewer&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;background:#f8cecc;&quot;&gt;✗ supervises t6&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#fff2cc;&quot;&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;&lt;b&gt;matching&lt;/b&gt;&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;&lt;b&gt;A&lt;/b&gt; (forced)&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;&lt;b&gt;C&lt;/b&gt; (forced)&lt;/td&gt;&lt;td style=&quot;padding:4px 12px;border:1px solid #999;&quot;&gt;&lt;b&gt;B&lt;/b&gt; (forced)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px;&quot;&gt;Each cluster has exactly one eligible chair — a greedy per-cluster pass that hands A to council 1 first happens to work here, but if a greedy order picked &lt;i&gt;C → council 1&lt;/i&gt; first, cluster 2 would be stranded (only C fits there). The max-flow formulation finds the globally-feasible matching regardless of iteration order. Then: secretary picked (prefers a supervisor); roles assigned; final invariant verified.&lt;/font&gt;" vertex="1">
+      <mxGeometry height="340" width="1620" x="40" y="2330" as="geometry" />
+    </mxCell>
+    <mxCell id="infeasibility_note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=left;verticalAlign=middle;strokeWidth=1.5;dashed=1;spacingLeft=12;spacingTop=8" value="&lt;font style=&quot;font-size: 13px;&quot;&gt;&lt;b&gt;Infeasibility example (not this run)&lt;/b&gt; — if chairCandidates were just &lt;b&gt;{A, B}&lt;/b&gt; (C excluded), Cluster 2 would be unchairable: A supervises t8 (✗), B has no free seat (3 mandatories) (✗). The matcher reports the cluster, lists eligible chairs (∅) and rejected chairs with reasons, and &lt;b&gt;BadRequestException&lt;/b&gt; is thrown — no silent fallback. The admin UI's new &lt;b&gt;POST /defense-councils/check-feasibility&lt;/b&gt; runs the same matching pre-flight so this surfaces &lt;i&gt;before&lt;/i&gt; clicking Generate.&lt;/font&gt;" vertex="1">
+      <mxGeometry height="100" width="1620" x="40" y="2680" as="geometry" />
+    </mxCell>
+    <mxCell id="council1" parent="1" style="swimlane;startSize=36;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontStyle=1;fontSize=14;align=center;strokeWidth=2.5;rounded=1" value="&lt;b&gt;FINAL COUNCIL 1&lt;/b&gt;" vertex="1">
+      <mxGeometry height="490" width="500" x="40" y="2800" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_chair" parent="council1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;A&lt;/b&gt;  ⚑ CHAIR&#xa;Assoc. Prof.&#xa;(chair candidate · reviewer-only here · not a supervisor in this council)" vertex="1">
+      <mxGeometry height="90" width="220" x="20" y="50" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_sec" parent="council1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;B&lt;/b&gt;  ⚐ SECRETARY&#xa;Ph.D.&#xa;(supervisor of t1, t2 → secretary)" vertex="1">
+      <mxGeometry height="90" width="220" x="255" y="50" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_mem" parent="council1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;C&lt;/b&gt;  ◯ MEMBER&#xa;Ph.D.&#xa;(supervisor of t3)" vertex="1">
+      <mxGeometry height="90" width="460" x="20" y="155" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_theses_lbl" parent="council1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=1;fontColor=#000000" value="Assigned theses (3) · every thesis&#39;s reviewer is on the council ✓" vertex="1">
+      <mxGeometry height="26" width="500" y="265" as="geometry" />
+    </mxCell>
+    <mxCell id="cc1_t1" parent="council1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t1&lt;/b&gt;&#xa;rev: A&#xa;sup: B" vertex="1">
+      <mxGeometry height="70" width="100" x="60" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="cc1_t2" parent="council1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t2&lt;/b&gt;&#xa;rev: A&#xa;sup: B" vertex="1">
+      <mxGeometry height="70" width="100" x="200" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="cc1_t3" parent="council1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t3&lt;/b&gt;&#xa;rev: A&#xa;sup: C" vertex="1">
+      <mxGeometry height="70" width="100" x="340" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="c1_footer" parent="council1" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000" value="✓ reviewer A covers t1-t3  ·  ✓ supervisors B + C on council&#xa;3 members · 3 theses · 1/1 reviewers · 2/2 cluster supervisors" vertex="1">
+      <mxGeometry height="80" width="500" y="385" as="geometry" />
+    </mxCell>
+    <mxCell id="council2" parent="1" style="swimlane;startSize=36;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontStyle=1;fontSize=14;align=center;strokeWidth=2.5;rounded=1" value="&lt;b&gt;FINAL COUNCIL 2&lt;/b&gt;" vertex="1">
+      <mxGeometry height="490" width="540" x="570" y="2800" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_chair" parent="council2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;C&lt;/b&gt;  ⚑ CHAIR&#xa;Ph.D.&#xa;Selected by global b-matching: A supervises t8 (✗) · B has no free seat — 3 mandatories fill the cluster (✗) · C is already seated as mandatory reviewer of t7 AND doesn't supervise here → only eligible chair." vertex="1">
+      <mxGeometry height="90" width="240" x="20" y="50" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_sec" parent="council2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;A&lt;/b&gt;  ⚐ SECRETARY&#xa;Assoc. Prof.&#xa;(reviewer + supervisor of t8 → secretary)" vertex="1">
+      <mxGeometry height="90" width="270" x="270" y="50" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_mem" parent="council2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;D&lt;/b&gt;  ◯ MEMBER&#xa;M.Sc.&#xa;(reviewer + supervisor of t4, t7)" vertex="1">
+      <mxGeometry height="90" width="500" x="20" y="155" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_theses_lbl" parent="council2" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=1;fontColor=#000000" value="Assigned theses (3) · all 3 reviewers on the council ✓" vertex="1">
+      <mxGeometry height="26" width="540" y="265" as="geometry" />
+    </mxCell>
+    <mxCell id="cc2_t4" parent="council2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t4&lt;/b&gt;&#xa;rev: A&#xa;sup: D" vertex="1">
+      <mxGeometry height="70" width="100" x="80" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="cc2_t8" parent="council2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t8&lt;/b&gt;&#xa;rev: D&#xa;sup: A" vertex="1">
+      <mxGeometry height="70" width="100" x="220" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="cc2_t7" parent="council2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t7&lt;/b&gt;&#xa;rev: C&#xa;sup: D" vertex="1">
+      <mxGeometry height="70" width="100" x="360" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="c2_footer" parent="council2" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000" value="✓ reviewers A, D, C all on council  ·  ✓ cross-link A↔D (t4, t8) AND shared sup D kept on one council&#xa;3 members · 3 theses · 3/3 reviewers · D is reviewer-and-supervisor (different theses) — allowed" vertex="1">
+      <mxGeometry height="80" width="540" y="385" as="geometry" />
+    </mxCell>
+    <mxCell id="council3" parent="1" style="swimlane;startSize=36;html=1;fillColor=#d0d0d0;strokeColor=#000000;fontStyle=1;fontSize=14;align=center;strokeWidth=2.5;rounded=1" value="&lt;b&gt;FINAL COUNCIL 3&lt;/b&gt;" vertex="1">
+      <mxGeometry height="490" width="500" x="1140" y="2800" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_chair" parent="council3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;B&lt;/b&gt;  ⚑ CHAIR&#xa;Ph.D.&#xa;(chair candidate · reviewer-only here · not a supervisor in this council)" vertex="1">
+      <mxGeometry height="90" width="220" x="20" y="50" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_sec" parent="council3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;A&lt;/b&gt;  ⚐ SECRETARY&#xa;Assoc. Prof.&#xa;(supervisor of t5 → secretary)" vertex="1">
+      <mxGeometry height="90" width="220" x="255" y="50" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_mem" parent="council3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=2" value="&lt;b&gt;C&lt;/b&gt;  ◯ MEMBER&#xa;Ph.D.&#xa;(supervisor of t6)" vertex="1">
+      <mxGeometry height="90" width="460" x="20" y="155" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_theses_lbl" parent="council3" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=1;fontColor=#000000" value="Assigned theses (2) · every thesis&#39;s reviewer is on the council ✓" vertex="1">
+      <mxGeometry height="26" width="500" y="265" as="geometry" />
+    </mxCell>
+    <mxCell id="cc3_t5" parent="council3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t5&lt;/b&gt;&#xa;rev: B&#xa;sup: A" vertex="1">
+      <mxGeometry height="70" width="100" x="130" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="cc3_t6" parent="council3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle" value="&lt;b&gt;t6&lt;/b&gt;&#xa;rev: B&#xa;sup: C" vertex="1">
+      <mxGeometry height="70" width="100" x="270" y="300" as="geometry" />
+    </mxCell>
+    <mxCell id="c3_footer" parent="council3" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#000000" value="✓ reviewer B covers t5, t6  ·  ✓ supervisors A + C on council&#xa;3 members · 2 theses · 1/1 reviewers · 2/2 cluster supervisors" vertex="1">
+      <mxGeometry height="80" width="500" y="385" as="geometry" />
+    </mxCell>
+    <mxCell id="invariant_note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0f0f0;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;strokeWidth=1.5" value="&lt;b&gt;Post-generation invariant&lt;/b&gt;  ∀ thesis t in council c : reviewer(t) ∈ members(c) · ∀ council c : 3 ≤ |members(c)| ≤ councilSize.&#xa;Council 1: reviewer = A ∈ { A, B, C } ✓  ·  Council 2: reviewers = { A, D, C } ⊆ { A, D, C } ✓  ·  Council 3: reviewer = B ∈ { A, B, C } ✓&#xa;Workload: A = 3, B = 2, C = 3, D = 1  ·  9 seats over 4 instructors — within balance tolerance for a small period." vertex="1">
+      <mxGeometry height="80" width="1620" x="40" y="3315" as="geometry" />
+    </mxCell>
+    <mxCell id="edge_A_reviews" edge="1" parent="1" source="inst_A" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;" target="A_block" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;reviews&lt;/font&gt;">
+      <mxGeometry relative="1" x="-0.0039" as="geometry">
+        <mxPoint as="offset" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="edge_B_reviews" edge="1" parent="1" source="inst_B" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;" target="B_block" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;reviews&lt;/font&gt;">
+      <mxGeometry relative="1" x="0.002" as="geometry">
+        <mxPoint as="offset" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="edge_C_reviews" edge="1" parent="1" source="inst_C" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;" target="C_block" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;reviews&lt;/font&gt;">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="edge_D_reviews" edge="1" parent="1" source="inst_D" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;" target="D_block" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;reviews&lt;/font&gt;">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-weight: 700; white-space: nowrap; font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Step 2.&lt;/b&gt; Iteratively merge the highest-scoring valid pair&lt;/font&gt;&lt;div style=&quot;font-weight: 700; white-space: nowrap;&quot;&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="110" width="520" x="50" y="590" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-6" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;spacingLeft=10;fillColor=#f8cecc;strokeColor=#b85450;rounded=1;dashed=1;strokeWidth=1;" value="&lt;div&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;b style=&quot;font-size: 17px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;A1 ⊕ anything&lt;/b&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;span style=&quot;font-size: 17px;&quot;&gt;A1 has 3 theses (=max)&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;font-size: 17px;&quot;&gt;&lt;b&gt;REJECT&lt;/b&gt;&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="130" width="310" x="510" y="1420" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-weight: 700; white-space: nowrap; font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Step 3.&lt;/b&gt; Select members:&lt;/font&gt;&lt;div style=&quot;white-space: nowrap;&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;*&lt;/b&gt;&lt;span style=&quot;font-weight: normal;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;b&gt;Reviewers&lt;/b&gt;&lt;span style=&quot;font-weight: normal;&quot;&gt; = MUST&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;white-space: nowrap;&quot;&gt;&lt;font style=&quot;font-weight: normal; font-size: 18px;&quot;&gt;* Fill remaining seats with best-scored cluster supervisors&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;white-space: nowrap;&quot;&gt;&lt;font style=&quot;font-weight: normal; font-size: 18px;&quot;&gt;&amp;nbsp;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;-&amp;nbsp;(&lt;/font&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;score&lt;/b&gt;&lt;/font&gt;&lt;font style=&quot;font-weight: normal; font-size: 18px;&quot;&gt; = revCount x 3 + supCount x 2 + domain − 0.5 x workload)&lt;/font&gt;&lt;/div&gt;" vertex="1">
+      <mxGeometry height="120" width="670" x="40" y="1940" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-11" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;forced-color-adjust: none; color: rgb(0, 0, 0); font-family: Helvetica; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: left; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Step 2 — Iteration 3:&amp;nbsp;&amp;nbsp;&lt;/b&gt;3 clusters left:&lt;b&gt; A1,&amp;nbsp; (A2⊕D⊕C),&amp;nbsp; B&lt;/b&gt;.&lt;/font&gt;&lt;/span&gt;" vertex="1">
+      <mxGeometry height="40" width="200" x="50" y="1360" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-14" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;spacingLeft=10;fillColor=#f8cecc;strokeColor=#b85450;rounded=1;dashed=1;" value="&lt;blockquote style=&quot;margin: 0px 0px 0px 40px; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; padding: 0px;&quot;&gt;&lt;blockquote style=&quot;margin: 0px 0px 0px 40px; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; padding: 0px;&quot;&gt;&lt;blockquote style=&quot;margin: 0px 0px 0px 40px; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; padding: 0px;&quot;&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;br&gt;&lt;/div&gt;&lt;/blockquote&gt;&lt;/blockquote&gt;&lt;/blockquote&gt;&lt;ul&gt;&lt;li&gt;&lt;span style=&quot;font-size: 17px;&quot;&gt;Reviewer cap = 4 &amp;gt; 3.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;font-size: 17px;&quot;&gt;&lt;b&gt;REJECT&lt;/b&gt;&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="130" width="300" x="870" y="1420" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div style=&quot;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;B ⊕ C&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;ul style=&quot;font-size: 11px; text-align: left;&quot;&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="30" width="60" x="970" y="830" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-20" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div style=&quot;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;B ⊕ D&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;ul style=&quot;font-size: 11px; text-align: left;&quot;&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="30" width="60" x="1350" y="830" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;b style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;A2 ⊕ D&lt;/font&gt;&lt;/b&gt;" vertex="1">
+      <mxGeometry height="30" width="65" x="530" y="820" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-22" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;b style=&quot;color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;A1 ⊕ anything&lt;/font&gt;&lt;/b&gt;" vertex="1">
+      <mxGeometry height="30" width="150" x="110" y="820" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-23" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div style=&quot;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;(A2 ⊕ D) ⊕ C&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;ul style=&quot;font-size: 11px; text-align: left;&quot;&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="30" width="120" x="475" y="1160" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;b style=&quot;color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;(A2 ⊕ D) ⊕ B&lt;/font&gt;&lt;/b&gt;" vertex="1">
+      <mxGeometry height="30" width="130" x="885" y="1150" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-25" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div style=&quot;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;B ⊕ C&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;ul style=&quot;font-size: 11px; text-align: left;&quot;&gt;&lt;/ul&gt;" vertex="1">
+      <mxGeometry height="30" width="60" x="1230" y="1160" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-27" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;span&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;span style=&quot;font-weight: 700; white-space: nowrap;&quot;&gt;* score&lt;/span&gt;&lt;span style=&quot;white-space: nowrap;&quot;&gt; = 3 x |shared sups| + 2 x |cross-links| + 0.5 x domain&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;" vertex="1">
+      <mxGeometry height="30" width="680" x="140" y="660" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-28" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;b style=&quot;color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); white-space: nowrap; background-color: transparent; font-size: 17px;&quot;&gt;(A2⊕D⊕C) ⊕ B&lt;/b&gt;" vertex="1">
+      <mxGeometry height="30" width="60" x="1037.5" y="1440" as="geometry" />
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-29" edge="1" parent="1" style="edgeStyle=none;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=3;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" value="">
+      <mxGeometry relative="1" x="0.4754" as="geometry">
+        <mxPoint y="1" as="offset" />
+        <mxPoint x="849.5" y="1320" as="sourcePoint" />
+        <mxPoint x="850" y="1410" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="72dxpi-NdfyNsiw443gJ-30" connectable="0" parent="72dxpi-NdfyNsiw443gJ-29" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;font-size: 18px; font-weight: 700;&quot;&gt;merge (A2 ⊕ D) ⊕ C , re-evaluate remaining pairs&lt;/span&gt;" vertex="1">
+      <mxGeometry relative="1" x="-0.19" y="4" as="geometry">
+        <mxPoint y="-1" as="offset" />
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

@@ -314,7 +314,7 @@ Pushing to `staging` triggers the deploy; `main` is not wired to an automatic de
 
 - `MICROSOFT_TENANT_ID`, client ID, and client secret must point at your own Entra ID app registration, with redirect URIs matching your domain.
 - `admin_emails` determines who receives the ADMIN role on first login. Set it before anyone signs in.
-- Seed data is fictional. Never commit real student or staff data; keep source files in the gitignored `docs/` directory. Register real instructors through the admin instructor pre-registration feature, not through a seed file.
+- Seed data is fictional. Never commit real student or staff data; keep source files outside this repository (`docs/` is public). Register real instructors through the admin instructor pre-registration feature, not through a seed file.
 
 ---
 

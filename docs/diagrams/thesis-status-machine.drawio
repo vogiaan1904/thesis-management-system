@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io" type="device" version="24.0" compressed="false">
+  <diagram name="Thesis Status Machine" id="thesis-sm-1">
+    <mxGraphModel dx="1106" dy="776" grid="1" gridSize="10" guides="1"
+      tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1"
+      pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Phase 1 container -->
+        <mxCell id="box1" value="Phase 1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;dashed=1;strokeColor=#000000;strokeWidth=2;fontSize=14;fontStyle=1;arcSize=3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="520" height="560" as="geometry" />
+        </mxCell>
+
+        <!-- Phase 2 container -->
+        <mxCell id="box2" value="Phase 2" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffffff;dashed=1;strokeColor=#000000;strokeWidth=2;fontSize=14;fontStyle=1;arcSize=3;" vertex="1" parent="1">
+          <mxGeometry x="600" y="30" width="430" height="420" as="geometry" />
+        </mxCell>
+
+        <!-- Initial state -->
+        <mxCell id="init" value="" style="shape=ellipse;aspect=fixed;html=1;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="235" y="70" width="30" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- IN_PROGRESS -->
+        <mxCell id="s1" value="IN_PROGRESS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="165" y="140" width="170" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- SUBMITTED -->
+        <mxCell id="s2" value="SUBMITTED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="165" y="230" width="170" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- PHASE1_GRADING -->
+        <mxCell id="s3" value="PHASE1_GRADING" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="155" y="320" width="190" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- ELIGIBLE_FOR_DEFENSE -->
+        <mxCell id="s4" value="ELIGIBLE_FOR_DEFENSE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="130" y="470" width="240" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- NOT_ELIGIBLE (terminal) - to the right of PHASE1_GRADING -->
+        <mxCell id="s5" value="NOT_ELIGIBLE" style="shape=doubleEllipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="395" y="305" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- DEFENSE_SCHEDULED -->
+        <mxCell id="s6" value="DEFENSE_SCHEDULED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="130" width="220" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- COMPLETED (terminal) -->
+        <mxCell id="s7" value="COMPLETED" style="shape=doubleEllipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="650" y="320" width="150" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- FAILED (terminal) -->
+        <mxCell id="s8" value="FAILED" style="shape=doubleEllipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="850" y="320" width="150" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- DROPPED (terminal) - bottom center, outside both phase boxes -->
+        <mxCell id="s9" value="DROPPED" style="shape=doubleEllipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="700" width="150" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ===== Transitions ===== -->
+
+        <!-- init → IN_PROGRESS -->
+        <mxCell id="e1" value="" edge="1" source="init" target="s1" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- IN_PROGRESS → SUBMITTED -->
+        <mxCell id="e2" value="Student submits" edge="1" source="s1" target="s2" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- SUBMITTED → PHASE1_GRADING -->
+        <mxCell id="e3" value="Reviewer assigned" edge="1" source="s2" target="s3" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- PHASE1_GRADING → ELIGIBLE_FOR_DEFENSE -->
+        <mxCell id="e4" value="avg ≥ 50" edge="1" source="s3" target="s4" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- PHASE1_GRADING → NOT_ELIGIBLE -->
+        <mxCell id="e5" value="avg &lt; 50" edge="1" source="s3" target="s5" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ELIGIBLE_FOR_DEFENSE → DEFENSE_SCHEDULED (cross-phase) -->
+        <mxCell id="e6" value="Assigned to council" edge="1" source="s4" target="s6" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=2;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="493" />
+              <mxPoint x="580" y="155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DEFENSE_SCHEDULED → COMPLETED -->
+        <mxCell id="e7" value="final avg ≥ 50" edge="1" source="s6" target="s7" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DEFENSE_SCHEDULED → FAILED -->
+        <mxCell id="e8" value="final avg &lt; 50" edge="1" source="s6" target="s8" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.7;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DROPPED arrows (all dashed, routing downward) -->
+
+        <!-- IN_PROGRESS → DROPPED -->
+        <mxCell id="e9" value="Supervisor drops" edge="1" source="s1" target="s9" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;fontSize=10;labelBackgroundColor=#ffffff;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="185" />
+              <mxPoint x="100" y="660" />
+              <mxPoint x="480" y="660" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- SUBMITTED → DROPPED -->
+        <mxCell id="e10" value="" edge="1" source="s2" target="s9" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.15;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="80" y="275" />
+              <mxPoint x="80" y="670" />
+              <mxPoint x="503" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- PHASE1_GRADING → DROPPED -->
+        <mxCell id="e11" value="" edge="1" source="s3" target="s9" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="70" y="365" />
+              <mxPoint x="70" y="680" />
+              <mxPoint x="525" y="680" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ELIGIBLE_FOR_DEFENSE → DROPPED -->
+        <mxCell id="e12" value="" edge="1" source="s4" target="s9" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DEFENSE_SCHEDULED → DROPPED -->
+        <mxCell id="e13" value="Force drop" edge="1" source="s6" target="s9" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="180" />
+              <mxPoint x="1060" y="660" />
+              <mxPoint x="630" y="660" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

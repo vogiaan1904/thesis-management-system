@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io" type="device" version="24.0" compressed="false">
+  <diagram name="Domain Taxonomy" id="domain-taxonomy">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1"
+      tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1"
+      pageWidth="2720" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ROOT NODE -->
+        <mxCell id="root"
+          value="Research Domain Taxonomy  (~180 domains · 27 groups)"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#505050;strokeColor=#000000;fontSize=13;fontStyle=1;fontColor=#ffffff"
+          vertex="1" parent="1">
+          <mxGeometry x="1100" y="15" width="510" height="42" as="geometry" />
+        </mxCell>
+
+        <!-- ===== META 1: AI & Machine Learning ===== -->
+        <mxCell id="meta_ai" value="AI &amp; Machine Learning"
+          style="swimlane;startSize=28;fillColor=#e0e0e0;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center"
+          vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="370" height="295" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_ai"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Artificial Intelligence&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Knowledge Representation&lt;br&gt;Expert Systems&lt;br&gt;Multi-Agent Systems&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_ai">
+          <mxGeometry x="8" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_ml"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Machine Learning&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Deep Learning · Reinforcement Learning&lt;br&gt;Federated Learning&lt;br&gt;Generative AI · LLMs&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_ai">
+          <mxGeometry x="190" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_nlp"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Natural Language Processing&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Sentiment Analysis&lt;br&gt;Machine Translation&lt;br&gt;Conversational AI&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_ai">
+          <mxGeometry x="8" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_cv"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Computer Vision&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Object Detection&lt;br&gt;Image Segmentation&lt;br&gt;Medical Imaging&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_ai">
+          <mxGeometry x="190" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_dsci"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Data Science &amp;amp; Analytics&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Data Mining · Big Data&lt;br&gt;Predictive Analytics&lt;br&gt;Anomaly Detection&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_ai">
+          <mxGeometry x="8" y="193" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- ===== META 2: Systems & Infrastructure ===== -->
+        <mxCell id="meta_sys" value="Systems &amp; Infrastructure"
+          style="swimlane;startSize=28;fillColor=#f0f0f0;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center"
+          vertex="1" parent="1">
+          <mxGeometry x="400" y="100" width="370" height="295" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_net"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Computer Networks&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Network Protocols&lt;br&gt;Wireless Networks&lt;br&gt;SDN · 5G Networks&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sys">
+          <mxGeometry x="8" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_cloud"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Distributed &amp;amp; Cloud Systems&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Cloud Computing&lt;br&gt;Microservices · Serverless&lt;br&gt;Edge Computing&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sys">
+          <mxGeometry x="190" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_os"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;OS &amp;amp; Architecture&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Parallel Computing · HPC&lt;br&gt;GPU Computing&lt;br&gt;Virtualization&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sys">
+          <mxGeometry x="8" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_iot"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Internet of Things&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Sensor Networks&lt;br&gt;Smart Home · Smart City&lt;br&gt;Industrial IoT&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sys">
+          <mxGeometry x="190" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- ===== META 3: Security & Blockchain ===== -->
+        <mxCell id="meta_sec" value="Security &amp; Blockchain"
+          style="swimlane;startSize=28;fillColor=#d0d0d0;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center"
+          vertex="1" parent="1">
+          <mxGeometry x="780" y="100" width="370" height="295" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_cyber"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Cybersecurity&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Cryptography&lt;br&gt;Intrusion Detection&lt;br&gt;Web Security · Privacy&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sec">
+          <mxGeometry x="8" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_chain"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Blockchain &amp;amp; Distributed Ledger&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Smart Contracts&lt;br&gt;Cryptocurrency&lt;br&gt;Decentralized Applications&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sec">
+          <mxGeometry x="190" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- ===== META 4: Software & Data ===== -->
+        <mxCell id="meta_sw" value="Software &amp; Data"
+          style="swimlane;startSize=28;fillColor=#f5f5f5;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center"
+          vertex="1" parent="1">
+          <mxGeometry x="1160" y="100" width="370" height="295" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_swe"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Software Engineering&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;SW Architecture · Agile&lt;br&gt;DevOps&lt;br&gt;Software Testing&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sw">
+          <mxGeometry x="8" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_db"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Database &amp;amp; Info Systems&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Relational Databases&lt;br&gt;NoSQL · Graph Databases&lt;br&gt;Data Warehousing&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sw">
+          <mxGeometry x="190" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_ir"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Information Retrieval &amp;amp; Web&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Search Engines&lt;br&gt;Knowledge Graphs&lt;br&gt;Recommender Systems&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sw">
+          <mxGeometry x="8" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_pl"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Programming Languages&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Type Systems&lt;br&gt;Static Analysis&lt;br&gt;Functional Programming&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_sw">
+          <mxGeometry x="190" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- ===== META 5: Human & Interaction ===== -->
+        <mxCell id="meta_hci_c" value="Human &amp; Interaction"
+          style="swimlane;startSize=28;fillColor=#e8e8e8;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center"
+          vertex="1" parent="1">
+          <mxGeometry x="1540" y="100" width="370" height="295" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_hci"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Human-Computer Interaction&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;UI Design · User Experience&lt;br&gt;Accessibility&lt;br&gt;Gesture Recognition&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_hci_c">
+          <mxGeometry x="8" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_graphics"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Computer Graphics&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;3D Modeling · Rendering&lt;br&gt;Animation&lt;br&gt;Scientific Visualization&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_hci_c">
+          <mxGeometry x="190" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_vrar"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Virtual &amp;amp; Augmented Reality&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Virtual Reality · AR&lt;br&gt;Mixed Reality&lt;br&gt;Spatial Computing&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_hci_c">
+          <mxGeometry x="8" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_webmob"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Web &amp;amp; Mobile Development&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Progressive Web Apps&lt;br&gt;Cross-Platform Development&lt;br&gt;Frontend / Backend Eng.&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_hci_c">
+          <mxGeometry x="190" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- ===== META 6: Theory & Mathematics ===== -->
+        <mxCell id="meta_theory" value="Theory &amp; Mathematics"
+          style="swimlane;startSize=28;fillColor=#f0f0f0;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center"
+          vertex="1" parent="1">
+          <mxGeometry x="1920" y="100" width="370" height="295" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_algo"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Algorithms &amp;amp; Complexity&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Graph Algorithms&lt;br&gt;Optimization Algorithms&lt;br&gt;Dynamic Programming&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_theory">
+          <mxGeometry x="8" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_math"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Mathematics of Computing&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Numerical Analysis&lt;br&gt;Probability &amp;amp; Statistics&lt;br&gt;Information Theory&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_theory">
+          <mxGeometry x="190" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- ===== META 7: Specialized Domains ===== -->
+        <mxCell id="meta_spec" value="Specialized Domains"
+          style="swimlane;startSize=28;fillColor=#d8d8d8;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center"
+          vertex="1" parent="1">
+          <mxGeometry x="2300" y="100" width="370" height="295" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_robot"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Robotics &amp;amp; Autonomous Systems&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Robot Navigation&lt;br&gt;Drone Technology&lt;br&gt;Swarm Robotics&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_spec">
+          <mxGeometry x="8" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_bio"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Bioinformatics &amp;amp; Health&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Genomics&lt;br&gt;Medical Informatics&lt;br&gt;Clinical Decision Support&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_spec">
+          <mxGeometry x="190" y="33" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_signal"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Signal &amp;amp; Audio Processing&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;Digital Signal Processing&lt;br&gt;Speech Processing&lt;br&gt;Audio Processing&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_spec">
+          <mxGeometry x="8" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_edu"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Education Technology&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;E-Learning&lt;br&gt;Intelligent Tutoring Systems&lt;br&gt;Learning Analytics&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_spec">
+          <mxGeometry x="190" y="113" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_ethics"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Ethics &amp;amp; Social Computing&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;AI Ethics · Explainable AI&lt;br&gt;Fairness in AI&lt;br&gt;Misinformation Detection&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_spec">
+          <mxGeometry x="8" y="193" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g_emb"
+          value="&lt;div style=&quot;font-weight:bold;font-size:10px&quot;&gt;Embedded Systems &amp;amp; Hardware&lt;/div&gt;&lt;div style=&quot;font-size:9px&quot;&gt;FPGA Design&lt;br&gt;Microcontroller Programming&lt;br&gt;HW-SW Co-Design&lt;/div&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=10;align=left;verticalAlign=top;spacingLeft=4;spacingTop=3"
+          vertex="1" parent="meta_spec">
+          <mxGeometry x="190" y="193" width="172" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- ===== EDGES: Root to Meta-categories ===== -->
+        <mxCell id="e1" edge="1" source="root" target="meta_ai" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#000000;strokeWidth=1.5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e2" edge="1" source="root" target="meta_sys" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#000000;strokeWidth=1.5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e3" edge="1" source="root" target="meta_sec" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#000000;strokeWidth=1.5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e4" edge="1" source="root" target="meta_sw" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#000000;strokeWidth=1.5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e5" edge="1" source="root" target="meta_hci_c" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#000000;strokeWidth=1.5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e6" edge="1" source="root" target="meta_theory" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#000000;strokeWidth=1.5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e7" edge="1" source="root" target="meta_spec" parent="1"
+          style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#000000;strokeWidth=1.5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
