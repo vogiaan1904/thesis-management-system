@@ -124,7 +124,8 @@ export function useUpdateApplicationStatus() {
     }) => {
       return await applicationService.updateStatus(applicationId, status, comment);
     },
-    onSuccess: () => {
+    // Also after a refusal: it can mean the application was already reviewed elsewhere
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['my-applications'] });
       queryClient.invalidateQueries({ queryKey: ['all-applications'] });
       queryClient.invalidateQueries({ queryKey: ['instructor-applications'] });

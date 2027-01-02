@@ -9,7 +9,8 @@ for (const role of Object.keys(ACCOUNTS) as Role[]) {
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-    await page.waitForURL(`**/${role}**`);
+    const home = role === 'applicant' ? 'student' : role;
+    await page.waitForURL(`**/${home}**`);
     await page.context().storageState({ path: sessionFile(role) });
   });
 }

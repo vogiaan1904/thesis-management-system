@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { applicationService } from '../../services/api';
+import { isAxiosError } from 'axios';
+import { useUpdateApplicationStatus } from '../../hooks/useApplications';
 import { ThesisApplication } from '../../types';
+import { sanitizeErrorMessage } from '../../utils/formatNotification';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import StatusBadge from '../common/StatusBadge';
@@ -19,28 +21,36 @@ export default function ApplicationReviewModal({
 }: ApplicationReviewModalProps) {
   const isPending = application.status === 'PENDING_INSTRUCTOR_REVIEW';
   const [notes, setNotes] = useState('');
-  const [loading, setLoading] = useState(false);
+  const updateStatus = useUpdateApplicationStatus();
+  const loading = updateStatus.isPending;
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<'accepted' | 'denied' | null>(null);
 
   const handleDecision = async (decision: 'accept' | 'deny') => {
     setError('');
-    setLoading(true);
 
     try {
       const status =
         decision === 'accept' ? 'INSTRUCTOR_ACCEPTED' : 'INSTRUCTOR_DENIED';
-      await applicationService.updateStatus(application.id, status, notes);
+      await updateStatus.mutateAsync({
+        applicationId: application.id,
+        status,
+        comment: notes,
+      });
       setSuccess(decision === 'accept' ? 'accepted' : 'denied');
       setTimeout(() => {
         onClose();
       }, 2000);
     } catch (err) {
+      // The server's reason, not Axios's "Request failed with status code ..."
+      const reason = isAxiosError<{ message?: string | string[] }>(err)
+        ? err.response?.data?.message
+        : undefined;
       setError(
-        err instanceof Error ? err.message : 'Failed to process decision'
+        reason
+          ? sanitizeErrorMessage([reason].flat().join(', '))
+          : 'Failed to process decision. Please try again.'
       );
-    } finally {
-      setLoading(false);
     }
   };
 
